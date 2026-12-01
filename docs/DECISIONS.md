@@ -427,3 +427,12 @@ Context: ROADMAP M3 item 6. PRD §6 and §8.3 define operating liquids (level or
 - **Store.** Uses `updateEquipment` (one undo step per table action, edits coalesced by `liquids:<row>:<column>` / `hydrotest:<column>`); no new store API.
 
 Consequences: no persisted shape change. New e2e `liquid-level-hydrotest-and-undo`; screenshots `liquids-*`. Deferred: exchanger sides (the body builder has no volume model for them until M5, the panel then shows "no volume model" for levels), per-element liquid for horizontal vessels with unequal diameters (the kernel refuses them), a displacement toggle in this panel (the flag belongs to each item's row).
+
+## ADR-0044 — PWA offline coverage, static-host headers and deploy (2026-12-01, accepted)
+
+Context: M3 item 11. PWA, strict CSP and the update banner landed in M0; the app has since gained lazy dataset chunks, report fonts and a lazy report chunk, and `frame-ancestors` and caching rules cannot come from a meta tag.
+
+Decision: (1) The e2e suite proves offline use end to end: after the service worker is ready, every `chunk-ds-*` dataset chunk, both report fonts and the lazy report chunk are in the cache, and with the network off a new project, equipment and a PDF download all work with no request to another origin and no CSP violation. (2) `lab.html` (component lab for tests and screenshots) is excluded from the precache. (3) The build emits `dist/_headers` (Cloudflare Pages / Netlify format) from the same `CSP` constant as the meta tag, plus `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy: no-referrer`, a restrictive `Permissions-Policy`, `no-cache` on `sw.js`, `index.html` and the manifest, and immutable caching on hashed assets. (4) The deploy workflow builds on `v*` tags, runs `pnpm check`, uploads the build, and deploys to Cloudflare Pages only when the `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID` secrets exist; without them it still succeeds as a build-only run.
+
+Consequences: no new dependency, no persisted-shape change. DNS for tonnage.openengtools.com, the Cloudflare Pages project (`tonnage`) and the two secrets are set outside the repo by the maintainer; until then tags only produce the build artifact.
+
