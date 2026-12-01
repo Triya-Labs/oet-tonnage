@@ -348,7 +348,7 @@
           "qty": 1,
           "nps": 6,
           "cls": 150,
-          "flangeType": "none",
+          "flangeType": "WN",
           "schedule": "40",
           "blind": false,
           "davit": false
@@ -359,7 +359,7 @@
           "qty": 1,
           "nps": 4,
           "cls": 150,
-          "flangeType": "none",
+          "flangeType": "WN",
           "schedule": "40",
           "blind": false,
           "davit": false,
@@ -371,7 +371,7 @@
           "qty": 1,
           "nps": 2,
           "cls": 150,
-          "flangeType": "none",
+          "flangeType": "WN",
           "schedule": "80",
           "blind": false,
           "davit": false,
@@ -383,7 +383,7 @@
           "qty": 1,
           "nps": 2,
           "cls": 150,
-          "flangeType": "none",
+          "flangeType": "WN",
           "schedule": "80",
           "blind": false,
           "davit": false,
@@ -395,7 +395,7 @@
           "qty": 1,
           "nps": 4,
           "cls": 150,
-          "flangeType": "none",
+          "flangeType": "WN",
           "schedule": "40",
           "blind": false,
           "davit": false,
@@ -407,7 +407,7 @@
           "qty": 2,
           "nps": 2,
           "cls": 150,
-          "flangeType": "none",
+          "flangeType": "WN",
           "schedule": "80",
           "blind": false,
           "davit": false,
@@ -419,9 +419,9 @@
           "qty": 1,
           "nps": 24,
           "cls": 150,
-          "flangeType": "none",
+          "flangeType": "WN",
           "schedule": "STD",
-          "blind": false,
+          "blind": true,
           "davit": false,
           "elementId": "0190a1b2-0000-7000-8000-0000000000e1"
         }
@@ -532,48 +532,7 @@
         "tags": ["saddle"]
       }
     ],
-    "datasetOverrides": [
-      {
-        "id": "0190a1b2-0000-7000-8000-0000000000d1",
-        "dataset": "pipe.b36",
-        "key": "2|80",
-        "values": {
-          "odMm": 60.325,
-          "wallMm": 5.5372
-        },
-        "note": "Copied by script from oet-datasets pipe.b36 1.0.0 (commit eb43e54) row 2|80: OD 2.375 in [wikipedia]; t 0.218 in [wikipedia]; agree: wikipedia+wermac+engineersedge+engineeringtoolbox-wall+tubingchina+engineeringtoolbox-metric. Remove once datasets/ is synced."
-      },
-      {
-        "id": "0190a1b2-0000-7000-8000-0000000000d2",
-        "dataset": "pipe.b36",
-        "key": "4|40",
-        "values": {
-          "odMm": 114.3,
-          "wallMm": 6.0198
-        },
-        "note": "Copied by script from oet-datasets pipe.b36 1.0.0 (commit eb43e54) row 4|40: OD 4.500 in [wikipedia]; t 0.237 in [wikipedia]; agree: wikipedia+wermac+engineersedge+engineeringtoolbox-wall+tubingchina+engineeringtoolbox-metric. Remove once datasets/ is synced."
-      },
-      {
-        "id": "0190a1b2-0000-7000-8000-0000000000d3",
-        "dataset": "pipe.b36",
-        "key": "6|40",
-        "values": {
-          "odMm": 168.275,
-          "wallMm": 7.112
-        },
-        "note": "Copied by script from oet-datasets pipe.b36 1.0.0 (commit eb43e54) row 6|40: OD 6.625 in [wikipedia]; t 0.280 in [wikipedia]; agree: wikipedia+wermac+engineersedge+engineeringtoolbox-wall+tubingchina+engineeringtoolbox-metric. Remove once datasets/ is synced."
-      },
-      {
-        "id": "0190a1b2-0000-7000-8000-0000000000d4",
-        "dataset": "pipe.b36",
-        "key": "24|STD",
-        "values": {
-          "odMm": 609.6,
-          "wallMm": 9.525
-        },
-        "note": "Copied by script from oet-datasets pipe.b36 1.0.0 (commit eb43e54) row 24|STD: OD 24.00 in [wikipedia]; t 0.375 in [wikipedia]; agree: wikipedia+wermac+engineersedge+engineeringtoolbox-wall+tubingchina. Remove once datasets/ is synced."
-      }
-    ],
+    "datasetOverrides": [],
     "specs": [],
     "packs": []
   },

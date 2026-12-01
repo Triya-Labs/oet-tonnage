@@ -1,8 +1,25 @@
 """Independent hand calculation for reference-cases/drum-horizontal-cs (see README.md).
 
-Plain arithmetic from the formulas in README.md; it does not import the kernel. Run: python3 hand_calc.py
+Plain arithmetic from the formulas in README.md; it does not import the kernel. Catalogue rows (pipe, flange,
+bolting) are read from the vendored datasets/ JSON, never typed in. Run: python3 hand_calc.py
 """
+import json
 from math import asin, log, pi, sqrt
+from pathlib import Path
+
+DATASETS = Path(__file__).resolve().parents[2] / 'datasets'
+
+
+def dataset_rows(name, key_cols):
+    """Rows of datasets/<name>.json as dicts, keyed by '|'.join of the key columns (as stored)."""
+    d = json.loads((DATASETS / f'{name}.json').read_text())
+    rows = (dict(zip(d['columns'], r)) for r in d['rows'])
+    return {'|'.join(str(r[c]) for c in key_cols): r for r in rows}
+
+
+PIPE_ROWS = dataset_rows('pipe.b36', ['nps', 'schedule'])
+FLANGE_ROWS = dataset_rows('flange.texasflange', ['nps', 'cls', 'type'])
+BOLTING_ROWS = dataset_rows('bolting.b165', ['nps', 'cls'])
 
 RHO = 7850.0  # carbon steel, kg/m3 (PRD §14 default; reference-cases/materials.json)
 T = 0.012  # shell and head thickness, m
@@ -51,32 +68,51 @@ sf_v = pi * DM * SF * T
 lines['head'] = (dish_v + sf_v) * RHO
 lines['heads x2'] = 2 * lines['head']
 
-# 3. Nozzles: neck L = projection (NPS <= 12: 200, else 250) + t of the element; pad 2 x neck OD x t where
-#    fitted; cut-out = - disc(neck OD, t) per nozzle. Pipe rows (OD, wall) from pipe.b36 1.0.0.
-PIPE = {'2|80': (60.325, 5.5372), '4|40': (114.3, 6.0198), '6|40': (168.275, 7.112), '24|STD': (609.6, 9.525)}
-NOZZLES = [  # mark, key, nps, qty, pad
-    ('N1', '6|40', 6, 1, True),
-    ('N2', '4|40', 4, 1, False),
-    ('N3', '2|80', 2, 1, False),
-    ('N4', '2|80', 2, 1, False),
-    ('N5', '4|40', 4, 1, False),
-    ('N6', '2|80', 2, 2, False),
-    ('M1', '24|STD', 24, 1, True),
+# 3. Nozzles: neck L = projection (NPS <= 12: 200, else 250) + t of the element; WN flange (catalogue massKg);
+#    blind (BL row) where fitted; pad 2 x neck OD x t where fitted; cut-out = - disc(neck OD, t) per nozzle.
+#    Pipe rows (OD, wall) from pipe.b36, flanges from flange.texasflange, all class 150.
+NOZZLES = [  # mark, nps, schedule, qty, pad, blind
+    ('N1', 6, '40', 1, True, False),
+    ('N2', 4, '40', 1, False, False),
+    ('N3', 2, '80', 1, False, False),
+    ('N4', 2, '80', 1, False, False),
+    ('N5', 4, '40', 1, False, False),
+    ('N6', 2, '80', 2, False, False),
+    ('M1', 24, 'STD', 1, True, True),
 ]
 noz_total = 0.0
-for mark, key, nps, qty, pad in NOZZLES:
-    od, w = PIPE[key]
+bolting = 0.0
+for mark, nps, sch, qty, pad, blind in NOZZLES:
+    p = PIPE_ROWS[f'{nps}|{sch}']
+    od, w = p['odMm'], p['wallMm']
     L = (200 if nps <= 12 else 250) + 12
     neck = pipe_kg(od, w, L, qty)
+    flange = FLANGE_ROWS[f'{nps}|150|WN']['massKg'] * qty
+    blind_kg = FLANGE_ROWS[f'{nps}|150|BL']['massKg'] * qty if blind else 0.0
     pad_kg = annulus_kg(2 * od, od, 12, qty) if pad else 0.0
     cut = -disc_kg(od, 12, qty)
-    lines[f'nozzle {mark}'] = neck + pad_kg + cut
-    noz_total += neck + pad_kg + cut
-    lines[f'  {mark} neck L={L}'] = neck
+    total = neck + flange + blind_kg + pad_kg + cut
+    lines[f'nozzle {mark}'] = total
+    noz_total += total
+    lines[f'  {mark} neck {od} x {w} L={L}'] = neck
+    lines[f'  {mark} WN flange'] = flange
+    if blind:
+        lines[f'  {mark} blind'] = blind_kg
     if pad:
         lines[f'  {mark} pad'] = pad_kg
     lines[f'  {mark} cut-out'] = cut
+    if blind:
+        # Bolting for the blind joint (KERNEL §16.6, ADR-0023): count studs, 2 x count heavy hex nuts, solid
+        # volumes of the bolting material (7850): stud pi/4 d^2 L; nut (sqrt(3)/2 AF^2 - pi/4 d^2) H; mm3 x 1e-9.
+        b = BOLTING_ROWS[f'{nps}|150']
+        n, d, Ls, af, h = b['count'], b['boltDiaMm'], b['studLenMm'], b['nutAfMm'], b['nutHMm']
+        studs = n * qty * pi / 4 * d**2 * Ls * 1e-9 * RHO
+        nuts = 2 * n * qty * (sqrt(3) / 2 * af**2 - pi / 4 * d**2) * h * 1e-9 * RHO
+        lines[f'  {mark} studs {n} x d{d} x {Ls}'] = studs
+        lines[f'  {mark} nuts {2 * n} x AF{af} x H{h}'] = nuts
+        bolting += studs + nuts
 lines['nozzles'] = noz_total
+lines['bolting'] = bolting
 
 # 4. Saddles (case part, D = shell OD = 2024, t = 12), x 2
 D = 2024
@@ -89,8 +125,8 @@ saddle = (
 lines['saddle'] = saddle
 lines['saddles x2'] = 2 * saddle
 
-steel = lines['shell'] + lines['heads x2'] + lines['nozzles'] + lines['saddles x2']
-lines['steel (pressure + nozzle + support)'] = steel
+steel = lines['shell'] + lines['heads x2'] + lines['nozzles'] + lines['bolting'] + lines['saddles x2']
+lines['steel (pressure + nozzle + bolting + support)'] = steel
 
 # 5. Insulation 50 mm, rho 120, cladding 5 kg/m2, +10 % area. Shell: pi (OD + 2u) L; head: dish offset by
 #    t + u from the inside surface + pi (OD + 2u) sf.
