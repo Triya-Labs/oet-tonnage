@@ -6,7 +6,8 @@ import './styles/base.css';
 import { App } from './app/App';
 import { UpdateBanner } from './app/UpdateBanner';
 import { startEvaluation } from './store/evaluation';
-import { startLibrary } from './store/library';
+import { registerLibraryPartSink } from './parts/save';
+import { library, startLibrary } from './store/library';
 import { startProjectFiles } from './store/projectFiles';
 import { startSession } from './store/session';
 import { startTabPresence } from './store/tabs';
@@ -16,6 +17,11 @@ import { startTabPresence } from './store/tabs';
 startSession();
 // The user library (ADR-0049) before evaluation, which waits for it and layers it on the vendored datasets.
 startLibrary();
+// The part editor saves to the library through this sink (ADR-0050).
+registerLibraryPartSink({
+  save: (p) => library()!.savePart(p),
+  versions: (id) => library()?.partVersions(id) ?? [],
+});
 startEvaluation();
 // Package export records, the linked local file and the export reminder; the multi-tab warning (ADR-0031).
 startProjectFiles();

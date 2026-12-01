@@ -5,6 +5,7 @@ import type { AttachmentItem } from '@oet/tonnage-core';
 import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
+import { PartsToolbar } from '../parts/PartsToolbar';
 import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import {
@@ -54,18 +55,21 @@ export function AttachmentsTab({
   );
 
   return (
-    <EditableTable<AttachmentItem>
-      label={t('attachments.label')}
-      columns={columns}
-      rows={rows}
-      getRowId={(r) => r.id}
-      onChange={(next, change) => setRows(equipment.id, 'attachments', next, changeKey(change))}
-      createRow={() => {
-        const part = defaultAttachmentPart(parts);
-        return part ? newAttachmentPart(newId(), part) : newLoose(newId());
-      }}
-      duplicateRow={(r) => ({ ...r, id: newId() })}
-      emptyHint={t('attachments.empty')}
-    />
+    <>
+      <PartsToolbar equipment={equipment} projectParts={doc.scoped.parts} />
+      <EditableTable<AttachmentItem>
+        label={t('attachments.label')}
+        columns={columns}
+        rows={rows}
+        getRowId={(r) => r.id}
+        onChange={(next, change) => setRows(equipment.id, 'attachments', next, changeKey(change))}
+        createRow={() => {
+          const part = defaultAttachmentPart(parts);
+          return part ? newAttachmentPart(newId(), part) : newLoose(newId());
+        }}
+        duplicateRow={(r) => ({ ...r, id: newId() })}
+        emptyHint={t('attachments.empty')}
+      />
+    </>
   );
 }
