@@ -1,0 +1,153 @@
+# Tonnage — Architecture
+
+Status: v0.1 (2026-11-01). Companion to `docs/PRD.md`. Where this document and the PRD disagree, the PRD states *what* and this document states *how*; fix the inconsistency in a PR rather than guessing.
+
+## 1. System shape
+
+Tonnage is a static single-page PWA with no backend. The whole product is three layers that depend strictly downward:
+
+```
+apps/web          UI shell: workbench, tables, live panel, sketches, PDF/XLSX, persistence, PWA
+      │
+      ▼
+packages/core     @oet/tonnage-core — the kernel. Pure TypeScript, zero runtime dependencies.
+      │           Primitives, expressions, datasets, materials, buckets, allowance, builders,
+      │           snapshots, packages, migrations, diff. Deterministic. Runs in Node and browser.
+      ▼
+datasets/         Versioned JSON datasets + built-in parts + presets, vendored from oet-datasets
+                  (git subtree or release tarball; never edited in place here).
+```
+
+Rules of the shape:
+
+- `packages/core` never imports from `apps/web`, the DOM, IndexedDB, or any UI library.
+- `apps/web` never computes a weight itself. If a number is shown on screen, it came out of `core`.
+- `datasets/` is read-only input to `core`. User overrides live in the project/library store, layered on top at runtime.
+- A CLI (`packages/core/bin/tonnage-cli`) evaluates a project or package headlessly and prints the five weights and BOM — this is how `reference-cases/` run in CI.
+
+## 2. Monorepo layout
+
+```
+oet-tonnage/
+├─ apps/web/                  Vite + TypeScript PWA (framework: see ADR-0003 in DECISIONS.md)
+│  ├─ src/
+│  │  ├─ app/                 routing, shell, theme, settings
+│  │  ├─ workbench/           three-pane layout, project tree, tabs, live panel
+│  │  ├─ tables/              editable grid component (keyboard, paste, validation)
+│  │  ├─ builders/            UI for Elements/Nozzles/Supports/... tabs (thin over core builders)
+│  │  ├─ parts/               custom-part authoring UI, profile editor, preview
+│  │  ├─ sketch/              SVG sketch renderer (consumes core geometry)
+│  │  ├─ reports/             PDF and XLSX generation, CSV export
+│  │  ├─ store/               IndexedDB (Dexie or idb), FS Access linking, backups, migrations glue
+│  │  ├─ packages/            import/export .tonnage.zip UI, diff view
+│  │  └─ sample/              seeded sample project + tour
+│  ├─ public/                 manifest, icons, no external assets
+│  └─ e2e/                    Playwright tests
+├─ packages/core/             @oet/tonnage-core
+│  ├─ src/
+│  │  ├─ geometry/            primitive formulas (plate, annulus, cylinder, cone, sphere zone, torus, revolve, extrude, partial volumes)
+│  │  ├─ expr/                tiny expression language: tokenizer, parser, evaluator, printer
+│  │  ├─ datasets/            typed loaders, override layering, provenance access
+│  │  ├─ materials/           family/spec/form resolution, form-defaults, equivalents
+│  │  ├─ model/               schema types (zod), ids, versioning, migrations
+│  │  ├─ buckets/             category → rule matrix → five weights; displacement; test water
+│  │  ├─ allowance/           maturity × category matrix
+│  │  ├─ builders/            vessel, exchanger, tank, templates → line items + primitives
+│  │  ├─ parts/               parametric parts, lookup tables, library scopes, packs
+│  │  ├─ evaluate/            the one entry point: evaluateEquipment(), evaluateProject()
+│  │  ├─ outputs/             BOM sections, MTO groupings, basis strings, cost
+│  │  ├─ snapshots/           issue revision, content hash
+│  │  ├─ package/             .tonnage.zip read/write (JSON + assets), self-containment, project-scoped import, diff
+│  │  └─ units/               SI storage, display conversion, rounding table
+│  ├─ bin/tonnage-cli.ts
+│  └─ test/                   unit + fixture tests (vitest)
+├─ datasets/                  vendored from oet-datasets (see docs/DATASETS.md)
+├─ reference-cases/           hand-checked worked examples run by CI (see docs/TESTING.md)
+├─ docs/                      PRD, this file, DATA-MODEL, KERNEL, DATASETS, TESTING, UI-DESIGN, ROADMAP, DECISIONS, AUTODRIVE
+├─ prompts/                   Claude Code project instructions and kickoff prompts
+├─ .claude/rules/             path-scoped rules loaded by every Claude Code cloud thread
+├─ .github/                   CI, issue/PR templates
+├─ CLAUDE.md
+└─ package.json               pnpm workspace
+```
+
+## 3. The evaluation pipeline
+
+One pure function turns a project document into everything the UI and reports need:
+
+```
+evaluateProject(project, { datasets, library, profile }) → ProjectResult
+  for each equipment:
+    1. resolve settings      (equipment overrides over project settings over app defaults)
+    2. resolve materials     (item → equipment form-default → project form-default)
+    3. run builders          (element stack → geometry; nozzles, supports, internals, piping,
+                              platforms, insulation, attachments → LineItem[] with Primitive trees)
+    4. expand parts          (library/custom parts: bind inputs, evaluate expressions, lookup tables)
+    5. evaluate primitives   (each → finished kg, ordered kg where defined, area, volume, basis)
+    6. bucket                (category + flags → rule matrix → 5 weights; liquids; test water; displacement)
+    7. allowance             (maturity × category → % → modelled / allowance / total)
+    8. outputs               (BOM sections, nozzle schedule, MTO groupings, cost, CG, bundle weight)
+    9. diagnostics           (warnings: maturity mismatch, missing datasets, unresolved expressions)
+```
+
+- Every step is a pure function of its inputs. No step reads IndexedDB or the DOM.
+- `ProjectResult` is fully serialisable; snapshots store it alongside resolved inputs.
+- The UI debounces edits (≈50 ms) and re-runs `evaluateEquipment` for the open equipment, and `evaluateProject` lazily for tree totals. Budget: 300-line equipment < 50 ms.
+- Builders are *templates over primitives*: a builder never computes a weight; it emits primitives with dimensions (or expressions) and category tags. A custom part can produce the identical primitive tree by hand.
+
+## 4. Data flow and persistence
+
+```
+UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evaluate → view
+                                   │
+                                   ├─ autosave → IndexedDB (projects, library, settings, backups)
+                                   ├─ optional → linked local file (.tonnage.zip via FS Access API)
+                                   └─ issue revision → Snapshot (immutable) stored with project
+```
+
+- IndexedDB stores: `projects` (ProjectDoc by id), `snapshots`, `library` (user parts, templates, specs, overrides), `settings`, `backups` (rolling N per project), `packs`.
+- Every stored document carries `schemaVersion`; `core/model/migrations` upgrades on read. Migrations are append-only and tested against archived fixtures (`reference-cases/fixtures/vN/`).
+- Package export composes a zip: `manifest.json`, `project.json` (or `equipment.json`), `datasets/*.json` (only referenced project-scoped overrides/packs), `parts/*.json` (pinned versions), `assets/*` (reference images), optional `reports/*.pdf`.
+- Package import: validate manifest → migrate → land custom data as *project-scoped* (never into the global library) → preserve UUIDs → offer merge-as-revision when equipment ids collide.
+
+## 5. UI architecture (apps/web)
+
+- **State**: one in-memory `ProjectDoc` per open project in a store (framework-native store); the evaluated `ProjectResult` is derived state. Undo/redo is a history of `ProjectDoc` patches.
+- **Workbench**: three panes with CSS grid; the right live panel is a container query driven component that becomes a drawer ≤1366 px. The centre tabs mount one editable table each.
+- **Editable table** (`tables/`): a single reusable grid used by Nozzles, Elements, Internals, Piping, Platforms, Custom parts, Rate card, Datasets. Features: Tab/Enter/arrow navigation, type-ahead selects (NPS, class, spec), TSV paste from Excel with column mapping, row duplicate/move, per-cell validation message, "basis" hover for computed cells. This component is the keystone of the "parity with Excel" principle; build and test it once.
+- **Sketch** (`sketch/`): consumes `ProjectResult.geometry` (element outlines, elevations, nozzle marks, supports, platforms, insulation extent) and renders SVG. The same SVG string is embedded in the PDF.
+- **Reports** (`reports/`): PDF via a client-side generator (pdf-lib or jsPDF; ADR-0004), XLSX via SheetJS community edition or exceljs (ADR-0004), CSV plain. All take `ProjectResult`, never recompute.
+- **PWA**: Vite PWA plugin, precache everything, `registerType: 'prompt'` so updates show a banner and never force reload. No runtime fetch except the SW update check.
+- **Theme**: CSS variables, light default, dark first-class, `prefers-color-scheme` + manual toggle.
+
+## 6. Datasets at runtime
+
+- Shipped datasets are imported as JSON modules, code-split per dataset so the flange table is only loaded when a nozzle exists. Large datasets (flanges by catalogue) are lazy chunks.
+- `core/datasets` exposes typed accessors: `pipe(nps, sched, material)`, `flange(catalogue, nps, cls, type)`, `bolting(nps, cls)`, `fitting(kind, nps, sched)`, `section(designation)`, `preset(group, key)`, `material(spec)`.
+- Override layering: `builtin ← pack ← user library ← project-scoped ← item override`. Each resolved value carries its provenance (`{ layer, datasetVersion, rowId, source }`) which the BOM prints.
+- Dataset versions and the catalogue chosen are recorded in every snapshot and PDF footer.
+
+## 7. Security, privacy, offline
+
+- Content-Security-Policy: `default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'` (tighten once the UI framework's needs are known). No `connect-src` except `'self'`.
+- No analytics, no error reporting service, no fonts from CDNs (self-host a variable font, subset).
+- Service worker precaches the app shell and datasets; works with no network after first load.
+- Reference images embedded in packages are stored as blobs; the app never uploads anything anywhere.
+
+## 8. Build, test, release
+
+- Tooling: pnpm workspaces, TypeScript strict, Vite, vitest (core + web unit), Playwright (web e2e), eslint + prettier, changesets for versioning.
+- CI (`.github/workflows/ci.yml`): install → typecheck → lint → unit tests → reference cases → build → e2e (Chromium) → size budget check. All must pass before merge.
+- Deploy: static build of `apps/web` to `tonnage.openengtools.com` (Cloudflare Pages or equivalent static host; configured outside this repo, triggered on tag). Version string from `package.json` is shown in Settings → About and in PDF footers.
+- Datasets: `datasets/` is synchronised from `oet-datasets` releases by a script (`scripts/sync-datasets.ts`) that records the upstream commit in `datasets/VERSION`.
+
+## 9. Key decisions (see docs/DECISIONS.md for ADRs)
+
+| ADR | Decision |
+| --- | --- |
+| 0001 | Pure TS kernel; no Pyodide |
+| 0002 | pnpm workspace with `packages/core` and `apps/web` |
+| 0003 | UI framework: implementer picks React + TypeScript unless a thread documents a stronger reason (Svelte/Vue acceptable) — decide once in M0, record here |
+| 0004 | PDF/XLSX libraries: decide in M3, record here |
+| 0005 | Schema validation with zod; UUID v7 ids; semver for parts and datasets |
+| 0006 | Expression language grammar is fixed in docs/KERNEL.md; changes need an ADR |

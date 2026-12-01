@@ -1,0 +1,134 @@
+# Tonnage — Kernel specification (`@oet/tonnage-core`)
+
+Status: v0.1. Everything in this file must be covered by unit tests in `packages/core/test/`. Formulas below are the contract; if an implementer finds a formula wrong, fix it here first (with a reference), then in code.
+
+## 1. Primitive formulas (finished weight)
+
+All dimensions in mm; convert to m before multiplying by density (kg/m³). `ρ` from the resolved material. `t` = nominal thickness.
+
+| Kind | Params | Area / length | Finished mass |
+| --- | --- | --- | --- |
+| `plate-rect` | w, h, t | A = w·h | A·t·ρ |
+| `plate-circle` | d, t | A = π/4·d² | A·t·ρ |
+| `plate-polygon` | points[] (closed), t | A by shoelace | A·t·ρ |
+| `annulus` | od, id, t | A = π/4·(od²−id²) | A·t·ρ |
+| `cylinder` | d, basis(ID/OD), L, t | Dm = d ± t; A = π·Dm·L | A·t·ρ |
+| `cone` | d1, d2, h (or halfAngle), t, basis | slant s = √(h² + ((d1−d2)/2)²); Dm = (d1+d2)/2 ± t; A = π·Dm·s | A·t·ρ |
+| `sphere-zone` | R (mean radius), d_top, d_bot, t | zone height h from chords; A = 2πRh (cap: d_top = 0) | A·t·ρ |
+| `torus` (coil) | Dm (mean coil dia), pitch p, turns n (or height H → n = H/p), kgPerM or (pipe/half-pipe spec) | L = n·√((π·Dm)² + p²) | L·kgPerM (half-pipe: 0.5 × full pipe kg/m + 0, welds ignored) |
+| `revolve` | profile [(r,z)…], sweepDeg, t | Pappus: A = (sweep/360)·2π·Σ(r̄ᵢ·ℓᵢ) over segments | A·t·ρ |
+| `extrude` | profile points (closed), L, t? | A = shoelace area; if `t` given: perimeter·L·t (thin-wall) else solid A·L | ·ρ |
+| `pipe` | nps, schedule, L | OD, wall from dataset; kg/m computed | L·kgPerM |
+| `tube` | od, wall, L | kg/m computed | L·kgPerM |
+| `section` | designation, L | kg/m from dataset | L·kgPerM |
+| `fixed` | kg | — | kg |
+| `area` | areaM2, kgPerM2 | — | A·rate |
+| `volume` | volumeM3, kgPerM3 | — | V·rate |
+
+Mass of a primitive = formula × qty (qty may be negative). A line item's finished mass = Σ primitives, floored at 0 with a diagnostic if negative.
+
+Pipe/tube kg/m (steel) = 0.02466·(OD − t)·t with OD, t in mm → kg/m at ρ = 7850; for other materials scale by ρ/7850. Dataset rows store OD and wall; mass is computed, never transcribed.
+
+## 2. Heads: finished geometry, volume, blank
+
+Let D = inside diameter, t thickness, sf = straight flange, Rc crown radius, rk knuckle radius.
+
+| Head | Inside depth h | Inside surface area (approx., excl. sf) | Inside volume (excl. sf) | Blank diameter (ordered) |
+| --- | --- | --- | --- | --- |
+| Hemispherical | D/2 | π·D²/2 | π·D³/12 | per forming: petals; blank area = finished area × (1 + thinning%) |
+| 2:1 ellipsoidal | D/4 | 1.084·D² (commonly used; exact via ellipsoid formula) | π·D²·h/6 = π·D³/24 | Db ≈ 1.24·D + 2·sf + extra; thinning allowance % (settings, default 10 % for t, i.e. ordered t = t/0.9 rounded up to plate series) |
+| Torispherical (Rc=D, rk=0.06D default) | computed from Rc, rk | crown + knuckle areas by exact formulas | exact by crown segment + knuckle torus section | Db ≈ D + D/42 + 2·sf + 2/3·rk·… — use the standard approximation Db = D + (D/42) + (2·sf) + (2/3)·rk... (implementer: encode the commonly published head-blank approximation and cite it in code) |
+| Flat | 0 | π/4·D² | 0 | D + 2·sf |
+
+Always add straight flange as a cylinder of length sf. Expose `headGeometry(type, D, t, sf, Rc, rk) → { depth, areaInside, areaOutside, volume, blankDiameter, orderedThickness }`. Blank/thinning factors are settings with defaults; results flagged "approx." in basis.
+
+Partial volume at level y (vertical vessel): integrate volume of revolution of the stack from bottom; heads use exact cap/ellipsoid segment formulas; cylinder is linear. Horizontal vessel: cylinder segment area formula × L plus head partial volumes (ellipsoidal/hemispherical closed forms; torispherical via numerical integration with ≤0.1 % error). Tests must cover: empty, full, half, and a level inside each head type.
+
+## 3. Nozzles
+
+Per row: neck = `pipe(nps, schedule, projection + inside projection + shell penetration)`, where penetration = shell t for set-on/set-in handled as: outside projection measured from vessel OD; neck length = projection + t_shell + insideProjection. Flange from `flange(catalogue, nps, cls, type)`; blind from `flange(..., 'BL')`; bolting = count × (stud kg + 2 nuts kg) from `bolting(nps, cls)`; pad = annulus(od = padRule.odFactor × neck OD (default 2.0), id = neck OD, t = shell t or fixed); davit = `preset('davit', nps)`; cut-out = −1 × plate-circle(d = neck OD, t = shell t) when `cutoutDeduction`. LWN: flange dataset provides the full forged neck weight at a standard length; extra projection adds pipe at the LWN bore. Category per component: neck/flange/pad/blind/davit → `nozzle`; studs/nuts → `bolting`.
+
+## 4. Supports (built-in parametric parts)
+
+Shipped as `Part`s with inputs bound to `shell.OD`/`shell.t`/`equipment.operatingKg` and generic defaults:
+
+- **Skirt**: cylinder/cone (ID = shell OD − 2·t_skirt, height H, t default = shell t), base ring annulus (width default 0.08·OD, t default 1.5·t_skirt), anchor chairs count = bolt count (default by OD class: ≤1000 → 4, ≤2000 → 8, ≤3000 → 12, else 16) × chair part (two gussets + top plate, dims by table), fireproofing area = π·OD·H (operating-only).
+- **Saddles** (×2 default): web plate (width 0.3·OD… table by OD), base plate, ribs count by width, wear plate (arc 120°, width 0.3·OD... table), all thickness defaults ≈ shell t floored at 8 mm.
+- **Legs**: section × count × length + base plates + optional bracing length.
+- **Lugs/brackets**: gusset + base plate + top plate × count.
+- Tables are `LookupTable`s with `mode: 'step'` keyed on OD; packs replace them.
+
+## 5. Internals, platforms, insulation
+
+- Trays: count = floor((topEl − bottomEl)/spacing) + 1 unless entered. Deck = `area(π/4·ID², preset(tray, type, material) kg/m²)`. Support ring auto-line: annulus(od = ID, id = ID − 2·w, t) with w default 60 mm, t 10 mm; bolting bar ignored unless preset exists. Category: deck → `tray`, ring → `welded-internal`.
+- Packing: `volume(bed height × π/4·ID², kgPerM3)`; support grid & hold-down → `area` items category `welded-internal` (support) / `packing` (hold-down loose) per preset metadata; distributors → fixed.
+- Demister: `area` → `packing` category by default (loose), flag to make welded.
+- Platforms: area = (span/360)·π/4·((ID+2t+2·clearance+2·width)² − (ID+2t+2·clearance)²) × preset kg/m²; handrail = outer arc length × kg/m; ladder = height × kg/m + cage; clips = part × count → `welded-external`.
+- Insulation: area = outside surface of selected elements (cylinder π·(OD+2·tins)·L, heads outside area at OD+2·tins) × (1 + extraPct); mass = area·tins·ρ + area·cladding kg/m². Reported with area, thickness, density, cladding, mass.
+- Lining: inside area × (t·ρ or kg/m²).
+
+## 6. Exchanger specifics
+
+- OTL = shell ID − clearance(type): fixed/U → 2·(shell ID ≤ 600 ? 8 : 12) mm approx (settings); split floating (S) → shell ID − (gasket/bolting allowance from table by ID, e.g. 60–110 mm); pull-through (T) → larger table. All in `preset('otl-clearance', tema)` editable.
+- Tube count estimate: N ≈ C·(π/4·OTL²)/(pitch² · k) with k = 0.866 for 30°/60° (triangular), 1.0 for 45°/90°, C = 0.9–1.0 calibration (settings), minus lane deduction: passes−1 lanes × laneWidth × OTL / (pitch²·k) and impingement deduction. Result rounded to a multiple consistent with passes. Mark `countEstimated`. A real layout generator (grid points inside OTL circle minus lanes) is the preferred implementation and also drives the preview; the formula is the fallback/test oracle.
+- Tubesheet: plate-circle(od, t) − N × plate-circle(tube OD + 0.4 mm, t) (hole clearance setting).
+- Baffle: disc area of OTL-clearance diameter clipped by chord at cut % (segment formula) − tubes in that region × hole area, × t. NTIW: additionally no tubes in windows → tubes counted only in the central band. Support plates: full disc minus holes.
+- Tubes: N × L_eff × kg/m; U-tubes: straight legs 2·L + bend lengths π·R_bend per row (mean).
+- Bundle weight = tubes + tubesheets(stationary + floating) + baffles + tie rods/spacers + partition plates + impingement + floating head cover + backing ring + longitudinal baffle.
+- Liquids: shell side volume = shell inside volume − tubes outer volume − baffle volume; tube side = N·π/4·ID_tube²·L + channel/bonnet volume.
+
+## 7. Tanks
+
+- Course mass = π·(D + t)·h·t·ρ; plate count = ceil(π·(D + t)/plateLength); ordered = count × plateLength × h × t × ρ.
+- Bottom: area = π/4·(D + 2·annularOverhang)² × (1 + lap%) × t × ρ (annular ring separately when given).
+- Roof: cone area = π·(D/2)·√((D/2)² + h²) with h from slope; dome = 2π·R·h_cap; flat = π/4·D²; × (1 + lap%) × t × ρ.
+- Rafters/girders/columns: count × length × kg/m (lengths from geometry: rafter = slant length, girder ring = chord/polygon by column count, columns = height).
+- Wind girder: section kg/m × π·D or built-up primitives.
+- Stairs: helix length = √((π·D·turns)² + H²) × kg/m.
+
+## 8. Buckets, liquids, test water, displacement
+
+```
+buckets(line) = line.bucketOverride ?? equipment.settingsOverride.ruleMatrix?[cat] ?? project.ruleMatrix[cat]
+               with shop/site flags: tray & shopFitted=false → use 'tray-site' row semantics (fabrication off, shopHydro off)
+weight[b] = Σ lines where buckets[b] of finishedKg
+operating liquid = Σ liquid specs: partialVolume(level) × density − Σ displacement of items with installedDuringTest? (no: displacement applies to both operating and test when flagged installedDuringTest; operating always subtracts internals that are physically inside: trays decks/packing displacement is negligible → only subtract when flagged)
+test water (shop) = (full inside volume − displacement(items flagged installedDuringTest && shopFitted)) × testWaterDensity
+test water (site) = (full inside volume − displacement(items flagged installedDuringTest)) × testWaterDensity
+```
+Override fields win when set. Exchangers compute shell-side and tube-side separately.
+
+## 9. Allowance
+
+```
+pct = equipment.allowanceOverride?[cat]?[maturity] ?? project.allowanceMatrix[cat][maturity]
+allowance[b] = Σ lines where buckets[b] of finishedKg × pct(line.category)
+total[b] = modelled[b] + allowance[b]
+```
+Default matrix (fractions) ships in `core/allowance/defaults.ts`: datasheet 0.18, preliminary 0.10, detailed 0.04, vendor-verified 0.01 for all categories except `liquid`/`test-water` (0).
+
+## 10. Expression language (fixed grammar — ADR-0006)
+
+```
+expr     := term (('+' | '-') term)*
+term     := factor (('*' | '/' ) factor)*
+factor   := unary ('^' unary)?
+unary    := '-' unary | primary
+primary  := NUMBER | IDENT | IDENT '(' args ')' | '(' expr ')'
+args     := expr (',' expr)*
+IDENT    := input names, PI, and functions: sqrt, min, max, round, abs, floor, ceil, if
+comparison inside if(): if(a > b, x, y) with operators > >= < <= == !=
+```
+- Evaluation is pure, no side effects, max depth 32, division by zero → diagnostic + NaN → line flagged.
+- `printer` renders the expression with substituted values for the basis string: `w = D_shell/2 + 50 = 1550`.
+- Unicode `×`, `÷`, `−` are accepted as aliases of `*`, `/`, `-` on input and normalised.
+
+## 11. Basis strings
+
+Every `EvaluatedLine.basis` is a one-line, human-recomputable statement: `<kind> <key dims with units> × t <t> mm, <spec>, ρ <ρ> → <finishedKg> kg[; ordered <orderedKg> kg (blank Ø… / <n> plates)]`. Dataset-sourced lines name the dataset and row: `WN 6" #150, texasflange v1.0.0 row 6-150-WN → 11.8 kg`.
+
+## 12. Determinism and performance
+
+- No `Date.now()`, `Math.random()`, or locale calls inside evaluation; ids are supplied by the caller.
+- `evaluateEquipment` must complete in < 50 ms for 300 lines on a 2020 laptop (vitest benchmark with a fixture).
+- Results are structurally equal for equal inputs (snapshot tests rely on this).

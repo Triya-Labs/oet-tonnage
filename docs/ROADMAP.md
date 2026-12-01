@@ -1,0 +1,97 @@
+# Tonnage — Roadmap and milestone acceptance
+
+Status: v0.1. No hard dates. Milestones are sized so that one Claude Code thread can complete one line item in a session and open one PR. A milestone is done when every acceptance check passes in CI and the Overview shows no open thread for it.
+
+Order is deliberate: the kernel and datasets first so that the data model never migrates under the UI; the vessel path end-to-end early so a public beta exists before exchangers and tanks are deep.
+
+## M0 — Repository bootstrap
+
+Items:
+1. pnpm workspace, TypeScript strict, eslint/prettier, vitest, Playwright, changesets; `pnpm check` runs green on an empty kernel and a "hello" web shell.
+2. UI framework decision recorded in `docs/DECISIONS.md` (ADR-0003) and scaffolded (Vite + PWA plugin, theme tokens, light/dark).
+3. CI workflow runs on PRs; branch protection requires it; auto-merge enabled.
+4. `scripts/sync-datasets.ts` pulling `oet-datasets` main into `datasets/` with `VERSION`.
+
+Acceptance: CI green on a trivial PR; `pnpm dev` shows the empty workbench shell with theme toggle; size budget script present.
+
+## M1 — Kernel core
+
+Items (each a thread):
+1. `model/`: zod schemas for DATA-MODEL §1–7, UUID v7 ids, `migrate()` scaffold with v1.
+2. `geometry/`: all primitive formulas (KERNEL §1) with per-kind fixtures.
+3. `geometry/heads`: head geometry, volumes, blank sizes (KERNEL §2) + partial volumes vertical/horizontal.
+4. `expr/`: tokenizer, parser, evaluator, printer (KERNEL §10) with 100+ cases incl. errors.
+5. `units/`: SI storage, display conversion, rounding table.
+6. `materials/`: family/spec/form, form-defaults, equivalents, resolution order.
+7. `datasets/`: registry, typed accessors, override layering with provenance (datasets may be stubs until M2).
+8. `buckets/` + `allowance/`: rule matrix, flags, liquids, test water, displacement, allowance matrix.
+9. `parts/`: Part schema, input binding, lookup tables, expansion to primitives, scopes, pack loader.
+10. `evaluate/`: `evaluateEquipment`/`evaluateProject` pipeline, diagnostics, basis strings, EvaluatedLine.
+11. `snapshots/` + `package/`: issue revision, content hash, zip read/write, self-containment, project-scoped import, diff.
+12. `bin/tonnage-cli`: evaluate a package/case.json and print JSON; `reference-cases/` harness and first two cases (drum, column) with hand calcs.
+13. Benchmark: 300-line fixture < 50 ms.
+
+Acceptance: all KERNEL §1–§12 items unit-tested; CLI evaluates `drum-horizontal-cs` within tolerance; determinism and round-trip tests pass.
+
+## M2 — Datasets
+
+Items (threads in `oet-datasets`, then sync):
+1. `pipe.b36` generator + input table with provenance; `tube.tema`.
+2. `flange.texasflange` extraction pipeline + spot-check sample file; maintainer verifies sample (human step — thread opens a PR with the sample listed).
+3. `bolting.b165`, `fitting.b169`.
+4. `section.is/eu/us`.
+5. `materials`, `stress.sec2d-small`, `heads.blank`.
+6. All presets and `rules.supports`.
+7. Built-in parametric parts (DATA-MODEL §6 list) authored as Part JSON with tests.
+8. Second flange catalogue identified and extracted.
+
+Acceptance: dataset tests green; every transcribed row has `verifiedBy` (sample rows verified by maintainer; the rest by the extraction script cross-check against the second catalogue within tolerance, flagged otherwise); kernel resolves every accessor against real data.
+
+## M3 — Vessel builder end-to-end (public beta candidate)
+
+Items:
+1. EditableTable component (UI-DESIGN §4) with keyboard, paste, validation — built once, tested in isolation.
+2. Workbench shell: tree, tabs, live panel, responsive rules, store with undo/redo, IndexedDB autosave + backups + persist request.
+3. Quick-start dialog + Elements tab + sketch (SVG) + live weights.
+4. Nozzles tab (projection table, pad, blind, bolting, davit, cut-out), Supports tab (built-in parametric), Settings tab.
+5. Internals tab (trays/packing/demister), Piping/coils tab, Platforms tab, Insulation/lining tab, Attachments tab (library instances, loose weights).
+6. Liquid levels, hydrotest, displacement UI.
+7. Reports: per-equipment PDF (sections per PRD §19), XLSX, CSV; project summary PDF and roll-up XLSX; project MTO.
+8. Package export/import UI; linked local file (FS Access API) with fallback; export reminder; multi-tab lock warning.
+9. Revisions: issue revision, snapshot list, PDF hash.
+10. Sample project (drum + column) and dismissible tour; Home screen; Settings/datasets/danger zone.
+11. PWA: offline precache, update banner, CSP, no external requests; deploy workflow.
+
+Acceptance: e2e "datasheet → five weights < 10 min" scripted; 300-row paste test; round-trip hash test; visual snapshots in both themes; `column-trays-ss` reference case passes via UI-exported package.
+
+## M4 — Custom parts and packs
+
+Items: part authoring UI (primitive list, live preview, profile editor for revolve/extrude, inputs with bindings, test harness); library management (built-in/library/project scopes, promote); lookup table editor + CSV import; pack import; `reactor-internals` reference case.
+
+Acceptance: reference case passes from a package authored in the UI; a pack installs and overrides support defaults.
+
+## M5 — Exchanger builder
+
+Items: TEMA selector and default stack; tube count estimator + layout generator + preview; tubesheets with hole deduction; baffles (4 types); tie rods, partitions, impingement, longitudinal baffle; floating head/backing ring/expansion joint parts; bundle weight; side-wise liquids and hydrotest; `exchanger-beu`, `exchanger-aes` cases; kettle template.
+
+Acceptance: both reference cases pass; tube count within ±2 % of published table rows in fixtures.
+
+## M6 — Tank builder
+
+Items: course table with plate count; bottom (annular/sketch/lap/stiffeners/double); roofs (cone self/supported with rafters-girders-columns, dome, flat with stiffeners); curb and wind girders; stairs/ladders/platforms; dip pipes and coils via piping list; `tank-api650-cone` case.
+
+Acceptance: reference case passes; tank PDF renders roof/structure sections.
+
+## M7 — Templates, helper, costing, diff
+
+Items: sphere, silo/hopper, jacketed reactor, hairpin, custom-equipment templates with cases; quick-thickness helper with S table; rate card + cost pages + strip-cost on export; diff view (snapshot vs snapshot, package vs package, project compare); user equipment templates; imperial display pass across all screens and reports.
+
+Acceptance: all remaining reference cases pass; cost page appears only with a rate card; diff shows a seeded 2.3 t delta in e2e.
+
+## M8 — Polish and release 1.0
+
+Items: full sample project (one of each type); accessibility audit fixes; performance budget check; visual QA pass against UI-DESIGN; docs for users (in-app help + README); community validation issue template live; `CHANGELOG` via changesets; tag v1.0.0 and deploy.
+
+## Issue labels
+
+`milestone:M0..M8`, `area:kernel|datasets|ui|reports|packages|docs`, `type:feature|bug|dataset|validation-case`, `autodrive:ready` (a thread may pick it up), `needs-human` (maintainer decision or verification required).

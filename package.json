@@ -1,0 +1,32 @@
+{
+  "name": "oet-tonnage",
+  "private": true,
+  "version": "0.0.1",
+  "description": "Tonnage — fabrication weight, BOM, MTO and cost estimates for static equipment. Open Engineering Tools.",
+  "license": "MIT",
+  "packageManager": "pnpm@9.12.0",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "dev": "pnpm --filter @oet/tonnage-web dev",
+    "build": "pnpm -r build",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "eslint . --max-warnings 0",
+    "test": "vitest",
+    "test:ref": "pnpm --filter @oet/tonnage-core test:ref",
+    "bench": "pnpm --filter @oet/tonnage-core bench",
+    "e2e": "pnpm --filter @oet/tonnage-web e2e",
+    "size": "node scripts/size-budget.mjs",
+    "datasets:verify": "node scripts/verify-datasets.mjs",
+    "sync:datasets": "node scripts/sync-datasets.mjs",
+    "check": "pnpm typecheck && pnpm lint && pnpm test -- --run && pnpm test:ref && pnpm build && pnpm size && pnpm e2e"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^2.27.0",
+    "@types/node": "^22.0.0",
+    "eslint": "^9.0.0",
+    "prettier": "^3.3.0",
+    "typescript": "^5.6.0",
+    "typescript-eslint": "^8.0.0",
+    "vitest": "^2.1.0"
+  }
+}

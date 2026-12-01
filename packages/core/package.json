@@ -1,0 +1,24 @@
+{
+  "name": "@oet/tonnage-core",
+  "version": "0.0.1",
+  "description": "Tonnage calculation kernel: primitives, expressions, datasets, buckets, builders, packages.",
+  "license": "MIT",
+  "type": "module",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "bin": { "tonnage-cli": "./bin/tonnage-cli.ts" },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest",
+    "test:ref": "node --import tsx ./bin/tonnage-cli.ts ref ../../reference-cases",
+    "bench": "vitest bench --run"
+  },
+  "dependencies": {
+    "fflate": "^0.8.2",
+    "zod": "^3.23.0"
+  },
+  "devDependencies": {
+    "tsx": "^4.19.0"
+  }
+}

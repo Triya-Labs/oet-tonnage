@@ -1,0 +1,60 @@
+# Tonnage — Testing and verification
+
+Every PR must keep `pnpm check` green: typecheck, lint, unit tests, reference cases, build, e2e, size budget. Threads working in autodrive treat a red check as a blocker to fix, never to skip.
+
+## 1. Layers
+
+| Layer | Tool | Lives in | Covers |
+| --- | --- | --- | --- |
+| Kernel unit | vitest | `packages/core/test/**` | every primitive formula, head geometry, partial volumes, expression language, buckets, allowance, builders, parts, package round-trip, migrations, diff |
+| Dataset | vitest | `packages/core/test/datasets/**` | schema, uniqueness, sanity, spot-checks vs second source, provenance presence |
+| Reference cases | vitest + CLI | `reference-cases/**` | whole-equipment expected weights with tolerances |
+| Benchmarks | vitest bench | `packages/core/test/bench/**` | 300-line equipment < 50 ms |
+| UI unit | vitest + testing-library | `apps/web/src/**/*.test.ts(x)` | editable table behaviour, unit display, store, migrations glue |
+| E2E | Playwright (Chromium) | `apps/web/e2e/**` | quick-start → five weights; paste 300 nozzle rows; export → import round-trip → identical hash; PDF/XLSX produced; offline reload works; theme toggle |
+| Visual | Playwright screenshots | `apps/web/e2e/visual/**` | workbench at 1366×768 and 1920×1080, light and dark |
+| Size | script | `scripts/size-budget.ts` | initial gzip < 2 MB |
+
+## 2. Reference cases
+
+`reference-cases/<slug>/case.json` = a complete `ProjectDoc` with one equipment; `expected.json` = the five weights (and bundle/CG where relevant) with a tolerance; `README.md` = where the expected numbers come from (hand calculation shown line by line, or a published worked example with citation).
+
+Required set (create as the builders land):
+
+| Slug | Equipment | Source of expected numbers |
+| --- | --- | --- |
+| `drum-horizontal-cs` | 2000 ID × 12 × 6000 TL, 2:1 heads, 2 saddles, 8 nozzles, insulation | hand calculation in README |
+| `column-trays-ss` | 1800 ID × 10 × 24 000 TL, 40 valve trays, skirt, platforms, packing section | hand calculation |
+| `exchanger-beu` | 700 ID shell, 19.05 × 2.11 × 6000 U-tubes, 30° pitch 25.4, 4 passes | hand calculation + tube count vs published count table |
+| `exchanger-aes` | floating head with backing ring, segmental baffles 25 % cut | hand calculation |
+| `tank-api650-cone` | 20 m D × 12 m H, 5 courses, supported cone roof, wind girder, spiral stair | hand calculation |
+| `reactor-internals` | 4000 ID with internal dome (R 8000, 2000 hole), packing support ring, vortex breaker — custom parts | hand calculation (exercises revolve + expressions + lookup tables) |
+| `sphere-storage` | 12 m sphere on 8 legs | hand calculation |
+| `silo-hopper` | cylinder + 60° cone, legs | hand calculation |
+
+Tolerance: ±0.5 % on modelled weights (these are deterministic formulas), ±2 % on tube count estimate vs published tables. Community-contributed real items go in `reference-cases/community/<slug>/` with `expected.json` from as-built weights and a looser tolerance (±3 % at Detailed).
+
+## 3. Test-writing rules
+
+- TDD on the kernel: write the test and expected number (derived by hand, shown in a comment) before the implementation.
+- One fixture per primitive kind in `packages/core/test/fixtures/primitives/` with hand-computed expected values and the arithmetic in a comment.
+- Package round-trip test: build → export → import into an empty store → evaluate → `contentHash` equal.
+- Migration test per schema bump: archived `vN` fixture → migrate → validates against `vN+1` zod schema and evaluates to the same weights.
+- Determinism test: evaluate twice → `deepEqual`.
+- No snapshot tests of large JSON blobs for formulas (they hide wrong numbers); snapshot tests are fine for SVG sketches and PDF layout.
+
+## 4. Commands
+
+```
+pnpm install
+pnpm check            # everything CI runs
+pnpm test             # unit (core + web)
+pnpm test:ref         # reference cases via CLI
+pnpm bench
+pnpm e2e              # Playwright (needs `pnpm build` first)
+pnpm size
+```
+
+## 5. Definition of done for a thread
+
+A thread's PR is done when: the feature's PRD section is implemented or the PR says which part is deferred and why; tests for every new formula/behaviour exist; `pnpm check` passes in CI; the PR description lists the PRD sections touched, screenshots for UI changes, and the reference cases affected; `docs/` updated when behaviour or shapes changed.

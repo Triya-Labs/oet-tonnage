@@ -1,0 +1,71 @@
+# Tonnage — UI design brief
+
+Status: v0.1. The UI is non-negotiable in quality: technical, beautiful, fluent, modern, and understandable by a non-techy engineer. This brief sets the direction; a thread building UI loads it alongside the PRD §22.
+
+## 1. Direction in one paragraph
+
+Tonnage should feel like a precision instrument, not a SaaS dashboard: calm surfaces, dense but breathable tables, numbers that line up, one accent colour used only for "live" things (the current weight, the active tab, the focused cell), and a sketch that updates as you type. Nothing bounces; things settle. Engineers should recognise the vocabulary of a datasheet and a BOM instantly.
+
+## 2. Layout
+
+```
+┌───────────────────────────────────────────────────────────────────────────────┐
+│ Top bar: Tonnage ▪ project name ▪ rev ▪ unit toggle ▪ search ▪ ⚙ ▪ Home ▪ Issue│
+├──────────────┬──────────────────────────────────────────┬─────────────────────┤
+│ Project tree │ Equipment header (tag · service · qty ·  │ Live panel          │
+│ ▸ Columns    │   maturity chip · doc no · rev · type)   │ ┌─ sketch ────────┐ │
+│   C-101 ●    │ Tabs: Elements Nozzles Supports Internals│ │  (SVG elevation)│ │
+│   C-102 ○    │       Piping Platforms Insulation Custom │ └─────────────────┘ │
+│ ▸ Vessels    │       Settings                           │ Fabrication  12.4 t │
+│ ▸ Exchangers │ ┌─ editable table ─────────────────────┐ │  modelled   11.8    │
+│ ▸ Tanks      │ │ mark qty NPS cls type sch proj … kg  │ │  allowance   0.6    │
+│              │ │ N1   1   6   150 WN  40  200 … 11.8 │ │ Empty        13.1 t │
+│ + equipment  │ │ …                                    │ │ Operating    31.0 t │
+│              │ └──────────────────────────────────────┘ │ Shop hydro   29.2 t │
+│              │ status strip: 42 rows · 3 warnings       │ Site hydro   33.0 t │
+│              │                                          │ CG 6.2 m · soft: 2  │
+└──────────────┴──────────────────────────────────────────┴─────────────────────┘
+```
+
+- ≤1366 px: tree collapses to a 48 px rail with icons; live panel becomes a right drawer (toggle) or a bottom strip showing the five totals.
+- ≥1920 px: live panel widens to show BOM section subtotals under the weights.
+- No page-level horizontal scroll ever; tables scroll internally.
+
+## 3. Visual system
+
+- **Type**: one variable sans (self-hosted, subset) for UI; tabular figures (`font-variant-numeric: tabular-nums`) in every numeric cell; monospace only for ids/basis strings.
+- **Scale**: 12/13/14/16/20/24 px; tables default 13 px with 28 px rows (dense) and a "comfortable" 34 px option.
+- **Colour**: neutral greys (warm-cool neutral, not pure grey); one accent (teal/blue family) for live values, focus, active tab; semantic: warning amber, error red, success green — used only for diagnostics. Dark theme is designed, not inverted: raised surfaces lighter than background, accent slightly desaturated.
+- **Density tokens**: spacing 4/8/12/16/24/32; radius 6 (controls) / 10 (panels); borders 1 px hairlines; shadows only for popovers.
+- **Motion**: 120–180 ms ease-out for hover/focus/tab switch; live-panel numbers tick (count-up ≤200 ms) when they change; no entrance animations, no parallax.
+- **Icons**: one line-icon set, 1.5 px stroke, 18/20 px; every icon has a tooltip; never icon-only for destructive actions.
+
+## 4. Components
+
+- **EditableTable**: header with units; type-ahead selects; inline validation (cell border + message on focus); paste from Excel with a column-mapping dialog on first paste; row actions on hover (duplicate, move, delete); "basis" tooltip on computed cells; keyboard: Tab/Shift-Tab, Enter (edit/commit), Esc, arrows, Ctrl+D duplicate row, Ctrl+Enter new row.
+- **MaturityChip**: Datasheet / Preliminary / Detailed / Vendor-verified with distinct, non-traffic-light colours (grey, blue, teal, green).
+- **WeightCard**: label, modelled, allowance, total; total large; a thin bar shows allowance share.
+- **Sketch**: SVG elevation; nozzles as ticks with marks; supports; platform bands; insulation hatch; hover highlights the table row and vice versa.
+- **QuickStart dialog**: one screen, ≤10 fields, sensible defaults, "Create" produces a complete equipment.
+- **DatasetPicker**: NPS/class/spec selects showing source and version on hover.
+- **Diagnostics strip**: counts of warnings; click filters the table.
+- **Empty states**: never blank — a one-line hint and a primary action.
+
+## 5. Copy rules
+
+- Plain engineering language: "Projection (mm)", "Shell cut-out deducted", "Prepared by".
+- Tooltips explain *why* a default is what it is ("≤12″ → 200 mm from the project projection table").
+- Errors say what to change: "Projection must exceed flange thickness + pad thickness (currently 60 < 89)."
+- Never "Oops", never exclamation marks.
+
+## 6. Accessibility
+
+Keyboard-complete (every table op, dialogs, tabs), visible focus rings, WCAG AA contrast in both themes, `prefers-reduced-motion` respected, labels on every input, live-panel updates announced politely.
+
+## 7. Review checklist for UI PRs
+
+- Screenshots at 1366×768 and 1920×1080, light and dark.
+- No layout shift on live-panel updates.
+- Tables usable with keyboard only.
+- No external network requests (check DevTools).
+- Sample project renders every tab without warnings.
