@@ -1,0 +1,360 @@
+// Part compilation and save-time validation (docs/KERNEL.md §15.1, PRD §12.2–12.3, ADR-0017).
+// A part is compiled once (expressions parsed against its declared inputs, table wiring checked and ordered)
+// and expanded many times. Problems are `PartIssue`s, never exceptions.
+import type { z } from 'zod/v4';
+import { isReservedExprName, type ExprDiagnostic, type Expression } from '../expr/ast';
+import { parseExpression } from '../expr/parse';
+import type { Diagnostic, ParamScalar } from '../model/lines';
+import { PartSchema, type LookupTable, type Part } from '../model/parts';
+
+/**
+ * Params read verbatim even when they are text (KERNEL §1.1): `basis` (ID/OD), `schedule` and `designation`.
+ * `nps` is a label too, except when its text is an expression over declared inputs (e.g. `NPS` bound to
+ * `nozzle.NPS`), which is evaluated.
+ */
+export const LABEL_PARAMS = ['basis', 'schedule', 'designation'] as const;
+
+export const PART_DIAGNOSTIC_CODES = [
+  'part.invalid',
+  'part.input-reserved',
+  'part.primitive-duplicate-id',
+  'part.table-duplicate-name',
+  'part.table-key-unknown',
+  'part.table-value-unknown',
+  'part.table-conflict',
+  'part.table-cycle',
+  'part.pack-table-incompatible',
+  'part.input-unknown',
+  'part.binding-missing',
+  'part.table-below-range',
+  'part.table-no-match',
+  'part.table-value-missing',
+  'part.duplicate',
+  'part.not-found',
+  'part.version-substituted',
+  'pack.invalid',
+  'pack.duplicate-part',
+  'pack.duplicate-table',
+] as const;
+export type PartDiagnosticCode = (typeof PART_DIAGNOSTIC_CODES)[number];
+
+/** A pack table that replaces a part's table of the same name (PRD §12.5). */
+export interface PackTable {
+  table: LookupTable;
+  packId: string;
+  packVersion: string;
+}
+
+/**
+ * A problem in a part definition. `path` is relative to the part (`primitives.1.params.w`, `tables.0.keyInput`);
+ * `primitiveId` + `param` are set for param problems so expansion can report them on the derived primitive.
+ */
+export interface PartIssue {
+  severity: Diagnostic['severity'];
+  code: string;
+  message: string;
+  path: string;
+  primitiveId?: string;
+  /** Param path inside the primitive: `w`, or `profile.1.0` for a point coordinate. */
+  param?: string;
+}
+
+/** A table as used by one part: its own, or a pack's replacement. */
+export interface ActiveTable {
+  table: LookupTable;
+  /** Inputs this table drives (its value names that are inputs of the part). */
+  drives: string[];
+  /** Index in `part.tables`, for diagnostic paths. */
+  index: number;
+  pack?: { id: string; version: string };
+}
+
+/** One param value to compute at expansion. `coord` is set for a point-list coordinate `[point, axis]`. */
+export interface CompiledParam {
+  param: string;
+  coord?: [number, number];
+  /** Basis label: `web.w`, `ring.profile[1][0]`. */
+  label: string;
+  /** Parsed expression; absent when the text did not parse (the issue is in `issues`). */
+  expr?: Expression;
+}
+
+/** A part ready to expand. Build with `compilePart`; treat as immutable. */
+export interface CompiledPart {
+  readonly part: Part;
+  /** Tables in dependency order (a table comes after any table that drives its key input). */
+  readonly tables: readonly ActiveTable[];
+  /** Per primitive (same order as `part.primitives`): params that are expressions. */
+  readonly params: readonly (readonly CompiledParam[])[];
+  readonly issues: readonly PartIssue[];
+}
+
+export interface CompileOptions {
+  /** Pack tables by name; a same-named part table is replaced (PRD §12.5). */
+  tables?: ReadonlyMap<string, PackTable> | undefined;
+}
+
+/** Whether a string param is an expression: not a label param, and for `nps` only when it names inputs. */
+function classify(param: string, text: string, names: readonly string[]): 'label' | 'expr' {
+  if ((LABEL_PARAMS as readonly string[]).includes(param)) return 'label';
+  if (param !== 'nps') return 'expr';
+  const parsed = parseExpression(text, { names });
+  return parsed.ok && parsed.expr.identifiers.length > 0 ? 'expr' : 'label';
+}
+
+function exprIssue(
+  d: ExprDiagnostic,
+  part: Part,
+  index: number,
+  primitiveId: string,
+  param: string,
+  label: string,
+): PartIssue {
+  return {
+    severity: 'error',
+    code: d.code,
+    message: `Part "${part.name}", ${label}: ${d.message}`,
+    path: `primitives.${index}.params.${param}`,
+    primitiveId,
+    param,
+  };
+}
+
+function compileParams(part: Part, issues: PartIssue[]): CompiledParam[][] {
+  const names = part.inputs.map((i) => i.name);
+  const seen = new Set<string>();
+  return part.primitives.map((p, index) => {
+    if (seen.has(p.id)) {
+      issues.push({
+        severity: 'error',
+        code: 'part.primitive-duplicate-id',
+        message: `Part "${part.name}": primitive id "${p.id}" is used twice.`,
+        path: `primitives.${index}.id`,
+      });
+    }
+    seen.add(p.id);
+    const out: CompiledParam[] = [];
+    const scalar = (text: ParamScalar, param: string, label: string, coord?: [number, number]): void => {
+      if (typeof text !== 'string') return;
+      if (!coord && classify(param, text, names) === 'label') return;
+      const parsed = parseExpression(text, { names });
+      const path = coord ? `${param}.${coord[0]}.${coord[1]}` : param;
+      const entry: CompiledParam = { param, label, ...(coord ? { coord } : {}) };
+      if (parsed.ok) entry.expr = parsed.expr;
+      else issues.push(...parsed.diagnostics.map((d) => exprIssue(d, part, index, p.id, path, label)));
+      out.push(entry);
+    };
+    for (const [param, value] of Object.entries(p.params)) {
+      if (Array.isArray(value)) {
+        value.forEach((pt, i) =>
+          pt.forEach((c, axis) => scalar(c, param, `${p.id}.${param}[${i}][${axis}]`, [i, axis])),
+        );
+      } else {
+        scalar(value, param, `${p.id}.${param}`);
+      }
+    }
+    return out;
+  });
+}
+
+/** Resolves pack replacements and checks each table's key and values against the part's inputs. */
+function activeTables(part: Part, options: CompileOptions | undefined, issues: PartIssue[]): ActiveTable[] {
+  const inputs = new Set(part.inputs.map((i) => i.name));
+  const names = new Set<string>();
+  const out: ActiveTable[] = [];
+  (part.tables ?? []).forEach((own, index) => {
+    if (names.has(own.name)) {
+      issues.push({
+        severity: 'error',
+        code: 'part.table-duplicate-name',
+        message: `Part "${part.name}": table "${own.name}" is defined twice.`,
+        path: `tables.${index}.name`,
+      });
+      return;
+    }
+    names.add(own.name);
+    let table = own;
+    let pack: ActiveTable['pack'];
+    const replacement = options?.tables?.get(own.name);
+    if (replacement) {
+      if (inputs.has(replacement.table.keyInput)) {
+        table = replacement.table;
+        pack = { id: replacement.packId, version: replacement.packVersion };
+      } else {
+        issues.push({
+          severity: 'error',
+          code: 'part.pack-table-incompatible',
+          message:
+            `Part "${part.name}": pack ${replacement.packId} table "${own.name}" is keyed on ` +
+            `"${replacement.table.keyInput}", which is not an input of this part; the part's own table is used.`,
+          path: `tables.${index}`,
+        });
+      }
+    }
+    if (!inputs.has(table.keyInput)) {
+      issues.push({
+        severity: 'error',
+        code: 'part.table-key-unknown',
+        message: `Part "${part.name}": table "${table.name}" is keyed on "${table.keyInput}", which is not an input.`,
+        path: `tables.${index}.keyInput`,
+      });
+      return;
+    }
+    const drives: string[] = [];
+    const unknown = new Set<string>();
+    table.rows.forEach((row, r) => {
+      for (const name of Object.keys(row.values)) {
+        if (inputs.has(name)) {
+          if (!drives.includes(name)) drives.push(name);
+        } else if (!unknown.has(name)) {
+          unknown.add(name);
+          issues.push({
+            severity: pack ? 'warning' : 'error',
+            code: 'part.table-value-unknown',
+            message: pack
+              ? `Part "${part.name}": pack ${pack.id} table "${table.name}" value "${name}" is not an input of this part; ignored.`
+              : `Part "${part.name}": table "${table.name}" value "${name}" is not an input (a table drives inputs).`,
+            path: `tables.${index}.rows.${r}.values.${name}`,
+          });
+        }
+      }
+    });
+    out.push({ table, drives, index, ...(pack ? { pack } : {}) });
+  });
+  return out;
+}
+
+/** Drops tables that conflict or form cycles, and orders the rest so key inputs are resolved first. */
+function orderTables(part: Part, tables: ActiveTable[], issues: PartIssue[]): ActiveTable[] {
+  const driver = new Map<string, ActiveTable>();
+  const kept: ActiveTable[] = [];
+  for (const t of tables) {
+    const taken = t.drives.filter((n) => driver.has(n));
+    if (taken.length) {
+      issues.push({
+        severity: 'error',
+        code: 'part.table-conflict',
+        message: `Part "${part.name}": table "${t.table.name}" drives ${taken.join(', ')}, already driven by another table; ignored.`,
+        path: `tables.${t.index}`,
+      });
+      continue;
+    }
+    for (const n of t.drives) driver.set(n, t);
+    kept.push(t);
+  }
+  // Depth-first topological order over "table → table driving its key input".
+  const ordered: ActiveTable[] = [];
+  const state = new Map<ActiveTable, 'visiting' | 'done' | 'cycle'>();
+  const visit = (t: ActiveTable, stack: ActiveTable[]): boolean => {
+    const s = state.get(t);
+    if (s === 'done') return true;
+    if (s === 'cycle') return false;
+    if (s === 'visiting') {
+      const loop = stack.slice(stack.indexOf(t));
+      for (const m of loop) state.set(m, 'cycle');
+      issues.push({
+        severity: 'error',
+        code: 'part.table-cycle',
+        message:
+          `Part "${part.name}": tables ${loop.map((m) => `"${m.table.name}"`).join(', ')} drive each other's key ` +
+          `inputs (${loop.map((m) => m.table.keyInput).join(' → ')} → ${t.table.keyInput}); ignored.`,
+        path: `tables.${t.index}`,
+      });
+      return false;
+    }
+    state.set(t, 'visiting');
+    const up = driver.get(t.table.keyInput);
+    const ok = up ? visit(up, [...stack, t]) : true;
+    if (state.get(t) === 'cycle') return false;
+    if (!ok) {
+      state.set(t, 'cycle');
+      return false;
+    }
+    state.set(t, 'done');
+    ordered.push(t);
+    return true;
+  };
+  for (const t of kept) visit(t, []);
+  return ordered;
+}
+
+/**
+ * Compile a part: parse every expression param against the declared input names (so typos surface at save
+ * time), check reserved input names, resolve pack table replacements, and order the lookup tables by
+ * dependency. Never throws. Implements docs/KERNEL.md §15.1. Unitless: values stay as authored (mm, kg…).
+ */
+export function compilePart(part: Part, options?: CompileOptions): CompiledPart {
+  const issues: PartIssue[] = [];
+  part.inputs.forEach((input, i) => {
+    if (isReservedExprName(input.name)) {
+      issues.push({
+        severity: 'error',
+        code: 'part.input-reserved',
+        message: `Part "${part.name}": input name "${input.name}" is reserved by the expression language.`,
+        path: `inputs.${i}.name`,
+      });
+    }
+  });
+  const params = compileParams(part, issues);
+  const tables = orderTables(part, activeTables(part, options, issues), issues);
+  return { part, tables, params, issues };
+}
+
+function toDiagnostic(issue: PartIssue, sourceId: string, prefix = ''): Diagnostic {
+  return {
+    severity: issue.severity,
+    code: issue.code,
+    message: issue.message,
+    sourceId,
+    path: `${prefix}${issue.path}`,
+  };
+}
+
+/**
+ * Save-time check of a part (KERNEL §15.1): every problem `compilePart` finds, as Diagnostics with
+ * `sourceId` = part id and the part-relative `path`. Empty when the part is clean.
+ */
+export function validatePart(part: Part): Diagnostic[] {
+  return compilePart(part).issues.map((i) => toDiagnostic(i, part.id));
+}
+
+/** @internal Diagnostics for a part nested in a document (a pack): `sourceId` and a path prefix. */
+export function partDiagnostics(part: Part, sourceId: string, prefix: string): Diagnostic[] {
+  return compilePart(part).issues.map((i) => toDiagnostic(i, sourceId, prefix));
+}
+
+/** @internal zod issues → Diagnostics with dotted paths. */
+export function schemaDiagnostics(
+  error: z.ZodError,
+  code: 'part.invalid' | 'pack.invalid',
+  sourceId?: string,
+): Diagnostic[] {
+  return error.issues.map((issue) => ({
+    severity: 'error' as const,
+    code,
+    message: issue.message,
+    ...(sourceId === undefined ? {} : { sourceId }),
+    path: issue.path.map(String).join('.'),
+  }));
+}
+
+export type ParsePartResult =
+  { ok: true; part: Part; diagnostics: Diagnostic[] } | { ok: false; diagnostics: Diagnostic[] };
+
+/**
+ * Parse an unknown value as a `Part` (schema, then `validatePart`). Refused when any diagnostic is an error;
+ * warnings are returned with the part. Never throws. Implements docs/KERNEL.md §15.1.
+ */
+export function parsePart(input: unknown): ParsePartResult {
+  const parsed = PartSchema.safeParse(input);
+  if (!parsed.success) {
+    const id =
+      typeof input === 'object' && input !== null && typeof (input as { id?: unknown }).id === 'string'
+        ? (input as { id: string }).id
+        : undefined;
+    return { ok: false, diagnostics: schemaDiagnostics(parsed.error, 'part.invalid', id || undefined) };
+  }
+  const diagnostics = validatePart(parsed.data);
+  if (diagnostics.some((d) => d.severity === 'error')) return { ok: false, diagnostics };
+  return { ok: true, part: parsed.data, diagnostics };
+}
