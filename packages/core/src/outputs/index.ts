@@ -1,5 +1,5 @@
 // Report models: BOM sections, nozzle schedule, insulation rows, MTO, equipment and project reports
-// (docs/KERNEL.md §19, ADR-0027).
+// (docs/KERNEL.md §19, ADR-0029).
 export {
   BOM_SECTIONS,
   BOM_SECTION_OF,

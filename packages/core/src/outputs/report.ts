@@ -1,4 +1,4 @@
-// Report models (docs/KERNEL.md §19, PRD §17 and §19, ADR-0027): everything the per-equipment PDF/XLSX/CSV and
+// Report models (docs/KERNEL.md §19, PRD §17 and §19, ADR-0029): everything the per-equipment PDF/XLSX/CSV and
 // the project summary/roll-up/MTO print, as plain data in SI (kg, m², m³, mm). Renderers in apps/web format and
 // round with units/ and never recompute (ARCHITECTURE §5). Pure; never throws.
 import type { EquipmentEvaluation } from '../evaluate/equipment';

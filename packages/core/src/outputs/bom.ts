@@ -1,4 +1,4 @@
-// BOM sections, nozzle schedule and insulation rows for reports (docs/KERNEL.md §19, PRD §19.4, ADR-0027).
+// BOM sections, nozzle schedule and insulation rows for reports (docs/KERNEL.md §19, PRD §19.4, ADR-0029).
 // Pure regrouping of an evaluated equipment: no weight is computed here, only summed for subtotals.
 import type { Equipment } from '../model/equipment';
 import type { EquipmentResult, EvaluatedLine } from '../model/lines';

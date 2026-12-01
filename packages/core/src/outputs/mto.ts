@@ -1,4 +1,4 @@
-// Material take-off groupings (docs/KERNEL.md §19.2, PRD §14 and §19.5, ADR-0027): family × form for managers,
+// Material take-off groupings (docs/KERNEL.md §19.2, PRD §14 and §19.5, ADR-0029): family × form for managers,
 // spec × form × size for procurement. Sums of the kernel's per-primitive masses; nothing is re-weighed.
 import type { Equipment } from '../model/equipment';
 import type { EquipmentResult, EvaluatedLine, Primitive } from '../model/lines';

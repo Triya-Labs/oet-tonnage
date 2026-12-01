@@ -543,7 +543,7 @@ export {
   type WeightDelta,
 } from './package/index';
 
-// Report models (KERNEL §19, ADR-0027)
+// Report models (KERNEL §19, ADR-0029)
 export {
   BOM_SECTIONS,
   BOM_SECTION_OF,
