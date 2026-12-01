@@ -2,7 +2,7 @@
 // scopes, built-in (read-only), the user's library (this browser, every project) and the open project's own
 // copies, with promote (project → library), remove from library (which resets a replaced built-in), and export /
 // import of the library file. The only editable cell is the row's Select tick; the actions work on the ticks.
-import type { Part } from '@oet/tonnage-core';
+import { bodyBindings, type Part } from '@oet/tonnage-core';
 import { useId, useMemo, useRef, useState, type ChangeEvent } from 'react';
 import { t, type StringKey } from '../app/i18n';
 import {
@@ -17,13 +17,13 @@ import dialog from '../package/Dialog.module.css';
 import { builtinSpecs } from './available';
 import { useEvaluationStore } from '../store/evaluation';
 import { library, useLibraryStore } from '../store/library';
-import { selectDoc, useProjectStore } from '../store/project';
+import { usePartEditorStore } from '../parts/editorStore';
+import { selectDoc, selectEquipment, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { PartTablesDialog, type PartLayer } from '../tables/PartTablesDialog';
 import { downloadLibrary, importLibraryText } from './file';
 import {
   canPromote,
-  partIdentity,
   canRemove,
   filterRows,
   projectItems,
@@ -135,15 +135,25 @@ export function LibraryDialog() {
   const cols = useMemo(() => columns(), []);
 
   const picked = all.filter((r) => selected.has(r.rowId));
+  // Part authoring (ADR-0050): New part, or Edit the one ticked part (a built-in is saved as the user's copy).
+  const openPartEditor = usePartEditorStore((s) => s.open);
+  const equipment = useProjectStore(selectEquipment);
+  const partSources: Record<ScopeName, readonly Part[]> = {
+    builtin: builtin.parts,
+    library: lib.parts,
+    project: doc?.scoped.parts ?? [],
+  };
+  const pickedPart = picked.length === 1 && picked[0]!.kind === 'part' ? picked[0]! : undefined;
+  const editablePart = pickedPart
+    ? partSources[pickedPart.scope].find((p) => p.id === pickedPart.id && p.version === pickedPart.version)
+    : undefined;
+  const editorOptions = () => ({
+    takenIds: [...builtin.parts, ...lib.parts, ...(doc?.scoped.parts ?? [])].map((p) => p.id),
+    ...(equipment ? { bindings: bodyBindings(equipment.body) } : {}),
+  });
   const toPromote = picked.filter(canPromote);
   const replacing = toPromote.filter((r) => r.status === 'differs').length;
   const toRemove = picked.filter(canRemove);
-  const pickedPart = picked.length === 1 && picked[0]!.kind === 'part' ? picked[0]! : undefined;
-  const partOf = (r: ScopeRow): Part | undefined => {
-    const list =
-      r.scope === 'builtin' ? builtin.parts : r.scope === 'library' ? lib.parts : (project?.parts ?? []);
-    return list.find((p) => partIdentity(p) === r.identity);
-  };
   const ready = lib.status === 'ready' && !busy;
 
   const onChange = (next: Row[], change: TableChange) => {
@@ -340,19 +350,34 @@ export function LibraryDialog() {
           >
             {t('library.clearSelection')}
           </button>
-          <span className={styles.spacer} />
+          <button type="button" className={styles.secondary} onClick={() => openPartEditor(editorOptions())}>
+            {t('parts.editor.open')}
+          </button>
           <button
             type="button"
             className={styles.secondary}
-            disabled={!pickedPart}
+            disabled={!editablePart}
+            title={t('parts.editor.editDescription')}
+            onClick={() =>
+              editablePart &&
+              pickedPart &&
+              openPartEditor({ part: editablePart, layer: pickedPart.scope, ...editorOptions() })
+            }
+          >
+            {t('parts.editor.editTicked')}
+          </button>
+          <button
+            type="button"
+            className={styles.secondary}
+            disabled={!editablePart}
             title={t('library.editTablesHint')}
-            onClick={() => {
-              const part = pickedPart && partOf(pickedPart);
-              if (part && pickedPart) setTablesOf({ part, layer: pickedPart.scope });
-            }}
+            onClick={() =>
+              editablePart && pickedPart && setTablesOf({ part: editablePart, layer: pickedPart.scope })
+            }
           >
             {t('library.editTables')}
           </button>
+          <span className={styles.spacer} />
           <button
             type="button"
             className={styles.primary}

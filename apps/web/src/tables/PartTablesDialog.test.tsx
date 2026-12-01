@@ -4,6 +4,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testi
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { LibraryDialog } from '../library/LibraryDialog';
+import { registerLibraryPartSink } from '../parts/save';
 import { useEvaluationStore } from '../store/evaluation';
 import { startLibrary, useLibraryStore, type Library } from '../store/library';
 import { configureProjectStore, selectDoc, useProjectStore } from '../store/project';
@@ -37,9 +38,12 @@ beforeEach(async () => {
   };
   lib = startLibrary({ createChannel: () => undefined });
   await lib.ready;
+  const running = lib;
+  registerLibraryPartSink({ save: (p) => running.savePart(p), versions: (id) => running.partVersions(id) });
 });
 afterEach(() => {
   cleanup();
+  registerLibraryPartSink(undefined);
   lib?.stop();
   lib = undefined;
 });
@@ -113,7 +117,7 @@ describe('PartTablesDialog', () => {
     // A bad table name is shown on the field and blocks the save.
     fireEvent.change(screen.getByLabelText('Table name'), { target: { value: '1 dims' } });
     expect(screen.getByText(/letters, digits and _/)).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Save to project' }));
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Save to project' })));
     expect(screen.getByRole('alert').textContent).toMatch(/^Fix these before saving/);
     fireEvent.change(screen.getByLabelText('Table name'), { target: { value: 'dims' } });
 

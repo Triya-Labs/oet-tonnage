@@ -488,6 +488,10 @@ Placement: `elementId` and `levelRangeMm = [elevation, elevation + height]` for 
 
 `materialSpecId` is also the primitive's material (form `plate`, for the MTO). An empty `elementIds` covers every element except skirts and girth flanges (as insulation); an unknown id is `lining.element-unknown` and an element without an inside area `lining.element-unsupported` (warnings on `lining.<i>.elementIds[.k]`, the rest still counts). The `lining` category has the all-buckets rule row. Tubesheet cladding (`tubesheets[].cladding`, M5) reuses the layer shape but is not read here.
 
+### 16.11 Part preview (`evaluatePart`, ADR-0050)
+
+`evaluatePart(ctx, part | compiled, { qty, inputValues? }, { bindings?, id? })` weighs one part use without an equipment, for the part authoring test harness (PRD §12.6): the part (a draft need not be in any library) is compiled with the pack tables of the packs the project references, expanded with the entered `bindings` (no second pass: `equipment.*Kg` are entered like any binding), and each primitive goes through the same material resolution (project form-defaults) and `geometry/` evaluation as an equipment line (`evaluatePrimitive`, shared with `evaluateEquipment`). Returns `{ expansion, primitives, finishedKg, basis, diagnostics }`: the expansion's inputs/basis/provenance, one `PrimitiveResult` per part primitive in part order (signed kg × qty; ids `<id>:<primitive id>`, default id `preview`), the line mass by the §1 rule (floored at 0 with `line.negative-mass`), the line basis, and compile, input, material, geometry and line diagnostics in that order. A part placed on an equipment with the same binding values weighs the same.
+
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 
 "Issue revision" freezes one equipment: its inputs, the resolved settings, part versions and dataset rows, and the full result. Pure: ids, timestamps and the engineer profile are passed in.

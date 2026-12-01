@@ -1,15 +1,15 @@
 // Lookup tables of one part, opened from the Library dialog (PRD §12.3, §12.4; M4 item 3, ADR-0051). The draft
 // has its own undo history (Ctrl+Z here never reaches the project); saving writes the part, with its tables'
-// rows sorted, to the user library (`library().savePart`) or to the open project's scoped parts.
-import { parsePart, type LookupTable, type Part } from '@oet/tonnage-core';
+// rows sorted, through the part editor's `savePart` (ADR-0050) to the user library or the open project.
+import type { LookupTable, Part } from '@oet/tonnage-core';
 import { useId, useMemo, useState, type KeyboardEvent } from 'react';
 import { t } from '../app/i18n';
 import { Dialog } from '../package/Dialog';
 import dialog from '../package/Dialog.module.css';
 import { commit, createHistory, redo, undo, type History } from '../store/history';
-import { library, useLibraryStore } from '../store/library';
+import { savePart, useLibraryPartSink, type PartSaveScope } from '../parts/save';
+import { useLibraryStore } from '../store/library';
 import { selectDoc, useProjectStore } from '../store/project';
-import { savePartToProject } from './save';
 import { LookupTablesEditor } from './LookupTablesEditor';
 import { bumpPatch, partWithTables } from './model';
 import styles from './LookupTablesEditor.module.css';
@@ -36,7 +36,9 @@ export function PartTablesDialog({
   const versionId = useId();
   const doc = useProjectStore(selectDoc);
   const libParts = useLibraryStore((s) => s.parts);
-  const libReady = useLibraryStore((s) => s.status === 'ready');
+  const sink = useLibraryPartSink();
+  const libStatus = useLibraryStore((s) => s.status);
+  const libReady = libStatus === 'ready' && sink !== undefined;
 
   const tables = history.present;
   const draft = useMemo(() => ({ ...part, tables: [...tables] }), [part, tables]);
@@ -63,38 +65,30 @@ export function PartTablesDialog({
     e.stopPropagation();
   };
 
-  const save = async (scope: 'library' | 'project') => {
+  const save = async (scope: PartSaveScope) => {
     const out = partWithTables(part, tables, version.trim(), scope);
-    const parsed = parsePart(out);
-    if (!parsed.ok) {
-      const list = parsed.diagnostics
-        .filter((d) => d.severity === 'error')
-        .slice(0, 3)
-        .map((d) => d.message)
-        .join('; ');
+    setBusy(true);
+    const result = await savePart(out, scope);
+    setBusy(false);
+    if (!result.ok) {
+      const list =
+        result.error ??
+        result.diagnostics
+          .filter((d) => d.severity === 'error')
+          .slice(0, 3)
+          .map((d) => d.message)
+          .join('; ');
       setNotice({ tone: 'error', text: t('tables.save.invalid', { list }) });
       return;
     }
-    setBusy(true);
-    try {
-      if (scope === 'library') await library()!.savePart(parsed.part);
-      else savePartToProject({ ...parsed.part, scope: 'project' });
-      setSavedTables(tables);
-      setNotice({
-        tone: 'ok',
-        text: t(scope === 'library' ? 'tables.save.savedLibrary' : 'tables.save.savedProject', {
-          id: part.id,
-          version: out.version,
-        }),
-      });
-    } catch (e) {
-      setNotice({
-        tone: 'error',
-        text: t('tables.save.failed', { reason: e instanceof Error ? e.message : String(e) }),
-      });
-    } finally {
-      setBusy(false);
-    }
+    setSavedTables(tables);
+    setNotice({
+      tone: 'ok',
+      text: t(scope === 'library' ? 'tables.save.savedLibrary' : 'tables.save.savedProject', {
+        id: part.id,
+        version: out.version,
+      }),
+    });
   };
 
   const close = () => {

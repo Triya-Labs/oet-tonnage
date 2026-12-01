@@ -87,3 +87,31 @@ test('company-table-from-csv-changes-weight', async ({ page }) => {
   // Every primitive's qty is a multiple of n_chairs, so 12 → 24 chairs doubles the weight.
   await expect.poll(() => weightOf(cell(0, C.weight))).toBeCloseTo(twelve * 2, -1);
 });
+
+// The same editor inside the part editor (ADR-0050/0051): a CSV table drives an input in the test harness.
+test('part-editor-table-drives-input', async ({ page }) => {
+  await drum(page);
+  await page.getByRole('tab', { name: 'Attachments' }).click();
+  await page
+    .getByRole('combobox', { name: 'Edit part…' })
+    .selectOption({ label: 'Lifting lugs · v1.0.0 · built-in' });
+  const editor = page.getByTestId('part-editor');
+  const total = editor.getByTestId('part-total');
+  await expect(total).toHaveText(/\d/);
+  const before = await total.textContent();
+  const tables = editor.getByTestId('part-tables');
+  await tables.getByTestId('tables-csv-input').setInputFiles({
+    name: 'lug-thickness.csv',
+    mimeType: 'text/csv',
+    buffer: Buffer.from('t_shell (mm),t (mm)\n0,20\n10,30\n'),
+  });
+  await expect(tables.getByTestId('csv-summary')).toHaveText(/^2 rows; drives t\./);
+  await tables.getByRole('button', { name: 'Import', exact: true }).click();
+  // Shell t = 12 mm picks the 10 row, so the lug plate is 30 mm thick, from the table.
+  const inputs = editor.getByRole('grid', { name: 'Inputs' });
+  await expect(inputs.getByRole('row').filter({ hasText: /^t\s*mm/ })).toContainText('30 · table');
+  await expect(total).not.toHaveText(before!);
+  // Undo in the editor removes the table again.
+  await editor.getByRole('button', { name: 'Undo' }).click();
+  await expect(inputs.getByRole('row').filter({ hasText: /^t\s*mm/ })).toContainText('25 · default');
+});
