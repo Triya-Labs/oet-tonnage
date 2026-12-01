@@ -98,3 +98,15 @@ Decision:
 
 Consequences: changing any of these changes the value of saved parts, so it needs a new ADR (as ADR-0006 already requires for grammar changes) and a note in the part library's changelog.
 
+## ADR-0012 — `units/`: display conversion, default rounding and input parsing (2026-12-01, accepted)
+
+Context: M1.5 builds `core/units` (PRD §20, DATA-MODEL §9). The PRD fixes storage (SI), the imperial display units and five rounding steps, but leaves open the remaining steps, the rounding mode, how text is written and what input syntax is accepted. Decision (spec in `docs/KERNEL.md` §13):
+
+- **Exact factors.** Inch 25.4 mm, foot 304.8 mm, pound 0.45359237 kg are the 1959 definitions; area, volume, short-ton and mass-rate factors are derived from them in code, never typed as rounded decimals.
+- **Two display-only quantities.** `linearMass` (kg/m ↔ lb/ft) and `arealMass` (kg/m² ↔ lb/ft²) are added for section, coil, grating and cladding rates; they are not in `RoundingTable`, so they use the `units/` defaults and no schema changes. Adding them to the settings table later is non-breaking.
+- **Defaults the PRD leaves open** (product impact, revisitable via the "Review:" issue): imperial totals 10 lb; area 0.01 m² / 0.1 ft²; volume 0.001 m³ / 0.01 ft³; density 1 kg/m³ / 0.1 lb/ft³; linear mass 0.01 kg/m / 0.01 lb/ft; areal mass 0.1 kg/m² / 0.01 lb/ft². Each imperial step is within a factor ~4 of the metric one.
+- **Rounding mode: half away from zero, decimal-safe.** A relative slack of 8 ε (capped at 10⁻⁶ steps) makes decimal halves that doubles store just below .5 (1.005, 0.285) round as typed. Banker's rounding was rejected: datasheets and calculators round halves up, and checkers compare with a calculator (KERNEL §11).
+- **Text is locale-free.** Fixed decimals from the step so columns line up; optional thousands separator; imperial lengths/thicknesses as reduced fractions by default because the PRD's steps (1/16, 1/8 in) are fractions; `—` for non-finite values. No `Intl`, so reports are identical on every machine (KERNEL §12).
+- **Parsing is strict rather than clever.** A bare number is in the project's display unit; an explicit unit of the same dimension wins. Thousands separators only in groups of three; a decimal comma is refused with a message (`1,5` could be 1.5 or 15). `ton`/`tons` and `gal` are refused as ambiguous. Feet-inches are accepted for lengths. `parse` returns a result, never throws.
+
+Consequences: the UI binds every numeric input and output through `display`/`parse`; reports use `display` with `thousands`. Changing a default step changes printed numbers only, never stored values or weights.
