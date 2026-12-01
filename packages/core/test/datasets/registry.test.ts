@@ -86,10 +86,13 @@ describe('DATASET_GROUPS', () => {
       'materials',
       'pipe',
       'preset',
+      'rules',
       'section',
       'tube',
     ]);
     expect(DATASET_GROUPS.pipe.keys.map((k) => k.column)).toEqual(['nps', 'schedule']);
     expect(DATASET_GROUPS.flange.values).toEqual(['massKg']);
+    // rules.supports (oet-datasets 1.0.0) is keyed by its label column `key`, like presets.
+    expect(DATASET_GROUPS.rules.keys).toEqual([{ column: 'key', kind: 'label' }]);
   });
 });

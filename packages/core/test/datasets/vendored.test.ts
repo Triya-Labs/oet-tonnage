@@ -32,4 +32,12 @@ describe('vendored datasets', () => {
       for (const key of ds.rows.keys()) expect(r.row(name, key).ok, `${name} ${key}`).toBe(true);
     }
   });
+
+  it('serves rules.supports by its label key (KERNEL §4: anchor chairs ≤ 2000 mm OD → 8)', () => {
+    const parsed = files.map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')) as unknown);
+    const r = createDatasetResolver(buildDatasetIndex(parsed).index);
+    const row = r.row('rules.supports', 'skirt anchor chairs 2');
+    expect(row.ok).toBe(true);
+    if (row.ok) expect(row.value.values).toMatchObject({ odMaxMm: 2000, value: 8, unit: 'count' });
+  });
 });
