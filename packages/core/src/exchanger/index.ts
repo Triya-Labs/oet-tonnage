@@ -48,3 +48,11 @@ export {
   type TubeLayoutInput,
 } from './layout';
 export { exchangerTubeCount, type ExchangerTubeCount, type TubeCountOptions } from './count';
+export {
+  DEFAULT_TUBESHEET,
+  tubeBundleItems,
+  tubeLineId,
+  tubesheetLineId,
+  uTubeMeanBendRadiusMm,
+  type TubeBundleOptions,
+} from './tubes';
