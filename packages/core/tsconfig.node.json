@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  // The CLI and the tests run in Node; they may use Node APIs. Type-check only.
+  "compilerOptions": {
+    "noEmit": true,
+    "lib": ["ES2022"],
+    "types": ["node"]
+  },
+  "include": ["bin", "test", "vitest.config.ts"]
+}

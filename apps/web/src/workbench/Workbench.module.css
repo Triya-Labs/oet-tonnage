@@ -1,0 +1,71 @@
+/* Docked layout above 1366 px; at ≤1366 px the tree collapses to an icon rail and the live panel
+   becomes a right-hand drawer, while a strip under the editor keeps the five totals on screen
+   (docs/UI-DESIGN.md §2). Tokens widen both side panes at ≥1920 px. */
+.workbench {
+  display: grid;
+  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+  grid-template-columns: var(--tree-w) minmax(0, 1fr) var(--live-w);
+  grid-template-areas:
+    'top top top'
+    'tree editor live';
+  height: 100dvh;
+  min-width: 0;
+}
+
+.topbar {
+  grid-area: top;
+}
+
+.tree {
+  grid-area: tree;
+}
+
+.editor {
+  grid-area: editor;
+}
+
+.live {
+  grid-area: live;
+}
+
+.scrim {
+  display: none;
+}
+
+@media (max-width: 1366px) {
+  .workbench {
+    grid-template-columns: var(--rail-w) minmax(0, 1fr);
+    grid-template-areas:
+      'top top'
+      'tree editor';
+  }
+
+  .live {
+    position: fixed;
+    top: var(--topbar-h);
+    right: 0;
+    bottom: 0;
+    width: min(var(--live-w), 100vw);
+    z-index: var(--z-drawer);
+    box-shadow: var(--shadow-popover);
+    transform: translateX(100%);
+    visibility: hidden;
+    transition:
+      transform var(--dur-slow) var(--ease-out),
+      visibility 0s linear var(--dur-slow);
+  }
+
+  .workbench[data-live-open='true'] .live {
+    transform: none;
+    visibility: visible;
+    transition: transform var(--dur-slow) var(--ease-out);
+  }
+
+  .workbench[data-live-open='true'] .scrim {
+    display: block;
+    position: fixed;
+    inset: var(--topbar-h) 0 0 0;
+    z-index: calc(var(--z-drawer) - 1);
+    background: var(--scrim);
+  }
+}
