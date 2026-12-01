@@ -10,13 +10,19 @@ import {
   datasetVersions,
   evaluateProject,
   type Bucket,
-  type DatasetIndex,
   type Diagnostic,
   type EvaluationEnvironment,
   type MaterialCatalog,
   type ProjectResult,
 } from '../src/index';
-import { DEFAULT_DATASETS_DIR, issuesText, loadDatasetsDir, loadInput, loadMaterialsFile } from './env';
+import {
+  DEFAULT_DATASETS_DIR,
+  issuesText,
+  loadDatasetsDir,
+  loadInput,
+  loadMaterialsFile,
+  type LoadedDatasets,
+} from './env';
 
 export interface CliIo {
   out: (line: string) => void;
@@ -108,10 +114,15 @@ function allDiagnostics(r: ProjectResult): Diagnostic[] {
 
 function evaluate(
   input: { project: Parameters<typeof evaluateProject>[0]; packs: EvaluationEnvironment['packs'] },
-  index: DatasetIndex,
+  data: Pick<LoadedDatasets, 'index' | 'parts'>,
   materials: Omit<MaterialCatalog, 'project'> | undefined,
 ): ProjectResult {
-  return evaluateProject(input.project, { datasets: index, materials, packs: input.packs });
+  return evaluateProject(input.project, {
+    datasets: data.index,
+    materials,
+    packs: input.packs,
+    parts: { builtin: data.parts },
+  });
 }
 
 function evalCommand(args: Args, io: CliIo): number {
@@ -130,7 +141,7 @@ function evalCommand(args: Args, io: CliIo): number {
     io.err(`tonnage-cli eval: ${args.target}: ${input.message}`);
     return 2;
   }
-  const result = evaluate(input.value, datasets.index, materials);
+  const result = evaluate(input.value, datasets, materials);
   const diagnostics = [...datasets.diagnostics, ...input.value.diagnostics, ...result.diagnostics];
   const versions = datasetVersions(datasets.index);
   const out = args.summary
@@ -237,7 +248,7 @@ export function materialsCandidates(caseDir: string, root: string): string[] {
 export function checkCase(
   dir: string,
   root: string,
-  index: DatasetIndex,
+  data: Pick<LoadedDatasets, 'index' | 'parts'>,
 ): { problems: string[]; summary: string } {
   const problems: string[] = [];
   if (!existsSync(join(dir, 'README.md')))
@@ -273,7 +284,7 @@ export function checkCase(
     else problems.push(`${relative(root, materialsPath)}: ${m.message}`);
   }
 
-  const input = loadInput(join(dir, 'case.json'), index);
+  const input = loadInput(join(dir, 'case.json'), data.index);
   if (!input.ok) {
     problems.push(`case.json: ${input.message}`);
     return { problems, summary: '' };
@@ -284,9 +295,9 @@ export function checkCase(
     return { problems, summary: '' };
   }
 
-  const result = evaluate(input.value, index, materials);
+  const result = evaluate(input.value, data, materials);
   // Determinism (KERNEL §12): a second evaluation must be identical.
-  if (canonicalJson(result) !== canonicalJson(evaluate(input.value, index, materials))) {
+  if (canonicalJson(result) !== canonicalJson(evaluate(input.value, data, materials))) {
     problems.push('two evaluations differ (KERNEL §12 determinism)');
   }
 
@@ -340,7 +351,7 @@ function refCommand(args: Args, io: CliIo): number {
   let passed = 0;
   for (const c of cases) {
     const name = relative(dir, c) || '.';
-    const { problems, summary } = checkCase(c, dir, datasets.index);
+    const { problems, summary } = checkCase(c, dir, datasets);
     if (problems.length === 0) {
       passed++;
       io.out(`PASS ${name}: ${summary}`);

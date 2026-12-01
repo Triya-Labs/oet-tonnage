@@ -12,11 +12,13 @@ import {
   datasetVersions,
   landPackage,
   migrate,
+  parsePart,
   readPackage,
   type DatasetIndex,
   type Diagnostic,
   type MaterialCatalog,
   type Pack,
+  type Part,
   type ProjectDoc,
 } from '../src/index';
 
@@ -25,12 +27,22 @@ export const DEFAULT_DATASETS_DIR = fileURLToPath(new URL('../../../datasets', i
 
 const errorText = (e: unknown): string => (e instanceof Error ? e.message : String(e));
 
+/** The vendored data the CLI evaluates with: the dataset index and the built-in parts. */
+export interface LoadedDatasets {
+  index: DatasetIndex;
+  /** Built-in parts from `<dir>/parts/*.json` (oet-datasets `parts/`, ROADMAP M2 item 7) for `env.parts.builtin`. */
+  parts: Part[];
+  diagnostics: Diagnostic[];
+}
+
 /**
- * Index every `*.json` directly in `dir` (sorted by file name) with `buildDatasetIndex`. Subdirectories
- * (`packs/`) and other files are ignored. A missing directory is an empty index (no datasets synced yet); a file
- * that cannot be read or parsed is a `cli.dataset-unreadable` error and the rest still load.
+ * Index every `*.json` directly in `dir` (sorted by file name) with `buildDatasetIndex`, and parse every
+ * `parts/*.json` with `parsePart` as the built-in part layer (KERNEL §15.5). `packs/` and other files are
+ * ignored. A missing directory is an empty index with no parts (no datasets synced yet); a file that cannot be
+ * read or parsed is a `cli.dataset-unreadable` error, a part the kernel refuses is `cli.part-invalid` with its
+ * first problems, and the rest still load.
  */
-export function loadDatasetsDir(dir: string): { index: DatasetIndex; diagnostics: Diagnostic[] } {
+export function loadDatasetsDir(dir: string): LoadedDatasets {
   const diagnostics: Diagnostic[] = [];
   const files: unknown[] = [];
   if (existsSync(dir) && statSync(dir).isDirectory()) {
@@ -50,7 +62,42 @@ export function loadDatasetsDir(dir: string): { index: DatasetIndex; diagnostics
     }
   }
   const built = buildDatasetIndex(files);
-  return { index: built.index, diagnostics: [...diagnostics, ...built.diagnostics] };
+  const parts = loadPartsDir(join(dir, 'parts'), diagnostics);
+  return { index: built.index, parts, diagnostics: [...diagnostics, ...built.diagnostics] };
+}
+
+function loadPartsDir(dir: string, diagnostics: Diagnostic[]): Part[] {
+  const parts: Part[] = [];
+  if (!existsSync(dir) || !statSync(dir).isDirectory()) return parts;
+  for (const name of readdirSync(dir).sort()) {
+    const path = join(dir, name);
+    if (!name.endsWith('.json') || !statSync(path).isFile()) continue;
+    const raw = readJson(path);
+    if (!raw.ok) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'cli.dataset-unreadable',
+        message: `${path}: ${raw.message}`,
+        path: `parts/${name}`,
+      });
+      continue;
+    }
+    const parsed = parsePart(raw.value);
+    if (parsed.ok) parts.push(parsed.part);
+    for (const d of parsed.diagnostics) {
+      if (parsed.ok && d.severity !== 'error')
+        diagnostics.push({ ...d, path: `parts/${name}:${d.path ?? ''}` });
+    }
+    if (!parsed.ok) {
+      diagnostics.push({
+        severity: 'error',
+        code: 'cli.part-invalid',
+        message: `${path}: ${issuesText(parsed.diagnostics.map((d) => ({ path: d.path ?? '', message: `${d.code} ${d.message}` })))}`,
+        path: `parts/${name}`,
+      });
+    }
+  }
+  return parts;
 }
 
 /**

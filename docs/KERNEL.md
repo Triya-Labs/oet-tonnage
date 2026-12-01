@@ -71,9 +71,9 @@ Contract (`evaluate/nozzles`, ADR-0022) in §16.6. Per row: neck = `pipe(nps, sc
 
 ## 4. Supports (built-in parametric parts)
 
-Shipped as `Part`s with inputs bound to `shell.OD`/`shell.t`/`equipment.operatingKg` and generic defaults:
+Shipped as `Part`s with inputs bound to `shell.OD`/`shell.t`/`equipment.operatingKg` and generic defaults (ADR-0025: authored in oet-datasets `parts/`, vendored to `datasets/parts/`, ids `builtin.<name>`; rule values from `rules.supports`; one instance of `builtin.saddle-set`, `builtin.anchor-chairs`, `builtin.leg-set`, `builtin.support-lugs` is the whole set, its count an input):
 
-- **Skirt**: cylinder/cone (ID = shell OD − 2·t_skirt, height H, t default = shell t), base ring annulus (width default 0.08·OD, t default 1.5·t_skirt), anchor chairs count = bolt count (default by OD class: ≤1000 → 4, ≤2000 → 8, ≤3000 → 12, else 16) × chair part (two gussets + top plate, dims by table), fireproofing area = π·OD·H (operating-only).
+- **Skirt**: the skirt shell is a body element (§16.6); the base ring (`builtin.base-ring`) and anchor chairs (`builtin.anchor-chairs`) are parts. Rule: cylinder/cone (ID = shell OD − 2·t_skirt, height H, t default = shell t), base ring annulus (width default 0.08·OD, t default 1.5·t_skirt), anchor chairs count = bolt count (default by OD class: ≤1000 → 4, ≤2000 → 8, ≤3000 → 12, else 16) × chair part (two gussets + top plate, dims by table), fireproofing area = π·OD·H (operating-only).
 - **Saddles** (×2 default): web plate (width 0.3·OD… table by OD), base plate, ribs count by width, wear plate (arc 120°, width 0.3·OD... table), all thickness defaults ≈ shell t floored at 8 mm.
 - **Legs**: section × count × length + base plates + optional bracing length.
 - **Lugs/brackets**: gusset + base plate + top plate × count.
@@ -411,7 +411,7 @@ Elements are additive along the axis: a head's straight flange is its own cylind
 
 **Insulation (`insulationBuilder`).** Per layer, line `<layerId>:insulation` (category `insulation`, label `Insulation (hot) 50 mm`): A = Σ outside area of the elements offset by t_ins (`elementOutsideAreaM2`, §5) × (1 + extraPct); primitives `:insulation` `area(A, t_ins/1000 × ρ)` and `:cladding` `area(A, claddingKgPerM2)`. Empty `elementIds` = every element except skirts and girth flanges; unknown or unsupported elements are `insulation.element-unknown` / `insulation.element-unsupported` warnings.
 
-**Supports.** Saddles, skirts-as-parts, legs and lugs stay part instances through `supportsBuilder` (§4, §16.3: `shell.OD`/`shell.t` bindings); the built-in saddle part is M2 item 7.
+**Supports.** Saddles, skirts-as-parts, legs and lugs stay part instances through `supportsBuilder` (§4, §16.3: `shell.OD`/`shell.t` bindings); the built-in `builtin.saddle-set` (M2 item 7, ADR-0025) binds `shell.OD`/`shell.t`.
 
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 
