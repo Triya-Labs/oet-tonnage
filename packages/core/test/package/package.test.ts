@@ -244,6 +244,44 @@ describe('buildPackage (self-containment)', () => {
   });
 });
 
+/** `value` with every object's keys in reverse order, recursively: same content, different key order. */
+function reversedKeys<T>(value: T): T {
+  if (Array.isArray(value)) return value.map(reversedKeys) as T;
+  if (value === null || typeof value !== 'object') return value;
+  const out: Record<string, unknown> = {};
+  for (const k of Object.keys(value).reverse()) out[k] = reversedKeys((value as Record<string, unknown>)[k]);
+  return out as T;
+}
+
+describe('buildPackage (key order, issue #58)', () => {
+  it('writes the same bytes and content hash whatever the key order of the project and library data', () => {
+    const a = built();
+    const env = {
+      ...SENDER_ENV,
+      materials: { ...SENDER_ENV.materials!, library: [reversedKeys(LIB_SPEC)] },
+      parts: { ...SENDER_ENV.parts, library: [reversedKeys(LIB_PLATE)] },
+      packs: [reversedKeys(PACK)],
+      datasetOverrides: reversedKeys(SENDER_ENV.datasetOverrides),
+    };
+    const b = buildPackage(reversedKeys(withRevision()), env, OPTS);
+    if (!b.ok) throw new Error(JSON.stringify(b.diagnostics));
+    // Hand-derived: reversing keys changes no value, so every hashed file must be byte-identical and the
+    // manifest hash (over the file bytes) equal.
+    for (const path of Object.keys(a.files)) {
+      expect(strFromU8(b.files[path]!), path).toBe(strFromU8(a.files[path]!));
+    }
+    expect(b.manifest.contentHash).toBe(a.manifest.contentHash);
+  });
+
+  it('writes project.json with sorted keys, pretty-printed', () => {
+    const text = strFromU8(built().files['project.json']!);
+    const top = Object.keys(JSON.parse(text) as object);
+    expect(top).toEqual([...top].sort());
+    expect(text.startsWith('{\n  "')).toBe(true);
+    expect(text.endsWith('}\n')).toBe(true);
+  });
+});
+
 describe('exportPackage → readPackage round trip (TESTING.md)', () => {
   it('is deterministic: the same project and options give the same bytes', () => {
     expect(Buffer.from(exported()).equals(Buffer.from(exported()))).toBe(true);

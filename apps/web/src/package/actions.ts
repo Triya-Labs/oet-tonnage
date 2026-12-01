@@ -4,7 +4,6 @@
 // (../store/projectFiles.ts) call these, and persistence stays in ../store/.
 import {
   PACKAGE_EXTENSION,
-  ProjectDocSchema,
   exportPackage,
   importEquipment,
   landPackage,
@@ -73,10 +72,8 @@ export async function buildPackageFile(
   const chosen = new Set(req.equipmentIds ?? []);
   const equipmentIds =
     req.kind === 'equipment' ? doc.equipment.filter((e) => chosen.has(e.id)).map((e) => e.id) : undefined;
-  // Written in schema order: an in-memory document keeps the key order of its edits, a read one has the
-  // schema's, and `project.json` is hashed as bytes — so a round trip must not depend on edit history.
-  const parsed = ProjectDocSchema.safeParse(doc);
-  const r = exportPackage(parsed.success ? parsed.data : doc, env, {
+  // The kernel writes `project.json` with sorted keys, so the content hash does not depend on edit order (#58).
+  const r = exportPackage(doc, env, {
     kind: req.kind,
     equipmentIds,
     exportedAt: new Date(req.now).toISOString(),

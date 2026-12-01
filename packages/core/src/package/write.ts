@@ -13,7 +13,7 @@ import type { Pack, Part } from '../model/parts';
 import type { ProjectDoc } from '../model/project';
 import { CURRENT_SCHEMA_VERSION } from '../model/scalars';
 import type { DatasetOverride, EngineerProfile, MaterialSpec } from '../model/settings';
-import { cloneJson, contentHash, sha256Hex, utf8 } from '../snapshots/hash';
+import { canonicalJson, cloneJson, contentHash, sha256Hex, utf8 } from '../snapshots/hash';
 import {
   PACKAGE_FORMAT,
   PACKAGE_FORMAT_VERSION,
@@ -50,6 +50,13 @@ export type ExportPackageResult =
   | { ok: false; diagnostics: Diagnostic[] };
 
 const json = (v: unknown): Uint8Array => utf8(`${JSON.stringify(v, null, 2)}\n`);
+
+/**
+ * A hashed JSON file: pretty-printed with every object's keys sorted (the key order of `canonicalJson`), so the
+ * bytes, and the package `contentHash` over them, depend on content only, not on the key order an in-memory
+ * document picked up from its edits (issue #58).
+ */
+const sortedJson = (v: unknown): Uint8Array => json(JSON.parse(canonicalJson(v)));
 
 /** The package `contentHash` (KERNEL §18.1): hash of `{ files: { path: sha256-<hex> } }` over every file but the manifest. */
 export function packageContentHash(files: PackageFileMap): string {
@@ -202,7 +209,7 @@ export function buildPackage(
   const doc = packagedProject(project, ids, opts.kind, evaluations, stripCost);
 
   const files: PackageFileMap = {};
-  files[PACKAGE_PATHS.project] = json(doc);
+  files[PACKAGE_PATHS.project] = sortedJson(doc);
 
   // Library parts expanded (resolved.parts holds the effective Part of each id@version used).
   const libraryParts = new Map<string, Part>();
@@ -215,7 +222,7 @@ export function buildPackage(
     }
   }
   for (const part of libraryParts.values()) {
-    files[versionedFileName(PACKAGE_PATHS.partsDir, part.id, part.version)] = json(part);
+    files[versionedFileName(PACKAGE_PATHS.partsDir, part.id, part.version)] = sortedJson(part);
   }
 
   // Packs the project references.
@@ -233,7 +240,7 @@ export function buildPackage(
       continue;
     }
     packs.push(pack);
-    files[versionedFileName(PACKAGE_PATHS.packsDir, pack.id, pack.version)] = json(pack);
+    files[versionedFileName(PACKAGE_PATHS.packsDir, pack.id, pack.version)] = sortedJson(pack);
   }
 
   // Dataset overrides from outside the project, for the rows used.
@@ -245,7 +252,7 @@ export function buildPackage(
     library: pick(env.datasetOverrides?.library),
   };
   if (overrides.pack.length + overrides.library.length > 0)
-    files[PACKAGE_PATHS.datasetOverrides] = json(overrides);
+    files[PACKAGE_PATHS.datasetOverrides] = sortedJson(overrides);
 
   // Library material specs used.
   const specs: MaterialSpec[] = [];
@@ -254,7 +261,7 @@ export function buildPackage(
     if (found && found.layer === 'library') specs.push(found.spec);
   }
   specs.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
-  if (specs.length > 0) files[PACKAGE_PATHS.specs] = json(specs);
+  if (specs.length > 0) files[PACKAGE_PATHS.specs] = sortedJson(specs);
 
   // Assets referenced anywhere in what the package carries.
   const assetIds = new Set<string>();
