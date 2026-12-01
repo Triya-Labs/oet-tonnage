@@ -47,10 +47,35 @@ describe('tubeLanes', () => {
     ]);
   });
 
-  it('6 passes: horizontal centre lane + vertical lanes at x = −Rc + i·2Rc/3 = ±16.833', () => {
-    // 2Rc/3 = 101/3 = 33.667; −50.5 + 33.667 = −16.833; −50.5 + 67.333 = 16.833.
+  it('6 passes (straight tubes): two equal-area horizontal lanes + a vertical centre lane (3 × 2)', () => {
+    // Chords at ±d cut the centre circle (Rc 50.5) into thirds: Rc²·acos(d/Rc) − d·√(Rc² − d²) = π·Rc²/3,
+    // i.e. acos(t) − t·√(1 − t²) = π/3 = 1.0472 with t = d/Rc → t = 0.26493 (acos 1.30266 − 0.26493 × 0.96427
+    // = 1.30266 − 0.25546 = 1.04720), d = 0.26493 × 50.5 = 13.379.
     const lanes = tubeLanes({ ...base, passes: 6 });
-    expect(lanes.map((l) => l.axis)).toEqual(['h', 'v', 'v']);
+    expect(lanes.map((l) => l.axis)).toEqual(['h', 'h', 'v']);
+    expect(lanes[0]!.offsetMm).toBeCloseTo(13.379, 3);
+    expect(lanes[1]!.offsetMm).toBeCloseTo(-13.379, 3);
+    expect(lanes[2]!.offsetMm).toBe(0);
+  });
+
+  it('8 passes (straight tubes): three equal-area horizontal lanes (0, ±d) + a vertical centre lane (4 × 2)', () => {
+    // Quarters: acos(t) − t·√(1 − t²) = π/4 = 0.7854 → t = 0.40397 (acos 1.15494 − 0.40397 × 0.91477
+    // = 1.15494 − 0.36954 = 0.78540), d = 0.40397 × 50.5 = 20.40.
+    const lanes = tubeLanes({ ...base, passes: 8 });
+    expect(lanes.map((l) => l.axis)).toEqual(['h', 'h', 'h', 'v']);
+    expect(lanes[0]!.offsetMm).toBeCloseTo(20.4, 1);
+    expect(lanes[1]!.offsetMm).toBe(0);
+    expect(lanes[2]!.offsetMm).toBeCloseTo(-20.4, 1);
+  });
+
+  it('6-pass U-tubes keep the centre bend lane + vertical lanes at x = −Rc + i·2Rc/3 = ±16.833', () => {
+    // 2Rc/3 = 101/3 = 33.667; −50.5 + 33.667 = −16.833; −50.5 + 67.333 = 16.833.
+    const lanes = tubeLanes({ ...base, passes: 6, uTube: true, minBendRadiusMm: 20 });
+    expect(lanes.map((l) => [l.axis, l.role])).toEqual([
+      ['h', 'u-bend'],
+      ['v', 'pass'],
+      ['v', 'pass'],
+    ]);
     expect(lanes[1]!.offsetMm).toBeCloseTo(-16.8333, 3);
     expect(lanes[2]!.offsetMm).toBeCloseTo(16.8333, 3);
   });
@@ -123,6 +148,18 @@ describe('tubeLayout', () => {
     const l = layout({ passes: 3 });
     expect(l.holeCount).toBe(11);
     expect(l.compartmentHoles).toEqual([3, 5, 3]);
+  });
+
+  it('90° square, 6 passes, lane 0 (half width = OD/2 = 9.5): 3 + 3 / 2 + 2 / 3 + 3 = 16 holes', () => {
+    // Lanes y = ±13.379, x = 0. Bands: top y ≥ 22.879, middle −3.879 … 3.879, bottom y ≤ −22.879;
+    // left x ≤ −9.5, right x ≥ 9.5 (columns ±9.5, ±34.5).
+    // Top, rows 22.879 (y² 523.4) and 47.879 (y² 2292.4): (9.5, 22.879) r² 613.7, (34.5, 22.879) 1713.7,
+    // (9.5, 47.879) 2382.7 ≤ 2550.25; (34.5, 47.879) 3482.6 out → 3 a side.
+    // Middle, one row anchored at its low edge y = −3.879 (y² 15.0): x = ±9.5 (105.3), ±34.5 (1205.3);
+    // ±59.5 out → 2 a side. Bottom mirrors the top (anchored at −22.879 going down) → 3 a side.
+    const l = layout({ passes: 6, laneWidthMm: 0 });
+    expect(l.holeCount).toBe(16);
+    expect(l.compartmentHoles).toEqual([3, 3, 2, 2, 3, 3]);
   });
 
   it('30° triangular, 1 pass: 19 holes', () => {

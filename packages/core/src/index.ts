@@ -539,6 +539,7 @@ export {
   exchangerOtl,
   exchangerSideElements,
   exchangerTubeDims,
+  equalAreaOffsets,
   exchangerTubeCount,
   ntiwBandMm,
   otlClearanceMm,

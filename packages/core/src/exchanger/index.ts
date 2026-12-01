@@ -37,6 +37,7 @@ export {
 } from './hardware';
 export {
   DEFAULT_TUBE_LAYOUT,
+  equalAreaOffsets,
   tubeCountFormula,
   tubeLanes,
   tubeLayout,

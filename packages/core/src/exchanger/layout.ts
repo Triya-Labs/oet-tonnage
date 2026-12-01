@@ -111,10 +111,43 @@ function minBendRadius(input: TubeLayoutInput): number {
 }
 
 /**
- * Pass-partition lanes (KERNEL §6.2): even passes → a horizontal centre lane plus passes/2 − 1 vertical lanes
- * at x = −Rc + i·2Rc/(passes/2); odd passes (straight tubes only) → passes − 1 vertical lanes at
- * x = −Rc + i·2Rc/passes; 1 pass → none. Rc = (OTL − OD)/2. Half width (centre exclusion) = lane/2 + OD/2;
- * for U-tubes the centre lane is the bend lane with half width max(lane/2 + OD/2, min bend radius). mm.
+ * Offsets d₁ > d₂ > … of the k − 1 chords that cut a circle of radius r into k bands of equal area (KERNEL §6.2):
+ * segmentArea(r, dᵢ) = i·πr²/k, by bisection; mirrored so the set is symmetric (k even → 0 in the middle). mm.
+ */
+export function equalAreaOffsets(r: number, k: number): number[] {
+  const out: number[] = [];
+  for (let i = 1; i < k; i++) {
+    if (2 * i === k) {
+      out.push(0);
+      continue;
+    }
+    if (2 * i > k) {
+      out.push(-out[k - 1 - i]!);
+      continue;
+    }
+    const target = (i * Math.PI * r * r) / k;
+    let lo = 0;
+    let hi = r;
+    for (let it = 0; it < 80; it++) {
+      const m = (lo + hi) / 2;
+      if (segmentArea(r, m) > target) lo = m;
+      else hi = m;
+    }
+    out.push(clean((lo + hi) / 2));
+  }
+  return out;
+}
+
+/**
+ * Pass-partition lanes (KERNEL §6.2, ADR-0056, ADR-0065). Rc = (OTL − OD)/2.
+ * - 1 pass: none.
+ * - 2 passes, and U-tubes with any even count: a horizontal centre lane plus passes/2 − 1 vertical lanes at
+ *   x = −Rc + i·2Rc/(passes/2) (U-tubes bend across the centre lane).
+ * - Straight tubes, even passes ≥ 4: passes/2 − 1 horizontal lanes that cut the centre circle into passes/2
+ *   bands of equal area (`equalAreaOffsets`), plus a vertical centre lane: 4 = quadrants, 6 = 3 × 2, 8 = 4 × 2.
+ * - Odd passes (straight tubes only): passes − 1 vertical lanes at x = −Rc + i·2Rc/passes.
+ * Half width (centre exclusion) = lane/2 + OD/2; the U-bend lane's is max(lane/2 + OD/2, min bend radius).
+ * Horizontal lanes come first, top to bottom. mm.
  */
 export function tubeLanes(input: TubeLayoutInput): TubeLane[] {
   const rc = (input.otlMm - input.tubeOdMm) / 2;
@@ -127,13 +160,18 @@ export function tubeLanes(input: TubeLayoutInput): TubeLane[] {
       lanes.push({ axis: 'v', offsetMm: -rc + (i * 2 * rc) / bands, halfWidthMm: half, role: 'pass' });
     }
   };
-  if (n % 2 === 0) {
+  if (n % 2 === 0 && (input.uTube || n === 2)) {
     lanes.push(
       input.uTube
         ? { axis: 'h', offsetMm: 0, halfWidthMm: Math.max(half, minBendRadius(input)), role: 'u-bend' }
         : { axis: 'h', offsetMm: 0, halfWidthMm: half, role: 'pass' },
     );
     vertical(n / 2);
+  } else if (n % 2 === 0) {
+    for (const y of equalAreaOffsets(rc, n / 2)) {
+      lanes.push({ axis: 'h', offsetMm: y, halfWidthMm: half, role: 'pass' });
+    }
+    lanes.push({ axis: 'v', offsetMm: 0, halfWidthMm: half, role: 'pass' });
   } else {
     vertical(n);
   }
@@ -228,13 +266,15 @@ export function tubeLayout(
   const lanes = tubeLanes(input);
   const cut = impingementCut(input);
 
-  const hLane = lanes.find((l) => l.axis === 'h');
-  const yBands: [number, number][] = hLane
-    ? [
-        [hLane.offsetMm + hLane.halfWidthMm, Infinity],
-        [-Infinity, hLane.offsetMm - hLane.halfWidthMm],
-      ]
-    : [[-Infinity, Infinity]];
+  // Bands between lanes: y top → bottom, x left → right.
+  const hLanes = lanes.filter((l) => l.axis === 'h').sort((p, q) => q.offsetMm - p.offsetMm);
+  const yBands: [number, number][] = [];
+  let top = Infinity;
+  for (const l of hLanes) {
+    yBands.push([l.offsetMm + l.halfWidthMm, top]);
+    top = l.offsetMm - l.halfWidthMm;
+  }
+  yBands.push([-Infinity, top]);
   const vLanes = lanes.filter((l) => l.axis === 'v').sort((p, q) => p.offsetMm - q.offsetMm);
   const xBands: [number, number][] = [];
   let left = -Infinity;
@@ -316,7 +356,7 @@ function segmentArea(r: number, d: number): number {
  * Area-method tube count (KERNEL §6.2): holes = C·(π·Rc² − Σ chord·w_eff + Σ crossings w_h·w_v − impingement
  * segment) / (a·b), with Rc = (OTL − OD)/2, cell a·b = p²·√3/2 (30°, 60°) or p² (45°, 90°), chord =
  * 2√(Rc² − offset²), w_eff = max(0, 2·half width − lattice period across the lane) (the first row sits on
- * the lane edge), plus period/4 on a vertical lane for each neighbouring band bounded by lanes on both sides
+ * the lane edge), plus period/4 on a lane for each neighbouring band bounded by parallel lanes on both sides
  * (anchored at one edge only). `tubeCount` rounds down: straight tubes to a multiple of passes, U-tubes to ⌊holes/2⌋.
  * `calibration` C (default 1). The generator's test oracle and its fallback for very large layouts. mm.
  */
@@ -328,13 +368,16 @@ export function tubeCountFormula(
   const lat = lattice(input.layoutDeg, input.pitchMm);
   const lanes = tubeLanes(input);
   const period = (l: TubeLane) => (l.axis === lat.rows ? lat.b : lat.shifted ? lat.a / 2 : lat.a);
-  // A band between two vertical lanes is anchored at one edge only: on average it packs half a period less
+  // A band between two parallel lanes is anchored at one edge only: on average it packs half a period less
   // along its length, booked as period/4 on each lane bounding it.
-  const v = lanes.filter((l) => l.axis === 'v');
-  const bounded = (i: number) => (i > 0 ? 1 : 0) + (i < v.length - 1 ? 1 : 0);
-  const weff = (l: TubeLane) =>
-    Math.max(0, 2 * l.halfWidthMm - period(l)) +
-    (l.axis === 'v' ? (bounded(v.indexOf(l)) * period(l)) / 4 : 0);
+  const sameAxis = (l: TubeLane) =>
+    lanes.filter((m) => m.axis === l.axis).sort((p, q) => p.offsetMm - q.offsetMm);
+  const bounded = (l: TubeLane) => {
+    const list = sameAxis(l);
+    const i = list.indexOf(l);
+    return (i > 0 ? 1 : 0) + (i < list.length - 1 ? 1 : 0);
+  };
+  const weff = (l: TubeLane) => Math.max(0, 2 * l.halfWidthMm - period(l)) + (bounded(l) * period(l)) / 4;
   let area = Math.PI * rc * rc;
   for (const l of lanes) {
     if (Math.abs(l.offsetMm) < rc) area -= 2 * Math.sqrt(rc * rc - l.offsetMm ** 2) * weff(l);
