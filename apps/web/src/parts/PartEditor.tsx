@@ -15,6 +15,7 @@ import {
   type Part,
   type PartInput,
   type PartPrimitive,
+  type Primitive,
   type PrimitiveResult,
 } from '@oet/tonnage-core';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
@@ -46,6 +47,8 @@ import {
 import { isDirty, usePartEditorStore, type PartEditorSession } from './editorStore';
 import { kindSpec } from './kinds';
 import { PartPreview } from './PartPreview';
+import { profileShape } from './profile';
+import { ProfileEditor } from './ProfileEditor';
 import { replacesUsedVersion, savePart, useLibraryPartSink, type PartSaveScope } from './save';
 import styles from './PartEditor.module.css';
 
@@ -156,14 +159,22 @@ function PointsField({
 function Inspector({
   prim,
   result,
+  expanded,
+  names,
+  scope,
   onChange,
 }: {
   prim: PartPrimitive | undefined;
   result: PrimitiveResult | undefined;
+  /** The selected primitive as the kernel expanded it at the test harness values. */
+  expanded: Primitive | undefined;
+  names: readonly string[];
+  scope: Readonly<Record<string, number>>;
   onChange: (p: PartPrimitive, key: string) => void;
 }) {
   if (!prim) return <p className={dialog.hint}>{t('parts.inspector.none')}</p>;
   const spec = kindSpec(prim.kind);
+  const shape = profileShape(prim);
   return (
     <section className={styles.inspector} aria-labelledby="part-inspector-title" data-testid="part-inspector">
       <h3 id="part-inspector-title" className={styles.sectionTitle}>
@@ -172,7 +183,9 @@ function Inspector({
       <div className={styles.paramGrid}>
         {spec.params.map((p) =>
           p.unit === 'points' ? (
-            <PointsField key={`${prim.id}:${p.name}`} prim={prim} name={p.name} onChange={onChange} />
+            shape?.param === p.name ? null : (
+              <PointsField key={`${prim.id}:${p.name}`} prim={prim} name={p.name} onChange={onChange} />
+            )
           ) : (
             <ParamField
               key={`${prim.id}:${p.name}`}
@@ -185,6 +198,18 @@ function Inspector({
           ),
         )}
       </div>
+      {shape && (
+        <ProfileEditor
+          key={`${prim.id}:${shape.param}`}
+          prim={prim}
+          shape={shape}
+          names={names}
+          expanded={expanded}
+          scope={scope}
+          onChange={onChange}
+          textEditor={<PointsField prim={prim} name={shape.param} onChange={onChange} />}
+        />
+      )}
       {result && <p className={styles.basis}>{result.basis}</p>}
     </section>
   );
@@ -343,6 +368,13 @@ function Editor({ session }: { session: PartEditorSession }) {
 
   const selected = draft.primitives.find((p) => p.id === session.selectedId);
   const selectedResult = selected ? weights.get(selected) : undefined;
+  const selectedIndex = selected ? draft.primitives.indexOf(selected) : -1;
+  const selectedExpanded = selectedIndex >= 0 ? evaluation?.expansion.primitives[selectedIndex] : undefined;
+  const inputNames = useMemo(() => draft.inputs.map((i) => i.name), [draft.inputs]);
+  const inputScope = useMemo(
+    () => Object.fromEntries((evaluation?.expansion.inputs ?? []).map((i) => [i.name, i.value])),
+    [evaluation],
+  );
   const bindings = usedBindings(draft);
   const errors = (evaluation?.diagnostics ?? []).filter((d) => d.severity === 'error').length;
   const used = replacesUsedVersion(doc, draft);
@@ -570,6 +602,9 @@ function Editor({ session }: { session: PartEditorSession }) {
           <Inspector
             prim={selected}
             result={selectedResult}
+            expanded={selectedExpanded}
+            names={inputNames}
+            scope={inputScope}
             onChange={(p, key) =>
               edit({ ...draft, primitives: draft.primitives.map((x) => (x === selected ? p : x)) }, key)
             }

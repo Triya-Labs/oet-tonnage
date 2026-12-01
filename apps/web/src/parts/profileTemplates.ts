@@ -113,7 +113,8 @@ export interface ProfileTemplate {
   check(values: Readonly<Record<string, number>>): { field: string; reason: TemplateProblem } | undefined;
 }
 
-export type TemplateProblem = 'positive' | 'notNegative' | 'holeTooBig' | 'rimTooBig' | 'knuckleTooBig' | 'crownTooSmall';
+export type TemplateProblem =
+  'positive' | 'notNegative' | 'holeTooBig' | 'rimTooBig' | 'knuckleTooBig' | 'crownTooSmall';
 
 const n = (v: Coord): number => (typeof v === 'number' ? v : Number(v));
 const chords = (v: Coord): number => Math.max(1, Math.round(n(v)));

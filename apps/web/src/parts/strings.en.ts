@@ -221,8 +221,10 @@ export const partStrings = {
   'parts.profile.template.fieldHint': 'Numbers or expressions of the inputs; the points follow the inputs.',
   'parts.profile.template.apply': 'Replace the profile',
   'parts.profile.template.cancel': 'Cancel',
-  'parts.profile.template.applied': 'Profile replaced by the template ({n} points). Undo restores the previous one.',
-  'parts.profile.template.needT': 'Templates draw a thin wall; give the revolve a thickness t to weigh it as one.',
+  'parts.profile.template.applied':
+    'Profile replaced by the template ({n} points). Undo restores the previous one.',
+  'parts.profile.template.needT':
+    'Templates draw a thin wall; give the revolve a thickness t to weigh it as one.',
   'parts.profile.template.count': 'Give a whole number of chords from 1 to 96.',
   'parts.profile.template.reason.positive': '{field} must be more than 0.',
   'parts.profile.template.reason.notNegative': '{field} cannot be negative.',
@@ -230,5 +232,6 @@ export const partStrings = {
   'parts.profile.template.reason.rimTooBig': 'The rim D/2 cannot exceed the sphere radius Rc.',
   'parts.profile.template.reason.knuckleTooBig': 'The knuckle rk must be smaller than D/2.',
   'parts.profile.template.reason.crownTooSmall': 'The crown radius Rc must exceed D/2.',
-  'parts.profile.template.unresolved': '{field} did not resolve at the test harness values; check the inputs.',
+  'parts.profile.template.unresolved':
+    '{field} did not resolve at the test harness values; check the inputs.',
 } as const;

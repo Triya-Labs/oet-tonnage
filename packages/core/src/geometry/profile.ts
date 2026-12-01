@@ -23,7 +23,8 @@ const SAME = 1e-9;
 const same = (a: Point, b: Point): boolean => Math.abs(a[0] - b[0]) <= SAME && Math.abs(a[1] - b[1]) <= SAME;
 
 /** z-component of (b − a) × (c − a). */
-const cross = (a: Point, b: Point, c: Point): number => (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+const cross = (a: Point, b: Point, c: Point): number =>
+  (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
 
 /** Sign with a tolerance scaled to the segment sizes, so float noise on collinear points reads as 0. */
 function orient(a: Point, b: Point, c: Point): -1 | 0 | 1 {
@@ -65,8 +66,10 @@ export function profileIssues(points: readonly Point[], opts: ProfileCheckOption
   let pts = points;
   if (opts.closed && pts.length > 2 && same(pts[0]!, pts[pts.length - 1]!)) pts = pts.slice(0, -1);
   const n = pts.length;
-  for (let i = 1; i < n; i++) if (same(pts[i - 1]!, pts[i]!)) out.push({ code: 'profile.repeated-point', point: i });
-  if (opts.closed && n > 2 && same(pts[n - 1]!, pts[0]!)) out.push({ code: 'profile.repeated-point', point: 0 });
+  for (let i = 1; i < n; i++)
+    if (same(pts[i - 1]!, pts[i]!)) out.push({ code: 'profile.repeated-point', point: i });
+  if (opts.closed && n > 2 && same(pts[n - 1]!, pts[0]!))
+    out.push({ code: 'profile.repeated-point', point: 0 });
 
   // Segments, skipping zero-length ones (already reported); index i runs from point i to the next point.
   const segs: { i: number; a: Point; b: Point }[] = [];

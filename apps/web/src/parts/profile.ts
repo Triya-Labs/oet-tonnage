@@ -134,7 +134,10 @@ export function coordinateColumns(o: {
     width: 150,
     description: tf(radius ? 'parts.profile.col.radius' : 'parts.profile.col.coord', { axis }),
     get: (row) => row[field],
-    set: (row, value) => ({ ...row, [field]: typeof value === 'number' || typeof value === 'string' ? value : 0 }),
+    set: (row, value) => ({
+      ...row,
+      [field]: typeof value === 'number' || typeof value === 'string' ? value : 0,
+    }),
     parse: (text) => parseCoord(text),
     validate: (value) => coordProblem(value, { names: o.names, radius }),
     format: (value) => (typeof value === 'number' ? formatExprNumber(value) : String(value ?? EMPTY_TEXT)),
@@ -264,7 +267,8 @@ export interface ProfileDrawing {
   mirror?: string;
   /** The axis of revolution r = 0 (revolve only), px. */
   axis?: { x: number; y1: number; y2: number };
-  vertices: { n: number; x: number; y: number }[];
+  /** `label`: the number is drawn (skipped where it would overlap the previous label). */
+  vertices: { n: number; x: number; y: number; label: boolean }[];
   scaleBar?: { mm: number; px: number };
   /** mm per px is 1/scale. */
   scale: number;
@@ -278,7 +282,7 @@ export interface ProfileDrawing {
 export function profileDrawing(
   resolved: readonly (Point | undefined)[],
   shape: ProfileShape,
-  o: { width: number; height: number; pad: number },
+  o: { width: number; height: number; pad: number; minHeight?: number },
 ): ProfileDrawing | undefined {
   if (resolved.length < 2 || resolved.some((p) => p === undefined)) return undefined;
   const pts = resolved as Point[];
@@ -301,25 +305,39 @@ export function profileDrawing(
   const ih = o.height - 2 * o.pad - 18; // room for the scale bar
   const scale = Math.min(spanX > 0 ? iw / spanX : Infinity, spanY > 0 ? ih / spanY : Infinity);
   const ox = o.pad + (iw - spanX * scale) / 2;
-  const oy = o.pad + (ih - spanY * scale) / 2;
+  // A flat profile (a shallow dome) needs less height than the box: crop it, down to `minHeight`.
+  const height = Math.max(Math.min(o.height, spanY * scale + 2 * o.pad + 18), o.minHeight ?? 120);
+  const oy = o.pad + (height - 2 * o.pad - 18 - spanY * scale) / 2;
   const px = (x: number) => ox + (x - minX) * scale;
   const py = (y: number) => oy + (maxY - y) * scale;
   const list = (ps: readonly Point[]) => ps.map(([x, y]) => `${fmt(px(x))},${fmt(py(y))}`).join(' ');
   const mm = niceLength((iw * 0.25) / scale);
   const out: ProfileDrawing = {
     width: o.width,
-    height: o.height,
+    height,
     points: list(pts),
     closed: shape.closed,
-    vertices: pts.map(([x, y], i) => ({ n: i + 1, x: px(x), y: py(y) })),
+    vertices: labelled(pts.map(([x, y], i) => ({ n: i + 1, x: px(x), y: py(y) }))),
     scale,
     ...(mm > 0 && { scaleBar: { mm, px: mm * scale } }),
   };
   if (shape.revolve) {
     out.mirror = list(pts.map(([r, z]) => [-r, z] as const));
-    out.axis = { x: px(0), y1: Math.max(4, oy - 8), y2: Math.min(o.height - 22, py(minY) + 8) };
+    out.axis = { x: px(0), y1: Math.max(4, oy - 8), y2: Math.min(height - 22, py(minY) + 8) };
   }
   return out;
 }
 
 const fmt = (n: number): string => String(Math.round(n * 100) / 100);
+
+/** Labels closer than this (px) to the last drawn label are skipped, so dense arcs stay legible. */
+const LABEL_GAP = 14;
+
+function labelled(vs: { n: number; x: number; y: number }[]): ProfileDrawing['vertices'] {
+  let last: { x: number; y: number } | undefined;
+  return vs.map((v) => {
+    const label = !last || Math.hypot(v.x - last.x, v.y - last.y) >= LABEL_GAP;
+    if (label) last = v;
+    return { ...v, label };
+  });
+}

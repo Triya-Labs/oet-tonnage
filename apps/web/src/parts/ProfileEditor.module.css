@@ -1,0 +1,269 @@
+/* Profile editor (ADR-0051): coordinate table beside a drawn profile, in the part editor's inspector. */
+.profile {
+  container-type: inline-size;
+  grid-column: 1 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  padding-top: var(--sp-8);
+  border-top: var(--hairline) solid var(--border);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-12);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
+
+.axes {
+  margin-left: var(--sp-8);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-regular, 400);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 360px);
+  gap: var(--sp-12);
+  align-items: start;
+}
+
+/* Table (about 520 px with its row actions) and drawing side by side only when both fit; else stacked. */
+@container (max-width: 800px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .figure {
+    max-width: 480px;
+  }
+}
+
+.table {
+  min-width: 0;
+  max-height: 320px;
+  overflow: auto;
+}
+
+.figure {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.drawing {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--bg);
+}
+
+.noDrawing {
+  margin: 0;
+  padding: var(--sp-16);
+  border: var(--hairline) dashed var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.line {
+  fill: var(--surface-sunken);
+  stroke: var(--text);
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+}
+
+polyline.line {
+  fill: none;
+}
+
+.mirror {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.axis line {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 10 3 2 3;
+}
+
+.axis text,
+.scaleBar text {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.scaleBar line {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+}
+
+.vertex {
+  cursor: pointer;
+  fill: var(--text);
+}
+
+.vertex .hit {
+  fill: transparent;
+}
+
+.vertex text {
+  fill: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-variant-numeric: tabular-nums;
+}
+
+.vertex[data-warned] {
+  fill: var(--error);
+}
+
+.vertex[data-warned] text {
+  fill: var(--error);
+}
+
+.vertex[data-marked] {
+  fill: var(--accent);
+}
+
+.vertex[data-marked] .hit {
+  fill: var(--accent-soft);
+}
+
+.vertex[data-marked] text {
+  fill: var(--accent-strong);
+  font-weight: var(--fw-semibold);
+}
+
+.findings {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  font-size: var(--fs-12);
+}
+
+.findings li {
+  padding-left: var(--sp-8);
+  border-left: 2px solid var(--border-strong);
+  color: var(--text-muted);
+}
+
+.findings li[data-severity='warning'] {
+  border-left-color: var(--error);
+  color: var(--error);
+}
+
+.applied {
+  margin: 0;
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+}
+
+.warn {
+  margin: 0;
+  font-size: var(--fs-12);
+  color: var(--error);
+}
+
+.template {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  padding: var(--sp-12);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-panel);
+  background: var(--bg);
+}
+
+.templateTitle {
+  margin: 0;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
+
+.templatePick {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  font-size: var(--fs-13);
+}
+
+.templatePick select,
+.templateField input {
+  min-height: 30px;
+  padding: var(--sp-4) var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-13);
+}
+
+.templateField input {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.templateFields {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: var(--sp-8) var(--sp-12);
+}
+
+.templateField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.fieldName {
+  display: flex;
+  justify-content: space-between;
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+}
+
+.fieldUnit {
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+}
+
+.fieldError {
+  color: var(--error);
+  font-size: var(--fs-12);
+}
+
+.templateActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-8);
+}
+
+.text summary {
+  cursor: pointer;
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+}
+
+.text[open] summary {
+  margin-bottom: var(--sp-8);
+}

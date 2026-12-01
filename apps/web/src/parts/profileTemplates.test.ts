@@ -2,18 +2,33 @@
 // come from the kernel's own Pappus formula and are compared with the closed-form sphere / torus areas.
 import { evaluateExpression, parseExpression, revolveSurfaceAreaMm2, type Point } from '@oet/tonnage-core';
 import { describe, expect, it } from 'vitest';
-import { PROFILE_TEMPLATES, add, div, mul, neg, profileTemplate, sq, sqrt, sub, term, type Coord } from './profileTemplates';
+import {
+  PROFILE_TEMPLATES,
+  add,
+  div,
+  mul,
+  neg,
+  profileTemplate,
+  sq,
+  sqrt,
+  sub,
+  term,
+  type Coord,
+} from './profileTemplates';
 
 const nums = (pts: [Coord, Coord][]): Point[] => pts.map(([a, b]) => [a as number, b as number]);
 
 /** Every coordinate resolved with the kernel's evaluator at `scope`. */
 function resolve(pts: [Coord, Coord][], scope: Record<string, number>): Point[] {
-  return pts.map(([a, b]) => [a, b].map((c) => {
-    if (typeof c === 'number') return c;
-    const r = evaluateExpression(c, scope);
-    if (r.diagnostics.length > 0) throw new Error(`${c}: ${JSON.stringify(r)}`);
-    return r.value;
-  }) as unknown as Point);
+  return pts.map(
+    ([a, b]) =>
+      [a, b].map((c) => {
+        if (typeof c === 'number') return c;
+        const r = evaluateExpression(c, scope);
+        if (r.diagnostics.length > 0) throw new Error(`${c}: ${JSON.stringify(r)}`);
+        return r.value;
+      }) as unknown as Point,
+  );
 }
 
 describe('expression builder', () => {
@@ -70,7 +85,9 @@ describe('dome with hole', () => {
   it('follows the inputs when its fields are expressions', () => {
     // Bound to D (shell ID) with Rc = 0.75·D and the hole an input: at D 2000, dh 400 it equals the numeric dome.
     const sym = dome.build({ Rc: '0.75 * D', D: 'D', d: 'dh', n: 12 });
-    for (const [a, b] of sym) for (const c of [a, b]) if (typeof c === 'string') expect(parseExpression(c, { names: ['D', 'dh'] }).ok).toBe(true);
+    for (const [a, b] of sym)
+      for (const c of [a, b])
+        if (typeof c === 'string') expect(parseExpression(c, { names: ['D', 'dh'] }).ok).toBe(true);
     const got = resolve(sym, { D: 2000, dh: 400 });
     const want = nums(dome.build({ Rc: 1500, D: 2000, d: 400, n: 12 }));
     got.forEach(([r, z], i) => {
@@ -115,7 +132,9 @@ describe('knuckle (torispherical crown)', () => {
     // Flange: 2π × 1000 × 50 = 314 159.  Total ≈ 4 274 114 mm².
     const phi = Math.asin(1612.452 / 1800);
     const exact =
-      2 * Math.PI * 2000 * 208.387 + 2 * Math.PI * 200 * (800 * phi + 200 * Math.sin(phi)) + 2 * Math.PI * 1000 * 50;
+      2 * Math.PI * 2000 * 208.387 +
+      2 * Math.PI * 200 * (800 * phi + 200 * Math.sin(phi)) +
+      2 * Math.PI * 1000 * 50;
     expect(exact).toBeCloseTo(4_274_114, -2);
     const a = revolveSurfaceAreaMm2(nums(k.build(v)), 360);
     expect(Math.abs(a / exact - 1)).toBeLessThan(0.005);

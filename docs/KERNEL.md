@@ -41,6 +41,15 @@ Pipe/tube kg/m = π·ρ·(OD − t)·t·10⁻⁶ with OD, t in mm and ρ in kg/m
 - `sumLineMass(lineId, kgs)` is the line rule above: Σ signed primitive masses; |Σ| within 10⁻⁹ of the gross mass counts as 0; a negative line is 0 kg with a `line.negative-mass` warning.
 - Ordered weight is not defined for the formula kinds; heads (§2) and tank plates (§7) define their own. A solid `volume` carries it as `orderedVolumeM3` → `orderedKg` (ADR-0022).
 
+### 1.2 Profile checks (`geometry/profile.ts`, ADR-0051)
+
+The point-list kinds (`plate-polygon`, `extrude`, `revolve`) weigh any list they are given: a figure-eight polygon's shoelace area cancels and a revolve line that doubles back is counted twice. `profileIssues(points, { closed, maxCrossings? })` lists what makes such a profile untrustworthy, for the part editor to show next to the drawing (no diagnostic is added to the evaluation, so weights and reference cases are unchanged):
+
+- `profile.repeated-point` (`point` i): point i equals point i−1 within 10⁻⁹ mm (a zero-length segment). A closed profile whose last point repeats the first is explicitly closed, not repeated.
+- `profile.self-intersecting` (`segments` [i, j], segment i runs from point i to i+1, the closing one n−1 → 0): two non-neighbouring segments cross, touch or overlap; or two neighbouring segments fold back along each other (a 180° turn). At most `maxCrossings` (default 5) are listed.
+
+`closed` is true for `plate-polygon`, `extrude` and a revolve without `t` (solid section); a thin-wall revolve is an open mid-surface line. `segmentsIntersect(p1, p2, q1, q2)` is the closed-segment test it uses (orientation signs with a tolerance scaled to the segment lengths, collinear overlap counts).
+
 ## 2. Heads: finished geometry, volume, blank
 
 Let D = inside diameter, t thickness, sf = straight flange, Rc crown radius, rk knuckle radius.
