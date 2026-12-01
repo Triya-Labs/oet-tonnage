@@ -6,7 +6,6 @@
 import type { Compartment, CompartmentQuery } from '../buckets/liquids';
 import { fmtDim, fmtSig } from '../geometry/format';
 import {
-  circleSegmentAreaMm2,
   HEAD_TYPES,
   headGeometry,
   headOffsetAreaMm2,
@@ -18,7 +17,7 @@ import {
   type StackSegment,
   type VesselCompartment,
 } from '../geometry/heads';
-import type { Element, ElementType, Equipment } from '../model/equipment';
+import type { Element, ElementType, Equipment, ExchangerBody } from '../model/equipment';
 import type { DatasetResolver } from '../datasets/resolve';
 import { bundleHardwareItems } from '../exchanger/hardware';
 import { baffleItems } from '../exchanger/baffles';
@@ -273,9 +272,7 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
     items.push(...baffles.items);
     diagnostics.push(...baffles.diagnostics);
     const sides = exchangerSides(equipment, settings, tb.tubes, diagnostics);
-    const range = sides.shell
-      ? { from: sides.shell.levelRangeMm.min, to: sides.shell.levelRangeMm.max }
-      : undefined;
+    const range = sides.shell ? bundleLevelRange(body, sides.shell) : undefined;
     const placed = placeBundleItems(equipment.id, body, items, { tubes: tb.tubes, levelRangeMm: range });
     const out = { items: placed.items, diagnostics, bundleLineIds: placed.bundleLineIds };
     // No shell side (no shell, stack error): evaluate/ reports `evaluate.volume-missing` for liquids and tests.
@@ -370,11 +367,18 @@ function pushStackDiagnostics(
   }
 }
 
-/** Liquid fraction of a horizontal circle of diameter D filled to level h (0 … D). */
-function circleFillFraction(D: number, h: number): number {
-  const R = D / 2;
-  const y = Math.max(0, Math.min(D, h));
-  return D > 0 ? circleSegmentAreaMm2(R, y) / (Math.PI * R * R) : 0;
+/**
+ * Level range the bundle's displacers submerge over linearly (KERNEL §6.6), mm: the shell side's range, except
+ * that a horizontal bundle lies in its own shell (the first `shell` element) from the bottom, 0 … that ID. For a
+ * one-diameter horizontal shell side both are 0 … ID; for a flat-bottom kettle the bundle fills the port shell
+ * band and is covered once the level reaches the port shell's top.
+ */
+function bundleLevelRange(body: ExchangerBody, shell: Compartment): { from: number; to: number } {
+  const { min, max } = shell.levelRangeMm;
+  if (body.orientation !== 'horizontal') return { from: min, to: max };
+  const first = body.elements.find((e) => e.type === 'shell');
+  const id = first ? elementDiameters(first).id : NaN;
+  return id > 0 && id < max ? { from: min, to: id } : { from: min, to: max };
 }
 
 /**
@@ -382,8 +386,8 @@ function circleFillFraction(D: number, h: number): number {
  * displaces, which the liquid lines do):
  * - shell side: the shell-side elements (`exchangerSideElements`: first to last `shell`, plus a rear S/T shell
  *   cover or U head) as one stack, levels as for a vessel (horizontal: from the bottom of the shell ID). A
- *   horizontal kettle (cone, two diameters) is not one horizontal stack: its full volume is taken from the stack
- *   upright and a level fills it like a circle of the largest ID (info `exchanger.shell-level-approx`).
+ *   horizontal kettle (cone, two diameters) is a flat-bottom stack (`vesselCompartment` `bottom: 'flat'`): every
+ *   element stands on one bottom line, levels 0 … the largest ID (info `exchanger.shell-flat-bottom`).
  * - tube side: the front head stack + the rear head stack (rear channel heads) + the tube bores (`tubeBoreM3`).
  *   Same level range as the shell side; at a level it holds the shell side's filled fraction of its full volume.
  *   Needs the tubes (a tube count and dimensions); else `undefined`.
@@ -404,6 +408,7 @@ function exchangerSides(
     label: string,
     orientation: 'vertical' | 'horizontal',
     sink: Diagnostic[],
+    bottom?: 'flat',
   ): VesselCompartment | 'empty' | undefined => {
     const segments: StackSegment[] = [];
     const used: number[] = [];
@@ -416,7 +421,10 @@ function exchangerSides(
       }
     }
     if (segments.length === 0) return 'empty';
-    const r = vesselCompartment({ orientation, segments, label }, { sourceId: equipment.id, head });
+    const r = vesselCompartment(
+      { orientation, segments, label, ...(bottom ? { bottom } : {}) },
+      { sourceId: equipment.id, head },
+    );
     pushStackDiagnostics(r.diagnostics, used, equipment, sink);
     return r.compartment;
   };
@@ -428,28 +436,14 @@ function exchangerSides(
   if (c && c !== 'empty') shell = c;
   const cone = shellIndex.some((i) => body.elements[i]!.type === 'cone');
   if (!shell && body.orientation === 'horizontal' && cone) {
-    const upright = stack(shellIndex, 'shell side', 'vertical', diagnostics);
-    if (upright && upright !== 'empty') {
-      const D = Math.max(
-        ...shellIndex.map((i) => {
-          const e = body.elements[i]!;
-          const { id, t } = elementDiameters(e);
-          const id2 =
-            e.diameter2 === undefined ? id : e.diameterBasis === 'OD' ? e.diameter2 - 2 * t : e.diameter2;
-          return Math.max(id, id2);
-        }),
-      );
-      const full = upright.fullVolumeM3;
-      shell = {
-        label: 'shell side',
-        fullVolumeM3: full,
-        levelRangeMm: { min: 0, max: D },
-        volumeAtLevelM3: (h) => full * circleFillFraction(D, h),
-      };
+    // A horizontal kettle: an eccentric, flat-bottom stack (KERNEL §6.6).
+    const flat = stack(shellIndex, 'shell side', 'horizontal', diagnostics, 'flat');
+    if (flat && flat !== 'empty') {
+      shell = flat;
       diagnostics.push({
         severity: 'info',
-        code: 'exchanger.shell-level-approx',
-        message: `A horizontal shell side with a cone is filled like a circle of ID ${fmtDim(D)} mm at a level; its full volume is exact.`,
+        code: 'exchanger.shell-flat-bottom',
+        message: `The horizontal shell side has a cone: its elements are taken to stand on one bottom line (an eccentric kettle), levels 0 … ${fmtDim(flat.levelRangeMm.max)} mm from the bottom; the bundle lies in the port shell from the bottom.`,
         sourceId: equipment.id,
         path: 'body.elements',
       });
