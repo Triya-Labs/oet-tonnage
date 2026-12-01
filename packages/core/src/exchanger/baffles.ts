@@ -9,6 +9,7 @@ import { fmtDim, fmtSig } from '../geometry/format';
 import type { Equipment, ExchangerBody } from '../model/equipment';
 import type { Diagnostic, LineItem, Primitive } from '../model/lines';
 import type { BuiltItem } from '../evaluate/builders';
+import { DEFAULT_BAFFLES } from './baffle-defaults';
 import { exchangerTubeCount, type ExchangerTubeCount, type TubeCountOptions } from './count';
 
 export type BaffleType = ExchangerBody['baffles']['type'];
@@ -21,17 +22,7 @@ export const BAFFLE_TYPE_NAMES: Readonly<Record<BaffleType, string>> = Object.fr
   support: 'support plate',
 });
 
-/** Product defaults (ADR-0060, under review in a `needs-human` issue). Not persisted fields. */
-export const DEFAULT_BAFFLES = Object.freeze({
-  /** Diametral clearance between the baffle edge and the shell ID, mm: baffle Ø = shell ID − this. */
-  shellClearanceMm: 5,
-  /** Diametral clearance of a baffle tube hole over the tube OD, mm: hole Ø = tube OD + this. */
-  holeClearanceMm: 0.8,
-  /** Cut when none is entered: single-segmental and NTIW (fraction of shell ID). */
-  cutPct: 0.25,
-  /** Cut when none is entered: double-segmental (each outer window, fraction of shell ID). */
-  doubleCutPct: 0.2,
-});
+export { DEFAULT_BAFFLES } from './baffle-defaults';
 
 /** Line id suffix of the baffle line: `<equipmentId>:baffles`. */
 export const BAFFLE_LINE = 'baffles';

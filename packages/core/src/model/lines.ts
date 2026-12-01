@@ -202,5 +202,10 @@ export const EquipmentResultSchema = z.looseObject({
   primitives: z.array(PrimitiveResultSchema).optional(),
   /** Every part instance expanded, in line order. */
   parts: z.array(PartUseResultSchema).optional(),
+  /**
+   * Exchangers: the bundle weight per unit (KERNEL §6.6, PRD §9.6), Σ of the bundle lines' finished kg and
+   * allowance (added in M5; absent for other bodies and older results).
+   */
+  bundle: WeightTripleSchema.extend({ lineIds: z.array(z.string()) }).optional(),
 });
 export type EquipmentResult = z.infer<typeof EquipmentResultSchema>;
