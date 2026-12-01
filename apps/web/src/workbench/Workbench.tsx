@@ -1,5 +1,6 @@
 // The three-pane workbench (PRD §22, docs/UI-DESIGN.md §2): project tree · equipment editor · live panel.
 import { useEffect } from 'react';
+import { QuickStartDialog } from '../builders/QuickStartDialog';
 import { useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { EquipmentEditor } from './EquipmentEditor';
@@ -44,6 +45,7 @@ export function Workbench() {
   const setLivePanelOpen = useUiStore((s) => s.setLivePanelOpen);
   const treeOpen = useUiStore((s) => s.treeOpen);
   const setTreeOpen = useUiStore((s) => s.setTreeOpen);
+  const quickStart = useUiStore((s) => s.quickStart);
   useUndoShortcuts();
 
   useEffect(() => {
@@ -63,6 +65,7 @@ export function Workbench() {
       <ProjectTree className={styles.tree} />
       <EquipmentEditor className={styles.editor} />
       <LivePanel id={LIVE_PANEL_ID} className={styles.live} />
+      {quickStart && <QuickStartDialog key={quickStart.subCategoryId ?? ''} />}
       {(livePanelOpen || treeOpen) && (
         <div
           className={styles.scrim}

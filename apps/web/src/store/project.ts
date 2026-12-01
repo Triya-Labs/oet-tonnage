@@ -1,7 +1,7 @@
 // The open project (ARCHITECTURE §5, ADR-0028): one in-memory `ProjectDoc`, edited by immutable updates,
 // with an undo/redo history of documents. Evaluation and persistence watch this store from outside
 // (./session.ts, ./evaluation.ts); the store itself does no I/O and computes no weight.
-import { createIdFactory, type Equipment, type ProjectDoc } from '@oet/tonnage-core';
+import { createIdFactory, type Element, type Equipment, type ProjectDoc } from '@oet/tonnage-core';
 import { create } from 'zustand';
 import { createEquipment, createProject, nextTag } from './defaults';
 import { canRedo, canUndo, commit, createHistory, redo, undo, type History } from './history';
@@ -64,7 +64,14 @@ export interface ProjectState {
   renameProject: (name: string) => void;
   /** Adds a blank equipment (to `subCategoryId`, else the selected equipment's, else the first) and selects it. */
   addEquipment: (subCategoryId?: string) => string;
+  /** Appends a complete equipment (the quick-start dialog), selects it and opens its Elements tab. */
+  insertEquipment: (equipment: Equipment) => void;
   updateEquipment: (id: string, patch: Partial<Omit<Equipment, 'id'>>, key?: string) => void;
+  /**
+   * Replaces the element stack of a vessel or exchanger body (the Elements tab, one call per table action).
+   * Ignored for other bodies.
+   */
+  setElements: (id: string, elements: Element[], key?: string) => void;
   removeEquipment: (id: string) => void;
   selectEquipment: (id: string | null) => void;
   setActiveTab: (tab: EditorTab) => void;
@@ -141,6 +148,24 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       set({ selectedEquipmentId: id });
       return id;
     },
+    insertEquipment: (equipment) => {
+      edit((doc) => ({ ...doc, equipment: [...doc.equipment, equipment] }));
+      set({ selectedEquipmentId: equipment.id, activeTab: 'elements' });
+    },
+    setElements: (id, elements, key) => {
+      edit(
+        (doc) => {
+          const i = doc.equipment.findIndex((e) => e.id === id);
+          const current = doc.equipment[i];
+          if (!current || (current.body.kind !== 'vessel' && current.body.kind !== 'exchanger')) return doc;
+          if (current.body.elements === elements) return doc;
+          const equipment = doc.equipment.slice();
+          equipment[i] = { ...current, body: { ...current.body, elements } };
+          return { ...doc, equipment };
+        },
+        key && `equipment:${id}:elements:${key}`,
+      );
+    },
     updateEquipment: (id, patch, key) => {
       edit(
         (doc) => {
@@ -179,3 +204,8 @@ export const selectDoc = (s: ProjectState): ProjectDoc | null => s.history?.pres
 /** The selected equipment if it still exists in the open project (undo can remove it). */
 export const selectEquipment = (s: ProjectState): Equipment | null =>
   s.history?.present.equipment.find((e) => e.id === s.selectedEquipmentId) ?? null;
+
+/** A new id from the store's id source (UUID v7 in the browser, injected in tests). */
+export function newId(): string {
+  return deps.newId();
+}

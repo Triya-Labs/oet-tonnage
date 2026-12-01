@@ -107,3 +107,20 @@
 .hint[data-status='error'] {
   color: var(--warning);
 }
+
+/* WeightCard allowance share (UI-DESIGN §4): a thin bar, allowance part in the accent. */
+.bar {
+  display: flex;
+  justify-content: flex-end;
+  width: 96px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--border);
+  overflow: hidden;
+}
+
+.barAllowance {
+  height: 100%;
+  background: var(--accent);
+  transition: width var(--dur) var(--ease-out);
+}

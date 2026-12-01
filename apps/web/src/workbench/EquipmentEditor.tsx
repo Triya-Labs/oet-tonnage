@@ -4,7 +4,9 @@ import { MATURITIES, type Equipment, type Maturity } from '@oet/tonnage-core';
 import { Trash2 } from 'lucide-react';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { t } from '../app/i18n';
+import { ElementsTab } from '../builders/ElementsTab';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
+import { useUiStore } from '../store/ui';
 import { EDITOR_TABS, selectDoc, selectEquipment, useProjectStore, type EditorTab } from '../store/project';
 import { formatSummaryMass } from './format';
 import { IconButton } from './IconButton';
@@ -193,7 +195,7 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
   const equipment = useProjectStore(selectEquipment);
   const activeTab = useProjectStore((s) => s.activeTab);
   const setActiveTab = useProjectStore((s) => s.setActiveTab);
-  const addEquipment = useProjectStore((s) => s.addEquipment);
+  const openQuickStart = useUiStore((s) => s.openQuickStart);
   const result = useEvaluationStore((s) => (s.evaluated === doc ? s.result : null));
   const eqResult = equipment ? equipmentResult(result, equipment.id) : null;
   const errors = eqResult?.diagnostics.filter((d) => d.severity === 'error').length ?? 0;
@@ -213,7 +215,7 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
           title={t('editor.noEquipmentTitle')}
           hint={t('editor.noEquipmentHint')}
           action={
-            <button type="button" className={styles.secondary} onClick={() => addEquipment()}>
+            <button type="button" className={styles.secondary} onClick={() => openQuickStart()}>
               {t('tree.addEquipment')}
             </button>
           }
@@ -229,7 +231,11 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
             id={`tabpanel-${activeTab}`}
             aria-labelledby={`tab-${activeTab}`}
           >
-            <p className={styles.tabHint}>{t(`tabHint.${activeTab}`)}</p>
+            {activeTab === 'elements' ? (
+              <ElementsTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : (
+              <p className={styles.tabHint}>{t(`tabHint.${activeTab}`)}</p>
+            )}
           </div>
         </>
       )}

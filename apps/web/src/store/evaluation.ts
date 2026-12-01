@@ -5,6 +5,7 @@ import {
   evaluateProject,
   type Diagnostic,
   type EquipmentResult,
+  type EvaluationEnvironment,
   type ProjectDoc,
   type ProjectResult,
 } from '@oet/tonnage-core';
@@ -19,6 +20,8 @@ export interface EvaluationState {
   envError: string | undefined;
   /** Dataset and part diagnostics from loading the environment. */
   envDiagnostics: Diagnostic[];
+  /** The loaded environment (datasets, built-in parts), for pickers and quick-start defaults. */
+  env: EvaluationEnvironment | null;
   result: ProjectResult | null;
   /** The document `result` was evaluated from. */
   evaluated: ProjectDoc | null;
@@ -28,6 +31,7 @@ export const useEvaluationStore = create<EvaluationState>()(() => ({
   envStatus: 'loading',
   envError: undefined,
   envDiagnostics: [],
+  env: null,
   result: null,
   evaluated: null,
 }));
@@ -43,7 +47,14 @@ export function startEvaluation({
   delayMs = EVALUATE_DELAY_MS,
 }: EvaluationOptions = {}): () => void {
   const set = useEvaluationStore.setState;
-  set({ envStatus: 'loading', envError: undefined, envDiagnostics: [], result: null, evaluated: null });
+  set({
+    envStatus: 'loading',
+    envError: undefined,
+    envDiagnostics: [],
+    env: null,
+    result: null,
+    evaluated: null,
+  });
   let loaded: LoadedEnvironment | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
@@ -69,7 +80,7 @@ export function startEvaluation({
     (env) => {
       if (stopped) return;
       loaded = env;
-      set({ envStatus: 'ready', envDiagnostics: env.diagnostics });
+      set({ envStatus: 'ready', envDiagnostics: env.diagnostics, env: env.env });
       run();
     },
     (e: unknown) => {

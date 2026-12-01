@@ -19,7 +19,9 @@ beforeAll(() => {
 describe('workbench shell', () => {
   beforeEach(() => {
     localStorage.clear();
-    act(() => useUiStore.setState({ theme: 'light', livePanelOpen: false, treeOpen: false }));
+    act(() =>
+      useUiStore.setState({ theme: 'light', livePanelOpen: false, treeOpen: false, quickStart: null }),
+    );
     act(() => useProjectStore.getState().close());
   });
   afterEach(cleanup);
@@ -71,7 +73,9 @@ describe('workbench wired to the project store', () => {
       newId: () => `0190a1b2-0000-7000-8000-${(++n).toString(16).padStart(12, '0')}`,
     });
     act(() => useProjectStore.getState().close());
-    act(() => useUiStore.setState({ theme: 'light', livePanelOpen: false, treeOpen: false }));
+    act(() =>
+      useUiStore.setState({ theme: 'light', livePanelOpen: false, treeOpen: false, quickStart: null }),
+    );
   });
   afterEach(() => {
     stopEvaluation?.();
@@ -92,7 +96,11 @@ describe('workbench wired to the project store', () => {
   it('adds equipment from the tree, opens it in the editor and edits it with undo/redo', () => {
     render(<App />);
     act(() => void useProjectStore.getState().newProject('P'));
-    fireEvent.click(screen.getByRole('button', { name: 'Add a blank equipment to Vessels' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Add an equipment to Vessels' }));
+    // The quick-start dialog opens; a blank custom equipment is one click away.
+    const dialog = screen.getByRole('dialog', { name: 'New equipment' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Blank custom equipment' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
     const tag = screen.getByRole('textbox', { name: 'Tag' });
     expect(tag).toHaveProperty('value', 'EQ-1');
     fireEvent.change(tag, { target: { value: 'V-101' } });
@@ -107,6 +115,36 @@ describe('workbench wired to the project store', () => {
     expect(screen.getByRole('textbox', { name: 'Tag' })).toHaveProperty('value', 'EQ-1');
     fireEvent.click(screen.getByRole('button', { name: 'Redo (Ctrl+Shift+Z)' }));
     expect(screen.getByRole('textbox', { name: 'Tag' })).toHaveProperty('value', 'V-101');
+  });
+
+  it('creates a vessel with the quick-start dialog: element rows, kernel weights and the sketch', async () => {
+    stopEvaluation = startEvaluation({ delayMs: 0 });
+    render(<App />);
+    act(() => void useProjectStore.getState().newProject('P'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add an equipment to Columns' }));
+    const dialog = screen.getByRole('dialog', { name: 'New equipment' });
+    const create = within(dialog).getByRole('button', { name: 'Create' });
+    await waitFor(() => expect(create).toHaveProperty('disabled', false), { timeout: 10_000 });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Tag/ }), { target: { value: 'C-101' } });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Inside diameter/ }), {
+      target: { value: '1800' },
+    });
+    fireEvent.change(within(dialog).getByRole('textbox', { name: /Length TL–TL/ }), {
+      target: { value: '24000' },
+    });
+    fireEvent.click(create);
+    expect(screen.queryByRole('dialog')).toBeNull();
+    const doc = selectDoc(useProjectStore.getState())!;
+    expect(doc.equipment.map((e) => [e.tag, e.type])).toEqual([['C-101', 'vessel-vertical']]);
+    // Skirt, two heads and a shell, one row each in the Elements grid.
+    const grid = screen.getByRole('grid', { name: 'Elements' });
+    expect(within(grid).getAllByRole('row')).toHaveLength(5);
+    await waitFor(() =>
+      expect(screen.getByTestId('weight-fabrication').querySelector('dd')?.getAttribute('data-live')).toBe(
+        'true',
+      ),
+    );
+    expect(screen.getByRole('img', { name: 'Elevation sketch of C-101' })).toBeTruthy();
   });
 
   it('never commits an empty tag or a bad qty, and says what to change', () => {
