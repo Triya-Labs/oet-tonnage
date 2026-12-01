@@ -40,7 +40,8 @@ const pts = (p: Primitive, name: string): [number, number][] | undefined => {
   if (!Array.isArray(v)) return undefined;
   const out: [number, number][] = [];
   for (const [a, b] of v) {
-    if (typeof a !== 'number' || typeof b !== 'number' || !Number.isFinite(a) || !Number.isFinite(b)) return undefined;
+    if (typeof a !== 'number' || typeof b !== 'number' || !Number.isFinite(a) || !Number.isFinite(b))
+      return undefined;
     out.push([a, b]);
   }
   return out.length >= 2 ? out : undefined;
@@ -154,7 +155,8 @@ function shapesOf(p: Primitive, view: PreviewView): Shape[] | undefined {
       if (plan) return [circle(dm / 2)];
       const n = Math.min(Math.ceil(turns), 60);
       const zig: [number, number][] = [];
-      for (let i = 0; i <= 2 * n; i++) zig.push([(i % 2 === 0 ? -1 : 1) * (dm / 2), (Math.min(i / 2, turns) * pitch)]);
+      for (let i = 0; i <= 2 * n; i++)
+        zig.push([(i % 2 === 0 ? -1 : 1) * (dm / 2), Math.min(i / 2, turns) * pitch]);
       return [poly(zig, false)];
     }
     case 'revolve': {
@@ -275,6 +277,8 @@ export interface LayoutOptions {
   pad?: number;
   /** Room under each drawing for its label, px. */
   labelHeight?: number;
+  /** Room kept above the drawings (for the scale bar), px. */
+  top?: number;
   /** Side of a rate token (fixed/area/volume, or a primitive not drawable), px. */
   tokenSize?: number;
 }
@@ -301,15 +305,19 @@ export function layoutPreview(glyphs: readonly Glyph[], o: LayoutOptions): Previ
   const sizes = boxes.map((b) => ({ w: Math.max(b.maxX - b.minX, 0), h: Math.max(b.maxY - b.minY, 0) }));
   const biggest = Math.max(1, ...sizes.map((s) => Math.max(s.w, s.h)));
   const gapMm = 0.08 * biggest;
-  const totalMm = sizes.reduce((a, s) => a + Math.max(s.w, biggest * 0.02), 0) + gapMm * Math.max(0, drawn.length - 1);
+  const totalMm =
+    sizes.reduce((a, s) => a + Math.max(s.w, biggest * 0.02), 0) + gapMm * Math.max(0, drawn.length - 1);
   const tallMm = Math.max(biggest * 0.02, ...sizes.map((s) => s.h));
   const tokensPx = tokens.length ? tokens.length * (token + 12) : 0;
   const availW = Math.max(10, o.width - 2 * pad - tokensPx);
-  const availH = Math.max(10, o.height - 2 * pad - labelH);
-  const scale = drawn.length ? Math.min(availW / Math.max(totalMm, 1e-9), availH / Math.max(tallMm, 1e-9)) : 0;
+  const top = o.top ?? 0;
+  const availH = Math.max(10, o.height - 2 * pad - labelH - top);
+  const scale = drawn.length
+    ? Math.min(availW / Math.max(totalMm, 1e-9), availH / Math.max(tallMm, 1e-9))
+    : 0;
 
   const placed: PlacedGlyph[] = [];
-  const baseY = pad + availH; // drawings sit on one baseline
+  const baseY = pad + top + availH; // drawings sit on one baseline
   let cursor = pad;
   drawn.forEach((g, i) => {
     const b = boxes[i]!;
@@ -318,13 +326,23 @@ export function layoutPreview(glyphs: readonly Glyph[], o: LayoutOptions): Previ
     const tx = (x: number) => dx + x * scale;
     const ty = (y: number) => baseY - (y - b.minY) * scale;
     const shapes: Shape[] = g.shapes.map((s) => {
-      if (s.type === 'rect') return { type: 'rect', x: tx(s.x), y: ty(s.y + s.h), w: s.w * scale, h: s.h * scale };
+      if (s.type === 'rect')
+        return { type: 'rect', x: tx(s.x), y: ty(s.y + s.h), w: s.w * scale, h: s.h * scale };
       if (s.type === 'circle') return { type: 'circle', cx: tx(s.cx), cy: ty(s.cy), r: s.r * scale };
       return { type: 'poly', closed: s.closed, points: s.points.map(([x, y]) => [tx(x), ty(y)]) };
     });
     const w = wMm * scale;
     const h = sizes[i]!.h * scale;
-    placed.push({ glyph: g, shapes, labelX: cursor + w / 2, labelY: baseY + labelH - 4, x: cursor, y: baseY - h, w, h });
+    placed.push({
+      glyph: g,
+      shapes,
+      labelX: cursor + w / 2,
+      labelY: baseY + labelH - 4,
+      x: cursor,
+      y: baseY - h,
+      w,
+      h,
+    });
     cursor += w + gapMm * scale;
   });
   let tx = Math.max(cursor, pad) + (drawn.length ? 12 : 0);

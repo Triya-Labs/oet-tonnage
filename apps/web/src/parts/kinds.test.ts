@@ -9,7 +9,12 @@ const CTX: GeometryContext = {
   resolveSection: () => ({ kgPerM: 4.5 }),
 };
 
-const prim = (kind: Primitive['kind'], params: Primitive['params']): Primitive => ({ id: 'p', kind, params, qty: 1 });
+const prim = (kind: Primitive['kind'], params: Primitive['params']): Primitive => ({
+  id: 'p',
+  kind,
+  params,
+  qty: 1,
+});
 
 describe('kind specs', () => {
   it('cover every kernel primitive kind', () => {
@@ -17,21 +22,27 @@ describe('kind specs', () => {
     for (const kind of PRIMITIVE_KINDS) expect(kindSpec(kind).kind).toBe(kind);
   });
 
-  it.each(PRIMITIVE_KINDS)('%s: the starting params evaluate with no diagnostics and a positive mass', (kind) => {
-    const g = primitiveGeometry(prim(kind, startParams(kind)), CTX);
-    expect(g.diagnostics).toEqual([]);
-    expect(g.finishedKg).toBeGreaterThan(0);
-  });
+  it.each(PRIMITIVE_KINDS)(
+    '%s: the starting params evaluate with no diagnostics and a positive mass',
+    (kind) => {
+      const g = primitiveGeometry(prim(kind, startParams(kind)), CTX);
+      expect(g.diagnostics).toEqual([]);
+      expect(g.finishedKg).toBeGreaterThan(0);
+    },
+  );
 
-  it.each(PRIMITIVE_KINDS)('%s: each required param, when removed, is reported missing on that param', (kind) => {
-    const spec = kindSpec(kind);
-    for (const p of spec.params.filter((x) => x.required)) {
-      const params = startParams(kind);
-      delete params[p.name];
-      const g = primitiveGeometry(prim(kind, params), CTX);
-      expect(g.diagnostics.map((d) => d.path)).toContain(`params.${p.name}`);
-    }
-  });
+  it.each(PRIMITIVE_KINDS)(
+    '%s: each required param, when removed, is reported missing on that param',
+    (kind) => {
+      const spec = kindSpec(kind);
+      for (const p of spec.params.filter((x) => x.required)) {
+        const params = startParams(kind);
+        delete params[p.name];
+        const g = primitiveGeometry(prim(kind, params), CTX);
+        expect(g.diagnostics.map((d) => d.path)).toContain(`params.${p.name}`);
+      }
+    },
+  );
 
   it('every starting param is a listed param of its kind', () => {
     for (const kind of PRIMITIVE_KINDS) {

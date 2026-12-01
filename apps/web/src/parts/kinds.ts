@@ -29,7 +29,12 @@ const req = (name: string, unit: ParamUnit): ParamSpec => ({ name, unit, require
 const opt = (name: string, unit: ParamUnit): ParamSpec => ({ name, unit, required: false });
 
 const SPECS: readonly KindSpec[] = [
-  { kind: 'plate-rect', params: [req('w', 'mm'), req('h', 'mm'), req('t', 'mm')], start: { w: 200, h: 100, t: 10 }, drawn: true },
+  {
+    kind: 'plate-rect',
+    params: [req('w', 'mm'), req('h', 'mm'), req('t', 'mm')],
+    start: { w: 200, h: 100, t: 10 },
+    drawn: true,
+  },
   { kind: 'plate-circle', params: [req('d', 'mm'), req('t', 'mm')], start: { d: 200, t: 10 }, drawn: true },
   {
     kind: 'plate-polygon',
@@ -44,7 +49,12 @@ const SPECS: readonly KindSpec[] = [
     },
     drawn: true,
   },
-  { kind: 'annulus', params: [req('od', 'mm'), req('id', 'mm'), req('t', 'mm')], start: { od: 300, id: 200, t: 10 }, drawn: true },
+  {
+    kind: 'annulus',
+    params: [req('od', 'mm'), req('id', 'mm'), req('t', 'mm')],
+    start: { od: 300, id: 200, t: 10 },
+    drawn: true,
+  },
   {
     kind: 'cylinder',
     params: [req('d', 'mm'), opt('basis', 'label'), req('L', 'mm'), req('t', 'mm')],
@@ -53,13 +63,27 @@ const SPECS: readonly KindSpec[] = [
   },
   {
     kind: 'cone',
-    params: [req('d1', 'mm'), req('d2', 'mm'), opt('h', 'mm'), opt('halfAngle', 'deg'), opt('basis', 'label'), req('t', 'mm')],
+    params: [
+      req('d1', 'mm'),
+      req('d2', 'mm'),
+      opt('h', 'mm'),
+      opt('halfAngle', 'deg'),
+      opt('basis', 'label'),
+      req('t', 'mm'),
+    ],
     start: { d1: 300, d2: 150, h: 200, t: 10 },
     drawn: true,
   },
   {
     kind: 'sphere-zone',
-    params: [req('R', 'mm'), opt('d_top', 'mm'), opt('d_bot', 'mm'), opt('z_top', 'mm'), opt('z_bot', 'mm'), req('t', 'mm')],
+    params: [
+      req('R', 'mm'),
+      opt('d_top', 'mm'),
+      opt('d_bot', 'mm'),
+      opt('z_top', 'mm'),
+      opt('z_bot', 'mm'),
+      req('t', 'mm'),
+    ],
     start: { R: 500, d_top: 0, d_bot: 600, t: 10 },
     drawn: true,
   },
@@ -107,14 +131,39 @@ const SPECS: readonly KindSpec[] = [
     },
     drawn: true,
   },
-  { kind: 'pipe', params: [req('nps', 'label'), req('schedule', 'label'), req('L', 'mm')], start: { nps: '2', schedule: '40', L: 500 }, drawn: true },
-  { kind: 'tube', params: [req('od', 'mm'), req('wall', 'mm'), req('L', 'mm')], start: { od: 25.4, wall: 2.11, L: 1000 }, drawn: true },
-  { kind: 'section', params: [req('designation', 'label'), req('L', 'mm')], start: { designation: 'ISA 50x50x6', L: 500 }, drawn: true },
+  {
+    kind: 'pipe',
+    params: [req('nps', 'label'), req('schedule', 'label'), req('L', 'mm')],
+    start: { nps: '2', schedule: '40', L: 500 },
+    drawn: true,
+  },
+  {
+    kind: 'tube',
+    params: [req('od', 'mm'), req('wall', 'mm'), req('L', 'mm')],
+    start: { od: 25.4, wall: 2.11, L: 1000 },
+    drawn: true,
+  },
+  {
+    kind: 'section',
+    params: [req('designation', 'label'), req('L', 'mm')],
+    start: { designation: 'ISA 50x50x6', L: 500 },
+    drawn: true,
+  },
   { kind: 'fixed', params: [req('kg', 'kg')], start: { kg: 10 }, drawn: false },
-  { kind: 'area', params: [req('areaM2', 'm²'), req('kgPerM2', 'kg/m²')], start: { areaM2: 1, kgPerM2: 10 }, drawn: false },
+  {
+    kind: 'area',
+    params: [req('areaM2', 'm²'), req('kgPerM2', 'kg/m²')],
+    start: { areaM2: 1, kgPerM2: 10 },
+    drawn: false,
+  },
   {
     kind: 'volume',
-    params: [req('volumeM3', 'm³'), opt('kgPerM3', 'kg/m³'), opt('areaM2', 'm²'), opt('orderedVolumeM3', 'm³')],
+    params: [
+      req('volumeM3', 'm³'),
+      opt('kgPerM3', 'kg/m³'),
+      opt('areaM2', 'm²'),
+      opt('orderedVolumeM3', 'm³'),
+    ],
     start: { volumeM3: 0.01, kgPerM3: 1000 },
     drawn: false,
   },

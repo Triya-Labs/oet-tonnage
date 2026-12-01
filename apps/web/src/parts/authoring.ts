@@ -16,6 +16,7 @@ import {
   type PrimitiveKind,
   type PrimitiveResult,
   type ResolvedPartInput,
+  type RoundingTable,
   type UnitSystem,
 } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
@@ -114,7 +115,8 @@ export function formatParams(p: PartPrimitive): string {
     .join('; ');
 }
 
-export type ParseParamsResult = { ok: true; params: Record<string, ParamValue> } | { ok: false; message: string };
+export type ParseParamsResult =
+  { ok: true; params: Record<string, ParamValue> } | { ok: false; message: string };
 
 /**
  * `name=value; …` → scalar params. A plain number is stored as a number; a label param (`schedule`, `nps`,
@@ -141,7 +143,10 @@ export function parseParams(text: string, kind: PrimitiveKind): ParseParamsResul
 }
 
 /** Replace the scalar params, keeping the point lists. */
-export function withParamsText(p: PartPrimitive, scalars: Readonly<Record<string, ParamValue>>): PartPrimitive {
+export function withParamsText(
+  p: PartPrimitive,
+  scalars: Readonly<Record<string, ParamValue>>,
+): PartPrimitive {
   const params: Record<string, ParamValue> = {};
   for (const [k, v] of Object.entries(p.params)) if (Array.isArray(v)) params[k] = v;
   return { ...p, params: { ...params, ...scalars } };
@@ -245,7 +250,7 @@ function inputNameProblem(name: string, rows: readonly PartInput[]): string | un
 }
 
 const plainNumber = (text: string): ParseResult => {
-  const s = text.trim().replace(/[,  ]/g, '');
+  const s = text.trim().replace(/[, \u00a0]/g, '');
   if (s === '') return { ok: true, value: null };
   if (!NUMBER.test(s)) return { ok: false, message: tf('parts.error.number', { text: text.trim() }) };
   return { ok: true, value: Number(s) };
@@ -258,7 +263,10 @@ export function inputColumns(o: {
   evaluation: readonly ResolvedPartInput[] | undefined;
 }): Column<PartInput>[] {
   const resolved = (row: PartInput) => o.evaluation?.find((r) => r.name === row.name);
-  const unitOptions: SelectOption[] = INPUT_UNITS.map((u) => ({ value: u, label: t(`parts.unit.${u}` as StringKey) }));
+  const unitOptions: SelectOption[] = INPUT_UNITS.map((u) => ({
+    value: u,
+    label: t(`parts.unit.${u}` as StringKey),
+  }));
   const bindingOptions: SelectOption[] = [
     { value: '', label: t('parts.binding.none') },
     ...BINDINGS.map((b) => ({ value: b, label: b, aliases: [t(`parts.binding.${b}` as StringKey)] })),
@@ -322,11 +330,26 @@ export function inputColumns(o: {
       basis: (row) => {
         const r = resolved(row);
         if (!r) return undefined;
-        if (r.table) return tf('parts.source.tableBasis', { table: r.table.name, key: r.table.keyInput, row: r.table.rowKey });
+        if (r.table)
+          return tf('parts.source.tableBasis', {
+            table: r.table.name,
+            key: r.table.keyInput,
+            row: r.table.rowKey,
+          });
         return r.binding && r.source === 'binding' ? r.binding : sourceLabel(r);
       },
     }),
   ];
+}
+
+/**
+ * Part weights are shown to 0.01 kg (lb) in the editor: a part is often a few kilograms, and the project's item
+ * rounding (1 kg) would hide the change an edit makes (ADR-0050).
+ */
+export const PART_MASS_ROUNDING: RoundingTable = { itemMass: { metric: 0.01, imperial: 0.01 } };
+
+export function formatPartMass(kg: number, unitSystem: UnitSystem): string {
+  return display(kg, 'itemMass', unitSystem, { rounding: PART_MASS_ROUNDING }).text;
 }
 
 // ── primitives ───────────────────────────────────────────────────────────────────────────────────────
@@ -390,7 +413,11 @@ export function primitiveColumns(o: {
     label: t(`parts.kind.${k}` as StringKey),
     aliases: [k],
   }));
-  const specOptions: SelectOption[] = o.specs.map((s) => ({ value: s.id, label: s.name, aliases: [...s.aliases] }));
+  const specOptions: SelectOption[] = o.specs.map((s) => ({
+    value: s.id,
+    label: s.name,
+    aliases: [...s.aliases],
+  }));
   return [
     textColumn<PrimitiveRow>({
       id: 'id',
@@ -426,7 +453,10 @@ export function primitiveColumns(o: {
       align: 'end',
       width: 72,
       get: (row) => row.qty,
-      set: (row, value) => ({ ...row, qty: typeof value === 'number' || typeof value === 'string' ? value : 1 }),
+      set: (row, value) => ({
+        ...row,
+        qty: typeof value === 'number' || typeof value === 'string' ? value : 1,
+      }),
       parse: (text) => {
         const s = text.trim();
         if (s === '') return { ok: true, value: null };
@@ -490,7 +520,7 @@ export function primitiveColumns(o: {
       description: t('parts.prim.weightDescription'),
       width: 96,
       get: (row) => o.weights?.get(row)?.finishedKg ?? null,
-      format: (v) => (typeof v === 'number' ? display(v, 'itemMass', unitSystem).text : '—'),
+      format: (v) => (typeof v === 'number' ? formatPartMass(v, unitSystem) : '—'),
       basis: (row) => o.weights?.get(row)?.basis,
     }),
   ];
@@ -535,7 +565,9 @@ function splitPair(line: string): [string, string] | undefined {
 }
 
 /** One `x, y` per line (numbers or expressions) → points; blank lines skipped. */
-export function parsePoints(text: string): { ok: true; points: [number | string, number | string][] } | { ok: false; message: string } {
+export function parsePoints(
+  text: string,
+): { ok: true; points: [number | string, number | string][] } | { ok: false; message: string } {
   const points: [number | string, number | string][] = [];
   const lines = text.split('\n');
   for (let i = 0; i < lines.length; i++) {
@@ -548,6 +580,10 @@ export function parsePoints(text: string): { ok: true; points: [number | string,
   return { ok: true, points };
 }
 
-export function withPoints(p: PartPrimitive, name: string, points: [number | string, number | string][]): PartPrimitive {
+export function withPoints(
+  p: PartPrimitive,
+  name: string,
+  points: [number | string, number | string][],
+): PartPrimitive {
   return { ...p, params: { ...p.params, [name]: points } };
 }

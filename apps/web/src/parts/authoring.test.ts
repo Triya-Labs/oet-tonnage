@@ -55,7 +55,9 @@ describe('newPart / newPrimitive', () => {
     const p = newPart([]);
     expect(p).toMatchObject({ id: 'custom.new-part', version: '1.0.0', scope: 'project', inputs: [] });
     expect(p.tags).toContain('attachment');
-    expect(p.primitives).toEqual([{ id: 'plate1', kind: 'plate-rect', params: { w: 200, h: 100, t: 10 }, qty: 1 }]);
+    expect(p.primitives).toEqual([
+      { id: 'plate1', kind: 'plate-rect', params: { w: 200, h: 100, t: 10 }, qty: 1 },
+    ]);
     expect(compilePart(p).issues).toEqual([]);
   });
 
@@ -148,7 +150,12 @@ describe('inputs', () => {
 
 describe('primitive columns', () => {
   const rows: PrimitiveRow[] = SADDLE.primitives;
-  const cols = primitiveColumns({ part: SADDLE, issues: issuesByCell(compilePart(SADDLE).issues, SADDLE), specs: [], weights: undefined });
+  const cols = primitiveColumns({
+    part: SADDLE,
+    issues: issuesByCell(compilePart(SADDLE).issues, SADDLE),
+    specs: [],
+    weights: undefined,
+  });
   const col = (id: string) => cols.find((c) => c.id === id)!;
 
   it('qty takes a number or an expression over the inputs', () => {
@@ -174,8 +181,20 @@ describe('primitive columns', () => {
     const issues = issuesByCell(compilePart(bad).issues, bad);
     const c = primitiveColumns({ part: bad, issues, specs: [], weights: undefined });
     const r = bad.primitives[0]!;
-    expect(validateCell(c.find((x) => x.id === 'params')!, r, bad.primitives)).toMatch(/DD/);
-    expect(validateCell(c.find((x) => x.id === 'qty')!, r, bad.primitives)).toMatch(/nn/);
+    expect(
+      validateCell(
+        c.find((x) => x.id === 'params')!,
+        r,
+        bad.primitives,
+      ),
+    ).toMatch(/DD/);
+    expect(
+      validateCell(
+        c.find((x) => x.id === 'qty')!,
+        r,
+        bad.primitives,
+      ),
+    ).toMatch(/nn/);
   });
 
   it('ids are required, unique and contain no colon or space', () => {
@@ -185,7 +204,11 @@ describe('primitive columns', () => {
 
   it('changing the kind keeps the id and refits the params', () => {
     const next = col('kind').set!(rows[0]!, 'annulus');
-    expect(next).toMatchObject({ id: 'web', kind: 'annulus', params: { od: 300, id: 200, t: 'max(t_shell, 8)' } });
+    expect(next).toMatchObject({
+      id: 'web',
+      kind: 'annulus',
+      params: { od: 300, id: 200, t: 'max(t_shell, 8)' },
+    });
   });
 });
 

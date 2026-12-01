@@ -1,5 +1,5 @@
 // The three-pane workbench (PRD §22, docs/UI-DESIGN.md §2): project tree · equipment editor · live panel.
-import { useEffect } from 'react';
+import { Suspense, lazy, useEffect } from 'react';
 import { QuickStartDialog } from '../builders/QuickStartDialog';
 import { HomeScreen } from '../home/HomeScreen';
 import { TourCard } from '../tour/TourCard';
@@ -8,6 +8,7 @@ import { selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { Notices } from '../package/Notices';
 import { PackageDialogs } from '../package/PackageDialogs';
+import { usePartEditorStore } from '../parts/editorStore';
 import { EquipmentEditor } from './EquipmentEditor';
 import { LivePanel } from './LivePanel';
 import { ProjectTree } from './ProjectTree';
@@ -15,6 +16,9 @@ import { TopBar } from './TopBar';
 import styles from './Workbench.module.css';
 
 export const LIVE_PANEL_ID = 'live-panel';
+
+/** The part editor is code-split: it loads the first time a part is opened (size budget, web rules). */
+const PartEditor = lazy(() => import('../parts/PartEditor'));
 
 /** Fields that keep their own text undo (Ctrl+Z inside an input edits the text, not the project). */
 function isTextField(target: EventTarget | null): boolean {
@@ -55,6 +59,7 @@ export function Workbench() {
   const homeOpen = useUiStore((s) => s.homeOpen);
   const touring = useUiStore((s) => s.tourStep !== null);
   const hasProject = useProjectStore((s) => selectDoc(s) !== null);
+  const partEditorOpen = usePartEditorStore((s) => s.session !== null);
   useUndoShortcuts();
 
   useEffect(() => {
@@ -93,6 +98,11 @@ export function Workbench() {
         />
       )}
       <PackageDialogs />
+      {partEditorOpen && (
+        <Suspense fallback={null}>
+          <PartEditor />
+        </Suspense>
+      )}
     </div>
   );
 }

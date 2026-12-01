@@ -41,8 +41,7 @@ export function useLibraryPartSink(): LibraryPartSink | undefined {
 }
 
 export type SaveOutcome =
-  | { ok: true; diagnostics: Diagnostic[] }
-  | { ok: false; diagnostics: Diagnostic[]; error?: string };
+  { ok: true; diagnostics: Diagnostic[] } | { ok: false; diagnostics: Diagnostic[]; error?: string };
 
 /** Save `part` to `scope`. Kernel errors refuse it (diagnostics returned); warnings are returned with success. */
 export async function savePart(part: Part, scope: PartSaveScope): Promise<SaveOutcome> {

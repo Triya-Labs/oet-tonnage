@@ -94,8 +94,14 @@ describe('replacesUsedVersion', () => {
       id,
       {
         attachments: [
-          { id: '0190a1b2-0000-7000-8000-00000000aaaa', part: { partId: p.id, partVersion: '1.0.0', qty: 1 } },
-          { id: '0190a1b2-0000-7000-8000-00000000bbbb', part: { partId: p.id, partVersion: '0.9.0', qty: 1 } },
+          {
+            id: '0190a1b2-0000-7000-8000-00000000aaaa',
+            part: { partId: p.id, partVersion: '1.0.0', qty: 1 },
+          },
+          {
+            id: '0190a1b2-0000-7000-8000-00000000bbbb',
+            part: { partId: p.id, partVersion: '0.9.0', qty: 1 },
+          },
         ],
       },
       'x',
