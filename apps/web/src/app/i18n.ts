@@ -1,5 +1,6 @@
 // Minimal i18n helper (.claude/rules/web.md): English only in v1, strings externalised for later
 // languages (PRD §22). Keys are type-checked, so a missing string is a compile error.
+import { internalsStrings } from '../builders/strings.internals.en';
 import { nozzleTabStrings } from '../builders/strings.nozzles.en';
 import { sectionStrings } from '../builders/sectionStrings.en';
 import { packageStrings } from '../package/strings.en';
@@ -16,6 +17,7 @@ const strings = {
   ...sectionStrings,
   ...nozzleTabStrings,
   ...homeStrings,
+  ...internalsStrings,
 };
 
 export type StringKey = keyof typeof strings;

@@ -21,7 +21,7 @@ export const EDITOR_TABS = [
 export type EditorTab = (typeof EDITOR_TABS)[number];
 
 /** List sections of an equipment that the section tabs edit as whole row arrays. */
-export type SectionKey = 'piping' | 'insulation' | 'lining' | 'attachments';
+export type SectionKey = 'internals' | 'platforms' | 'piping' | 'insulation' | 'lining' | 'attachments';
 
 export interface ProjectStoreDeps {
   /** Clock, ms since the epoch. */
