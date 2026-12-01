@@ -511,6 +511,8 @@ export {
   type ProjectResult,
   type SoftItem,
 } from './evaluate/index';
+// Tank builder (docs/KERNEL.md §7, ADR-0066): every export of evaluate/tank/, so M6 items add theirs there.
+export * from './evaluate/tank/index';
 
 // ── exchanger/: TEMA type, default stack, OTL, bundle hardware (docs/KERNEL.md §6, ADR-0055, ADR-0057) ──
 export {

@@ -27,6 +27,7 @@ import { tubeBundleItems, type ExchangerTubeGeometry } from '../exchanger/tubes'
 import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
 import type { ProjectSettings } from '../model/settings';
 import { type Builder, type BuiltItem, customBodyBuilder } from './builders';
+import { tankBodyBuilder, tankCompartment } from './tank/index';
 
 /** Display names of element types, for line labels (PRD §8.2). */
 export const ELEMENT_TYPE_NAMES: Readonly<Record<ElementType, string>> = Object.freeze({
@@ -212,11 +213,12 @@ function segmentOf(e: Element): StackSegment | undefined | 'unsupported' {
  * bottom. Custom bodies: the lump lines of `customBodyBuilder`. An exchanger body is checked against its TEMA
  * type (`temaDiagnostics`, KERNEL §6) and gets its tubes and tubesheets (`tubeBundleItems`, KERNEL §6.5), bundle
  * hardware lines (`bundleHardwareItems`, KERNEL §6.3) and baffle line (`baffleItems`, KERNEL §6.4, reusing the
- * tube count). Tank bodies are still reported `evaluate.builder-missing` (M6).
+ * tube count). Tank bodies go to `tankBodyBuilder` (KERNEL §7, ADR-0066).
  */
 export const elementStackBodyBuilder: Builder = (ctx) => {
   const { equipment, settings } = ctx;
   const body = equipment.body;
+  if (body.kind === 'tank') return tankBodyBuilder(ctx);
   if (body.kind !== 'vessel' && body.kind !== 'exchanger') return customBodyBuilder(ctx);
 
   const diagnostics: Diagnostic[] = [];
@@ -323,7 +325,7 @@ function compartmentResolver(
  * The liquid compartment a vessel body offers for a query (whole vessel, or one element), exactly what the
  * evaluation uses for operating liquids and test water (KERNEL §8.1), so the UI can show the valid level range
  * and the full volume without computing geometry itself. `undefined` for a body with no volume model
- * (tanks, custom, sphere shells, an invalid stack). `settings` are the effective settings. Exchangers (KERNEL §6.6):
+ * (custom, sphere shells, an invalid stack). Tanks: `tankCompartment` (KERNEL §7), whole tank only. `settings` are the effective settings. Exchangers (KERNEL §6.6):
  * `side` `shell` (also when omitted) or `tube`, gross (the bundle displaces in the liquid lines, not here); the tube
  * side needs `datasets` for the tube count, and is `undefined` without them.
  */
@@ -334,6 +336,8 @@ export function bodyCompartment(
   datasets?: DatasetResolver,
 ): Compartment | undefined {
   const body = equipment.body;
+  if (body.kind === 'tank')
+    return query.side === 'tube' || query.elementId !== undefined ? undefined : tankCompartment(body);
   if (body.kind === 'exchanger') {
     const tubes = datasets ? tubeBundleItems({ equipment, datasets }).tubes : undefined;
     const sides = exchangerSides(equipment, settings, tubes, []);
