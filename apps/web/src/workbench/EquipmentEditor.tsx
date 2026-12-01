@@ -4,6 +4,7 @@ import { MATURITIES, type Equipment, type Maturity } from '@oet/tonnage-core';
 import { Trash2 } from 'lucide-react';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { t } from '../app/i18n';
+import { InternalsTab } from '../builders/InternalsTab';
 import { BodyTab } from '../builders/BodyTab';
 import { InsulationTab } from '../builders/InsulationTab';
 import { NozzlesTab } from '../builders/NozzlesTab';
@@ -247,6 +248,8 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
           >
             {activeTab === 'elements' ? (
               <BodyTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'internals' ? (
+              <InternalsTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'nozzles' ? (
               <NozzlesTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'supports' ? (
