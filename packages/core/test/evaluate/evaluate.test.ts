@@ -10,6 +10,7 @@ import {
   ProjectDocSchema,
   bodyBindings,
   buildDatasetIndex,
+  customBodyBuilder,
   createEvaluationContext,
   elementBindings,
   evaluateEquipment,
@@ -186,7 +187,7 @@ describe('bodyBindings / elementBindings (values parts bind to)', () => {
 });
 
 describe('builders registry', () => {
-  it('lists every section in pipeline order; M1.10 ships body (custom lump), supports, internals (parts), attachments', () => {
+  it('lists every section in pipeline order; the defaults cover body, nozzles, supports, internals (parts), insulation, attachments', () => {
     expect(BUILDER_SECTIONS).toEqual([
       'body',
       'nozzles',
@@ -198,7 +199,14 @@ describe('builders registry', () => {
       'lining',
       'attachments',
     ]);
-    expect(Object.keys(DEFAULT_BUILDERS).sort()).toEqual(['attachments', 'body', 'internals', 'supports']);
+    expect(Object.keys(DEFAULT_BUILDERS).sort()).toEqual([
+      'attachments',
+      'body',
+      'insulation',
+      'internals',
+      'nozzles',
+      'supports',
+    ]);
   });
 });
 
@@ -275,6 +283,9 @@ describe('evaluateEquipment: custom lump body', () => {
 
 describe('evaluateEquipment: supports (part instances bound to the shell)', () => {
   const SUP = uid('51');
+  // The M1.10 body builder (custom lumps only) keeps these tests on the support line: the drum shell is
+  // weighed by the element-stack builder, tested in body.test.ts.
+  const SUP_ENV: EvaluationEnvironment = { ...ENV, builders: { body: customBodyBuilder } };
   const eq = equipment({
     id: EQ,
     type: 'vessel-horizontal',
@@ -292,7 +303,7 @@ describe('evaluateEquipment: supports (part instances bound to the shell)', () =
   const SADDLE_KG = 85.062218931;
 
   it('one line per support with the part category, label and derived ids', () => {
-    const { result } = run(eq);
+    const { result } = run(eq, SUP_ENV);
     expect(result.lines).toHaveLength(1);
     const line = result.lines[0]!;
     expect(line).toMatchObject({
@@ -316,10 +327,10 @@ describe('evaluateEquipment: supports (part instances bound to the shell)', () =
   });
 
   it('basis names each primitive and the line sum; part expansion lands in result.parts', () => {
-    const { result } = run(eq);
+    const { result } = run(eq, SUP_ENV);
     const line = result.lines[0]!;
     expect(line.basis).toMatch(/^web: plate-rect /);
-    expect(line.basis).toContain('; ribs: fixed 10.5 kg × 2 = 21 kg');
+    expect(line.basis).toContain('; ribs: rib set: fixed 10.5 kg × 2 = 21 kg'); // the primitive note leads its basis (ADR-0022)
     expect(line.basis.endsWith(' ⇒ 85.06 kg')).toBe(true);
     expect(line.provenance).toEqual([{ source: 'part test-saddle', datasetVersion: '1.0.0' }]);
     const use = result.parts!.find((p) => p.lineId === line.id)!;
@@ -330,7 +341,7 @@ describe('evaluateEquipment: supports (part instances bound to the shell)', () =
   });
 
   it('per-primitive results carry the resolved material for the MTO', () => {
-    const { result } = run(eq);
+    const { result } = run(eq, SUP_ENV);
     const web = result.primitives!.find((p) => p.id === `${SUP}:part:web`)!;
     expect(web).toMatchObject({ lineId: `${SUP}:part`, kind: 'plate-rect', qty: 2 });
     expect(web.material).toEqual({
@@ -345,7 +356,7 @@ describe('evaluateEquipment: supports (part instances bound to the shell)', () =
   });
 
   it('weights: support lands in all five buckets, preliminary allowance 10 %', () => {
-    const { result } = run(eq);
+    const { result } = run(eq, SUP_ENV);
     for (const b of ['fabrication', 'empty', 'operating', 'shopHydro', 'siteHydro'] as const) {
       close(result.weights[b].modelled, SADDLE_KG);
       close(result.weights[b].allowance, SADDLE_KG * 0.1);
@@ -354,7 +365,7 @@ describe('evaluateEquipment: supports (part instances bound to the shell)', () =
   });
 
   it('reports the shell element as not evaluated yet and hydrotest without a volume model', () => {
-    const { result } = run(eq);
+    const { result } = run(eq, SUP_ENV);
     expect(result.diagnostics).toContainEqual(
       expect.objectContaining({
         code: 'evaluate.builder-missing',
@@ -375,7 +386,7 @@ describe('evaluateEquipment: supports (part instances bound to the shell)', () =
   });
 
   it('resolved: the parts used (pinned) and no dataset rows', () => {
-    const { resolved } = run(eq);
+    const { resolved } = run(eq, SUP_ENV);
     expect(resolved.parts).toEqual([SADDLE]);
     expect(resolved.datasetRows).toEqual({});
     expect(resolved.datasetVersions).toEqual({});
@@ -386,7 +397,7 @@ describe('evaluateEquipment: supports (part instances bound to the shell)', () =
     // web 607.2 × 600 = 364 320 mm² × 0.012 m × 1e-6 = 0.00437184 m³ × 7850 = 34.318944 kg × 2 = 68.637888
     // base 24.763296 (unchanged); ribs 6 × 3.5 × 2 = 42; hole −0.739845069
     // Σ = 68.637888 + 24.763296 + 42 − 0.739845069 = 134.661338931 kg
-    const { result, ctx } = run(eq, ENV, {
+    const { result, ctx } = run(eq, SUP_ENV, {
       scoped: {
         parts: [],
         datasetOverrides: [],
@@ -405,11 +416,11 @@ describe('evaluateEquipment: supports (part instances bound to the shell)', () =
   });
 
   it('a pack the project does not reference is not used; a referenced pack that is not installed warns', () => {
-    const { result } = run(eq);
+    const { result } = run(eq, SUP_ENV);
     close(result.lines[0]!.finishedKg, SADDLE_KG);
     const { ctx } = run(
       eq,
-      { ...ENV, packs: [] },
+      { ...SUP_ENV, packs: [] },
       {
         scoped: {
           parts: [],
@@ -429,12 +440,15 @@ describe('evaluateEquipment: supports (part instances bound to the shell)', () =
   });
 
   it('an element-bound instance on an unknown element warns', () => {
-    const { result } = run({
-      ...eq,
-      supports: [
-        { id: SUP, part: { partId: 'test-saddle', partVersion: '1.0.0', qty: 1, elementId: uid('ff') } },
-      ],
-    });
+    const { result } = run(
+      {
+        ...eq,
+        supports: [
+          { id: SUP, part: { partId: 'test-saddle', partVersion: '1.0.0', qty: 1, elementId: uid('ff') } },
+        ],
+      },
+      SUP_ENV,
+    );
     expect(result.diagnostics).toContainEqual(
       expect.objectContaining({
         code: 'evaluate.element-unknown',
@@ -618,10 +632,10 @@ describe('evaluateEquipment: diagnostics flow into the result', () => {
         ],
       }),
     );
+    // Nozzle rows have a builder now (nozzles.test.ts); trays do not.
     const missing = result.diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
-    expect(missing.map((d) => d.path)).toEqual(['nozzles', 'internals']);
-    expect(missing[0]!.message).toContain('2 nozzle rows');
-    expect(missing[1]!.message).toContain('1 internal (trays)');
+    expect(missing.map((d) => d.path)).toEqual(['internals']);
+    expect(missing[0]!.message).toContain('1 internal (trays)');
   });
 
   it('maturity warnings: detailed vessel without nozzles or supports', () => {

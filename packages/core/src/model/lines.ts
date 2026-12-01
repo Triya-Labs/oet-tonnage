@@ -158,6 +158,8 @@ export const PrimitiveResultSchema = z.object({
   solidVolumeM3: FiniteSchema.optional(),
   lengthM: FiniteSchema.optional(),
   kgPerM: FiniteSchema.optional(),
+  /** Ordered (procurement) mass × qty, kg: head blanks (ADR-0022); absent where ordered = finished. */
+  orderedKg: FiniteSchema.optional(),
   material: PrimitiveMaterialSchema.optional(),
   basis: z.string(),
 });

@@ -61,6 +61,8 @@ export interface PrimitiveGeometry {
   lengthM?: number;
   /** Mass per metre used, kg/m (not × qty). */
   kgPerM?: number;
+  /** Ordered (procurement) mass, kg × qty: solid `volume` with `orderedVolumeM3` (head blanks, KERNEL §2.1). */
+  orderedKg?: number;
   /** One-line, calculator-checkable statement (KERNEL §11). */
   basis: string;
   /** Dataset rows the value came from (pipe, section). */
@@ -75,6 +77,8 @@ interface Unit {
   solidVolumeM3?: number;
   lengthM?: number;
   kgPerM?: number;
+  /** Ordered material volume of one, m³ (× ρ = ordered kg). */
+  orderedVolumeM3?: number;
   desc: string;
   /** Whether `desc` is followed by `, <spec>, ρ <ρ>` (density kinds). */
   usesDensity: boolean;
@@ -584,11 +588,23 @@ const KINDS: Record<PrimitiveKind, KindFn> = {
     };
   },
 
-  volume: (r) => {
+  volume: (r, _ctx, rho) => {
     const v = r.num('volumeM3');
-    const rate = r.num('kgPerM3');
-    if (v === undefined || rate === undefined) return undefined;
-    return { kg: v * rate, desc: `volume ${fmtDim(v)} m³ × ${fmtDim(rate)} kg/m³`, usesDensity: false };
+    if (r.has('kgPerM3')) {
+      const rate = r.num('kgPerM3');
+      if (v === undefined || rate === undefined) return undefined;
+      return { kg: v * rate, desc: `volume ${fmtDim(v)} m³ × ${fmtDim(rate)} kg/m³`, usesDensity: false };
+    }
+    // Solid of the primitive's material (ADR-0022): a body whose material volume is computed elsewhere
+    // (dished heads, geometry/heads). `areaM2` is reported, not used; `orderedVolumeM3` gives the ordered mass.
+    const a = r.num('areaM2', { optional: true });
+    const vo = r.num('orderedVolumeM3', { optional: true });
+    const d = rho();
+    if (v === undefined || d === undefined || !r.ok) return undefined;
+    const unit: Unit = { kg: v * d, solidVolumeM3: v, desc: `solid ${fmtSig(v)} m³`, usesDensity: true };
+    if (a !== undefined) unit.areaM2 = a;
+    if (vo !== undefined) unit.orderedVolumeM3 = vo;
+    return unit;
   },
 };
 
@@ -655,11 +671,22 @@ export function primitiveGeometry(primitive: Primitive, ctx: GeometryContext): P
   const mass = unit.bareMass ? '' : ` → ${fmtSig(unit.kg)} kg`;
   const times = qty === 1 ? '' : ` × ${fmtDim(qty)} = ${fmtSig(total)} kg`;
 
+  let ordered = '';
+  let orderedKg: number | undefined;
+  if (unit.orderedVolumeM3 !== undefined) {
+    const oneKg = unit.orderedVolumeM3 * ctx.densityKgM3!;
+    orderedKg = z(oneKg * qty);
+    ordered =
+      `; ordered ${fmtSig(unit.orderedVolumeM3)} m³ → ${fmtSig(oneKg)} kg` +
+      (qty === 1 ? '' : ` × ${fmtDim(qty)} = ${fmtSig(orderedKg)} kg`);
+  }
+  const note = primitive.note ? `${primitive.note}: ` : '';
+
   const out: PrimitiveGeometry = {
     ...base,
     unitKg: unit.kg,
     finishedKg: total,
-    basis: `${unit.desc}${material}${tail}${mass}${times}`,
+    basis: `${note}${unit.desc}${material}${tail}${mass}${times}${ordered}`,
     provenance: unit.provenance ? [unit.provenance] : [],
     diagnostics: [],
   };
@@ -667,6 +694,7 @@ export function primitiveGeometry(primitive: Primitive, ctx: GeometryContext): P
   if (unit.solidVolumeM3 !== undefined) out.solidVolumeM3 = z(unit.solidVolumeM3 * qty);
   if (unit.lengthM !== undefined) out.lengthM = z(unit.lengthM * qty);
   if (unit.kgPerM !== undefined) out.kgPerM = unit.kgPerM;
+  if (orderedKg !== undefined) out.orderedKg = orderedKg;
   return out;
 }
 

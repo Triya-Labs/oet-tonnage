@@ -1,0 +1,337 @@
+// Element-stack body builder (docs/KERNEL.md §16.6, ADR-0022, PRD §8.2): the elements of a vessel or exchanger
+// body → one pressure-part line each, and the whole-vessel liquid compartment from geometry/heads. Shells,
+// spools, cones, skirts and sphere shells are density primitives; a dished or flat head is one solid `volume`
+// primitive whose material volume and blank come from `headGeometry` (KERNEL §2.1). Lengths mm, areas m²,
+// volumes m³. The builder never computes a weight: geometry/ does, with the material evaluate/ resolves.
+import type { CompartmentQuery } from '../buckets/liquids';
+import { fmtDim, fmtSig } from '../geometry/format';
+import {
+  HEAD_TYPES,
+  headGeometry,
+  headOffsetAreaMm2,
+  vesselCompartment,
+  type HeadGeometry,
+  type HeadInput,
+  type HeadType,
+  type StackSegment,
+  type VesselCompartment,
+} from '../geometry/heads';
+import type { Element, ElementType, Equipment } from '../model/equipment';
+import type { Diagnostic, LineItem, Primitive } from '../model/lines';
+import type { ProjectSettings } from '../model/settings';
+import { type Builder, type BuiltItem, customBodyBuilder } from './builders';
+
+/** Display names of element types, for line labels (PRD §8.2). */
+export const ELEMENT_TYPE_NAMES: Readonly<Record<ElementType, string>> = Object.freeze({
+  'head-hemi': 'Hemispherical head',
+  'head-ellip': '2:1 ellipsoidal head',
+  'head-tori': 'Torispherical head',
+  'head-flat': 'Flat head',
+  shell: 'Shell',
+  cone: 'Cone',
+  skirt: 'Skirt',
+  'girth-flange': 'Girth flange',
+  spool: 'Spool',
+  'sphere-shell': 'Sphere shell',
+});
+
+export function isHead(type: ElementType): type is HeadType {
+  return (HEAD_TYPES as readonly string[]).includes(type);
+}
+
+/** ID, OD and t of an element, mm (DATA-MODEL §3): ID basis → OD = d + 2t; OD basis → ID = d − 2t. */
+export function elementDiameters(e: Pick<Element, 'diameterBasis' | 'diameter' | 'thickness'>): {
+  id: number;
+  od: number;
+  t: number;
+} {
+  const t = e.thickness;
+  return e.diameterBasis === 'OD'
+    ? { id: e.diameter - 2 * t, od: e.diameter, t }
+    : { id: e.diameter, od: e.diameter + 2 * t, t };
+}
+
+/** The `HeadInput` of a head element (KERNEL §2.1). */
+export function headInput(e: Element & { type: HeadType }): HeadInput {
+  const h: HeadInput = { type: e.type, diameter: e.diameter, basis: e.diameterBasis, thickness: e.thickness };
+  if (e.straightFlange !== undefined) h.straightFlange = e.straightFlange;
+  if (e.crownRadius !== undefined) h.crownRadius = e.crownRadius;
+  if (e.knuckleRadius !== undefined) h.knuckleRadius = e.knuckleRadius;
+  return h;
+}
+
+/** `headGeometry` of a head element with the project plate series (ordered thickness). */
+export function elementHeadGeometry(
+  e: Element & { type: HeadType },
+  settings: Pick<ProjectSettings, 'plateSeriesMm'>,
+): HeadGeometry {
+  return headGeometry(headInput(e), { sourceId: e.id, plateSeriesMm: settings.plateSeriesMm });
+}
+
+/** Elements outside the pressure envelope (not in the liquid compartment): skirts. */
+const OUTSIDE_ENVELOPE: ReadonlySet<ElementType> = new Set(['skirt']);
+
+/**
+ * The primitives of one element (KERNEL §16.6). Line id `<elementId>:element`; primitive ids
+ * `<lineId>:shell|cone|head|sphere`. Returns `undefined` for an element type with no geometry rule
+ * (girth flange), which the caller reports.
+ */
+function elementPrimitives(
+  e: Element,
+  lineId: string,
+  settings: ProjectSettings,
+  diagnostics: Diagnostic[],
+  path: string,
+): Primitive[] | undefined {
+  const material = e.materialSpecId === undefined ? {} : { materialSpecId: e.materialSpecId };
+  const basis = e.diameterBasis;
+  switch (e.type) {
+    case 'shell':
+    case 'spool':
+    case 'skirt': {
+      if (e.type === 'skirt' && e.diameter2 !== undefined && e.diameter2 !== e.diameter) {
+        const params: Primitive['params'] = { d1: e.diameter, d2: e.diameter2, t: e.thickness, basis };
+        if (e.length !== undefined) params['h'] = e.length;
+        return [{ id: `${lineId}:cone`, kind: 'cone', params, qty: 1, form: 'plate', ...material }];
+      }
+      const params: Primitive['params'] = { d: e.diameter, t: e.thickness, basis };
+      if (e.length !== undefined) params['L'] = e.length;
+      return [{ id: `${lineId}:shell`, kind: 'cylinder', params, qty: 1, form: 'plate', ...material }];
+    }
+    case 'cone': {
+      const params: Primitive['params'] = { d1: e.diameter, t: e.thickness, basis };
+      if (e.diameter2 !== undefined) params['d2'] = e.diameter2;
+      if (e.length !== undefined) params['h'] = e.length;
+      return [{ id: `${lineId}:cone`, kind: 'cone', params, qty: 1, form: 'plate', ...material }];
+    }
+    case 'sphere-shell': {
+      // Whole sphere: mean radius R = (ID + t)/2, zone from −R to +R → A = 4πR² (KERNEL §1 sphere-zone).
+      const { id } = elementDiameters(e);
+      const R = (id + e.thickness) / 2;
+      return [
+        {
+          id: `${lineId}:sphere`,
+          kind: 'sphere-zone',
+          params: { R, z_top: R, z_bot: -R, t: e.thickness },
+          qty: 1,
+          form: 'plate',
+          note: `sphere ID ${fmtDim(id)} × t ${fmtDim(e.thickness)} mm`,
+          ...material,
+        },
+      ];
+    }
+    case 'head-hemi':
+    case 'head-ellip':
+    case 'head-tori':
+    case 'head-flat': {
+      const g = elementHeadGeometry(e as Element & { type: HeadType }, settings);
+      for (const d of g.diagnostics)
+        diagnostics.push({ ...d, sourceId: e.id, path: `${path}.${d.path ?? ''}` });
+      const area = g.dish.areaMidM2 + g.straightFlange.areaMidM2;
+      const label = g.basis.split(':')[0];
+      const ok = !g.diagnostics.some((d) => d.severity === 'error');
+      return [
+        {
+          id: `${lineId}:head`,
+          kind: 'volume',
+          params: ok
+            ? { volumeM3: g.solidVolumeM3, areaM2: area, orderedVolumeM3: g.blankSolidVolumeM3 }
+            : { volumeM3: 0 },
+          qty: 1,
+          form: 'plate',
+          note: ok
+            ? `${label} (mid area ${fmtSig(area)} m², blank Ø${fmtSig(g.blankDiameterMm)} × t ${fmtSig(g.orderedThicknessMm)} mm approx.)`
+            : `${label}`,
+          ...material,
+        },
+      ];
+    }
+    case 'girth-flange':
+      return undefined;
+  }
+}
+
+/** The stack segment of an element inside the pressure envelope, or `undefined` (skirt, girth flange). */
+function segmentOf(e: Element): StackSegment | undefined | 'unsupported' {
+  if (OUTSIDE_ENVELOPE.has(e.type) || e.type === 'girth-flange') return undefined;
+  if (isHead(e.type)) return { kind: 'head', head: headInput(e as Element & { type: HeadType }) };
+  if (e.type === 'sphere-shell') return 'unsupported';
+  const base = {
+    diameter: e.diameter,
+    basis: e.diameterBasis,
+    thickness: e.thickness,
+    length: e.length ?? NaN,
+  };
+  if (e.type === 'cone') return { kind: 'cone', ...base, diameter2: e.diameter2 ?? NaN };
+  return { kind: 'cylinder', ...base };
+}
+
+/**
+ * Body builder (KERNEL §16.6): vessel and exchanger elements → `<elementId>:element` lines (category
+ * `pressure`; skirts `support`), in stack order; a vessel's liquid compartment from the elements inside the
+ * envelope (heads first/last, KERNEL §2.1). A per-element query uses that element alone, levels from its own
+ * bottom. Custom bodies: the lump lines of `customBodyBuilder`. Tank bodies and the exchanger tube bundle are
+ * still reported `evaluate.builder-missing` (M5, M6).
+ */
+export const elementStackBodyBuilder: Builder = (ctx) => {
+  const { equipment, settings } = ctx;
+  const body = equipment.body;
+  if (body.kind !== 'vessel' && body.kind !== 'exchanger') return customBodyBuilder(ctx);
+
+  const diagnostics: Diagnostic[] = [];
+  const items: BuiltItem[] = [];
+  body.elements.forEach((e, i) => {
+    const path = `body.elements.${i}`;
+    const lineId = `${e.id}:element`;
+    const primitives = elementPrimitives(e, lineId, settings, diagnostics, path);
+    if (!primitives) {
+      diagnostics.push({
+        severity: 'warning',
+        code: 'element.unsupported',
+        message: `${ELEMENT_TYPE_NAMES[e.type]} (element ${i + 1}) has no geometry rule yet and is not weighed; model it as a custom part.`,
+        sourceId: e.id,
+        path: `${path}.type`,
+      });
+      return;
+    }
+    const line: LineItem = {
+      id: lineId,
+      source: 'elements',
+      sourceId: e.id,
+      label: `${ELEMENT_TYPE_NAMES[e.type]} (element ${i + 1})`,
+      category: e.type === 'skirt' ? 'support' : 'pressure',
+      primitives,
+      flags: {},
+    };
+    items.push({ line, elementId: e.id });
+  });
+
+  if (body.kind === 'exchanger') {
+    diagnostics.push({
+      severity: 'warning',
+      code: 'evaluate.builder-missing',
+      message: 'The tube bundle is not evaluated: no exchanger builder yet.',
+      sourceId: equipment.id,
+      path: 'body.tubes',
+    });
+    return { items, diagnostics };
+  }
+
+  const whole = vesselStackCompartment(equipment, settings, diagnostics);
+  const perElement = new Map<string, VesselCompartment | undefined>();
+  const compartments = (q: CompartmentQuery): VesselCompartment | undefined => {
+    if (q.side === 'tube') return undefined;
+    if (q.elementId === undefined) return whole;
+    if (perElement.has(q.elementId)) return perElement.get(q.elementId);
+    const e = body.elements.find((x) => x.id === q.elementId);
+    const seg = e ? segmentOf(e) : undefined;
+    let c: VesselCompartment | undefined;
+    if (seg && seg !== 'unsupported') {
+      c = vesselCompartment(
+        { orientation: body.orientation, segments: [seg], label: `element ${q.elementId}` },
+        { sourceId: e!.id, head: { plateSeriesMm: settings.plateSeriesMm } },
+      ).compartment;
+    }
+    perElement.set(q.elementId, c);
+    return c;
+  };
+  // A stack with no volume model (sphere shell, stack error, no elements): evaluate/ reports
+  // `evaluate.volume-missing` for liquids and hydrotest.
+  if (!whole) return { items, diagnostics };
+  return { items, diagnostics, compartments };
+};
+
+/**
+ * The whole-vessel compartment of a vessel body, or `undefined` (pushing `geometry.stack-invalid` with the
+ * element path). Missing dimensions are already reported by the element primitives, so only stack problems
+ * are added here.
+ */
+function vesselStackCompartment(
+  equipment: Equipment,
+  settings: ProjectSettings,
+  diagnostics: Diagnostic[],
+): VesselCompartment | undefined {
+  const body = equipment.body;
+  if (body.kind !== 'vessel') return undefined;
+  const segments: StackSegment[] = [];
+  const index: number[] = [];
+  let unsupported = false;
+  body.elements.forEach((e, i) => {
+    const seg = segmentOf(e);
+    if (seg === 'unsupported') unsupported = true;
+    else if (seg) {
+      segments.push(seg);
+      index.push(i);
+    }
+  });
+  if (unsupported) {
+    diagnostics.push({
+      severity: 'info',
+      code: 'element.volume-unsupported',
+      message:
+        'A sphere shell has no liquid volume model yet (M7 sphere template); liquids and test water are not computed.',
+      sourceId: equipment.id,
+      path: 'body.elements',
+    });
+    return undefined;
+  }
+  if (segments.length === 0) return undefined;
+  const r = vesselCompartment(
+    { orientation: body.orientation, segments },
+    { sourceId: equipment.id, head: { plateSeriesMm: settings.plateSeriesMm } },
+  );
+  for (const d of r.diagnostics) {
+    if (d.code !== 'geometry.stack-invalid') continue;
+    const m = /^segments\.(\d+)(.*)$/.exec(d.path ?? '');
+    const at = m ? index[Number(m[1])] : undefined;
+    diagnostics.push({
+      ...d,
+      sourceId: at === undefined ? equipment.id : body.elements[at]!.id,
+      path: at === undefined ? 'body.elements' : `body.elements.${at}`,
+    });
+  }
+  return r.compartment;
+}
+
+/**
+ * Outside surface of an element offset outward by `offsetMm` (insulation thickness), m² (KERNEL §5):
+ * cylinder π·(OD + 2·u)·L; cone π·((OD₁ + OD₂)/2 + 2·u)·s with s the slant at the given height; dished head
+ * the inside surface offset by t + u (`headOffsetAreaMm2`) plus π·(OD + 2·u)·sf; flat head π/4·(OD + 2·u)²;
+ * sphere 4π·(ID/2 + t + u)². `undefined` for a girth flange or missing dimensions.
+ */
+export function elementOutsideAreaM2(
+  e: Element,
+  offsetMm: number,
+  settings: Pick<ProjectSettings, 'plateSeriesMm'>,
+): number | undefined {
+  const { id, od, t } = elementDiameters(e);
+  const u = offsetMm;
+  const PI = Math.PI;
+  switch (e.type) {
+    case 'shell':
+    case 'spool':
+    case 'skirt':
+    case 'cone': {
+      if (e.length === undefined) return undefined;
+      const conical = e.type === 'cone' || (e.type === 'skirt' && e.diameter2 !== undefined);
+      if (!conical) return PI * (od + 2 * u) * e.length * 1e-6;
+      if (e.diameter2 === undefined) return undefined;
+      const od2 = e.diameterBasis === 'OD' ? e.diameter2 : e.diameter2 + 2 * t;
+      const s = Math.hypot(e.length, (od - od2) / 2);
+      return PI * ((od + od2) / 2 + 2 * u) * s * 1e-6;
+    }
+    case 'sphere-shell':
+      return 4 * PI * (id / 2 + t + u) ** 2 * 1e-6;
+    case 'head-flat':
+      return (PI / 4) * (od + 2 * u) ** 2 * 1e-6 + PI * (od + 2 * u) * (e.straightFlange ?? 0) * 1e-6;
+    case 'head-hemi':
+    case 'head-ellip':
+    case 'head-tori': {
+      const g = elementHeadGeometry(e as Element & { type: HeadType }, settings);
+      if (g.diagnostics.some((d) => d.severity === 'error')) return undefined;
+      return (headOffsetAreaMm2(g, t + u) + PI * (od + 2 * u) * g.straightFlangeMm) * 1e-6;
+    }
+    case 'girth-flange':
+      return undefined;
+  }
+}
