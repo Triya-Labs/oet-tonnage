@@ -6,19 +6,21 @@
   "type": "module",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
-  "bin": { "tonnage-cli": "./bin/tonnage-cli.ts" },
+  "bin": {
+    "tonnage-cli": "./bin/tonnage-cli.ts"
+  },
   "scripts": {
     "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json",
     "test": "vitest",
-    "test:ref": "node --import tsx ./bin/tonnage-cli.ts ref ../../reference-cases",
+    "test:ref": "tsx ./bin/tonnage-cli.ts ref ../../reference-cases",
     "bench": "vitest bench --run"
   },
   "dependencies": {
-    "fflate": "^0.8.2",
-    "zod": "^3.23.0"
+    "fflate": "^0.8.3",
+    "zod": "^3.25.76"
   },
   "devDependencies": {
-    "tsx": "^4.19.0"
+    "tsx": "^4.23.15"
   }
 }

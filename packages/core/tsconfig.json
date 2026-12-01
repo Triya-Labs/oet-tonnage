@@ -1,5 +1,13 @@
 {
   "extends": "../../tsconfig.base.json",
-  "compilerOptions": { "outDir": "dist", "rootDir": "src", "declaration": true, "lib": ["ES2022"] },
+  // Kernel sources only. `types: []` keeps Node and DOM typings out, so a kernel file that reaches for
+  // `process`, `fs` or `window` fails to compile (docs/KERNEL.md §12, .claude/rules/kernel.md).
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": "src",
+    "declaration": true,
+    "lib": ["ES2022"],
+    "types": []
+  },
   "include": ["src"]
 }

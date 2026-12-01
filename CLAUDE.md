@@ -29,7 +29,9 @@ pnpm dev          # apps/web
 pnpm check        # typecheck + lint + unit + reference cases + build + e2e + size — CI runs this
 pnpm test         # unit tests
 pnpm test:ref     # reference cases
-pnpm e2e
+pnpm e2e          # needs `pnpm build` first; PLAYWRIGHT_CHROMIUM_EXECUTABLE=<path> to use a preinstalled Chromium
+pnpm format       # prettier --write (lint fails on unformatted code)
+pnpm screenshots  # 1366×768 + 1920×1080, light + dark → apps/web/screenshots/ (attach to UI PRs)
 ```
 
 ## Working style

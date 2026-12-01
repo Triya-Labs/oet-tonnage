@@ -1,0 +1,79 @@
+import { defineConfig, type Plugin } from 'vite';
+import react from '@vitejs/plugin-react';
+import { VitePWA } from 'vite-plugin-pwa';
+
+/**
+ * Content-Security-Policy for the built app (docs/ARCHITECTURE.md §7, .claude/rules/web.md).
+ * Everything is same-origin: no CDN, no fonts from elsewhere, no analytics, no inline script or style.
+ * Injected at build time only, because the dev server needs inline scripts for hot reload.
+ * `frame-ancestors` cannot be set from a meta tag; the static host should send it as a header.
+ */
+export const CSP = [
+  "default-src 'self'",
+  "script-src 'self'",
+  "style-src 'self'",
+  "img-src 'self' blob: data:",
+  "font-src 'self'",
+  "connect-src 'self'",
+  "worker-src 'self'",
+  "manifest-src 'self'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+function contentSecurityPolicy(): Plugin {
+  return {
+    name: 'tonnage:csp',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler: (html) =>
+        html.replace(
+          '<meta charset="UTF-8" />',
+          `<meta charset="UTF-8" />\n    <meta http-equiv="Content-Security-Policy" content="${CSP}" />`,
+        ),
+    },
+  };
+}
+
+export default defineConfig({
+  plugins: [
+    react(),
+    contentSecurityPolicy(),
+    VitePWA({
+      // Updates never force a reload mid-edit: the app shows a banner and the user chooses (PRD §21).
+      registerType: 'prompt',
+      // Registration happens from our own bundle (src/app/UpdateBanner.tsx), so no inline script is injected.
+      injectRegister: false,
+      includeAssets: ['favicon.svg', 'theme-init.js', 'apple-touch-icon.png'],
+      manifest: {
+        name: 'Tonnage',
+        short_name: 'Tonnage',
+        description:
+          'Fabrication weight, BOM, MTO and cost estimates for static equipment. Private and offline, in your browser.',
+        lang: 'en',
+        start_url: '/',
+        scope: '/',
+        display: 'standalone',
+        background_color: '#f6f7f8',
+        theme_color: '#ffffff',
+        icons: [
+          { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
+          { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+        ],
+      },
+      workbox: {
+        // Precache the whole app so it works with no network after the first load (PRD §21).
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,json}'],
+        navigateFallback: 'index.html',
+        cleanupOutdatedCaches: true,
+      },
+    }),
+  ],
+  build: {
+    target: 'es2022',
+    sourcemap: true,
+  },
+});

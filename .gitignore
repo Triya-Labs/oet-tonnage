@@ -8,3 +8,7 @@ coverage/
 playwright-report/
 test-results/
 .env*
+apps/web/screenshots/
+apps/web/dev-dist/
+.tmp-oet-datasets/
+*.tsbuildinfo

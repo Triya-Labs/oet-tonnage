@@ -52,6 +52,7 @@ pnpm test             # unit (core + web)
 pnpm test:ref         # reference cases via CLI
 pnpm bench
 pnpm e2e              # Playwright (needs `pnpm build` first)
+pnpm screenshots      # UI-PR screenshots, 1366×768 and 1920×1080, light and dark
 pnpm size
 ```
 

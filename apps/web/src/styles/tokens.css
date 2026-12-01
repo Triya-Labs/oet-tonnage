@@ -1,0 +1,123 @@
+/* Design tokens (docs/UI-DESIGN.md §3). Components use only these variables, never raw values.
+   Light is the default; dark is designed, not inverted: raised surfaces are lighter than the
+   background and the accent is slightly desaturated. One accent, used only for live things:
+   current weights, the active tab, the focused cell. Semantic colours are for diagnostics only. */
+
+:root {
+  /* Type */
+  --font-sans: 'Inter Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+  --lh-tight: 1.25;
+  --lh-normal: 1.45;
+  --fw-regular: 400;
+  --fw-medium: 500;
+  --fw-semibold: 600;
+
+  /* Space, size, shape */
+  --sp-4: 4px;
+  --sp-8: 8px;
+  --sp-12: 12px;
+  --sp-16: 16px;
+  --sp-24: 24px;
+  --sp-32: 32px;
+  --radius-control: 6px;
+  --radius-panel: 10px;
+  --hairline: 1px;
+  --row-dense: 28px;
+  --row-comfortable: 34px;
+  --topbar-h: 48px;
+  --rail-w: 48px;
+  --tree-w: 240px;
+  --live-w: 320px;
+  --icon-sm: 18px;
+  --icon-md: 20px;
+  --icon-stroke: 1.5;
+
+  /* Motion: 120–180 ms ease-out, nothing bounces */
+  --dur-fast: 120ms;
+  --dur: 160ms;
+  --dur-slow: 180ms;
+  --ease-out: cubic-bezier(0.2, 0, 0, 1);
+
+  /* Layers */
+  --z-drawer: 20;
+  --z-banner: 30;
+}
+
+:root,
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f4f5f7;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #eceef1;
+  --surface-hover: #f0f2f4;
+  --border: #dde1e6;
+  --border-strong: #c3c9d0;
+  --text: #1a1e23;
+  --text-muted: #525c67;
+  --text-faint: #5d6772;
+  --accent: #0b7285;
+  --accent-strong: #08606f;
+  --accent-soft: #e2f1f3;
+  --on-accent: #ffffff;
+  --focus-ring: #0b7285;
+  --warning: #a35400;
+  --error: #c42727;
+  --success: #2a7f3a;
+  --maturity-datasheet: #5a6470;
+  --maturity-preliminary: #1f5fbf;
+  --maturity-detailed: #0b7285;
+  --maturity-vendor: #2a7f3a;
+  --shadow-popover: 0 8px 24px rgb(16 24 32 / 0.12), 0 1px 3px rgb(16 24 32 / 0.08);
+  --scrim: rgb(16 24 32 / 0.24);
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1114;
+  --surface: #15191d;
+  --surface-raised: #1c2126;
+  --surface-sunken: #0a0c0f;
+  --surface-hover: #20262c;
+  --border: #283038;
+  --border-strong: #38414b;
+  --text: #e4e8ec;
+  --text-muted: #a4adb7;
+  --text-faint: #8f99a4;
+  --accent: #5ab4c2;
+  --accent-strong: #79c4d0;
+  --accent-soft: #163239;
+  --on-accent: #0b1316;
+  --focus-ring: #79c4d0;
+  --warning: #e0a443;
+  --error: #f07a7a;
+  --success: #62c07a;
+  --maturity-datasheet: #9aa4ae;
+  --maturity-preliminary: #79a8f0;
+  --maturity-detailed: #5ab4c2;
+  --maturity-vendor: #62c07a;
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.5), 0 1px 3px rgb(0 0 0 / 0.4);
+  --scrim: rgb(0 0 0 / 0.5);
+}
+
+@media (min-width: 1920px) {
+  :root {
+    --tree-w: 280px;
+    --live-w: 400px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --dur-fast: 0ms;
+    --dur: 0ms;
+    --dur-slow: 0ms;
+  }
+}

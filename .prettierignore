@@ -1,0 +1,14 @@
+# Generated or vendored
+pnpm-lock.yaml
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+apps/web/screenshots/
+datasets/
+docs/adr/
+# Prose is reviewed by humans, not reformatted by tools (docs/PRD.md is a protected path)
+*.md
+# Protected paths (ADR-0008); formatted only by the maintainer
+.github/
