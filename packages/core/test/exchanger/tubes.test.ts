@@ -440,9 +440,9 @@ describe('tube count unavailable (no OTL row)', () => {
 });
 
 describe('tube bundle: pipeline', () => {
-  it('baffles are the only part still reported not evaluated', () => {
+  it('with the baffles built (KERNEL §6.4) nothing is reported not evaluated', () => {
     const r = run(body('BEM'));
-    expect(diag(r, 'evaluate.builder-missing')).toMatchObject({ path: 'body.baffles' });
+    expect(diag(r, 'evaluate.builder-missing')).toBeUndefined();
   });
 
   it('is deterministic', () => {

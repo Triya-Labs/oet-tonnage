@@ -56,3 +56,20 @@ export {
   uTubeMeanBendRadiusMm,
   type TubeBundleOptions,
 } from './tubes';
+export {
+  BAFFLE_LINE,
+  BAFFLE_TYPE_NAMES,
+  DEFAULT_BAFFLES,
+  baffleCount,
+  baffleItems,
+  baffleLineId,
+  bafflePlates,
+  circleSegmentArea,
+  exchangerBaffles,
+  type BaffleOptions,
+  type BafflePlateGroup,
+  type BafflePlates,
+  type BafflePlatesInput,
+  type BaffleType,
+  type ExchangerBaffles,
+} from './baffles';

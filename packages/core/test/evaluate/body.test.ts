@@ -394,7 +394,7 @@ describe('element-stack body builder: compartments and problems', () => {
     expect(d.path!.startsWith('body.elements.0.')).toBe(true);
   });
 
-  it('exchanger: elements are built, the baffles are still reported missing, no vessel compartment', () => {
+  it('exchanger: elements are built, the bundle is not reported missing, no vessel compartment', () => {
     const eq = equipment({
       id: EQ,
       type: 'exchanger',
@@ -419,9 +419,7 @@ describe('element-stack body builder: compartments and problems', () => {
     });
     const r = run(eq);
     expect(r.lines[0]!.id).toBe(`${E1}:element`);
-    expect(r.diagnostics).toContainEqual(
-      expect.objectContaining({ code: 'evaluate.builder-missing', path: 'body.baffles' }),
-    );
+    expect(codes(r.diagnostics)).not.toContain('evaluate.builder-missing');
     expect(codes(r.diagnostics)).toContain('evaluate.volume-missing');
   });
 

@@ -93,11 +93,12 @@ function meanBendRadius(body: ExchangerBody, tc: ExchangerTubeCount, options: Tu
  *   `exchanger.tubesheet-holes-missing` (warning). `:cladding` on the net face A = π/4·(OD² − holes·d²) as a
  *   lining layer: kg/m² → area(A, kg/m²); t + density → area(A, t·ρ); t + material → solid volume(A·t);
  *   else `exchanger.cladding-rate-missing` (error, no cladding).
+ * Returns the tube count it used (`tubeCount`, when the estimate succeeded) so the baffles (§6.4) reuse the layout.
  */
 export function tubeBundleItems(
   ctx: { equipment: Equipment; datasets: DatasetResolver },
   options: TubeBundleOptions = {},
-): { items: BuiltItem[]; diagnostics: Diagnostic[] } {
+): { items: BuiltItem[]; diagnostics: Diagnostic[]; tubeCount?: ExchangerTubeCount } {
   const { equipment, datasets } = ctx;
   const body = equipment.body;
   const items: BuiltItem[] = [];
@@ -334,5 +335,5 @@ export function tubeBundleItems(
     items.push({ line: lineOf(id, label, primitives) });
   });
 
-  return { items, diagnostics };
+  return tc ? { items, diagnostics, tubeCount: tc } : { items, diagnostics };
 }
