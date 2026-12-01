@@ -32,6 +32,8 @@ interface UiState {
   settingsOpen: boolean;
   /** Library dialog (ADR-0049). Not persisted. */
   libraryOpen: boolean;
+  /** Standard packs dialog (ADR-0053). Not persisted. */
+  packsOpen: boolean;
   /** Quick-start dialog: open with the sub-category the equipment goes to (undefined → the default). */
   quickStart: { subCategoryId: string | undefined } | null;
   /** Element (or other row) hovered in the sketch or a table, highlighted in both. Not persisted. */
@@ -42,6 +44,7 @@ interface UiState {
   setHomeOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
   setLibraryOpen: (open: boolean) => void;
+  setPacksOpen: (open: boolean) => void;
   startTour: () => void;
   /** Goes to `step`; past the last step (or below 0 → 0) ends the tour. */
   goToTourStep: (step: number, stepCount: number) => void;
@@ -67,6 +70,7 @@ export const useUiStore = create<UiState>()(
       homeOpen: false,
       settingsOpen: false,
       libraryOpen: false,
+      packsOpen: false,
       tourDone: false,
       tourStep: null,
       livePanelOpen: false,
@@ -83,7 +87,10 @@ export const useUiStore = create<UiState>()(
       setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
       // The library opens over the workbench; opening it from Settings closes Settings.
       setLibraryOpen: (libraryOpen) =>
-        set(libraryOpen ? { libraryOpen, settingsOpen: false } : { libraryOpen }),
+        set(libraryOpen ? { libraryOpen, settingsOpen: false, packsOpen: false } : { libraryOpen }),
+      // Packs open over the workbench too, from Settings or the library dialog.
+      setPacksOpen: (packsOpen) =>
+        set(packsOpen ? { packsOpen, settingsOpen: false, libraryOpen: false } : { packsOpen }),
       startTour: () => set({ tourStep: 0, homeOpen: false, treeOpen: false, livePanelOpen: false }),
       goToTourStep: (step, stepCount) =>
         set(step >= stepCount ? { tourStep: null, tourDone: true } : { tourStep: Math.max(0, step) }),
