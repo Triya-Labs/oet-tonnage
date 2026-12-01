@@ -527,6 +527,7 @@ export {
   bundleLineId,
   exchangerOtl,
   exchangerTubeDims,
+  equalAreaOffsets,
   exchangerTubeCount,
   otlClearanceMm,
   parseTema,
