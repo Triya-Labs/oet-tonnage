@@ -26,11 +26,14 @@ const countText = (n: number) => (n === 1 ? t('home.equipment.one') : t('home.eq
 function ProjectRow({
   project,
   isOpen,
+  now,
   onOpen,
   onDeleted,
 }: {
   project: ProjectSummary;
   isOpen: boolean;
+  /** Clock the list was loaded at, ms. */
+  now: number;
   onOpen: (p: ProjectSummary) => void;
   onDeleted: () => void;
 }) {
@@ -47,7 +50,7 @@ function ProjectRow({
         <span className={styles.rowName}>{project.name}</span>
         {isOpen && <span className={styles.badge}>{t('home.openNow')}</span>}
         <span className={styles.rowMeta}>{countText(project.equipmentCount)}</span>
-        <span className={styles.rowMeta}>{age(project.updatedAt, Date.now())}</span>
+        <span className={styles.rowMeta}>{age(project.updatedAt, now)}</span>
       </button>
       {confirming ? (
         <span
@@ -92,11 +95,15 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
   const boot = useSessionStore((s) => s.boot);
   const setHomeOpen = useUiStore((s) => s.setHomeOpen);
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
+  const [loadedAt, setLoadedAt] = useState(0);
   const [query, setQuery] = useState('');
   const [openError, setOpenError] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
-    void listStoredProjects().then(setProjects);
+    void listStoredProjects().then((list) => {
+      setProjects(list);
+      setLoadedAt(Date.now());
+    });
   }, []);
   // The list follows saves (a new project or a rename shows up) and the session becoming ready.
   useEffect(refresh, [refresh, lastSavedAt, boot, openDoc?.id]);
@@ -126,6 +133,7 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
             key={p.id}
             project={p}
             isOpen={openDoc?.id === p.id}
+            now={loadedAt}
             onOpen={(x) => void open(x)}
             onDeleted={refresh}
           />

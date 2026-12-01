@@ -8,7 +8,8 @@ import { startProjectFiles, useProjectFilesStore } from '../store/projectFiles';
 import { startSession, type Session } from '../store/session';
 import { useUiStore } from '../store/ui';
 import { WIPE_PHRASE } from './danger';
-import { SettingsDialog, appReloader } from './SettingsDialog';
+import { appReloader } from './reloader';
+import { SettingsDialog } from './SettingsDialog';
 
 let session: Session | undefined;
 let stopFiles: (() => Promise<void> | void) | undefined;

@@ -17,7 +17,6 @@ import { useUiStore } from '../store/ui';
 import { EDITOR_TABS, selectDoc, selectEquipment, useProjectStore, type EditorTab } from '../store/project';
 import { formatSummaryMass } from './format';
 import { IconButton } from './IconButton';
-import { ImportPackageButton } from '../package/ImportPackageButton';
 import { RevisionsButton } from '../revisions/RevisionsButton';
 import { WEIGHT_KINDS } from './weights';
 import styles from './EquipmentEditor.module.css';

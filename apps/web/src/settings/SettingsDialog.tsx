@@ -13,10 +13,8 @@ import { UI_STORAGE_KEY, useUiStore, type DefaultUnitSystem, type ThemePreferenc
 import { WIPE_PHRASE, confirmationMatches } from './danger';
 import { summariseDatasets } from './datasetList';
 import { profileFromForm, profileToForm, type ProfileForm } from './profile';
+import { appReloader } from './reloader';
 import styles from './SettingsDialog.module.css';
-
-/** Reloads the app after a wipe; tests replace it. */
-export const appReloader = { reload: () => window.location.reload() };
 
 function Appearance() {
   const theme = useUiStore((s) => s.theme);
