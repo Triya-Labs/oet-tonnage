@@ -119,6 +119,7 @@ export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Eq
         room={120}
       >
         <EditableTable<FormDefaultRow>
+          fixedRows
           label={t('settings.label.forms')}
           columns={formCols}
           rows={formRows}
@@ -144,6 +145,7 @@ export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Eq
         rows={allowRows.length}
       >
         <EditableTable<AllowanceRow>
+          fixedRows
           label={t('settings.label.allowance')}
           columns={allowCols}
           rows={allowRows}
@@ -169,6 +171,7 @@ export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Eq
         rows={ruleRows.length}
       >
         <EditableTable<RuleMatrixRow>
+          fixedRows
           label={t('settings.label.rules')}
           columns={ruleCols}
           rows={ruleRows}
@@ -199,6 +202,7 @@ export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Eq
         room={120}
       >
         <EditableTable<NozzleRulesRow>
+          fixedRows
           label={t('settings.label.nozzles')}
           columns={nozzleCols}
           rows={nozzleRows}

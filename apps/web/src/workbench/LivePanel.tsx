@@ -25,6 +25,7 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
   const body = equipment?.body;
   const stack = body && (body.kind === 'vessel' || body.kind === 'exchanger') ? body : undefined;
   const plateSeriesMm = doc?.settings.plateSeriesMm;
+  const projectionTable = doc?.settings.projectionTable;
   const layout = useMemo(
     () =>
       stack && stack.elements.length > 0 ? bodyLayout(stack, { plateSeriesMm: plateSeriesMm ?? [] }) : null,
@@ -47,7 +48,15 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
           {t('live.sketch')}
         </h2>
         {layout && equipment ? (
-          <VesselSketch layout={layout} tag={equipment.tag} unitSystem={unitSystem} />
+          <VesselSketch
+            layout={layout}
+            tag={equipment.tag}
+            unitSystem={unitSystem}
+            nozzles={equipment.nozzles}
+            supports={equipment.supports}
+            projectionTable={equipment.settingsOverride?.projectionTable ?? projectionTable ?? []}
+            defaultElementId={stack?.elements.find((e) => e.type === 'shell')?.id}
+          />
         ) : (
           <div className={styles.sketch}>
             <p>{stack ? t('sketch.empty') : t('live.sketchHint')}</p>

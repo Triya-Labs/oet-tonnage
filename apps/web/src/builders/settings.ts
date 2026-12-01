@@ -184,7 +184,7 @@ export function allowanceColumns(o: AllowanceColumnsOptions): Column<AllowanceRo
       header: t(`maturity.${m}`),
       unit: '%',
       kind: 'number',
-      width: 104,
+      width: 124,
       description: tf('settings.col.allowanceDescription', { maturity: t(`maturity.${m}`) }),
       aliases: [m, t(`maturity.${m}`)],
       get: (row) => row.cells[m] ?? null,

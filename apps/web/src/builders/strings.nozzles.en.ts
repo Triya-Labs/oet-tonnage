@@ -185,6 +185,11 @@ export const nozzleTabStrings = {
   'settings.category.anchor-bolt': 'Anchor bolts',
   'settings.category.tray-site': 'Trays, site-fitted',
 
+  // EditableTable with a fixed set of rows
+  'table.resetRow': 'Reset',
+  'table.resetRowTitle': 'Reset the row to the project value (Ctrl+Delete)',
+  'table.rowReset': 'Row reset to the project value.',
+
   // Sketch
   'sketch.nozzle': 'Nozzle {mark} {size}"',
   'sketch.support': '{name}',
