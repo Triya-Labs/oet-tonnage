@@ -327,7 +327,10 @@ describe('bundle hardware: floating head cover, backing ring, expansion joint', 
   });
 
   it('no TEMA part warnings on a fully seeded AES', () => {
-    expect(codes(r).filter((c) => c.startsWith('exchanger.'))).toEqual([]);
+    // Baffle notes (KERNEL §6.4: this fixture has no OTL preset, so baffles warn holes-missing) are not part checks.
+    expect(codes(r).filter((c) => c.startsWith('exchanger.') && !c.startsWith('exchanger.baffle-'))).toEqual(
+      [],
+    );
   });
 
   it('S without the cover or the ring warns; T with a backing ring warns', () => {
@@ -372,10 +375,13 @@ describe('bundle hardware: plumbing', () => {
     expect(bwg.ok && bwg.value.provenance?.rowId).toBeDefined();
   });
 
-  it('no hardware entered: no bundle lines; the baffles are still reported not evaluated', () => {
+  it('no hardware entered: no bundle lines; nothing is reported not evaluated', () => {
     const r = run(body('BEU'));
-    expect(r.lines.map((l) => l.id)).toEqual([`${CHANNEL}:element`, `${SHELL}:element`]);
-    expect(diag(r, 'evaluate.builder-missing')).toMatchObject({ path: 'body.baffles' });
+    // The fixture's 9 baffles give the baffle line (KERNEL §6.4), which is not bundle hardware. Test water
+    // (KERNEL §6.6) follows the item lines.
+    const items = r.lines.filter((l) => l.category !== 'test-water');
+    expect(items.map((l) => l.id)).toEqual([`${CHANNEL}:element`, `${SHELL}:element`, `${EQ}:baffles`]);
+    expect(diag(r, 'evaluate.builder-missing')).toBeUndefined();
   });
 
   it('is deterministic', () => {

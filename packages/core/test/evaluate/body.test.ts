@@ -394,7 +394,7 @@ describe('element-stack body builder: compartments and problems', () => {
     expect(d.path!.startsWith('body.elements.0.')).toBe(true);
   });
 
-  it('exchanger: elements are built, the baffles are still reported missing, no vessel compartment', () => {
+  it('exchanger: elements are built, the bundle is not reported missing, sides instead of a vessel compartment', () => {
     const eq = equipment({
       id: EQ,
       type: 'exchanger',
@@ -419,10 +419,14 @@ describe('element-stack body builder: compartments and problems', () => {
     });
     const r = run(eq);
     expect(r.lines[0]!.id).toBe(`${E1}:element`);
+    expect(codes(r.diagnostics)).not.toContain('evaluate.builder-missing');
+    // KERNEL §6.6: the shell is the shell side (test water per side); no tube count here (no OTL dataset), so
+    // the tube side has no volume and its test water is an error.
+    expect(codes(r.diagnostics)).not.toContain('evaluate.volume-missing');
+    expect(r.lines.map((l) => l.id)).toContain(`${EQ}:test-water:site:shell`);
     expect(r.diagnostics).toContainEqual(
-      expect.objectContaining({ code: 'evaluate.builder-missing', path: 'body.baffles' }),
+      expect.objectContaining({ code: 'liquid.compartment-missing', path: 'hydrotest.siteFill' }),
     );
-    expect(codes(r.diagnostics)).toContain('evaluate.volume-missing');
   });
 
   it('custom bodies still give their lump lines; tank bodies are still reported missing', () => {

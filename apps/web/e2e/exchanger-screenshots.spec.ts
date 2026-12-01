@@ -35,6 +35,7 @@ for (const size of SIZES) {
       await expect(page.getByTestId('weight-fabrication').locator('dd')).toHaveAttribute('data-live', 'true');
       await page.mouse.move(0, size.height - 1);
       await page.evaluate(() => document.fonts.ready);
+      await expect(page.getByTestId('weight-bundle').locator('dd')).toHaveAttribute('data-live', 'true');
       await page.screenshot({ path: `screenshots/exchanger-tab-${size.width}x${size.height}-${theme}.png` });
 
       await page.getByRole('heading', { name: 'Baffles' }).scrollIntoViewIfNeeded();
@@ -42,6 +43,15 @@ for (const size of SIZES) {
       await page.mouse.move(0, size.height - 1);
       await page.screenshot({
         path: `screenshots/exchanger-tables-${size.width}x${size.height}-${theme}.png`,
+      });
+
+      // Elements tab: tube-side volume, per-side test water and the bundle items as displacers.
+      await page.getByRole('tab', { name: 'Elements' }).click();
+      await expect(page.getByTestId('liquids-full-volume-tube')).toHaveText(/^\d/);
+      await page.getByTestId('liquids-full-volume').scrollIntoViewIfNeeded();
+      await page.mouse.move(0, size.height - 1);
+      await page.screenshot({
+        path: `screenshots/exchanger-liquids-${size.width}x${size.height}-${theme}.png`,
       });
     });
   }

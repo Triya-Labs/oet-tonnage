@@ -143,6 +143,76 @@ describe('exchangerTubeCount', () => {
     expect(Object.keys(res.used()).some((k) => k.includes('FIXED'))).toBe(true);
   });
 
+  describe('NTIW baffles: tubes only in the band between the window chords (KERNEL §6.2, ADR-0063)', () => {
+    const ntiw = (letters: string, tubes: Partial<ExchangerBody['tubes']> = {}, cutPct?: number) => ({
+      ...body(letters, tubes),
+      baffles: {
+        type: 'ntiw' as const,
+        thickness: 6,
+        ...(cutPct === undefined ? {} : { cutPct }),
+      },
+    });
+
+    it('BEM 90°, cut 25 % (default): band |y| ≤ 136 × (0.5 − 0.25) = 34 → rows j = −1, 0, 1 → 11 tubes', () => {
+      // 13-hole layout (centres i·25, j·25, i² + j² ≤ 50.5²/625 = 4.08): j = 0 → i = −2…2 (5);
+      // j = ±1 → i² ≤ 3.08 → i = −1, 0, 1 (3 each); j = ±2 (|y| = 50 > 34) removed. 5 + 3 + 3 = 11.
+      const r = exchangerTubeCount(resolver(), ntiw('BEM'));
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.value).toMatchObject({ countEstimated: 11, holesEstimated: 11, count: 11, ntiwBandMm: 34 });
+      expect(r.value.layout?.holeCount).toBe(11);
+      expect(r.value.layout?.holes.every((h) => Math.abs(h.y) <= 34)).toBe(true);
+      expect(r.value.layout?.compartmentHoles).toEqual([11]);
+      expect(r.value.note).toContain('NTIW band |y| ≤ 34 mm');
+    });
+
+    it('an entered cut of 40 % → band 136 × 0.1 = 13.6 → only row j = 0 → 5 tubes', () => {
+      const r = exchangerTubeCount(resolver(), ntiw('BEM', {}, 0.4));
+      expect(r.ok && r.value.countEstimated).toBe(5);
+    });
+
+    it('U-tubes keep paired legs: rows ±20 stay, ±45 go → 3 U-tubes, bends 3 × π × 20', () => {
+      // layout.test.ts BEU (lane 10, min bend 20): rows ±20 (3 holes each), ±45 (1 each). Band 34 keeps ±20:
+      // 6 holes = 3 U-tubes, every bend radius 20 → Σ π·R = 60π = 188.496 mm, mean R = 20.
+      const r = exchangerTubeCount(resolver(), ntiw('BEU', { passes: 2 }), {
+        laneWidthMm: 10,
+        minBendRadiusMm: 20,
+      });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.value).toMatchObject({ countEstimated: 3, holesEstimated: 6 });
+      expect(r.value.layout?.uTube).toMatchObject({ legHoles: 3, meanBendRadiusMm: 20, maxBendRadiusMm: 20 });
+      expect(r.value.layout?.uTube?.bendLengthTotalMm).toBeCloseTo(60 * Math.PI, 9);
+    });
+
+    it('formula path: holes × the band share of the centre-limit circle', () => {
+      // Rc = 50.5, d = 34: seg = Rc²·acos(d/Rc) − d·√(Rc² − d²); share = 1 − 2·seg/(π·Rc²).
+      // holes = π·Rc²/625 × share = 12.819 × 0.78692 = 10.09 → 10 (1 pass).
+      const rc = 50.5;
+      const d = 34;
+      const seg = rc * rc * Math.acos(d / rc) - d * Math.sqrt(rc * rc - d * d);
+      const share = 1 - (2 * seg) / (Math.PI * rc * rc);
+      const holes = ((Math.PI * rc * rc) / 625) * share;
+      expect(holes).toBeCloseTo(10.09, 2);
+      const r = exchangerTubeCount(resolver(), ntiw('BEM'), { maxLayoutHoles: 10 });
+      expect(r.ok).toBe(true);
+      if (!r.ok) return;
+      expect(r.value).toMatchObject({ method: 'formula', countEstimated: 10, holesEstimated: 10 });
+      expect(r.value.formulaHoles).toBeCloseTo(holes, 9);
+    });
+
+    it('a datasheet count still wins', () => {
+      const r = exchangerTubeCount(resolver(), ntiw('BEM', { count: 13 }));
+      expect(r.ok && r.value).toMatchObject({ count: 13, countEstimated: 11 });
+    });
+
+    it('other baffle types keep the whole tube field', () => {
+      const r = exchangerTubeCount(resolver(), body('BEM'));
+      expect(r.ok && r.value.countEstimated).toBe(13);
+      expect(r.ok && r.value.ntiwBandMm).toBeUndefined();
+    });
+  });
+
   // ROADMAP M5 acceptance: "tube count within ±2 % of published table rows in fixtures". The published
   // tube-count fixture comes from oet-datasets (M5 item 2); enabled when it syncs (issue #90).
   it.todo('within ±2 % of the published tube-count table rows');

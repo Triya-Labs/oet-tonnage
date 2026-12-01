@@ -405,6 +405,8 @@ describe('temaDiagnostics', () => {
     const codes = out.diagnostics.map((x) => x.code);
     expect(codes[0]).toBe('tema.tubesheets-mismatch');
     expect(codes.filter((c) => c.startsWith('tema.'))).toEqual(['tema.tubesheets-mismatch']);
-    expect(codes.at(-1)).toBe('evaluate.builder-missing');
+    // The fixture's baffles have neither count nor spacing (KERNEL §6.4); the bundle is otherwise fully built.
+    expect(codes.at(-1)).toBe('exchanger.baffle-count-missing');
+    expect(codes).not.toContain('evaluate.builder-missing');
   });
 });

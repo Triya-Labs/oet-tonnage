@@ -17,6 +17,19 @@ export const DEFAULT_TUBESHEET = {
   holeClearanceMm: 0.4,
 } as const;
 
+/** The tubes as weighed, for the side volumes (KERNEL §6.6). Lengths mm, per tube. */
+export interface ExchangerTubeGeometry {
+  count: number;
+  odMm: number;
+  wallMm: number;
+  /** Straight length per tube: L (straight tubes) or 2·L (U-tube legs). */
+  straightMm: number;
+  /** U-bend centre-line length per tube π·R̄; 0 for straight tubes or an unknown bend. */
+  bendMm: number;
+  /** Tube ends per tube that pass through tubesheets: 1 straight (through each sheet), 2 U-tubes. */
+  legs: 1 | 2;
+}
+
 export interface TubeBundleOptions extends TubeCountOptions {
   /** Tubesheet hole diameter minus tube OD, mm. Default `DEFAULT_TUBESHEET.holeClearanceMm`. */
   holeClearanceMm?: number;
@@ -93,11 +106,18 @@ function meanBendRadius(body: ExchangerBody, tc: ExchangerTubeCount, options: Tu
  *   `exchanger.tubesheet-holes-missing` (warning). `:cladding` on the net face A = π/4·(OD² − holes·d²) as a
  *   lining layer: kg/m² → area(A, kg/m²); t + density → area(A, t·ρ); t + material → solid volume(A·t);
  *   else `exchanger.cladding-rate-missing` (error, no cladding).
+ * Returns the tube count it used (`tubeCount`, when the estimate succeeded) so the baffles (§6.4) reuse the layout,
+ * and the tubes as weighed (`tubes`) for the side volumes (§6.6).
  */
 export function tubeBundleItems(
   ctx: { equipment: Equipment; datasets: DatasetResolver },
   options: TubeBundleOptions = {},
-): { items: BuiltItem[]; diagnostics: Diagnostic[] } {
+): {
+  items: BuiltItem[];
+  diagnostics: Diagnostic[];
+  tubeCount?: ExchangerTubeCount;
+  tubes?: ExchangerTubeGeometry;
+} {
   const { equipment, datasets } = ctx;
   const body = equipment.body;
   const items: BuiltItem[] = [];
@@ -141,6 +161,7 @@ export function tubeBundleItems(
   const holes = count === undefined ? undefined : t.uTube ? 2 * count : count;
 
   // ── Tubes ──
+  let geometry: ExchangerTubeGeometry | undefined;
   if (count !== undefined && count > 0) {
     const id = tubeLineId(eq);
     const dims = exchangerTubeDims(datasets, t);
@@ -167,6 +188,7 @@ export function tubeBundleItems(
           note: `${countNote}; tube ${size}, ${fmtDim(t.length)} long`,
         });
         prov(pid);
+        geometry = { count, odMm, wallMm, straightMm: t.length, bendMm: 0, legs: 1 };
       } else {
         const legs = `${id}:legs`;
         primitives.push({
@@ -179,8 +201,10 @@ export function tubeBundleItems(
           note: `${countNote}; U-tube ${size}, legs 2 × ${fmtDim(t.length)}`,
         });
         prov(legs);
+        geometry = { count, odMm, wallMm, straightMm: 2 * t.length, bendMm: 0, legs: 2 };
         if (tc) {
           const r = meanBendRadius(body, tc, options);
+          geometry.bendMm = Math.PI * r;
           const bends = `${id}:bends`;
           primitives.push({
             id: bends,
@@ -334,5 +358,10 @@ export function tubeBundleItems(
     items.push({ line: lineOf(id, label, primitives) });
   });
 
-  return { items, diagnostics };
+  return {
+    items,
+    diagnostics,
+    ...(tc ? { tubeCount: tc } : {}),
+    ...(geometry ? { tubes: geometry } : {}),
+  };
 }

@@ -300,6 +300,7 @@ interface LineItem {                        // produced by builders and part exp
 
 interface EvaluatedLine extends LineItem {
   finishedKg: number; orderedKg?: number; areaM2?: number; volumeM3?: number;
+  displacedM3?: number;                     // installedDuringTest lines: volume taken out of the liquid, m³ (KERNEL §8.1; M5)
   basis: string;                            // "Ø3000 ID × 12 × 4500 L, SA-516-70, 7850 → 4,006 kg"
   provenance: { datasetVersion?: string; rowId?: string; layer?: string; source?: string }[];
   buckets: BucketFlags;
@@ -317,6 +318,7 @@ interface EquipmentResult {                 // stored in snapshots; shape fixed 
   diagnostics: Diagnostic[];
   primitives?: PrimitiveResult[];           // optional: added in M1.10; older v1 results parse without them
   parts?: PartUseResult[];
+  bundle?: { modelled: number; allowance: number; total: number; lineIds: string[] }; // optional: exchangers only (M5, KERNEL §6.6), kg per unit
 }
 
 interface PrimitiveResult {                 // one evaluated primitive; measures signed × qty

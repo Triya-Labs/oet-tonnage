@@ -109,6 +109,8 @@ describe('equipmentReport (working state)', () => {
     const lines = ev.result.lines.reduce((s, l) => s + l.finishedKg, 0);
     expect(Math.abs(sum - lines)).toBeLessThan(1e-9 * lines);
     expect(rep.diagnostics).toEqual(ev.result.diagnostics);
+    // A vessel has no bundle (exchangers only, KERNEL §6.6).
+    expect(rep.bundle).toBeUndefined();
   });
 
   it('liquids list the test water lines with their volume', () => {

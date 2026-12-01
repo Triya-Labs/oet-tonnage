@@ -139,7 +139,7 @@ export function equalAreaOffsets(r: number, k: number): number[] {
 }
 
 /**
- * Pass-partition lanes (KERNEL §6.2, ADR-0056/0060). Rc = (OTL − OD)/2.
+ * Pass-partition lanes (KERNEL §6.2, ADR-0056, ADR-0065). Rc = (OTL − OD)/2.
  * - 1 pass: none.
  * - 2 passes, and U-tubes with any even count: a horizontal centre lane plus passes/2 − 1 vertical lanes at
  *   x = −Rc + i·2Rc/(passes/2) (U-tubes bend across the centre lane).

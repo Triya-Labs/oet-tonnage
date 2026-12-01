@@ -67,6 +67,11 @@ export interface LiquidContext {
   testWaterDensityKgM3: number;
   /** Exchangers: `['shell', 'tube']`, one test water line per side. Omitted: one line for the whole vessel. */
   testSides?: readonly LiquidSide[] | undefined;
+  /**
+   * Exchangers: the side of an operating liquid entered with neither a side nor an element (`shell`), with info
+   * `liquid.side-default`. Omitted: such a liquid fills the whole vessel.
+   */
+  defaultSide?: LiquidSide | undefined;
 }
 
 export interface LiquidLinesResult {
@@ -230,7 +235,7 @@ function clampLevel(
  * `volumeAtLevel(level) × density − Σ displaced volume × density`, where the displacing items are those
  * flagged `installedDuringTest` in the same compartment, each × its submerged fraction at the level.
  * `levelPct` p is the level `min + p · (max − min)` of the compartment range; no level means full (info
- * diagnostic); a level outside the range is clamped (warning); a missing compartment skips the spec (error).
+ * diagnostic); an exchanger liquid with neither side nor element goes to `ctx.defaultSide` (info); a level outside the range is clamped (warning); a missing compartment skips the spec (error).
  * Volumes m³, levels mm, densities kg/m³.
  */
 export function operatingLiquidLines(liquids: readonly LiquidSpec[], ctx: LiquidContext): LiquidLinesResult {
@@ -243,6 +248,16 @@ export function operatingLiquidLines(liquids: readonly LiquidSpec[], ctx: Liquid
     const q: CompartmentQuery = {};
     if (spec.side !== undefined) q.side = spec.side;
     if (spec.elementId !== undefined) q.elementId = spec.elementId;
+    if (q.side === undefined && q.elementId === undefined && ctx.defaultSide !== undefined) {
+      q.side = ctx.defaultSide;
+      diagnostics.push({
+        severity: 'info',
+        code: 'liquid.side-default',
+        message: `No side given for this liquid; the ${ctx.defaultSide} side is used.`,
+        sourceId: ctx.equipmentId,
+        path: `${base}.side`,
+      });
+    }
     const c = ctx.resolveCompartment(q);
     if (!c) {
       const path =

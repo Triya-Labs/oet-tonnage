@@ -931,7 +931,18 @@ export function tubeEstimate(
   doc: ProjectDoc,
   body: ExchangerBody,
 ): TubeEstimate | null {
-  if (!env?.datasets) return null;
+  const resolver = datasetResolverFor(env, doc);
+  if (!resolver) return null;
+  const r = exchangerTubeCount(resolver, body);
+  return r.ok ? r : { ok: false, message: r.diagnostic.message };
+}
+
+/**
+ * The dataset resolver the evaluation uses (pack ← library ← project overrides); undefined while the datasets
+ * load. Shared by the tube estimate and the tube-side compartment of the liquids panel.
+ */
+export function datasetResolverFor(env: EvaluationEnvironment | null, doc: ProjectDoc) {
+  if (!env?.datasets) return undefined;
   const layers: OverrideLayer[] = [];
   if (env.datasetOverrides?.pack?.length)
     layers.push({ layer: 'pack', overrides: env.datasetOverrides.pack });
@@ -939,6 +950,5 @@ export function tubeEstimate(
     layers.push({ layer: 'library', overrides: env.datasetOverrides.library });
   if (doc.scoped.datasetOverrides.length)
     layers.push({ layer: 'project', overrides: doc.scoped.datasetOverrides });
-  const r = exchangerTubeCount(createDatasetResolver(env.datasets, layers), body);
-  return r.ok ? r : { ok: false, message: r.diagnostic.message };
+  return createDatasetResolver(env.datasets, layers);
 }

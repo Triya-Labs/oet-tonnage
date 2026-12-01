@@ -1,6 +1,6 @@
-import { bodyLayout } from '@oet/tonnage-core';
+import { bodyLayout, type WeightTriple } from '@oet/tonnage-core';
 import { useMemo } from 'react';
-import { t } from '../app/i18n';
+import { t, type StringKey } from '../app/i18n';
 import { VesselSketch } from '../sketch/VesselSketch';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { selectDoc, selectEquipment, useProjectStore } from '../store/project';
@@ -31,6 +31,14 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
       stack && stack.elements.length > 0 ? bodyLayout(stack, { plateSeriesMm: plateSeriesMm ?? [] }) : null,
     [stack, plateSeriesMm],
   );
+
+  // Exchangers add the bundle weight (per unit, KERNEL §6.6) under the five weights: the kernel's number.
+  const rows: { id: string; label: StringKey; triple: WeightTriple | undefined }[] = [
+    ...WEIGHT_KINDS.map((w) => ({ id: w.id as string, label: w.label, triple: eq?.weights[w.id] })),
+    ...(body?.kind === 'exchanger'
+      ? [{ id: 'bundle', label: 'weight.bundle' as StringKey, triple: eq?.bundle }]
+      : []),
+  ];
 
   const hint =
     envStatus === 'error'
@@ -70,8 +78,8 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
           {equipment && <span className={styles.subject}> · {equipment.tag}</span>}
         </h2>
         <dl className={styles.weights} aria-live="polite">
-          {WEIGHT_KINDS.map((w) => {
-            const triple = eq?.weights[w.id];
+          {rows.map((w) => {
+            const triple = w.triple;
             const total = fmt(triple?.total);
             return (
               <div key={w.id} className={styles.weight} data-testid={`weight-${w.id}`}>

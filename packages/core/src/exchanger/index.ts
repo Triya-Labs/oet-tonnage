@@ -55,5 +55,31 @@ export {
   tubeLineId,
   tubesheetLineId,
   uTubeMeanBendRadiusMm,
+  type ExchangerTubeGeometry,
   type TubeBundleOptions,
 } from './tubes';
+export {
+  BAFFLE_LINE,
+  BAFFLE_TYPE_NAMES,
+  DEFAULT_BAFFLES,
+  baffleCount,
+  baffleItems,
+  baffleLineId,
+  bafflePlates,
+  circleSegmentArea,
+  exchangerBaffles,
+  type BaffleOptions,
+  type BafflePlateGroup,
+  type BafflePlates,
+  type BafflePlatesInput,
+  type BaffleType,
+  type ExchangerBaffles,
+} from './baffles';
+export {
+  exchangerSideElements,
+  placeBundleItems,
+  tubeBoreM3,
+  tubeOutsideInShellM3,
+  type ExchangerSideElements,
+} from './sides';
+export { ntiwBandMm } from './count';
