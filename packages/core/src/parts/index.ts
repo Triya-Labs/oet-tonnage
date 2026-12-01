@@ -16,6 +16,21 @@ export {
 } from './compile';
 export { lookupTableRow, type LookupRow, type TableLookup } from './lookup';
 export {
+  TABLE_CSV_DIAGNOSTIC_CODES,
+  lookupTableFromCsv,
+  lookupTableToCsv,
+  lookupTableValueNames,
+  parseCsvNumber,
+  readCsv,
+  type CsvColumn,
+  type CsvDelimiter,
+  type CsvRecord,
+  type CsvText,
+  type LookupCsvOptions,
+  type LookupCsvResult,
+  type TableCsvDiagnosticCode,
+} from './csv';
+export {
   expandPart,
   partLineItem,
   resolvePartInputs,
