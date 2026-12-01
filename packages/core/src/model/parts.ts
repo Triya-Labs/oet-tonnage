@@ -1,6 +1,6 @@
 // Parametric parts, lookup tables, part instances and packs (docs/DATA-MODEL.md §6, PRD §12).
 import { z } from 'zod/v4';
-import { PrimitiveSchema } from './lines';
+import { ParamScalarSchema, PrimitiveSchema } from './lines';
 import {
   CategorySchema,
   FiniteSchema,
@@ -49,7 +49,15 @@ export const LookupTableSchema = z.object({
 });
 export type LookupTable = z.infer<typeof LookupTableSchema>;
 
-/** A named tree of primitives whose params may be expressions over `inputs` (PRD §12). */
+/**
+ * A primitive inside a part: as `Primitive`, but `qty` may also be an expression over the part's inputs
+ * (`n_chairs`, `2*n_ribs`), evaluated by `expandPart` and then multiplied by the instance qty (KERNEL §15.4,
+ * schema v2, ADR-0024). Expanded line items always carry a numeric `qty`.
+ */
+export const PartPrimitiveSchema = PrimitiveSchema.extend({ qty: ParamScalarSchema });
+export type PartPrimitive = z.infer<typeof PartPrimitiveSchema>;
+
+/** A named tree of primitives whose params (and qty) may be expressions over `inputs` (PRD §12). */
 export const PartSchema = z.object({
   id: RefSchema,
   name: z.string().min(1),
@@ -62,7 +70,7 @@ export const PartSchema = z.object({
       'Input names must be unique',
     ),
   tables: z.array(LookupTableSchema).optional(),
-  primitives: z.array(PrimitiveSchema),
+  primitives: z.array(PartPrimitiveSchema),
   category: CategorySchema,
   tags: z.array(z.string()),
   note: z.string().optional(),

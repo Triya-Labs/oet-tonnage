@@ -114,7 +114,7 @@ function run(eq: Equipment, env: EvaluationEnvironment = ENV, patch = {}) {
 const codes = (ds: readonly { code: string }[]) => ds.map((d) => d.code);
 
 describe('fixtures', () => {
-  it('the fixture project is a valid v1 document', () => {
+  it('the fixture project is a valid current-version document', () => {
     expect(ProjectDocSchema.safeParse(project([equipment({ id: EQ })])).success).toBe(true);
   });
 });

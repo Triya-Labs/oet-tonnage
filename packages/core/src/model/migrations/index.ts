@@ -14,8 +14,20 @@ export interface Migration {
   up: (doc: Doc) => Doc;
 }
 
-/** v1 is the first schema, so there is nothing to migrate yet. Add `{ from: 1, to: 2, … }` here. */
-export const MIGRATIONS: readonly Migration[] = [];
+/**
+ * Append-only registry, contiguous from v1.
+ * - v1 → v2 (ADR-0024): a part primitive's `qty` may be an expression over the part's inputs. Every v1 document
+ *   is a valid v2 document (the field only widened), so the step only bumps `schemaVersion`; the bump makes a
+ *   v1 app refuse a v2 document as `newer-version` instead of failing on an expression qty.
+ */
+export const MIGRATIONS: readonly Migration[] = [
+  {
+    from: 1,
+    to: 2,
+    description: 'part primitive qty may be an expression (no data change)',
+    up: (doc) => doc,
+  },
+];
 
 export type MigrateErrorCode =
   | 'not-an-object'

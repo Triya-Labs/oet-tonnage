@@ -4,6 +4,7 @@
 // material catalogue is the materials/ test fixture. Every expected weight derived from them is worked by hand
 // in the test that uses it.
 import {
+  CURRENT_SCHEMA_VERSION,
   DEFAULT_ALLOWANCE_MATRIX,
   DEFAULT_RULE_MATRIX,
   type Equipment,
@@ -98,7 +99,7 @@ export function drumBody(): Equipment['body'] {
 
 export function project(equipmentList: Equipment[], patch: Partial<ProjectDoc> = {}): ProjectDoc {
   return {
-    schemaVersion: 1,
+    schemaVersion: CURRENT_SCHEMA_VERSION,
     id: PROJECT_ID,
     name: 'Evaluate fixture',
     createdAt: '2026-12-01T00:00:00Z',
