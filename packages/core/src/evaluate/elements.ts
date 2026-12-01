@@ -21,6 +21,7 @@ import type { Element, ElementType, Equipment } from '../model/equipment';
 import type { DatasetResolver } from '../datasets/resolve';
 import { bundleHardwareItems } from '../exchanger/hardware';
 import { temaDiagnostics } from '../exchanger/tema';
+import { tubeBundleItems } from '../exchanger/tubes';
 import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
 import type { ProjectSettings } from '../model/settings';
 import { type Builder, type BuiltItem, customBodyBuilder } from './builders';
@@ -207,9 +208,9 @@ function segmentOf(e: Element): StackSegment | undefined | 'unsupported' {
  * `pressure`; skirts `support`), in stack order; a vessel's liquid compartment from the elements inside the
  * envelope (heads first/last, KERNEL §2.1). A per-element query uses that element alone, levels from its own
  * bottom. Custom bodies: the lump lines of `customBodyBuilder`. An exchanger body is checked against its TEMA
- * type (`temaDiagnostics`, KERNEL §6) and gets its bundle hardware lines (`bundleHardwareItems`, KERNEL §6.3).
- * Tank bodies and the exchanger tubes, tubesheets and baffles are still reported `evaluate.builder-missing`
- * (M5, M6).
+ * type (`temaDiagnostics`, KERNEL §6) and gets its tubes and tubesheets (`tubeBundleItems`, KERNEL §6.5) and
+ * bundle hardware lines (`bundleHardwareItems`, KERNEL §6.3). Tank bodies and the exchanger baffles are still
+ * reported `evaluate.builder-missing` (M5, M6).
  */
 export const elementStackBodyBuilder: Builder = (ctx) => {
   const { equipment, settings } = ctx;
@@ -259,15 +260,18 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
 
   if (body.kind === 'exchanger') {
     diagnostics.push(...temaDiagnostics(body, equipment.id));
+    const tb = tubeBundleItems(ctx);
+    items.push(...tb.items);
+    diagnostics.push(...tb.diagnostics);
     const hw = bundleHardwareItems(ctx);
     items.push(...hw.items);
     diagnostics.push(...hw.diagnostics);
     diagnostics.push({
       severity: 'warning',
       code: 'evaluate.builder-missing',
-      message: 'Tubes, tubesheets and baffles are not evaluated yet (exchanger builder in progress).',
+      message: 'Baffles are not evaluated yet (exchanger builder in progress).',
       sourceId: equipment.id,
-      path: 'body.tubes',
+      path: 'body.baffles',
     });
     return { items, diagnostics };
   }

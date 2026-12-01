@@ -674,6 +674,20 @@ Deferred: bundle weight on the live panel waits for ROADMAP item 7 (tubes, tubes
 
 Consequences: no persisted shape change, no migration, no kernel change. Tests: `builders/exchanger.test.ts`, `builders/tubesheetGeometry.test.ts`, e2e `exchanger.spec.ts` (quick-start to preview, hardware seeding, apply defaults with undo, AES parts, axe) and `exchanger-screenshots.spec.ts`.
 
+## ADR-0059 — Exchanger tubes and tubesheets with hole deduction (2026-12-01, accepted)
+
+Context: ROADMAP M5 item "tubesheets with hole deduction" (with the tubes, PRD §9.3–9.4), KERNEL §6. `ExchangerBody` already holds `tubes` and `tubesheets[]` (thickness, optional OD, type, material, cladding as a lining layer; DATA-MODEL §3); the count estimator (ADR-0056) and the tube wall lookup (ADR-0057) exist, but nothing weighed tubes or tubesheets. Decision:
+
+- **`exchanger/tubes.ts`** (`tubeBundleItems`, KERNEL §6.5), called from the exchanger branch of the element-stack body builder, emits `<eq>:tubes` and one `<eq>:tubesheet-<i>` line per entered tubesheet, category `pressure`, sourced `elements` from the equipment (no new LineSource, as ADR-0057). Tubesheets are separate lines (PRD §9.3: stationary and floating each a line item); the bundle-weight item picks them out by id.
+- **Hole deduction as negative primitives**: `plate-circle(OD, t)` + `plate-circle(tube OD + 0.4, t)` × −holes, so the MTO subtracts them and the basis shows the arithmetic. holes = N straight, 2·N U-tubes. The 0.4 mm clearance (KERNEL §6) is `DEFAULT_TUBESHEET.holeClearanceMm`, an option, not a persisted setting (a schema change for a rarely touched value).
+- **U-tubes**: legs 2·L × N plus bends π·R̄ × N with R̄ the layout's mean bend radius, so a datasheet count reuses the layout's bend geometry. When the formula replaces the layout (> 50 000 holes) R̄ comes from a closed form over the circle segment beyond the bend lane.
+- **Count failures degrade, not block**: a datasheet count still weighs tubes and holes when the estimate cannot run (the floating-head OTL keys are not in oet-datasets 1.0.0), and the failure becomes a warning; with no count at all the tubesheets are weighed solid with a warning and the count error stands, so the partial weight never looks complete.
+- **Defaults when OD is not entered** (PRD §9.3 says shell ID + gasket/bolting allowance by type, but no allowance table exists): fixed and stationary → shell OD, floating → shell ID, with an info diagnostic. **Cladding** covers the whole net face (OD minus holes), the same three rate forms as the lining builder; `thickness` is the base metal. Tie-rod holes are not deducted.
+
+Rejected: one tubesheets line (PRD wants each a line); a persisted hole-clearance setting (migration for little gain); an allowance-by-type OD table without a sourced dataset; deducting the holes from the cladding thickness only (same area either way).
+
+Consequences: no persisted shape change, no migration. Every exchanger now weighs its tubes and entered tubesheets; `evaluate.builder-missing` is now only for baffles (`body.baffles`). No reference case has an exchanger yet, so no expected value moves. The OD defaults, the 0.4 mm clearance and full-face cladding are product defaults in a `needs-human` review issue. Tests: `packages/core/test/exchanger/tubes.test.ts`.
+
 ## ADR-0060 — Tube layout against the published tube-count table: 6/8-pass lanes, what ±2 % per row needs (2026-12-01, accepted)
 
 Context: ROADMAP M5 acceptance "tube count within ±2 % of published table rows in fixtures"; issue #90. oet-datasets ships `tubecount.ch330` (oet-tonnage PR #99, ADR-0058 there): 501 published counts, shells 8.07–42 in, 5/8–1 in tubes, square and triangular pitch, 1–8 passes; the OTL is printed for page 1 only (shells ≤ 19¼ in, 197 rows), always shell ID − 1¼ in. The layout of ADR-0056 (lane 16 mm) ran 7–10 % low at 6 and 8 passes. Investigation (every number reproducible with `tubeLayout` and the fixture's page-1 rows):
