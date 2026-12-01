@@ -1,0 +1,463 @@
+/* Part authoring screen (ADR-0050, docs/UI-DESIGN.md §3): a near full-screen panel over the workbench. */
+.editor {
+  width: calc(100vw - 2 * var(--sp-24));
+  height: calc(100dvh - 2 * var(--sp-24));
+  max-width: none;
+  max-height: none;
+  padding: 0;
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--bg);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--fs-13);
+  line-height: var(--lh-normal);
+}
+
+.editor[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.editor::backdrop {
+  background: var(--scrim);
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-16);
+  padding: var(--sp-12) var(--sp-24);
+  border-bottom: var(--hairline) solid var(--border);
+  background: var(--surface);
+}
+
+.title {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-12);
+  margin: 0;
+  font-size: var(--fs-16);
+  font-weight: var(--fw-semibold);
+  min-width: 0;
+}
+
+.origin,
+.dirty {
+  font-size: var(--fs-12);
+  font-weight: var(--fw-regular);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.dirty {
+  color: var(--warning);
+}
+
+.headerActions {
+  display: flex;
+  gap: var(--sp-8);
+}
+
+.headerActions button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  padding: var(--sp-8) var(--sp-24);
+  border-bottom: var(--hairline) solid var(--border);
+  background: var(--surface-sunken);
+}
+
+.confirm span {
+  margin-right: auto;
+}
+
+.meta {
+  display: grid;
+  grid-template-columns:
+    minmax(160px, 2fr) minmax(140px, 2fr) minmax(80px, 0.8fr) minmax(130px, 1.2fr)
+    minmax(120px, 1.6fr);
+  gap: var(--sp-12);
+  padding: var(--sp-12) var(--sp-24);
+  border-bottom: var(--hairline) solid var(--border);
+  background: var(--surface);
+}
+
+.meta select {
+  height: 32px;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.narrow {
+  min-width: 0;
+}
+
+.body {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(360px, 34%);
+}
+
+.left,
+.right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+  min-width: 0;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--sp-16) var(--sp-24);
+}
+
+.left > *,
+.right > * {
+  flex: none;
+}
+
+/* The tables size to their rows here (in the tabs they fill the editor), scrolling past a few rows. */
+.table {
+  height: auto;
+  max-height: 300px;
+}
+
+.right {
+  border-left: var(--hairline) solid var(--border);
+  background: var(--surface);
+  padding: var(--sp-16);
+}
+
+.sectionTitle {
+  margin: 0 0 var(--sp-8);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
+
+.inspector {
+  padding: var(--sp-12) var(--sp-16);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface);
+}
+
+.paramGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--sp-8) var(--sp-12);
+}
+
+.paramField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.pointsField {
+  grid-column: span 2;
+}
+
+.paramName {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+}
+
+.paramUnit {
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+}
+
+.paramField input,
+.paramField textarea,
+.harness input {
+  min-height: 30px;
+  padding: var(--sp-4) var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-13);
+  font-variant-numeric: tabular-nums;
+}
+
+.paramField textarea {
+  resize: vertical;
+}
+
+.paramField textarea[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.paramField input:focus-visible,
+.paramField textarea:focus-visible,
+.harness input:focus-visible,
+.meta select:focus-visible,
+.viewButton:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.fieldError {
+  color: var(--error);
+  font-size: var(--fs-12);
+}
+
+.basis {
+  margin: var(--sp-12) 0 0;
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  overflow-wrap: anywhere;
+}
+
+.viewSwitch {
+  display: inline-flex;
+  align-self: flex-start;
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.viewButton {
+  height: 28px;
+  padding: 0 var(--sp-12);
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.viewButton[aria-checked='true'] {
+  background: var(--accent-soft);
+  color: var(--accent-strong);
+  font-weight: var(--fw-medium);
+}
+
+.preview {
+  margin: 0;
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--bg);
+}
+
+.previewSvg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.glyph {
+  cursor: pointer;
+  fill: var(--surface-sunken);
+  stroke: var(--text);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.glyph polyline {
+  fill: none;
+}
+
+.glyph .hit {
+  fill: transparent;
+  stroke: none;
+}
+
+.glyph[data-negative] {
+  fill: none;
+  stroke: var(--error);
+  stroke-dasharray: 4 3;
+}
+
+.glyph[data-token] {
+  stroke: var(--text-muted);
+  stroke-dasharray: 2 2;
+  fill: var(--surface);
+}
+
+.glyph[data-selected] {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.glyph[data-selected] .hit {
+  fill: var(--accent-soft);
+  opacity: 0.5;
+}
+
+.glyphLabel,
+.tokenText {
+  fill: var(--text-muted);
+  stroke: none;
+  font-size: 11px;
+  font-family: var(--font-mono);
+}
+
+.glyph[data-selected] .glyphLabel {
+  fill: var(--accent-strong);
+}
+
+.scaleBar line {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+}
+
+.scaleBar text {
+  fill: var(--text-muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.caption {
+  padding: var(--sp-4) var(--sp-12) var(--sp-8);
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.harness {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.harnessGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: var(--sp-8) var(--sp-12);
+}
+
+.total {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: var(--sp-8) 0;
+  border-top: var(--hairline) solid var(--border);
+  border-bottom: var(--hairline) solid var(--border);
+}
+
+.totalValue {
+  color: var(--accent);
+  font-size: var(--fs-20);
+  font-weight: var(--fw-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.basisList summary {
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.basisList ul {
+  margin: var(--sp-4) 0 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+}
+
+.basisList li {
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  padding: var(--sp-12) var(--sp-24);
+  border-top: var(--hairline) solid var(--border);
+  background: var(--surface);
+}
+
+.footer button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-bottom: var(--sp-8);
+}
+
+.toolbar select {
+  height: 28px;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.toolbarButton {
+  height: 28px;
+  padding: 0 var(--sp-12);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.toolbarButton:hover {
+  background: var(--surface-hover);
+}
+
+.toolbarButton:focus-visible,
+.toolbar select:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 1366px) {
+  .editor {
+    width: calc(100vw - 2 * var(--sp-8));
+    height: calc(100dvh - 2 * var(--sp-8));
+  }
+
+  .meta {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .body {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 38%);
+  }
+}
+
+@media (max-width: 900px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    overflow: auto;
+  }
+
+  .left,
+  .right {
+    overflow: visible;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewButton {
+    transition: none;
+  }
+}
