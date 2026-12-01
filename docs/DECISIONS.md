@@ -110,3 +110,16 @@ Context: M1.5 builds `core/units` (PRD §20, DATA-MODEL §9). The PRD fixes stor
 - **Parsing is strict rather than clever.** A bare number is in the project's display unit; an explicit unit of the same dimension wins. Thousands separators only in groups of three; a decimal comma is refused with a message (`1,5` could be 1.5 or 15). `ton`/`tons` and `gal` are refused as ambiguous. Feet-inches are accepted for lengths. `parse` returns a result, never throws.
 
 Consequences: the UI binds every numeric input and output through `display`/`parse`; reports use `display` with `thousands`. Changing a default step changes printed numbers only, never stored values or weights.
+
+## ADR-0013 — `geometry/`: primitive evaluation contract and the gaps KERNEL §1 left open (2026-12-01, accepted)
+
+Context: M1.2 implements every KERNEL §1 primitive. The table fixes the formulas but not how a primitive receives dataset rows and density, what it reports besides mass, or several parameter details. Decision (spec now in KERNEL §1 and §1.1):
+
+- **Geometry takes resolved numbers.** Expressions are evaluated by `parts/` before geometry runs; density and dataset rows come through a context (`densityKgM3`, `resolvePipe`, `resolveSection`), so `materials/` and `datasets/` plug in without geometry knowing about layers. Provenance from the resolver is passed through for the BOM.
+- **Pipe kg/m uses π·ρ·(OD − t)·t·10⁻⁶**, which equals ASME B36.10M's 0.0246615·(OD − t)·t at 7850. KERNEL had the constant rounded to 0.02466 (−0.006 %); the exact form matches the standard's tabulated masses, which the M2 spot-checks compare against.
+- **Parameter gaps filled:** `basis` defaults to ID for cylinders and cones (always printed in the basis string); a cone given both `h` and `halfAngle` uses `h`; `sphere-zone` chords are on one hemisphere, and a zone across the equator uses signed `z_top`/`z_bot`; a coil's kg/m is `kgPerM`, else `od` + `wall`, else `nps` + `schedule`, with `halfPipe` a numeric 0/1 flag so it can come from an expression (no new label param); `revolve` sweep defaults to 360° and, without `t`, is a solid of revolution by Pappus (mirrors `extrude`'s solid mode, for forged rings).
+- **Cone mean diameter stays (d1+d2)/2 ± t** as KERNEL states. The exact mid-surface offset is ± t / cos α; the mass difference is t·(1/cos α − 1)/Dm: 0.15 % at α = 30° and 0.4 % at 45° for D/t = 100, inside the ±3 % accuracy target. Revisit with a reference case if steep cones show a gap.
+- **Results are per-unit and × qty.** `finishedKg`, `areaM2`, `solidVolumeM3` and `lengthM` are signed (× qty) so a line sums them directly; `unitKg` and `kgPerM` are per one. `solidVolumeM3` is the material volume `buckets/` can use for displacement.
+- **Basis numbers are formatted without locale calls:** inputs as entered (≤ 3 decimals), computed values to 4 significant figures with thousands grouping. `units/` owns display rounding for the UI; basis strings only need to be recomputable with a calculator.
+
+Consequences: no persisted shape changes. `evaluate/` (M1.10) composes line basis strings from the primitive ones and attaches the material label. Ordered weight for cone blanks and pipe/tube stock lengths is not specified in KERNEL §1 and is tracked as a follow-up.

@@ -155,3 +155,4 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0010 | Schema v1: ids vs refs, `body.kind`, `tray-site` rule row, fractions, point-list params, `migrate()` result |
 | 0011 | Expression semantics: `-2^2 = 4`, comparisons only in `if()` with 1e-9 tolerance, round half away from zero, depth 32, diagnostics + NaN, basis printer |
 | 0012 | `units/`: exact conversion factors, default rounding steps PRD §20 leaves open, half-away rounding, locale-free display, strict input parsing |
+| 0013 | `geometry/`: primitives take resolved numbers + density/dataset resolvers; exact B36.10M pipe kg/m; per-unit and × qty results |

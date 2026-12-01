@@ -219,3 +219,24 @@ export {
 export { DEFAULT_ROUNDING, roundToStep, roundingStep } from './units/rounding';
 export { NOT_A_NUMBER_TEXT, display, type DisplayOptions, type Displayed } from './units/display';
 export { parse, type UnitParseErrorCode, type UnitParseResult } from './units/parse';
+
+// ── geometry/: primitive formulas (docs/KERNEL.md §1) ─────────────────────────────────────────────
+export {
+  coneSlantMm,
+  helixLengthMm,
+  pipeKgPerM,
+  polygonAreaMm2,
+  polygonPerimeterMm,
+  revolveSolidVolumeMm3,
+  revolveSurfaceAreaMm2,
+  sphereChordHeightMm,
+  type Point,
+} from './geometry/formulas';
+export {
+  primitiveGeometry,
+  sumLineMass,
+  type GeometryContext,
+  type PipeRow,
+  type PrimitiveGeometry,
+  type SectionRow,
+} from './geometry/primitives';
