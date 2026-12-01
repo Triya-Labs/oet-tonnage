@@ -353,11 +353,12 @@ Sections in pipeline and BOM order: `body`, `nozzles`, `supports`, `internals`, 
 | `nozzles` | §16.6 | `<rowId>:nozzle`, `<rowId>:bolting` |
 | `supports` | each item's part instance | `<itemId>:part` |
 | `internals` | trays, packing, demisters (§16.7); items of kind `part`, with the item's `shopFitted` / `installedDuringTest` flags | `<itemId>:trays`, `:rings`, `:packing`, `:support-grid`, `:demister`, `:part` |
+| `piping` | coils, limpets and runs with fittings (§16.9) | `<itemId>:coil`, `<itemId>:fluid`, `<itemId>:piping` |
 | `platforms` | §16.7 | `<itemId>:platform`, `<itemId>:clips` |
 | `insulation` | §16.6 | `<layerId>:insulation` |
 | `attachments` | part instance, or loose weight: `fixed` line, category `loose`; `bucket: 'empty'` adds `bucketOverride { empty: true }`, `operating` follows the `loose` row | `<itemId>:part`, `<itemId>:loose` |
 
-Everything else waits for its builder (piping, lining M3, exchanger bundle M5, tank M6): rows of a section without a builder, girth flanges (`element.unsupported`), the tube bundle and the tank body are reported once per section as `evaluate.builder-missing` (warning, path = section) with a count, so a partial weight never looks complete.
+Everything else waits for its builder (lining M3, exchanger bundle M5, tank M6): rows of a section without a builder, girth flanges (`element.unsupported`), the tube bundle and the tank body are reported once per section as `evaluate.builder-missing` (warning, path = section) with a count, so a partial weight never looks complete.
 
 ### 16.3 Part expansion and bindings
 
@@ -450,6 +451,18 @@ Grid rates: item `kgPerM2`, else `preset('packing-support' | 'packing-holddown',
 - **Skirts.** Skirts listed before the first other element hang below the datum, the nearest ending at z = 0: the skirt-to-head weld is taken at the bottom tangent line (the skirt overlaps the bottom dish). Later skirts stack like any element.
 - **Outline.** Outside radius against z, ascending, `OUTLINE_ARC_POINTS` (16) points per arc: shell/spool/skirt/girth flange a line at OD/2; cone and conical skirt from `diameter` (start) to `diameter2` (end); hemispherical head a circle of R + t about the tangent line; torispherical head the crown (Rc + t, centre on the axis at hc = √((Rc − rk)² − (R − rk)²)) and knuckle (rk + t, centre (R − rk, 0)) arcs, exact offsets, meeting at sin α = (R − rk)/(Rc − rk); 2:1 head an ellipse with semi-axes R + t and D/4 + t (an approximation used only for drawing); flat head a plate of thickness t. Radii and depths come from `headGeometry` (defaults Rc = D, rk = 0.06·D).
 - **Result.** `{ orientation, elements: [{ elementId, index, type, start, end, outline, valid }], tangentLines, min, max, maxRadius }`, mm. An element with missing or invalid dimensions is laid out with what is known (a refused head is a stub of its straight flange) and `valid: false`; the body builder reports the reason.
+
+### 16.9 Piping builder (ADR-0040)
+
+`pipingBuilder` (evaluate/piping.ts) weighs the Piping/coils tab (PRD §8.7). It reads pipe rows (`pipe.b36`) and fitting rows (`fitting.b169`) through the dataset resolver; the weights come from geometry (`torus`, `pipe`). Internal items carry `installedDuringTest: true` (they displace test water, §8.1); every item carries its `shopFitted` flag. The `coil` and `piping` categories share the "coils / attached piping" rule row, so a site-fitted flag does not change the buckets today. Item order is kept; diagnostics are on `piping.<i>.…` paths.
+
+| Item | Line (category) | Primitives |
+| --- | --- | --- |
+| `coil`, `limpet` | `<id>:coil` (`coil`) | `:coil` `torus(Dm = meanDiameter, pitch = pitch ?? pipe OD + 50 mm, turns, or H = height, nps, schedule, halfPipe = 1 for a limpet)`, form `pipe`, material `materialSpecId`. Turns win over the height. The basis notes the defaulted pitch. |
+| `coil`, `limpet` with `fluidDensity` | `<id>:fluid` (`liquid`) | `:fluid` `volume(L × π/4 × ID² (× ½ for a limpet), fluidDensity)`, with L = turns × √((π·Dm)² + p²) and ID = OD − 2·wall from the pipe row. Operating weight only (the `liquid` rule row). |
+| `run` | `<id>:piping` (`piping`) | `:pipe` `pipe(nps, schedule, length)`; then, in `FITTING_KINDS` order, `:<kind>` `fixed(fitting(kind, nps, schedule).kg)` × count, form `fitting`, note `90° elbow NPS 6 SCH 40`; the fitting row travels as provenance. |
+
+Placement: `elementId` and `levelRangeMm = [elevation, elevation + height]` for coils (liquid levels, sketch). Problems: no turns and no height → `piping.turns-missing` (error, no line); a missing pipe row → the resolver's `dataset.*` diagnostic on `piping.<i>.schedule` (no line); a missing fitting row → `dataset.*` on `piping.<i>.fittings.<kind>` (that fitting is left out); reducers and flange pairs have no dataset rows (`fitting.b169` has elbows, tees, caps and return bends) → `piping.fitting-unsupported` (warning, left out; enter them as loose attachments); an unknown `elementId` → `evaluate.element-unknown`. Welds, supports and clips of piping are not modelled.
 
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 

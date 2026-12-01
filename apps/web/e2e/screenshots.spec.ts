@@ -133,3 +133,55 @@ for (const size of SIZES) {
     });
   }
 }
+
+// Piping/coils tab (M3.5): a helical coil with fluid and a pipe run with fittings, beside the sketch.
+for (const size of SIZES) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`piping ${size.width}x${size.height} ${theme}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+      await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+      await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
+      const dialog = page.getByRole('dialog', { name: 'New equipment' });
+      await dialog.getByRole('textbox', { name: 'Tag' }).fill('R-201');
+      await dialog.getByRole('textbox', { name: /Inside diameter/ }).fill('2000');
+      await dialog.getByRole('textbox', { name: /Length TL–TL/ }).fill('4000');
+      await dialog.getByRole('textbox', { name: /Shell thickness/ }).fill('12');
+      await dialog.getByRole('textbox', { name: /Head thickness/ }).fill('12');
+      await page.keyboard.press('Enter');
+      await page.getByRole('tab', { name: 'Piping/coils' }).click();
+      const grid = page.getByRole('grid', { name: 'Piping and coils' });
+      const cell = (r: number, c: number) => grid.locator(`[data-cell="${r}:${c}"]`);
+      await page.getByRole('button', { name: 'Add row' }).first().click();
+      await cell(0, 0).click();
+      await page.keyboard.type('helical');
+      await page.keyboard.press('Enter');
+      await cell(0, 20).click();
+      await page.keyboard.type('800');
+      await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: 'Add row' }).first().click();
+      await cell(1, 0).click();
+      await page.keyboard.type('pipe run');
+      await page.keyboard.press('Enter');
+      await cell(1, 1).click();
+      await page.keyboard.type('Dip pipe');
+      await page.keyboard.press('Enter');
+      await cell(1, 11).click();
+      await page.keyboard.type('4');
+      await page.keyboard.press('Enter');
+      await cell(1, 13).click();
+      await page.keyboard.type('1');
+      await page.keyboard.press('Enter');
+      await page
+        .getByRole('button', { name: 'Dismiss' })
+        .click({ timeout: 2000 })
+        .catch(() => undefined);
+      await expect(cell(0, 22)).not.toHaveText('—');
+      await expect(cell(1, 22)).not.toHaveText('—');
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `screenshots/piping-${size.width}x${size.height}-${theme}.png` });
+    });
+  }
+}

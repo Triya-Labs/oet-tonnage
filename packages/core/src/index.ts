@@ -420,6 +420,7 @@ export {
 export {
   BUILDER_SECTIONS,
   DEFAULT_BUILDERS,
+  DEFAULT_COIL_PITCH_ADD_MM,
   DEFAULT_DEMISTER_PAD_MM,
   DEFAULT_FLANGE_CATALOGUE,
   DEFAULT_HANDRAIL_PRESET,
@@ -429,6 +430,7 @@ export {
   PACKING_HOLDDOWN_PRESET_GROUP,
   PACKING_SUPPORT_PRESET_GROUP,
   ELEMENT_TYPE_NAMES,
+  FITTING_KINDS_WITH_DATA,
   OUTLINE_ARC_POINTS,
   attachmentsBuilder,
   bodyBindings,
@@ -453,6 +455,7 @@ export {
   internalsBuilder,
   nozzleBuilder,
   nozzleItems,
+  pipingBuilder,
   platformsBuilder,
   presetNumber,
   projectionFor,

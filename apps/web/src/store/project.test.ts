@@ -102,6 +102,30 @@ describe('project store', () => {
     expect(selectDoc(s())).toBe(before);
   });
 
+  it('replaces one list section as one undo step; unknown equipment and identical rows change nothing', () => {
+    s().newProject('P');
+    const id = s().addEquipment();
+    const row = {
+      id: '0190a1b2-0000-7000-8000-00000000f001',
+      kind: 'run' as const,
+      location: 'internal' as const,
+      shopFitted: true,
+      nps: 2,
+      schedule: '40',
+      length: 1000,
+    };
+    s().setSectionRows(id, 'piping', [row], 'r:length');
+    expect(selectEquipment(s())!.piping).toEqual([row]);
+    expect(ProjectDocSchema.safeParse(selectDoc(s())).success).toBe(true);
+    const rows = selectEquipment(s())!.piping;
+    const before = selectDoc(s());
+    s().setSectionRows(id, 'piping', rows);
+    s().setSectionRows('nope', 'piping', [row]);
+    expect(selectDoc(s())).toBe(before);
+    s().undo();
+    expect(selectEquipment(s())!.piping).toEqual([]);
+  });
+
   it('stamps updatedAt on every edit with the injected clock', () => {
     s().newProject('P');
     clock += 60_000;
