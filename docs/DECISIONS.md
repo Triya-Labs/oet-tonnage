@@ -27,9 +27,28 @@ Decision: **React 19 + TypeScript + Vite 8**, with:
 
 Consequences: one ecosystem for grid, testing (Testing Library, Playwright) and contributors; the strict CSP (`default-src 'self'`, no inline script or style) is injected at build time by a Vite plugin because the dev server needs inline scripts; the pre-paint theme script is a static file (`public/theme-init.js`) for the same reason. `EditableTable` should render cells as text and mount one editor on focus, and memoise rows; the benchmark's all-inputs grid is the worst case. React Compiler is not enabled; revisit if profiling in M3 shows avoidable re-renders.
 
-## ADR-0004 — PDF and XLSX libraries (pending, decide in M3)
+## ADR-0004 — PDF and XLSX libraries: jsPDF + jspdf-autotable + svg2pdf.js; XLSX written in-house over fflate (2026-12-01, accepted)
 
-Candidates: PDF — `pdf-lib` (programmatic, no DOM) or `jsPDF` + autotable; XLSX — `exceljs` (styles, widths) or SheetJS CE. Decision rule: client-side only, MIT/Apache license, bundle < 400 kB gz combined, supports embedded SVG→PDF (rasterise via canvas if needed). Record choice and measured sizes.
+Decision rule (M0): client-side only, MIT/Apache licence, < 400 kB gz combined, SVG → PDF possible. Measured on 2026-12-01 (esbuild, minified ESM, browser platform, `gzip -9`; jsPDF's optional `html2canvas`/`dompurify`/`canvg` external):
+
+| Candidate | Version | Licence | min | gz | Notes |
+| --- | --- | --- | --- | --- | --- |
+| jsPDF + jspdf-autotable + svg2pdf.js | 4.2.1 / 5.0.9 / 2.9.0 | MIT | 539 kB | **169 kB** | TTF embedding with glyph subsetting built in; vector SVG via svg2pdf.js; deterministic bytes with `setCreationDate` + `setFileId` |
+| jsPDF alone | 4.2.1 | MIT | 418 kB | 134 kB | |
+| pdf-lib | 1.17.1 | MIT | 432 kB | 179 kB | last release 2021; standard-14 fonts are WinAnsi only (no ρ, →, ⇒ in basis strings) |
+| pdf-lib + @pdf-lib/fontkit | 1.17.1 / 1.1.1 | MIT | 1,371 kB | 548 kB | needed for Unicode TTF; over budget alone |
+| exceljs | 4.4.0 | MIT | 947 kB | 270 kB | last release 2023; pulls `uuid` < 11 (npm audit: moderate) |
+| SheetJS CE (`xlsx` on npm) | 0.18.5 | Apache-2.0 | 287 kB | 95 kB | npm build frozen at 0.18.5 with high-severity advisories (fixed builds only from the vendor CDN, not the registry); CE writes no cell styles |
+| In-house XLSX writer over `fflate` | — | MIT | — | ≈ 4 kB | `fflate` is already in the kernel (packages, ADR-0019) |
+
+Decision:
+
+- **PDF: jsPDF + jspdf-autotable + svg2pdf.js** (169 kB gz). Text uses **Inter 4.001** (OFL-1.1, the UI font) regular and bold, subset by `scripts/fonts/subset-pdf-font.py` (fontTools) to Latin-1, Latin Extended-A, Greek, general punctuation, super/subscripts, currency, letterlike, arrows, math operators and geometric shapes (≈ 49 kB TTF each, ≈ 31 kB gz); jsPDF subsets again per document, so a one-page PDF is ≈ 15 kB. The sketch SVG (M3.3) is drawn as vectors by svg2pdf.js. Metadata dates and the file id are fixed from the report date, so the same report gives the same bytes.
+- **XLSX: written in-house** (`apps/web/src/reports/xlsx/`): SpreadsheetML parts (workbook, sheets, shared styles: bold header, number formats `0`, `0.0`, `0.00`, column widths, frozen header row) zipped with `fflate`, deterministic like packages. It covers PRD §19 (summary, BOM, nozzle schedule, MTO, roll-up sheets) without a 95–270 kB dependency, an unpatched registry build or a style-less writer.
+- **CSV**: plain, RFC 4180 quoting, UTF-8 with BOM (Excel opens it as UTF-8).
+- Generators are dynamic imports (`reports/*` lazy chunks) loaded when the user asks for a report; they are not in the initial bundle (`pnpm size`). Total for all three: ≈ 236 kB gz incl. fonts.
+
+Consequences: three new runtime dependencies of `apps/web` (none in the kernel), added with the renderers in the follow-up PRs of M3 item 7. jsPDF's optional dependencies (`html2canvas`, `dompurify`, `canvg`, used only by `html()` / `addSvgAsImage`) are aliased to an empty module so they never ship. No `eval`/`new Function` in the chosen code (CSP stays `script-src 'self'`). Rejected: pdf-lib (Unicode needs fontkit, over budget; unmaintained), exceljs (size, stale dependency tree), SheetJS CE (registry build has open advisories; no styles), rasterising the sketch (vectors are sharper and smaller).
 
 ## ADR-0005 — Schema validation with zod, UUID v7 ids, semver for parts/datasets (2026-11-01, accepted)
 
@@ -297,3 +316,15 @@ Context: `materials` 1.0.0 and `heads.blank` 1.0.0 (oet-datasets #10) are vendor
 - `reference-cases/materials.json` is deleted; `ref` still honours a case-local `materials.json`.
 
 Consequences: no persisted shape change. Weights are unchanged: the 1.0.0 rows equal the PRD §14 densities and `DEFAULT_HEAD_BLANK` (`drum-horizontal-cs` unchanged). Snapshots now list the `heads.blank` rows used in `resolved.datasetRows`. Supersedes the material-catalogue bullet of ADR-0021.
+
+## ADR-0029 — Report models in `outputs/` (2026-12-01, accepted)
+
+Context: M3 item 7 (reports). ARCHITECTURE §3 step 8 puts BOM sections, nozzle schedule and MTO groupings in the kernel; the web renderers (PDF, XLSX, CSV) must never compute (rules/web.md). Decision (KERNEL §19):
+
+- `outputs/` regroups an evaluation into report models and only sums: `bomSections` (PRD §19.4 order by line category; anchor bolts with supports, trays and packing with internals, fireproofing with insulation; subtotals finished and ordered), `nozzleSchedule` (projection the builder used, pad as built, studs and bolting kg, weight = nozzle + bolting line), `insulationRows`, `equipmentMto` / `mergeMto`, `equipmentReport`, `projectReport`, `documentNumber`.
+- **MTO**: every primitive with a resolved material on a line not in `liquid`, `test-water`, `anchor-bolt`; manager view family × form, procurement view spec × form × size (plate `t`, a dished head the nominal thickness of its element, pipe NPS + schedule, tube OD + wall, section designation); ordered = `orderedKg ?? finishedKg` (as the line's), holes subtract; scrap = ordered × the resolved `scrapPct[form]`; procurement = ordered + scrap; material-less primitives sum to `unassignedKg` so nothing is hidden. Project MTO = Σ equipment MTO × qty.
+- **Header**: doc number from the project pattern (`{PROJ}` = job no. → enquiry no. → name; an empty `{AREA}` drops one separator), rev, dataset versions; the content hash is the snapshot's, or for the working state the hash a snapshot issued now would carry (`snapshotContentHash` of the evaluation), so a PDF can be matched with a package (PRD §17).
+- Not yet in the model: CG height (no kernel quantity yet), bundle weight and shell/tube-side split (M5), cost page (M7).
+
+Consequences: no persisted shape change; models are derived at report time, not stored in `ProjectResult`.
+

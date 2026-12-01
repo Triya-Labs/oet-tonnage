@@ -117,7 +117,7 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 - **Workbench**: three panes with CSS grid; the right live panel is a container query driven component that becomes a drawer ≤1366 px. The centre tabs mount one editable table each.
 - **Editable table** (`tables/`): a single reusable grid used by Nozzles, Elements, Internals, Piping, Platforms, Custom parts, Rate card, Datasets. Features: Tab/Enter/arrow navigation, type-ahead selects (NPS, class, spec), TSV paste from Excel with column mapping, row duplicate/move, per-cell validation message, "basis" hover for computed cells. This component is the keystone of the "parity with Excel" principle; build and test it once.
 - **Sketch** (`sketch/`): consumes `ProjectResult.geometry` (element outlines, elevations, nozzle marks, supports, platforms, insulation extent) and renders SVG. The same SVG string is embedded in the PDF.
-- **Reports** (`reports/`): PDF via a client-side generator (pdf-lib or jsPDF; ADR-0004), XLSX via SheetJS community edition or exceljs (ADR-0004), CSV plain. All take `ProjectResult`, never recompute.
+- **Reports** (`reports/`): PDF via jsPDF + jspdf-autotable + svg2pdf.js, XLSX by an in-house SpreadsheetML writer over fflate, CSV plain (ADR-0004). All render the kernel's report models (`equipmentReport`, `projectReport`, KERNEL §19, ADR-0029) built from `ProjectResult`; they format and round, never recompute.
 - **PWA**: Vite PWA plugin, precache everything, `registerType: 'prompt'` so updates show a banner and never force reload. No runtime fetch except the SW update check.
 - **Theme**: CSS variables in `src/styles/tokens.css`, light default (`<html data-theme>`), dark first-class; the preference (`light` | `dark` | `system`, where `system` follows `prefers-color-scheme`) is toggled in the top bar, persisted by `src/store/ui.ts` and applied before first paint by `public/theme-init.js`. Component styles are CSS Modules that use only the tokens.
 
@@ -149,7 +149,7 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0001 | Pure TS kernel; no Pyodide |
 | 0002 | pnpm workspace with `packages/core` and `apps/web` |
 | 0003 | UI framework: React 19 + TypeScript + Vite + TanStack Table + Zustand (decided in M0, benchmark in `docs/adr/0003-grid-bench/`) |
-| 0004 | PDF/XLSX libraries: decide in M3, record here |
+| 0004 | Reports: PDF with jsPDF + jspdf-autotable + svg2pdf.js and a subset Inter TTF; XLSX written in-house over fflate; CSV plain; generators lazy-loaded (measured sizes in DECISIONS) |
 | 0005 | Schema validation with zod; UUID v7 ids; semver for parts and datasets |
 | 0006 | Expression language grammar is fixed in docs/KERNEL.md; changes need an ADR |
 | 0009 | M0 toolchain: pnpm 9 via `engines`, TypeScript 6.0, ESLint 10 + Prettier, Vitest 5, Playwright |
@@ -170,3 +170,4 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0024 | Part primitive `qty` may be an expression over the part's inputs (counts such as anchor chairs, saddle ribs); schema v2 with a no-op v1 → v2 migration |
 | 0025 | Built-in parts live in oet-datasets `parts/` (generated, rule values from `rules.supports`), vendored to `datasets/parts/` by `pnpm sync:datasets`, ids `builtin.<name>`; the CLI loads them as `env.parts.builtin` |
 | 0026 | Material families and built-in specs from the vendored `materials` dataset when `env.materials` is omitted; head blank factors from `heads.blank` rows; `reference-cases/materials.json` removed |
+| 0029 | `outputs/`: report models (BOM sections, nozzle schedule, insulation rows, MTO family × form and spec × form × size with scrap, equipment/project reports, doc numbers, working-state content hash); no shape change |

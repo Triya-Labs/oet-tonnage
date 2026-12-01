@@ -469,3 +469,28 @@ Elements are additive along the axis: a head's straight flange is its own cylind
 - `diffEquipmentResults(a, b)`: per-bucket `{ a, b, delta }` triples (delta = b − a, per unit) and line changes matched by line id — `changed` (any of `LINE_DIFF_FIELDS` differs exactly: label, category, finishedKg, orderedKg, areaM2, volumeM3, buckets, allowancePct, basis, primitives) and `added` in b's order, then `removed` in a's order; `deltaKg` = b − a of `finishedKg`; unchanged lines are counted only.
 - `diffSnapshots(a, b)`: the same plus `revA`, `revB`, `sameEquipment`, `sameInputs`.
 - `diffProjectResults({ project, result }, { project, result })`: equipment by id (`added`, `removed`, `changed`, `unchanged`) with weights × each side's qty (a qty change alone is `changed`), the per-unit line diff, and project totals. Cost deltas come with rate cards (M7).
+
+## 19. Report models (`outputs/`, PRD §19, ADR-0029)
+
+Reports print what the evaluation produced; `outputs/` regroups it and sums subtotals, and the web renderers (ADR-0004) only format and round (§13). Pure; nothing throws. Masses kg, areas m², volumes m³, dimensions mm; equipment models are per unit.
+
+### 19.1 BOM sections, nozzle schedule, insulation
+
+- `bomSections(result)`: lines grouped by category in PRD §19.4 order — `pressure` (pressure); `nozzles` (nozzle, bolting); `supports` (support, anchor-bolt); `internals` (welded-internal, tray, packing); `externals` (welded-external); `piping` (coil, piping); `platforms` (platform); `insulation` (insulation, fireproofing); `lining`; `loose`; `liquids` (liquid, test-water). Only non-empty sections, lines in evaluation order; subtotals `finishedKg` = Σ finished, `orderedKg` = Σ (ordered ?? finished). `bucketCode(flags)` prints `F E O SH SS` (`–` for none).
+- `nozzleSchedule(equipment, result, settings)` (resolved settings): per nozzle row, in row order — mark, qty, NPS, class, type, schedule; projection = row value, else `projectionFor(projectionTable, nps)` (none for LWN); pad = the `:pad` annulus `od` × `t` as built; bolting = `:studs` qty ÷ row qty per nozzle, the stud note and the bolting line kg; kg = nozzle line + bolting line finished mass.
+- `insulationRows(equipment, result)`: per layer with a line — kind, thickness, density, cladding kg/m², extra %, area A (`:insulation` primitive `areaM2`), insulation and cladding kg (their primitives) and the line kg.
+
+### 19.2 MTO
+
+`equipmentMto(equipment, result, { scrapPct?, multiplier? })`: every primitive with a resolved material on a line whose category is not `liquid`, `test-water` or `anchor-bolt` adds its signed finished mass and its ordered mass (`orderedKg ?? finishedKg`) to two rows: family × form (manager view) and spec × form × stock size (procurement view). Stock size (`stockSize`): plate → `t`; a plate-form solid `volume` (dished head) → the nominal `thickness` of the line's source element; pipe → `nps` + `schedule` (pipe, coil); tube → `od` + `wall`; section → `designation`; other forms none. Holes (negative qty) subtract. Scrap = ordered × `scrapPct[form]`, procurement = ordered + scrap; `lengthM` sums pipe/tube/section lengths. Primitives without a material add their finished mass to `unassignedKg`. Rows sort by family id then form (PRD §14 order), and by spec name, spec id, form, then size. All masses × `multiplier`. `mergeMto(list)` sums rows with equal keys.
+
+### 19.3 Equipment report
+
+`equipmentReport(project, source, { appVersion, generatedAt, preparedBy? })`, source = `{ equipment, evaluation }` (working state) or `{ snapshot }`:
+
+- Header: project name, client, enquiry/job no., unit system, tag, service, qty, type, maturity, design code, unit/area; rev (snapshot rev, else `workingRev`, with `working`); doc number = `equipment.docNumber`, else `documentNumber(project.docNumberPattern, { proj: jobNo → enquiryNo → name, area: unitArea, tag, rev })` — `{PROJ}`, `{AREA}`, `{TAG}`, `{REV}`; an empty value removes its placeholder and one adjacent `-`, `_`, `/` or `.`; date (issue date, else `generatedAt`), prepared by, app version, dataset versions sorted by name, content hash (the snapshot's, else `snapshotContentHash` of the working inputs, resolved settings/parts/rows and result: what a revision issued now would record; absent if the inputs do not validate).
+- Body: weights, liquids (liquid and test-water lines with net volume), `bomSections`, `nozzleSchedule`, `insulationRows`, `equipmentMto` with the equipment's resolved scrap %, appendix (expanded parts, quick-thickness `calcLine`s per element, rule matrix in force = project rows with the equipment's row overrides, allowance fraction per category present), diagnostics.
+
+### 19.4 Project report
+
+`projectReport(project, result, options)`: per equipment in project order — tag, service, type, qty, maturity, sub-category (id and name), working rev, doc number, weights per unit and × qty, error and warning counts; `totals`, `subCategories` (with names) and `softItems` (with service) from `ProjectResult`; project MTO = `mergeMto` of each equipment's MTO × qty with its own resolved scrap %; dataset versions = union over equipment (a dataset at two versions lists both).
