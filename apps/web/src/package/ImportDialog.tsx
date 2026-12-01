@@ -156,7 +156,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
             <dd>{m.appVersion}</dd>
             <dt>{t('import.equipment')}</dt>
             <dd>
-              <ul className={styles.diagnostics} data-testid="import-equipment">
+              <ul className={styles.items} data-testid="import-equipment">
                 {preview.project.equipment.map((e) => (
                   <li key={e.id}>
                     <span className={styles.tag}>{e.tag}</span>

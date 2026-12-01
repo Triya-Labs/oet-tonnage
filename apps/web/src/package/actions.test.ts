@@ -13,6 +13,7 @@ import {
 import { beforeAll, describe, expect, it } from 'vitest';
 import drumCase from '../../../../reference-cases/drum-horizontal-cs/case.json';
 import { loadEnvironment, type LoadedEnvironment } from '../datasets/environment';
+import { createEquipment, createProject } from '../store/defaults';
 import {
   buildPackageFile,
   importIntoProject,
@@ -147,6 +148,18 @@ describe('import', () => {
     const a = evaluateProject(drum, env).totals;
     const b = evaluateProject(opened, env).totals;
     expect(b).toEqual(a);
+    const second = await exportDrum(opened);
+    expect(second.manifest.contentHash).toBe(first.manifest.contentHash);
+  });
+
+  it('round trip of a project made in this session (keys in edit order) keeps the content hash', async () => {
+    let n = 0;
+    const newId = () => `0190a1b2-0000-7000-8000-${(++n).toString(16).padStart(12, '0')}`;
+    const fresh = createProject({ newId, now: '2026-12-01T10:00:00.000Z', name: 'Fresh' });
+    const eq = { ...createEquipment({ newId, subCategoryId: fresh.subCategories[0]!.id, tag: 'V-1' }) };
+    const doc: ProjectDoc = { ...fresh, equipment: [{ ...eq, service: 'Late field' }] };
+    const first = await exportDrum(doc);
+    const opened = openAsProject(await preview(first.bytes, null));
     const second = await exportDrum(opened);
     expect(second.manifest.contentHash).toBe(first.manifest.contentHash);
   });
