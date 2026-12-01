@@ -157,4 +157,5 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0012 | `units/`: exact conversion factors, default rounding steps PRD §20 leaves open, half-away rounding, locale-free display, strict input parsing |
 | 0013 | `geometry/`: primitives take resolved numbers + density/dataset resolvers; exact B36.10M pipe kg/m; per-unit and × qty results |
 | 0014 | `materials/`: families as dataset rows, specs layered builtin ← library ← project, alias/family/equivalent lookup, item → equipment → project form-default, unknown item spec warns and falls back |
+| 0015 | `buckets/` + `allowance/`: PRD §6 default matrix, site-fitted mask, liquids and test water as `volume` line items, caller-supplied compartments, level-aware displacement, exchanger test water both sides |
 | 0016 | `datasets/`: caller-supplied loaders, per-group natural keys with canonical labels, fixed layer order with sparse overrides, provenance + `used()` rows for snapshots |

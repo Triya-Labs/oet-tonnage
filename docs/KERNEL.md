@@ -101,11 +101,22 @@ Shipped as `Part`s with inputs bound to `shell.OD`/`shell.t`/`equipment.operatin
 buckets(line) = line.bucketOverride ?? equipment.settingsOverride.ruleMatrix?[cat] ?? project.ruleMatrix[cat]
                with shop/site flags: tray & shopFitted=false → use 'tray-site' row semantics (fabrication off, shopHydro off)
 weight[b] = Σ lines where buckets[b] of finishedKg
-operating liquid = Σ liquid specs: partialVolume(level) × density − Σ displacement of items with installedDuringTest? (no: displacement applies to both operating and test when flagged installedDuringTest; operating always subtracts internals that are physically inside: trays decks/packing displacement is negligible → only subtract when flagged)
+operating liquid = Σ liquid specs: partialVolume(level) × density − Σ displacement of items flagged installedDuringTest (× submerged fraction)
 test water (shop) = (full inside volume − displacement(items flagged installedDuringTest && shopFitted)) × testWaterDensity
 test water (site) = (full inside volume − displacement(items flagged installedDuringTest)) × testWaterDensity
 ```
 Override fields win when set. Exchangers compute shell-side and tube-side separately.
+
+### 8.1 Contract (`buckets/`, ADR-0015)
+
+- **Default matrix.** `DEFAULT_RULE_MATRIX` is the PRD §6 table row for row (bolting shares the nozzle row; coil and piping share the "coils / attached piping" row; `tray-site` is the site-fitted tray row). It is frozen; new projects copy it.
+- **Bucket flags of a line** (`resolveBuckets(line, { project, equipment })`): row = `tray-site` for a `tray` line with `shopFitted: false`, else the category. Flags = equipment row override (whole row) ?? project row. A line of any other category with `shopFitted: false` is then taken out of `fabrication` and `shopHydro` (a site-fitted item is neither shop-fabricated nor in the shop test). Finally each flag set in `line.bucketOverride` wins. An absent `shopFitted` means shop-fitted; builders set `false` explicitly for site-fitted items.
+- **Sums.** `bucketTotals(lines)` gives the modelled weight per bucket in kg; `weightTriples` (§9) adds allowance.
+- **Liquids are line items.** `operatingLiquidLines(liquids, ctx)` and `testWaterLines(hydrotest, ctx)` return `LineItem`s (source `liquid`, category `liquid` / `test-water`) made of a `volume` primitive (+gross volume × density) and, when anything displaces, a second `volume` primitive with qty −1 (displaced volume × density). Their mass, basis and the negative-mass floor come from `geometry/` like every other line. A `waterWeightOverride` gives one `fixed` primitive of that mass per filled test. Ids: `<equipmentId>:liquid:<i>`, `<equipmentId>:test-water:<shop|site>[:<side>]`.
+- **Volumes come from the caller.** `ctx.resolveCompartment({ side?, elementId? })` returns `{ fullVolumeM3, levelRangeMm: { min, max }, volumeAtLevelM3(level) }` (vessel partial volumes from `geometry/heads`, exchanger side volumes with the bundle deducted, §6), or `undefined` → `liquid.compartment-missing` (error, spec skipped). `levelPct` p means level `min + p·(max − min)`. No level → full with `liquid.level-missing` (info); a level outside the range is clamped with `liquid.level-out-of-range` (warning).
+- **Displacement.** `ctx.displacers` lists evaluated items with their material volume (`lineDisplacementM3`: geometry `solidVolumeM3`, else `finishedKg / ρ` for rate primitives), flags, optional `elementId`, `side` (default shell) and `levelRangeMm: { from, to }`. Only `installedDuringTest` items displace; the shop test also needs `shopFitted`. A per-element liquid counts only items on that element; a side counts only items on that side. At a level (operating, site fill to a level) an item counts by its submerged fraction `clamp((level − from)/(to − from), 0, 1)`; without a range, or at full fill, it counts whole. Invalid displacers are dropped with `displacement.invalid` (warning).
+- **Test water.** Shop line only when `hydrotest.shopFill = 'full'`; site line always, full or to `hydrotest.levelMm` (`siteFill = 'level'`; missing level → full with `hydrotest.level-missing`). Each line carries a bucket override that keeps it to its own hydrotest bucket; the `test-water` rule row still decides whether that bucket is on. Density: `resolveTestWaterDensity` = `hydrotest.densityOverride ?? equipment testWaterDensity ?? project testWaterDensity`.
+- **Exchangers** (`ctx.testSides = ['shell', 'tube']`): one line per side per test, so the BOM shows shell-side and tube-side water (PRD §9.6) and each hydrotest bucket carries both sides full, the conservative test weight. Operating liquids already carry `side`.
 
 ## 9. Allowance
 
@@ -115,6 +126,8 @@ allowance[b] = Σ lines where buckets[b] of finishedKg × pct(line.category)
 total[b] = modelled[b] + allowance[b]
 ```
 Default matrix (fractions) ships in `core/allowance/defaults.ts`: datasheet 0.18, preliminary 0.10, detailed 0.04, vendor-verified 0.01 for all categories except `liquid`/`test-water` (0).
+
+API: `allowancePct(category, maturity, matrix, override?)` reads the cell (a site-fitted tray uses the `tray` category); `weightTriples(lines)` returns `{ modelled, allowance, total }` per bucket in kg from each line's `finishedKg`, `buckets` and `allowancePct`. Nothing is rounded; display rounding is `units/` (§13).
 
 ## 10. Expression language (fixed grammar — ADR-0006)
 
