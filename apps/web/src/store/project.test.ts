@@ -196,3 +196,33 @@ describe('project store', () => {
     expect(s().activeTab).toBe('nozzles');
   });
 });
+
+describe('internals edits (ADR-0034)', () => {
+  beforeEach(setup);
+
+  it('replace the list as one undo step; the same array is no edit', () => {
+    const doc = s().newProject('P');
+    const id = s().addEquipment();
+    const eq = selectEquipment(s())!;
+    expect(eq.id).toBe(id);
+    const before = selectDoc(s());
+    s().setInternals(id, eq.internals);
+    expect(selectDoc(s())).toBe(before);
+
+    const tray = {
+      id: '0190a1b2-0000-7000-8000-00000000a002',
+      kind: 'trays' as const,
+      trayType: 'sieve' as const,
+      bottomElevation: 0,
+      topElevation: 0,
+      spacing: 600,
+    };
+    s().setInternals(id, [tray]);
+    expect(selectEquipment(s())!.internals).toEqual([tray]);
+    const parsed = ProjectDocSchema.safeParse(selectDoc(s()));
+    expect(parsed.success ? [] : parsed.error.issues).toEqual([]);
+    s().undo();
+    expect(selectEquipment(s())!.internals).toEqual([]);
+    expect(doc.equipment).toHaveLength(0);
+  });
+});

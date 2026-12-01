@@ -1,0 +1,86 @@
+// Internals tab (PRD §8.5, ADR-0034): trays, packing and demisters, one row per internal in the shared
+// EditableTable. Every table action is one store edit (one undo step); presets and weights are the kernel's.
+import {
+  materialCatalogFromDataset,
+  type Equipment,
+  type EquipmentResult,
+  type InternalItem,
+  type ProjectDoc,
+} from '@oet/tonnage-core';
+import { useMemo } from 'react';
+import { t } from '../app/i18n';
+import { EditableTable, type TableChange } from '../components/table';
+import { useEvaluationStore } from '../store/evaluation';
+import { newId, useProjectStore } from '../store/project';
+import { useUiStore } from '../store/ui';
+import styles from './ElementsTab.module.css';
+import { internalColumns, internalDiagnostics, newInternal, presetKeys, type PresetLists } from './internals';
+import { linesBySource } from './itemDiagnostics';
+
+const changeKey = (c: TableChange): string | undefined =>
+  c.type === 'edit' ? `${c.rowId}:${c.columnId}` : undefined;
+
+export function InternalsTab({
+  doc,
+  equipment,
+  result,
+}: {
+  doc: ProjectDoc;
+  equipment: Equipment;
+  result: EquipmentResult | null;
+}) {
+  const setInternals = useProjectStore((s) => s.setInternals);
+  const env = useEvaluationStore((s) => s.env);
+  const hovered = useUiStore((s) => s.hoveredRowId);
+  const setHovered = useUiStore((s) => s.setHoveredRowId);
+  const body = equipment.body;
+  const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : null;
+  const items = equipment.internals;
+
+  const presets = useMemo<PresetLists>(
+    () => ({
+      trays: presetKeys(env?.datasets, 'preset.trays'),
+      packing: presetKeys(env?.datasets, 'preset.packing'),
+      demister: presetKeys(env?.datasets, 'preset.demister'),
+    }),
+    [env],
+  );
+  const plateSpecs = useMemo(() => {
+    const builtin = env?.datasets ? (materialCatalogFromDataset(env.datasets).catalog.builtin ?? []) : [];
+    return [...builtin, ...(doc.scoped.specs ?? [])].filter((s) => s.form === 'plate');
+  }, [env, doc.scoped.specs]);
+  const lines = useMemo(
+    () => linesBySource((result?.lines ?? []).filter((l) => l.source === 'internals')),
+    [result],
+  );
+  const kernel = useMemo(() => internalDiagnostics(result?.diagnostics ?? [], items), [result, items]);
+  const columns = useMemo(
+    () =>
+      internalColumns({
+        unitSystem: doc.unitSystem,
+        rounding: doc.settings.rounding,
+        elements: elements ?? [],
+        presets,
+        plateSpecs,
+        lines,
+        kernel,
+      }),
+    [doc.unitSystem, doc.settings.rounding, elements, presets, plateSpecs, lines, kernel],
+  );
+
+  if (!elements) return <p className={styles.hint}>{t('internals.notVessel')}</p>;
+  return (
+    <EditableTable<InternalItem>
+      label={t('internals.label')}
+      columns={columns}
+      rows={items}
+      getRowId={(r) => r.id}
+      onChange={(rows, change) => setInternals(equipment.id, rows, changeKey(change))}
+      createRow={() => newInternal(newId())}
+      duplicateRow={(r) => ({ ...r, id: newId() })}
+      emptyHint={t('internals.empty')}
+      highlightRowId={hovered}
+      onRowHover={setHovered}
+    />
+  );
+}

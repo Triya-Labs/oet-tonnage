@@ -1,7 +1,13 @@
 // The open project (ARCHITECTURE §5, ADR-0028): one in-memory `ProjectDoc`, edited by immutable updates,
 // with an undo/redo history of documents. Evaluation and persistence watch this store from outside
 // (./session.ts, ./evaluation.ts); the store itself does no I/O and computes no weight.
-import { createIdFactory, type Element, type Equipment, type ProjectDoc } from '@oet/tonnage-core';
+import {
+  createIdFactory,
+  type Element,
+  type Equipment,
+  type InternalItem,
+  type ProjectDoc,
+} from '@oet/tonnage-core';
 import { create } from 'zustand';
 import { createEquipment, createProject, nextTag } from './defaults';
 import { canRedo, canUndo, commit, createHistory, redo, undo, type History } from './history';
@@ -77,9 +83,26 @@ export interface ProjectState {
    * Ignored for other bodies.
    */
   setElements: (id: string, elements: Element[], key?: string) => void;
+  /** Replace the equipment's internals (Internals tab, ADR-0034); `key` merges consecutive edits of one cell. */
+  setInternals: (id: string, internals: InternalItem[], key?: string) => void;
   removeEquipment: (id: string) => void;
   selectEquipment: (id: string | null) => void;
   setActiveTab: (tab: EditorTab) => void;
+}
+
+/** The doc with one list section of one equipment replaced (same array → same doc, so no empty undo step). */
+function replaceSection<K extends 'internals' | 'platforms'>(
+  doc: ProjectDoc,
+  id: string,
+  section: K,
+  items: Equipment[K],
+): ProjectDoc {
+  const i = doc.equipment.findIndex((e) => e.id === id);
+  const current = doc.equipment[i];
+  if (!current || current[section] === items) return doc;
+  const equipment = doc.equipment.slice();
+  equipment[i] = { ...current, [section]: items };
+  return { ...doc, equipment };
 }
 
 const flags = (h: History<ProjectDoc> | null) => ({
@@ -169,6 +192,12 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
           return { ...doc, equipment };
         },
         key && `equipment:${id}:elements:${key}`,
+      );
+    },
+    setInternals: (id, internals, key) => {
+      edit(
+        (doc) => replaceSection(doc, id, 'internals', internals),
+        key && `equipment:${id}:internals:${key}`,
       );
     },
     updateEquipment: (id, patch, key) => {
