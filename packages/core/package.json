@@ -14,7 +14,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.node.json",
     "test": "vitest",
     "test:ref": "tsx ./bin/tonnage-cli.ts ref ../../reference-cases",
-    "bench": "vitest bench --run"
+    "bench": "vitest bench --run --reporter=verbose"
   },
   "dependencies": {
     "fflate": "^0.8.3",

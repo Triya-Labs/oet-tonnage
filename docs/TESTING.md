@@ -9,7 +9,7 @@ Every PR must keep `pnpm check` green: typecheck, lint, unit tests, reference ca
 | Kernel unit | vitest | `packages/core/test/**` | every primitive formula, head geometry, partial volumes, expression language, buckets, allowance, builders, parts, package round-trip, migrations, diff |
 | Dataset | vitest | `packages/core/test/datasets/**` | schema, uniqueness, sanity, spot-checks vs second source, provenance presence |
 | Reference cases | vitest + CLI | `reference-cases/**` | whole-equipment expected weights with tolerances |
-| Benchmarks | vitest bench | `packages/core/test/bench/**` | 300-line equipment < 50 ms |
+| Benchmarks | vitest bench + a budget test | `packages/core/test/bench/**` | 300-line equipment < 50 ms (`evaluate-budget.test.ts` gates `pnpm check`; `pnpm bench` reports) |
 | UI unit | vitest + testing-library | `apps/web/src/**/*.test.ts(x)` | editable table behaviour, unit display, store, migrations glue |
 | E2E | Playwright (Chromium) | `apps/web/e2e/**` | quick-start → five weights; paste 300 nozzle rows; export → import round-trip → identical hash; PDF/XLSX produced; offline reload works; theme toggle |
 | Visual | Playwright screenshots | `apps/web/e2e/visual/**` | workbench at 1366×768 and 1920×1080, light and dark |
