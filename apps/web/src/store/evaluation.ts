@@ -1,7 +1,8 @@
 // Live evaluation (ARCHITECTURE §3–5): the `ProjectResult` is derived state of the open `ProjectDoc`. Edits
 // are debounced (≈50 ms) and the kernel's `evaluateProject` runs on the newest document; the UI shows only
 // what it returns (`.claude/rules/web.md`: the UI never computes a weight). The environment is the vendored
-// datasets and built-in parts plus the user library (ADR-0049); a library change re-evaluates at once.
+// datasets and built-in parts plus the user library (ADR-0049) and installed packs (ADR-0053); a change to
+// either re-evaluates at once.
 import {
   evaluateProject,
   type Diagnostic,
@@ -13,6 +14,7 @@ import {
 import { create } from 'zustand';
 import { loadBaseEnvironment, withLibrary, type LoadedEnvironment } from '../datasets/environment';
 import { libraryReady, useLibraryStore } from './library';
+import { packsReady, usePacksStore } from './packs';
 import { selectDoc, useProjectStore } from './project';
 
 export const EVALUATE_DELAY_MS = 50;
@@ -83,17 +85,17 @@ export function startEvaluation({
     timer = setTimeout(run, delayMs);
   };
 
-  /** Layers the current library on the base; publishes and re-evaluates when the result changed. */
+  /** Layers the current library and installed packs on the base; publishes and re-evaluates when the result changed. */
   const compose = () => {
     if (stopped || !base) return;
-    const next = withLibrary(base, useLibraryStore.getState());
+    const next = withLibrary(base, useLibraryStore.getState(), usePacksStore.getState().packs);
     if (next === loaded) return;
     loaded = next;
     set({ envStatus: 'ready', envDiagnostics: next.diagnostics, env: next.env });
     run();
   };
 
-  Promise.all([load(), libraryReady()]).then(
+  Promise.all([load(), libraryReady(), packsReady()]).then(
     ([env]) => {
       if (stopped) return;
       base = env;
@@ -111,10 +113,15 @@ export function startEvaluation({
     if (s.parts !== prev.parts || s.specs !== prev.specs || s.overrides !== prev.overrides) compose();
   });
 
+  const unsubscribePacks = usePacksStore.subscribe((s, prev) => {
+    if (s.packs !== prev.packs) compose();
+  });
+
   return () => {
     stopped = true;
     unsubscribe();
     unsubscribeLibrary();
+    unsubscribePacks();
     if (timer !== undefined) clearTimeout(timer);
   };
 }

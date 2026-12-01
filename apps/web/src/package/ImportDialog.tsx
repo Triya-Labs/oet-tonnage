@@ -1,11 +1,13 @@
 // Import package (PRD §18): pick a `.tonnage.zip`, see who sent it and what it holds, then open it as a new
 // project or add its equipment to the open project (merge as a new revision, or copy). Custom data lands
-// project-scoped; nothing enters the global library (KERNEL §18.4).
+// project-scoped; nothing enters the global library (KERNEL §18.4). Standard packs the package carries are
+// installed in this browser when no version of them is installed yet (ADR-0053).
 import type { Diagnostic, ImportMode } from '@oet/tonnage-core';
 import { useId, useState } from 'react';
 import { t } from '../app/i18n';
 import { loadEnvironment } from '../datasets/environment';
 import { mintId as newId, selectDoc, useProjectStore } from '../store/project';
+import { packService, usePacksStore } from '../store/packs';
 import { projectFiles } from '../store/projectFiles';
 import { flushActiveSession } from '../store/session';
 import { importIntoProject, openAsProject, previewImport, type ImportPreview } from './actions';
@@ -62,6 +64,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
 
   const submit = async () => {
     if (!preview) return;
+    if (preview.packs.length) await packService()?.installCarried(preview.packs, preview.fileName);
     const files = projectFiles();
     const store = useProjectStore.getState();
     if (destination === 'current' && current) {
@@ -103,6 +106,16 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   }
 
   const m = preview?.manifest;
+  const installedPacks = usePacksStore.getState().installed;
+  const packsToInstall = (preview?.packs ?? []).filter(
+    (p) => !installedPacks.some((i) => i.pack.id === p.id),
+  );
+  const packsKept = (preview?.packs ?? []).flatMap((p) => {
+    const have = installedPacks.find((i) => i.pack.id === p.id)?.pack;
+    return have && have.version !== p.version
+      ? [{ id: p.id, version: p.version, installed: have.version }]
+      : [];
+  });
   const collisions = new Set(preview?.collisions ?? []);
   return (
     <Dialog
@@ -169,6 +182,18 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               </ul>
             </dd>
           </dl>
+          {packsToInstall.length > 0 && (
+            <p className={styles.hint} data-testid="import-packs">
+              {t('import.packsInstall', {
+                list: packsToInstall.map((p) => `${p.name} v${p.version}`).join(', '),
+              })}
+            </p>
+          )}
+          {packsKept.map((k) => (
+            <p key={k.id} className={styles.hint}>
+              {t('import.packsKept', k)}
+            </p>
+          ))}
           <fieldset className={styles.fieldset}>
             <legend className={styles.legend}>{t('import.destination')}</legend>
             <label className={styles.choice}>

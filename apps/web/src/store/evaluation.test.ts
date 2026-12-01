@@ -4,6 +4,9 @@ import { loadEnvironment } from '../datasets/environment';
 import { equipmentResult, startEvaluation, useEvaluationStore } from './evaluation';
 import { testPart, testSpec } from '../library/fixtures';
 import { useLibraryStore } from './library';
+import { tabledPart, testPack } from '../packs/fixtures';
+import { packRef } from '../packs/model';
+import { usePacksStore } from './packs';
 import { configureProjectStore, useProjectStore } from './project';
 
 const p = () => useProjectStore.getState();
@@ -20,6 +23,7 @@ beforeEach(() => {
   });
   p().close();
   useLibraryStore.setState({ parts: [], specs: [], overrides: [] });
+  usePacksStore.setState({ installed: [], packs: [] });
 });
 afterEach(() => {
   stop?.();
@@ -113,5 +117,42 @@ describe('live evaluation', () => {
     await tick(5);
     expect(e().env!.materials).toBeUndefined();
     expect(equipmentResult(e().result, id)!.weights.fabrication!.modelled).toBe(0);
+  });
+
+  it('installed packs are env.packs; a pack the project uses replaces the part default and re-evaluates', async () => {
+    stop = startEvaluation({ delayMs: 0, load: async () => ({ env: {}, diagnostics: [] }) });
+    useLibraryStore.setState({ parts: [tabledPart({ scope: 'library' })] });
+    p().newProject('P');
+    const id = p().addEquipment();
+    p().updateEquipment(id, {
+      body: { kind: 'custom', lump: { fabrication: 0 } },
+      attachments: [
+        {
+          id: '0190a1b2-0000-7000-8000-0000000000f1',
+          part: { partId: 'acme.lug', partVersion: '1.0.0', qty: 2 },
+        },
+      ],
+    });
+    await tick(5);
+    // Part default: table lug_kg row 0 → kg 50; 2 × 50 = 100 kg.
+    const kg = () => equipmentResult(e().result, id)!.weights.fabrication!.modelled;
+    expect(kg()).toBe(100);
+
+    // Installed but not used by the project: still 100 kg.
+    usePacksStore.setState({ packs: [testPack()] });
+    await tick(5);
+    expect(e().env!.packs!.map((x) => x.id)).toEqual(['acme-supports']);
+    expect(kg()).toBe(100);
+
+    // The project uses it: the pack's lug_kg (row 0 → 80 kg) replaces the part's; 2 × 80 = 160 kg.
+    p().edit((d) => ({ ...d, scoped: { ...d.scoped, packs: [packRef(testPack())] } }));
+    await tick(5);
+    expect(kg()).toBe(160);
+
+    // Uninstalled while still referenced: back to the default, with the kernel's pack-missing warning.
+    usePacksStore.setState({ packs: [] });
+    await tick(5);
+    expect(kg()).toBe(100);
+    expect(e().result!.diagnostics.map((d) => d.code)).toContain('evaluate.pack-missing');
   });
 });

@@ -10,10 +10,12 @@ import {
   type DatasetLoader,
   type Diagnostic,
   type EvaluationEnvironment,
+  type Pack,
   type Part,
 } from '@oet/tonnage-core';
 import type { LibraryContents } from '../library/model';
 import { libraryReady, useLibraryStore } from '../store/library';
+import { packsReady, usePacksStore } from '../store/packs';
 
 const datasetModules = import.meta.glob<unknown>('../../../../datasets/*.json', { import: 'default' });
 const partModules = import.meta.glob<unknown>('../../../../datasets/parts/*.json', { import: 'default' });
@@ -82,21 +84,39 @@ export function loadBaseEnvironment(): Promise<LoadedEnvironment> {
   return pending;
 }
 
-const composed = new WeakMap<LoadedEnvironment, { lib: LibraryContents; out: LoadedEnvironment }>();
+const NO_PACKS: readonly Pack[] = [];
+
+const composed = new WeakMap<
+  LoadedEnvironment,
+  { lib: LibraryContents; packs: readonly Pack[]; out: LoadedEnvironment }
+>();
 
 /**
  * The base environment with the user library as its `library` layer (ADR-0049): `parts.library`,
  * `materials.library` (with the families and built-in specs of the `materials` dataset, ADR-0026) and
- * `datasetOverrides.library`. An empty library leaves the base as it is. The same inputs give the same
- * object, so the evaluation store can tell when the environment really changed.
+ * `datasetOverrides.library`, and the installed standard packs as `env.packs` (ADR-0053; a project uses only
+ * those its `scoped.packs` references). An empty library and no packs leave the base as it is. The same inputs
+ * give the same object, so the evaluation store can tell when the environment really changed.
  */
-export function withLibrary(base: LoadedEnvironment, lib: LibraryContents): LoadedEnvironment {
-  const empty = lib.parts.length === 0 && lib.specs.length === 0 && lib.overrides.length === 0;
+export function withLibrary(
+  base: LoadedEnvironment,
+  lib: LibraryContents,
+  packs: readonly Pack[] = NO_PACKS,
+): LoadedEnvironment {
+  const empty =
+    lib.parts.length === 0 && lib.specs.length === 0 && lib.overrides.length === 0 && packs.length === 0;
   if (empty) return base;
   const hit = composed.get(base);
-  if (hit && hit.lib.parts === lib.parts && hit.lib.specs === lib.specs && hit.lib.overrides === lib.overrides)
+  if (
+    hit &&
+    hit.lib.parts === lib.parts &&
+    hit.lib.specs === lib.specs &&
+    hit.lib.overrides === lib.overrides &&
+    hit.packs === packs
+  )
     return hit.out;
   const env: EvaluationEnvironment = { ...base.env };
+  if (packs.length) env.packs = packs;
   const diagnostics = [...base.diagnostics];
   if (lib.parts.length) env.parts = { ...base.env.parts, library: lib.parts };
   if (lib.overrides.length) env.datasetOverrides = { ...base.env.datasetOverrides, library: lib.overrides };
@@ -105,7 +125,7 @@ export function withLibrary(base: LoadedEnvironment, lib: LibraryContents): Load
     env.materials = { families: [], ...catalog, library: lib.specs };
   }
   const out = { env, diagnostics };
-  composed.set(base, { lib: { parts: lib.parts, specs: lib.specs, overrides: lib.overrides }, out });
+  composed.set(base, { lib: { parts: lib.parts, specs: lib.specs, overrides: lib.overrides }, packs, out });
   return out;
 }
 
@@ -120,9 +140,9 @@ function fromDataset(
 
 /**
  * The environment for `evaluateProject` / `evaluateEquipment`, package export and revisions: the vendored
- * datasets and built-in parts plus the current user library (waits for the library to be read).
+ * datasets and built-in parts plus the current user library and installed packs (waits for both to be read).
  */
 export async function loadEnvironment(): Promise<LoadedEnvironment> {
-  const [base] = await Promise.all([loadBaseEnvironment(), libraryReady()]);
-  return withLibrary(base, useLibraryStore.getState());
+  const [base] = await Promise.all([loadBaseEnvironment(), libraryReady(), packsReady()]);
+  return withLibrary(base, useLibraryStore.getState(), usePacksStore.getState().packs);
 }

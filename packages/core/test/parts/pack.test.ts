@@ -9,6 +9,12 @@ describe('loadPack', () => {
     expect(r).toEqual({ ok: true, pack: PACK, diagnostics: [] });
   });
 
+  it('keeps an optional license (oet-datasets packs carry one); a pack without one stays valid', () => {
+    const r = loadPack({ ...PACK, license: 'MIT' });
+    expect(r).toMatchObject({ ok: true, pack: { license: 'MIT' }, diagnostics: [] });
+    expect(loadPack({ ...PACK, license: 3 })).toMatchObject({ ok: false });
+  });
+
   it('accepts projection and pad rules', () => {
     const p: Pack = {
       ...PACK,

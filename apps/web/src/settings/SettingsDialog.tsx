@@ -9,6 +9,7 @@ import { useEvaluationStore } from '../store/evaluation';
 import { selectDoc, useProjectStore } from '../store/project';
 import { downloadLibrary } from '../library/file';
 import { library, useLibraryStore } from '../store/library';
+import { usePacksStore } from '../store/packs';
 import { projectFiles, useProjectFilesStore } from '../store/projectFiles';
 import { eraseAllData } from '../store/session';
 import { UI_STORAGE_KEY, useUiStore, type DefaultUnitSystem, type ThemePreference } from '../store/ui';
@@ -185,6 +186,27 @@ function LibrarySection() {
         </button>
         <span className={dialog.hint} data-testid="settings-library-counts">
           {t('library.counts', { parts, specs, overrides })}
+        </span>
+      </div>
+    </section>
+  );
+}
+
+function PacksSection() {
+  const setPacksOpen = useUiStore((s) => s.setPacksOpen);
+  const count = usePacksStore((s) => s.installed.length);
+  return (
+    <section className={styles.section} aria-labelledby="settings-packs">
+      <h3 id="settings-packs" className={styles.heading}>
+        {t('settings.packs')}
+      </h3>
+      <p className={dialog.hint}>{t('settings.packsHint')}</p>
+      <div className={styles.inline}>
+        <button type="button" className={styles.secondary} onClick={() => setPacksOpen(true)}>
+          {t('settings.packs.open')}
+        </button>
+        <span className={dialog.hint} data-testid="settings-packs-counts">
+          {t('settings.packs.counts', { count })}
         </span>
       </div>
     </section>
@@ -405,6 +427,7 @@ export function SettingsDialog() {
       <Profile />
       <Datasets />
       <LibrarySection />
+      <PacksSection />
       <DangerZone onClose={close} />
     </Dialog>
   );

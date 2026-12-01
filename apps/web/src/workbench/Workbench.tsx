@@ -4,6 +4,7 @@ import { QuickStartDialog } from '../builders/QuickStartDialog';
 import { HomeScreen } from '../home/HomeScreen';
 import { TourCard } from '../tour/TourCard';
 import { LibraryDialog } from '../library/LibraryDialog';
+import { PacksDialog } from '../packs/PacksDialog';
 import { SettingsDialog } from '../settings/SettingsDialog';
 import { selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
@@ -58,6 +59,7 @@ export function Workbench() {
   const quickStart = useUiStore((s) => s.quickStart);
   const settingsOpen = useUiStore((s) => s.settingsOpen);
   const libraryOpen = useUiStore((s) => s.libraryOpen);
+  const packsOpen = useUiStore((s) => s.packsOpen);
   const homeOpen = useUiStore((s) => s.homeOpen);
   const touring = useUiStore((s) => s.tourStep !== null);
   const hasProject = useProjectStore((s) => selectDoc(s) !== null);
@@ -88,6 +90,7 @@ export function Workbench() {
       <LivePanel id={LIVE_PANEL_ID} className={styles.live} />
       {settingsOpen && <SettingsDialog />}
       {libraryOpen && <LibraryDialog />}
+      {packsOpen && <PacksDialog />}
       {touring && hasProject && !homeOpen && <TourCard />}
       {quickStart && <QuickStartDialog key={quickStart.subCategoryId ?? ''} />}
       {(livePanelOpen || treeOpen) && (
