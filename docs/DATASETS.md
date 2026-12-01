@@ -53,10 +53,28 @@ Transcription work is done by Claude Code threads following `oet-datasets/CONTRI
 
 ## 3. Runtime access (kernel)
 
-- `core/datasets/registry.ts` lists datasets with lazy loaders; the UI code-splits by dataset.
-- Override layering order: builtin → pack → library → project-scoped → item. `resolve(name, key)` returns `{ value, provenance: { layer, version, rowId, source } }`.
-- Overrides are stored as sparse rows keyed by the dataset's natural key (e.g. `nps|cls|type`), never as full copies.
-- Datasets record `version`; snapshots store `datasetVersions` and resolved row values.
+`packages/core/src/datasets/` (ADR-0016). The kernel does no I/O: the caller hands it parsed JSON.
+
+- **Registry.** `createDatasetRegistry({ '<name>': () => Promise<json> })` takes one loader per dataset (the web app a dynamic `import()`, so each dataset is its own chunk; the CLI a file read). `load(names?)` calls each loader once, caches it, and returns an index of the requested datasets plus diagnostics (`dataset.load-failed`, `-name-mismatch`, `-not-registered`). `buildDatasetIndex(files)` does the same for files already in hand.
+- **Validation on load.** Shape per §1 (`dataset.invalid`); a registered group (`-unknown-group`); key and required value columns present (`-missing-column`); units, if declared, `kg` and `mm` (`-units`). Bad rows are dropped one by one (`-row-length`, `-bad-key`, `-duplicate-key` (first row wins), `-bad-value`); a transcribed row without `verifiedBy` is kept with a `-unverified-row` warning.
+- **Natural keys.** Each group (the name before the first `.`) has fixed key columns; a key is the canonical spelling of each part joined with `|`, and the same normaliser runs on dataset rows, override keys and lookups (`datasetKey(name, parts)`):
+
+  | Group | Key columns | Required numeric columns | Default dataset |
+  | --- | --- | --- | --- |
+  | `pipe` | `nps` (fraction), `schedule` | `odMm`, `wallMm` | `pipe.b36` |
+  | `tube` | `odIn` (fraction), `bwg` (integer) | `odMm`, `wallMm` | `tube.tema` |
+  | `flange` | `nps`, `cls` (integer), `type` (label) | `massKg` | — (catalogue chosen per project) |
+  | `bolting` | `nps`, `cls` | — (fixed in M2 item 3) | `bolting.b165` |
+  | `fitting` | `kind` (label), `nps`, `schedule` | `massKg` | `fitting.b169` |
+  | `section` | `designation` (label) | `kgPerM` | — (all `section.*` searched by name) |
+  | `preset` | `key` (label) | — | — (`preset.<group>`) |
+  | `materials` | `id` (exact text) | — (interpreted by `materials/`) | `materials` |
+
+  Fractions are multiples of 1/16 written `1/8`, `1-1/4`, `6` (from `1.25`, `"1 1/4"`, `6"`…); schedules drop a `Sch` prefix and upper-case (`sch 80s` → `80S`); integers drop `#`/`Class`; labels upper-case and collapse whitespace (`ismb  200` → `ISMB 200`). Keys are nominal labels; nothing is unit-converted. A new group needs an entry in `DATASET_GROUPS` (and this table).
+- **Override layering.** `createDatasetResolver(index, layers)` with `layers = [{ layer: 'pack' | 'library' | 'project', overrides: DatasetOverride[] }]`. Order is fixed, builtin ← pack ← library ← project ← item, whatever the array order; within a layer, later overrides win (`dataset.override-duplicate` warning when they overlap). Overrides are sparse: only the columns they name change. An override may add a row the builtin dataset lacks, and a dataset may exist only as overrides (a project-scoped catalogue such as `flange.mycompany`). Rejected overrides are diagnostics on the resolver: `-override-unknown-dataset`, `-override-bad-key`, `-override-bad-column` (a key column, a provenance column, or not a column of the dataset), `-override-bad-value` (a required numeric column given text). The item layer is one row's own values, passed per lookup as `{ item }`.
+- **Lookups.** `row(name, key)` and `rows(name)` (every layered row, sorted by key) return `{ dataset, key, values, provenance: { layer, datasetVersion?, rowId, source }, layers }`, where `layer` is the top layer that changed the row, `datasetVersion` is present when a builtin row underlies it, `rowId` is the key, `source` the dataset name, and `layers` lists which layer/override supplied which columns. Typed accessors: `pipe(nps, schedule)` and `tube(odMm | odLabel, bwg)` → `{ od, wall }` mm; `flange(catalogue, nps, cls, type)` and `fitting(kind, nps, schedule)` → `{ kg }`; `section(designation)` → `{ kgPerM }`; `bolting(nps, cls)` and `preset(group, key)` → `{ values }`. A tube given in mm matches the `odMm` column within 0.001 mm. `geometryResolvers()` plugs `pipe` and `section` into geometry's context (KERNEL §1.1). Misses are diagnostics, never exceptions: `dataset.unknown`, `-bad-key`, `-not-loaded`, `-row-missing`, `-value-missing`.
+- **Snapshots.** `used()` returns every row served, keyed `<dataset>|<key>` and sorted, with values and provenance (for `Snapshot.resolved.datasetRows`); item-layer values are left out because they live on the item. `usedVersions()` and `datasetVersions(index)` give name → version for `Snapshot.datasetVersions` and the PDF footer. `describeProvenance(p)` prints `pipe.b36 v1.0.0 row 6|40` or `… (project override)` for basis strings (KERNEL §11).
+- Overrides are stored as sparse rows keyed by the dataset's natural key (e.g. `6|150|WN`), never as full copies. Reset per dataset = drop that dataset's overrides.
 
 ## 4. Tests
 

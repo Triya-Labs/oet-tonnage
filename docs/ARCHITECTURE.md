@@ -123,7 +123,7 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 ## 6. Datasets at runtime
 
 - Shipped datasets are imported as JSON modules, code-split per dataset so the flange table is only loaded when a nozzle exists. Large datasets (flanges by catalogue) are lazy chunks.
-- `core/datasets` exposes typed accessors: `pipe(nps, sched, material)`, `flange(catalogue, nps, cls, type)`, `bolting(nps, cls)`, `fitting(kind, nps, sched)`, `section(designation)`, `preset(group, key)`, `material(spec)`.
+- `core/datasets` exposes typed accessors (DATASETS §3, ADR-0016): `pipe(nps, sched)`, `tube(od, bwg)`, `flange(catalogue, nps, cls, type)`, `bolting(nps, cls)`, `fitting(kind, nps, sched)`, `section(designation)`, `preset(group, key)`, and `rows('materials')` for `materials/`, which owns spec, alias and density resolution. Accessors return dimensions or catalogue masses; material density is applied by geometry, so `pipe` takes no material.
 - Override layering: `builtin ← pack ← user library ← project-scoped ← item override`. Each resolved value carries its provenance (`{ layer, datasetVersion, rowId, source }`) which the BOM prints.
 - Dataset versions and the catalogue chosen are recorded in every snapshot and PDF footer.
 
@@ -158,3 +158,4 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0013 | `geometry/`: primitives take resolved numbers + density/dataset resolvers; exact B36.10M pipe kg/m; per-unit and × qty results |
 | 0014 | `materials/`: families as dataset rows, specs layered builtin ← library ← project, alias/family/equivalent lookup, item → equipment → project form-default, unknown item spec warns and falls back |
 | 0015 | `buckets/` + `allowance/`: PRD §6 default matrix, site-fitted mask, liquids and test water as `volume` line items, caller-supplied compartments, level-aware displacement, exchanger test water both sides |
+| 0016 | `datasets/`: caller-supplied loaders, per-group natural keys with canonical labels, fixed layer order with sparse overrides, provenance + `used()` rows for snapshots |

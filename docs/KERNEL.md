@@ -151,7 +151,7 @@ comparison inside if(): if(a > b, x, y) with operators > >= < <= == !=
 
 ## 11. Basis strings
 
-Every `EvaluatedLine.basis` is a one-line, human-recomputable statement: `<kind> <key dims with units> × t <t> mm, <spec>, ρ <ρ> → <finishedKg> kg[; ordered <orderedKg> kg (blank Ø… / <n> plates)]`. Dataset-sourced lines name the dataset and row: `WN 6" #150, texasflange v1.0.0 row 6-150-WN → 11.8 kg`.
+Every `EvaluatedLine.basis` is a one-line, human-recomputable statement: `<kind> <key dims with units> × t <t> mm, <spec>, ρ <ρ> → <finishedKg> kg[; ordered <orderedKg> kg (blank Ø… / <n> plates)]`. Dataset-sourced lines name the dataset, version and row key, plus the override layer when one changed the row (`describeProvenance`, DATASETS §3): `WN 6" #150, flange.texasflange v1.0.0 row 6|150|WN → 11.8 kg`, `… row 6|150|WN (project override) → 12.4 kg`.
 
 ## 12. Determinism and performance
 
