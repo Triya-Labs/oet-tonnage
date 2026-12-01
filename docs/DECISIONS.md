@@ -505,6 +505,7 @@ Context: ROADMAP M3 item 10 (Home; Settings/datasets/danger zone) and PRD §21�
 - **Danger zone.** "Wipe all data" needs the export tick and the typed phrase `delete all data`, offers the export dialog first, empties the three IndexedDB stores (`clearAllData`), removes `tonnage.ui` and reloads. "Reset datasets" and "Reset library" are shown disabled with the reason: there are no dataset overrides or user library until M4, and the bundled datasets are read-only.
 
 Consequences: no persisted document shape change, no migration. Tests: `home/*.test.ts(x)`, `settings/*.test.ts(x)`, `store/session.test.ts` (list/open/delete/erase), `reports/ReportsMenu.test.tsx`, e2e `home-settings.spec.ts`. Deferred to the next PR of this item: sample project, tour, "from sample" in Home.
+
 ## ADR-0045 — Platforms tab (2026-12-01, accepted)
 
 Context: ROADMAP M3 item 5, Platforms tab (PRD §8.8); the builder is ADR-0027. Same conventions as the Internals tab (ADR-0034). Decision:
