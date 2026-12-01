@@ -1,7 +1,7 @@
 ---
 paths:
   - "datasets/**"
-  - "scripts/sync-datasets.ts"
+  - "scripts/sync-datasets.mjs"
 ---
 
 # Dataset rules

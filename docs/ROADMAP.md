@@ -10,7 +10,7 @@ Items:
 1. pnpm workspace, TypeScript strict, eslint/prettier, vitest, Playwright, changesets; `pnpm check` runs green on an empty kernel and a "hello" web shell.
 2. UI framework decision recorded in `docs/DECISIONS.md` (ADR-0003) and scaffolded (Vite + PWA plugin, theme tokens, light/dark).
 3. CI workflow runs on PRs; branch protection requires it; auto-merge enabled.
-4. `scripts/sync-datasets.ts` pulling `oet-datasets` main into `datasets/` with `VERSION`.
+4. `scripts/sync-datasets.mjs` pulling `oet-datasets` main into `datasets/` with `VERSION`.
 
 Acceptance: CI green on a trivial PR; `pnpm dev` shows the empty workbench shell with theme toggle; size budget script present.
 

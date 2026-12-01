@@ -25,7 +25,7 @@ Part of [Open Engineering Tools](https://openengtools.com). No login, no cookies
 | `docs/AUTODRIVE.md` · `prompts/` | How development runs autonomously with Claude Code |
 | `packages/core` | `@oet/tonnage-core` — the calculation kernel |
 | `apps/web` | The PWA |
-| `datasets/` | Vendored from [`oet-datasets`](https://github.com/<owner>/oet-datasets) |
+| `datasets/` | Vendored from [`oet-datasets`](https://github.com/shubhs650/oet-datasets) |
 | `reference-cases/` | Hand-checked worked examples run in CI |
 
 ## Develop

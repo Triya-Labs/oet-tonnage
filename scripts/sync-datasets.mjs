@@ -1,17 +1,42 @@
-// Syncs datasets/ from the oet-datasets repository (default: main). Records upstream commit in datasets/VERSION.
-// Usage: node scripts/sync-datasets.mjs [git-url] [ref]
-import { execSync } from 'node:child_process';
-import { rmSync, mkdirSync, cpSync, writeFileSync } from 'node:fs';
-const url = process.argv[2] ?? 'https://github.com/<owner>/oet-datasets.git';
+// Syncs datasets/ from the oet-datasets repository (ADR-0007, docs/DATASETS.md).
+// Copies upstream datasets/*.json and packs/ into datasets/, and records the upstream commit in
+// datasets/VERSION. Never hand-edit datasets/ here; change oet-datasets and re-run this.
+// Usage: pnpm sync:datasets [git-url] [ref]      (defaults: the oet-datasets repo, main)
+import { execFileSync } from 'node:child_process';
+import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+const DEFAULT_URL = 'https://github.com/shubhs650/oet-datasets.git';
+const url = process.argv[2] ?? DEFAULT_URL;
 const ref = process.argv[3] ?? 'main';
 const tmp = '.tmp-oet-datasets';
+
 rmSync(tmp, { recursive: true, force: true });
-execSync(`git clone --depth 1 --branch ${ref} ${url} ${tmp}`, { stdio: 'inherit' });
-const sha = execSync(`git -C ${tmp} rev-parse HEAD`).toString().trim();
-rmSync('datasets', { recursive: true, force: true });
-mkdirSync('datasets', { recursive: true });
-cpSync(`${tmp}/datasets`, 'datasets', { recursive: true });
-cpSync(`${tmp}/packs`, 'datasets/packs', { recursive: true });
-writeFileSync('datasets/VERSION', `${url}@${sha}\n`);
-rmSync(tmp, { recursive: true, force: true });
-console.log(`synced datasets from ${url}@${sha}`);
+try {
+  // execFileSync, not a shell string: url and ref come from the command line.
+  execFileSync('git', ['clone', '--depth', '1', '--branch', ref, '--', url, tmp], { stdio: 'inherit' });
+  const sha = execFileSync('git', ['-C', tmp, 'rev-parse', 'HEAD']).toString().trim();
+
+  // Replace everything except this repo's own datasets/README.md.
+  mkdirSync('datasets', { recursive: true });
+  for (const entry of readdirSync('datasets')) {
+    if (entry !== 'README.md') rmSync(join('datasets', entry), { recursive: true, force: true });
+  }
+  // Upstream may not have datasets/ or packs/ yet (before M2); copy whatever exists.
+  const copied = [];
+  for (const [from, to] of [
+    ['datasets', 'datasets'],
+    ['packs', join('datasets', 'packs')],
+  ]) {
+    if (existsSync(join(tmp, from))) {
+      cpSync(join(tmp, from), to, { recursive: true });
+      copied.push(from);
+    }
+  }
+  writeFileSync(join('datasets', 'VERSION'), `${url}@${sha}\n`);
+  console.log(
+    `synced ${copied.join(' + ') || 'nothing (upstream has no datasets/ or packs/ yet)'} from ${url}@${sha}`,
+  );
+} finally {
+  rmSync(tmp, { recursive: true, force: true });
+}

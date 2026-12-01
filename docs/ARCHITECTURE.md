@@ -139,7 +139,7 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 - Tooling: pnpm workspaces, TypeScript strict, Vite, vitest (core + web unit), Playwright (web e2e), eslint + prettier, changesets for versioning.
 - CI (`.github/workflows/ci.yml`): install → typecheck → lint → unit tests → reference cases → build → e2e (Chromium) → size budget check. All must pass before merge.
 - Deploy: static build of `apps/web` to `tonnage.openengtools.com` (Cloudflare Pages or equivalent static host; configured outside this repo, triggered on tag). Version string from `package.json` is shown in Settings → About and in PDF footers.
-- Datasets: `datasets/` is synchronised from `oet-datasets` releases by a script (`scripts/sync-datasets.ts`) that records the upstream commit in `datasets/VERSION`.
+- Datasets: `datasets/` is synchronised from `oet-datasets` releases by a script (`scripts/sync-datasets.mjs`) that records the upstream commit in `datasets/VERSION`.
 
 ## 9. Key decisions (see docs/DECISIONS.md for ADRs)
 
