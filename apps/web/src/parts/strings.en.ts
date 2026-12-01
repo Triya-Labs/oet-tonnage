@@ -143,9 +143,7 @@ export const partStrings = {
   'parts.meta.version': 'Version',
   'parts.meta.category': 'Category',
   'parts.meta.tags': 'Tags',
-  'parts.tables.one': 'Table {name} keyed on {key} drives {drives} ({rows} rows).',
-  'parts.tables.later':
-    'Lookup tables are kept as they are; the table editor comes with the lookup-table release.',
+  'parts.tables.label': 'Lookup tables',
   'parts.side.label': 'Preview and test harness',
 
   // Inspector

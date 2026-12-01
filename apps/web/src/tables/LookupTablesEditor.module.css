@@ -1,0 +1,386 @@
+/* Lookup-table editor and CSV import (ADR-0051). Tokens from styles/tokens.css; buttons match the library dialog. */
+
+.editor {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: var(--sp-16);
+  min-height: 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+.list ul {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tableButton {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: var(--sp-8);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.tableButton:hover {
+  background: var(--surface-hover);
+}
+
+.tableButton[aria-current='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.tableButton[data-problem='true'] .tableName::after {
+  content: ' •';
+  color: var(--error);
+}
+
+.tableButton:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.tableName {
+  font-weight: var(--fw-medium);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+}
+
+.tableMeta {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  overflow-wrap: anywhere;
+}
+
+.detail {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  min-width: 0;
+}
+
+.detailBody,
+.csv {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  min-width: 0;
+}
+
+.csvTitle {
+  margin: 0;
+  font-size: var(--fs-14);
+  font-weight: var(--fw-semibold);
+}
+
+.fields,
+.mapping {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sp-12);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 160px;
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+}
+
+.field input,
+.field select,
+.addSelect,
+.tryField input {
+  height: 30px;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-13);
+}
+
+.field input[aria-invalid='true'],
+.field select[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.field input:focus-visible,
+.field select:focus-visible,
+.addSelect:focus-visible,
+.tryField input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.drives {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.drivesLabel {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 24px;
+  padding: 0 2px 0 var(--sp-8);
+  border: var(--hairline) solid var(--border);
+  border-radius: 12px;
+  background: var(--surface-sunken);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+}
+
+.chip[data-problem='true'] {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.chipRemove {
+  width: 20px;
+  height: 20px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+}
+
+.chipRemove:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.chipRemove:focus-visible {
+  outline: 2px solid var(--focus-ring);
+}
+
+.grid,
+.preview {
+  display: flex;
+  flex-direction: column;
+  height: min(300px, 38dvh);
+  min-height: 140px;
+}
+
+.preview {
+  height: min(220px, 30dvh);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.tryField {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.tryField input {
+  width: 110px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tryResult {
+  color: var(--text);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.spacer {
+  flex: 1;
+}
+
+.target {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.target legend {
+  margin-bottom: var(--sp-4);
+  padding: 0;
+  font-weight: var(--fw-medium);
+}
+
+.choice {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  cursor: pointer;
+}
+
+.choice input {
+  margin: 0;
+  accent-color: var(--accent);
+}
+
+.problemsTitle {
+  margin: 0 0 var(--sp-4);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-12);
+}
+
+.problems {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-12);
+}
+
+.problems li {
+  padding-left: var(--sp-12);
+  border-left: 2px solid var(--warning);
+}
+
+.problems li[data-severity='error'] {
+  border-left-color: var(--error);
+}
+
+.primary,
+.secondary,
+.dangerButton {
+  height: 28px;
+  padding: 0 var(--sp-12);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.primary {
+  border: 0;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.secondary {
+  border: var(--hairline) solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.dangerButton {
+  border: 0;
+  background: var(--error);
+  color: var(--bg);
+}
+
+.primary:disabled,
+.secondary:disabled,
+.dangerButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.dangerButton:focus-visible,
+.link:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent-strong);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.error,
+.warning,
+.ok,
+.muted {
+  margin: 0;
+  font-size: var(--fs-12);
+}
+
+.error {
+  color: var(--error);
+}
+
+.warning {
+  color: var(--warning);
+}
+
+.ok,
+.muted {
+  color: var(--text-muted);
+}
+
+@media (max-width: 1366px) {
+  .editor {
+    grid-template-columns: 180px minmax(0, 1fr);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tableButton,
+  .primary,
+  .secondary,
+  .dangerButton {
+    transition: none;
+  }
+}

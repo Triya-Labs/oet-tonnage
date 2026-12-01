@@ -20,6 +20,7 @@ import { library, useLibraryStore } from '../store/library';
 import { usePartEditorStore } from '../parts/editorStore';
 import { selectDoc, selectEquipment, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
+import { PartTablesDialog, type PartLayer } from '../tables/PartTablesDialog';
 import { downloadLibrary, importLibraryText } from './file';
 import {
   canPromote,
@@ -98,6 +99,7 @@ export function LibraryDialog() {
   const [confirmRemove, setConfirmRemove] = useState(false);
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<Notice>(null);
+  const [tablesOf, setTablesOf] = useState<{ part: Part; layer: PartLayer } | null>(null);
   const fileInput = useRef<HTMLInputElement>(null);
   const scopeId = useId();
   const kindId = useId();
@@ -220,198 +222,214 @@ export function LibraryDialog() {
   };
 
   return (
-    <Dialog
-      title={t('library.title')}
-      onClose={close}
-      testId="library-dialog"
-      size="wide"
-      footer={
-        <>
-          <span className={dialog.footerNote} data-testid="library-counts">
-            {t('library.counts', {
-              parts: lib.parts.length,
-              specs: lib.specs.length,
-              overrides: lib.overrides.length,
-            })}
-          </span>
-          <button type="button" className={styles.secondary} onClick={() => setPacksOpen(true)}>
-            {t('packs.open')}
-          </button>
-          <button type="button" className={styles.secondary} onClick={() => downloadLibrary()}>
-            {t('library.export')}
-          </button>
-          <button
-            type="button"
-            className={styles.secondary}
-            disabled={!ready}
-            onClick={() => fileInput.current?.click()}
-          >
-            {t('library.import')}
-          </button>
-          <input
-            ref={fileInput}
-            type="file"
-            accept=".json,application/json"
-            hidden
-            aria-label={t('library.import')}
-            data-testid="library-import-input"
-            onChange={(e) => void onFile(e)}
-          />
-          <button type="button" className={styles.primary} onClick={close}>
-            {t('library.close')}
-          </button>
-        </>
-      }
-    >
-      <p className={dialog.hint}>{t('library.intro')}</p>
-      {lib.status === 'loading' && <p className={dialog.hint}>{t('library.loading')}</p>}
-      {lib.status === 'unavailable' && (
-        <p role="alert" className={styles.error}>
-          {t('library.unavailable', { reason: lib.error ?? '' })}
-        </p>
-      )}
-      {lib.problems.length > 0 && (
-        <p role="alert" className={styles.error}>
-          {t('library.problems', { count: lib.problems.length, list: lib.problems.slice(0, 3).join('; ') })}
-        </p>
-      )}
-      <div className={styles.filters}>
-        <label className={dialog.field} htmlFor={scopeId}>
-          {t('library.filterScope')}
-          <select
-            id={scopeId}
-            className={styles.select}
-            value={filter.scope}
-            onChange={(e) => setFilter({ ...filter, scope: e.target.value as ScopeFilter['scope'] })}
-          >
-            <option value="all">{t('library.scope.all')}</option>
-            {(['builtin', 'library', 'project'] as const).map((s) => (
-              <option key={s} value={s}>
-                {t(SCOPE_KEY[s])}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label className={dialog.field} htmlFor={kindId}>
-          {t('library.filterKind')}
-          <select
-            id={kindId}
-            className={styles.select}
-            value={filter.kind}
-            onChange={(e) => setFilter({ ...filter, kind: e.target.value as ScopeFilter['kind'] })}
-          >
-            <option value="all">{t('library.kind.all')}</option>
-            <option value="part">{t('library.kind.parts')}</option>
-            <option value="spec">{t('library.kind.specs')}</option>
-            <option value="override">{t('library.kind.overrides')}</option>
-          </select>
-        </label>
-        <label className={`${dialog.field} ${styles.search}`} htmlFor={searchId}>
-          {t('library.search')}
-          <input
-            id={searchId}
-            type="search"
-            value={filter.query}
-            placeholder={t('library.searchPlaceholder')}
-            onChange={(e) => setFilter({ ...filter, query: e.target.value })}
-          />
-        </label>
-      </div>
-      <div className={styles.table}>
-        <EditableTable<Row>
-          label={t('library.table')}
-          columns={cols}
-          rows={rows}
-          getRowId={(r) => r.rowId}
-          onChange={onChange}
-          fixedRows
-          emptyHint={t('library.empty')}
-        />
-      </div>
-      <div className={styles.actions}>
-        <span className={styles.count} role="status">
-          {t('library.selected', { count: picked.length })}
-        </span>
-        <button
-          type="button"
-          className={styles.secondary}
-          disabled={rows.length === 0}
-          onClick={() => setSelected(new Set([...selected, ...shown.map((r) => r.rowId)]))}
-        >
-          {t('library.selectShown')}
-        </button>
-        <button
-          type="button"
-          className={styles.secondary}
-          disabled={selected.size === 0}
-          onClick={() => {
-            setSelected(new Set());
-            setConfirmRemove(false);
-          }}
-        >
-          {t('library.clearSelection')}
-        </button>
-        <button type="button" className={styles.secondary} onClick={() => openPartEditor(editorOptions())}>
-          {t('parts.editor.open')}
-        </button>
-        <button
-          type="button"
-          className={styles.secondary}
-          disabled={!editablePart}
-          title={t('parts.editor.editDescription')}
-          onClick={() =>
-            editablePart &&
-            pickedPart &&
-            openPartEditor({ part: editablePart, layer: pickedPart.scope, ...editorOptions() })
-          }
-        >
-          {t('parts.editor.editTicked')}
-        </button>
-        <span className={styles.spacer} />
-        <button
-          type="button"
-          className={styles.primary}
-          disabled={!ready || toPromote.length === 0}
-          title={t('library.promoteHint')}
-          onClick={() => void promote()}
-        >
-          {t('library.promote', { count: toPromote.length })}
-        </button>
-        {confirmRemove ? (
+    <>
+      <Dialog
+        title={t('library.title')}
+        onClose={close}
+        testId="library-dialog"
+        size="wide"
+        footer={
           <>
+            <span className={dialog.footerNote} data-testid="library-counts">
+              {t('library.counts', {
+                parts: lib.parts.length,
+                specs: lib.specs.length,
+                overrides: lib.overrides.length,
+              })}
+            </span>
+            <button type="button" className={styles.secondary} onClick={() => setPacksOpen(true)}>
+              {t('packs.open')}
+            </button>
+            <button type="button" className={styles.secondary} onClick={() => downloadLibrary()}>
+              {t('library.export')}
+            </button>
             <button
               type="button"
-              className={styles.dangerButton}
+              className={styles.secondary}
               disabled={!ready}
-              onClick={() => void remove()}
+              onClick={() => fileInput.current?.click()}
             >
-              {t('library.removeConfirm', { count: toRemove.length })}
+              {t('library.import')}
             </button>
-            <button type="button" className={styles.secondary} onClick={() => setConfirmRemove(false)}>
-              {t('library.cancel')}
+            <input
+              ref={fileInput}
+              type="file"
+              accept=".json,application/json"
+              hidden
+              aria-label={t('library.import')}
+              data-testid="library-import-input"
+              onChange={(e) => void onFile(e)}
+            />
+            <button type="button" className={styles.primary} onClick={close}>
+              {t('library.close')}
             </button>
           </>
-        ) : (
+        }
+      >
+        <p className={dialog.hint}>{t('library.intro')}</p>
+        {lib.status === 'loading' && <p className={dialog.hint}>{t('library.loading')}</p>}
+        {lib.status === 'unavailable' && (
+          <p role="alert" className={styles.error}>
+            {t('library.unavailable', { reason: lib.error ?? '' })}
+          </p>
+        )}
+        {lib.problems.length > 0 && (
+          <p role="alert" className={styles.error}>
+            {t('library.problems', { count: lib.problems.length, list: lib.problems.slice(0, 3).join('; ') })}
+          </p>
+        )}
+        <div className={styles.filters}>
+          <label className={dialog.field} htmlFor={scopeId}>
+            {t('library.filterScope')}
+            <select
+              id={scopeId}
+              className={styles.select}
+              value={filter.scope}
+              onChange={(e) => setFilter({ ...filter, scope: e.target.value as ScopeFilter['scope'] })}
+            >
+              <option value="all">{t('library.scope.all')}</option>
+              {(['builtin', 'library', 'project'] as const).map((s) => (
+                <option key={s} value={s}>
+                  {t(SCOPE_KEY[s])}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className={dialog.field} htmlFor={kindId}>
+            {t('library.filterKind')}
+            <select
+              id={kindId}
+              className={styles.select}
+              value={filter.kind}
+              onChange={(e) => setFilter({ ...filter, kind: e.target.value as ScopeFilter['kind'] })}
+            >
+              <option value="all">{t('library.kind.all')}</option>
+              <option value="part">{t('library.kind.parts')}</option>
+              <option value="spec">{t('library.kind.specs')}</option>
+              <option value="override">{t('library.kind.overrides')}</option>
+            </select>
+          </label>
+          <label className={`${dialog.field} ${styles.search}`} htmlFor={searchId}>
+            {t('library.search')}
+            <input
+              id={searchId}
+              type="search"
+              value={filter.query}
+              placeholder={t('library.searchPlaceholder')}
+              onChange={(e) => setFilter({ ...filter, query: e.target.value })}
+            />
+          </label>
+        </div>
+        <div className={styles.table}>
+          <EditableTable<Row>
+            label={t('library.table')}
+            columns={cols}
+            rows={rows}
+            getRowId={(r) => r.rowId}
+            onChange={onChange}
+            fixedRows
+            emptyHint={t('library.empty')}
+          />
+        </div>
+        <div className={styles.actions}>
+          <span className={styles.count} role="status">
+            {t('library.selected', { count: picked.length })}
+          </span>
           <button
             type="button"
             className={styles.secondary}
-            disabled={!ready || toRemove.length === 0}
-            onClick={() => setConfirmRemove(true)}
+            disabled={rows.length === 0}
+            onClick={() => setSelected(new Set([...selected, ...shown.map((r) => r.rowId)]))}
           >
-            {t('library.remove', { count: toRemove.length })}
+            {t('library.selectShown')}
           </button>
+          <button
+            type="button"
+            className={styles.secondary}
+            disabled={selected.size === 0}
+            onClick={() => {
+              setSelected(new Set());
+              setConfirmRemove(false);
+            }}
+          >
+            {t('library.clearSelection')}
+          </button>
+          <button type="button" className={styles.secondary} onClick={() => openPartEditor(editorOptions())}>
+            {t('parts.editor.open')}
+          </button>
+          <button
+            type="button"
+            className={styles.secondary}
+            disabled={!editablePart}
+            title={t('parts.editor.editDescription')}
+            onClick={() =>
+              editablePart &&
+              pickedPart &&
+              openPartEditor({ part: editablePart, layer: pickedPart.scope, ...editorOptions() })
+            }
+          >
+            {t('parts.editor.editTicked')}
+          </button>
+          <button
+            type="button"
+            className={styles.secondary}
+            disabled={!editablePart}
+            title={t('library.editTablesHint')}
+            onClick={() =>
+              editablePart && pickedPart && setTablesOf({ part: editablePart, layer: pickedPart.scope })
+            }
+          >
+            {t('library.editTables')}
+          </button>
+          <span className={styles.spacer} />
+          <button
+            type="button"
+            className={styles.primary}
+            disabled={!ready || toPromote.length === 0}
+            title={t('library.promoteHint')}
+            onClick={() => void promote()}
+          >
+            {t('library.promote', { count: toPromote.length })}
+          </button>
+          {confirmRemove ? (
+            <>
+              <button
+                type="button"
+                className={styles.dangerButton}
+                disabled={!ready}
+                onClick={() => void remove()}
+              >
+                {t('library.removeConfirm', { count: toRemove.length })}
+              </button>
+              <button type="button" className={styles.secondary} onClick={() => setConfirmRemove(false)}>
+                {t('library.cancel')}
+              </button>
+            </>
+          ) : (
+            <button
+              type="button"
+              className={styles.secondary}
+              disabled={!ready || toRemove.length === 0}
+              onClick={() => setConfirmRemove(true)}
+            >
+              {t('library.remove', { count: toRemove.length })}
+            </button>
+          )}
+        </div>
+        {replacing > 0 && <p className={dialog.hint}>{t('library.promoteReplaces', { count: replacing })}</p>}
+        {confirmRemove && <p className={styles.warning}>{t('library.removeWarning')}</p>}
+        {notice && (
+          <p
+            role={notice.tone === 'error' ? 'alert' : 'status'}
+            className={notice.tone === 'error' ? styles.error : styles.ok}
+          >
+            {notice.text}
+          </p>
         )}
-      </div>
-      {replacing > 0 && <p className={dialog.hint}>{t('library.promoteReplaces', { count: replacing })}</p>}
-      {confirmRemove && <p className={styles.warning}>{t('library.removeWarning')}</p>}
-      {notice && (
-        <p
-          role={notice.tone === 'error' ? 'alert' : 'status'}
-          className={notice.tone === 'error' ? styles.error : styles.ok}
-        >
-          {notice.text}
-        </p>
+      </Dialog>
+      {tablesOf && (
+        <PartTablesDialog part={tablesOf.part} layer={tablesOf.layer} onClose={() => setTablesOf(null)} />
       )}
-    </Dialog>
+    </>
   );
 }
