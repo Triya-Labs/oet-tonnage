@@ -58,3 +58,42 @@
   font-size: var(--fs-12);
   text-align: center;
 }
+
+.support {
+  fill: var(--surface-hover);
+  stroke: var(--text-muted);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+}
+
+.nozzle path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.nozzleMark {
+  fill: var(--text-muted);
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  paint-order: stroke;
+  stroke: var(--surface-sunken);
+  stroke-width: 3px;
+  stroke-linejoin: round;
+}
+
+.support[data-hovered='true'] {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.nozzle[data-hovered='true'] path {
+  stroke: var(--accent);
+  stroke-width: 3;
+}
+
+.nozzle[data-hovered='true'] .nozzleMark {
+  fill: var(--accent);
+}

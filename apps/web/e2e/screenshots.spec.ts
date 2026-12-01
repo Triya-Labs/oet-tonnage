@@ -98,6 +98,70 @@ for (const size of SIZES) {
   }
 }
 
+// Nozzles, Supports and Settings tabs (M3.4) on a quick-started column: nozzles pasted from a datasheet list,
+// marks and supports in the sketch, then the Settings overrides.
+for (const size of SIZES) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`nozzles-supports-settings ${size.width}x${size.height} ${theme}`, async ({ page, context }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.setViewportSize(size);
+      await page.goto('/');
+      if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+      await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
+      const dialog = page.getByRole('dialog', { name: 'New equipment' });
+      await dialog.getByRole('textbox', { name: 'Tag' }).fill('C-101');
+      await dialog.getByRole('textbox', { name: /Inside diameter/ }).fill('1800');
+      await dialog.getByRole('textbox', { name: /Length TL–TL/ }).fill('24000');
+      await dialog.getByRole('textbox', { name: /Shell thickness/ }).fill('14');
+      await dialog.getByRole('textbox', { name: /Head thickness/ }).fill('16');
+      await dialog.getByRole('button', { name: 'Create' }).click();
+      await expect(page.getByTestId('totals-strip').locator('dd[data-live="true"]')).toHaveCount(5);
+
+      await page.getByRole('tab', { name: 'Nozzles' }).click();
+      const grid = page.getByRole('grid', { name: 'Nozzles' });
+      await page.getByRole('button', { name: 'Add row' }).click();
+      await grid.locator('[data-cell="0:0"]').click();
+      const header = 'Mark\tQty\tNPS\tClass\tFlange\tSch\tElevation\tOrientation\tBlind\tDavit';
+      const rows = [
+        'M1\t1\t24\t150\tWN\tSTD\t3000\t90\tY\tY',
+        'N1\t1\t10\t300\tWN\t40\t22000\t270\tN\tN',
+        'N2\t1\t6\t300\tWN\t40\t16000\t90\tN\tN',
+        'N3\t2\t4\t300\tWN\t40\t12000\t270\tN\tN',
+        'N4\t1\t3\t150\tSO\t40\t8000\t90\tN\tN',
+        'N5\t1\t2\t150\tWN\t80\t5000\t270\tN\tN',
+      ];
+      await page.evaluate(
+        (text) => navigator.clipboard.writeText(text),
+        [header, ...rows].join('\r\n') + '\r\n',
+      );
+      await page.keyboard.press('ControlOrMeta+V');
+      await page
+        .getByRole('dialog', { name: 'Map pasted columns' })
+        .getByRole('button', { name: 'Paste rows' })
+        .click();
+      await expect(grid.locator('[data-cell="0:0"]')).toHaveText('M1');
+      await page.getByRole('tab', { name: 'Elements' }).focus();
+      await grid.locator('[data-cell="3:3"]').hover();
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `screenshots/nozzles-${size.width}x${size.height}-${theme}.png` });
+
+      await page.getByRole('tab', { name: 'Supports' }).click();
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `screenshots/supports-${size.width}x${size.height}-${theme}.png` });
+
+      await page.getByRole('tab', { name: 'Settings' }).click();
+      const allowance = page.getByRole('grid', { name: 'Allowance overrides' });
+      await allowance.locator('[data-cell="1:1"]').click();
+      await page.keyboard.type('12');
+      await page.keyboard.press('Enter');
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `screenshots/settings-${size.width}x${size.height}-${theme}.png` });
+    });
+  }
+}
+
 // Liquids and hydrotest (M3.6): a horizontal drum with an operating liquid at 60 %, the hydrotest row and
 // the displacement list, under the Elements table.
 for (const size of SIZES) {

@@ -374,3 +374,46 @@ describe('read-only grid (no onChange)', () => {
     expect(document.activeElement).toBe(cell(1, 'mark'));
   });
 });
+
+describe('EditableTable with fixedRows', () => {
+  function Fixed({ onChange }: { onChange: (rows: SampleNozzle[], change: TableChange) => void }) {
+    return (
+      <EditableTable<SampleNozzle>
+        label="Fixed"
+        columns={columns}
+        rows={sampleNozzles()}
+        getRowId={(r) => r.id}
+        onChange={onChange}
+        fixedRows
+      />
+    );
+  }
+
+  it('has no move buttons, offers Reset instead of Delete, and keeps the row and focus', () => {
+    const changes: TableChange[] = [];
+    render(<Fixed onChange={(_rows, change) => changes.push(change)} />);
+    const grid = screen.getByRole('grid', { name: 'Fixed' });
+    expect(within(grid).queryAllByRole('button', { name: 'Move row up' })).toHaveLength(0);
+    expect(within(grid).queryAllByRole('button', { name: 'Delete' })).toHaveLength(0);
+    const first = grid.querySelector<HTMLElement>(`[data-cell="0:${col('mark')}"]`)!;
+    fireEvent.mouseDown(first, { button: 0 });
+    fireEvent.keyDown(document.activeElement ?? grid, { key: 'ArrowUp', altKey: true });
+    expect(changes).toEqual([]);
+    fireEvent.keyDown(document.activeElement ?? grid, { key: 'Delete', ctrlKey: true });
+    expect(changes).toEqual([{ type: 'delete', rowId: 'n-a' }]);
+    expect(screen.getByText('Row reset to the project value.')).toBeTruthy();
+    expect(within(grid).getAllByRole('row')).toHaveLength(4); // header + 3 rows, the row is still there
+  });
+
+  it('a paste past the last row fills the rows and ignores the rest', () => {
+    const changes: TableChange[] = [];
+    render(<Fixed onChange={(_rows, change) => changes.push(change)} />);
+    const grid = screen.getByRole('grid', { name: 'Fixed' });
+    fireEvent.mouseDown(grid.querySelector<HTMLElement>(`[data-cell="2:${col('mark')}"]`)!, { button: 0 });
+    fireEvent.paste(document.activeElement ?? grid, { clipboardData: { getData: () => 'A\nB\nC\n' } });
+    const dialog = screen.getByRole('dialog', { name: 'Map pasted columns' });
+    expect(within(dialog).queryByRole('radio', { name: 'Add as new rows at the end' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Paste rows' }));
+    expect(changes).toEqual([{ type: 'paste', rowIds: ['n-c'] }]);
+  });
+});

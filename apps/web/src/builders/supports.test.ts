@@ -1,0 +1,203 @@
+// Supports tab model (ADR-0033): part switching, the inputs text cell, kernel cells.
+import type { Diagnostic, EvaluatedLine, Part, SupportItem } from '@oet/tonnage-core';
+import { describe, expect, it } from 'vitest';
+import { formatCell, parseCell, validateCell, type Column } from '../components/table/columns';
+import {
+  SUPPORT_COLUMN_ORDER,
+  defaultSupportPart,
+  describeInputs,
+  formatInputs,
+  newSupport,
+  parseInputs,
+  supportColumns,
+  supportDiagnostics,
+  supportLines,
+  withPart,
+  type SupportColumnsOptions,
+} from './supports';
+
+const part = (id: string, inputs: [string, number][], over: Partial<Part> = {}): Part => ({
+  id,
+  name: id.replace('builtin.', ''),
+  version: '1.0.0',
+  scope: 'builtin',
+  inputs: inputs.map(([name, d]) => ({ name, unit: 'mm', default: d })),
+  primitives: [],
+  category: 'support',
+  tags: [],
+  ...over,
+});
+const saddles = part('builtin.saddle-set', [
+  ['n_saddles', 2],
+  ['arc', 120],
+]);
+const legs = part('builtin.leg-set', [
+  ['n_legs', 4],
+  ['L_leg', 1500],
+]);
+const clip = part('builtin.clip', [['n', 1]], { category: 'welded-external' });
+const parts = [saddles, legs, clip];
+
+const item = (over: Partial<SupportItem['part']> = {}): SupportItem => ({
+  id: 's1',
+  part: { partId: 'builtin.saddle-set', partVersion: '1.0.0', qty: 1, ...over },
+});
+
+function columns(over: Partial<SupportColumnsOptions> = {}) {
+  const cols = supportColumns({
+    unitSystem: 'metric',
+    parts,
+    elements: [{ id: 'e2', type: 'shell', diameterBasis: 'ID', diameter: 1800, thickness: 10, length: 6000 }],
+    lines: new Map(),
+    kernel: new Map(),
+    ...over,
+  });
+  return (id: string) => cols.find((c) => c.id === id) as Column<SupportItem>;
+}
+
+describe('support rows', () => {
+  it('a new row uses saddles on a horizontal body and legs on a vertical one', () => {
+    expect(defaultSupportPart(parts, 'horizontal')?.id).toBe('builtin.saddle-set');
+    expect(defaultSupportPart(parts, 'vertical')?.id).toBe('builtin.leg-set');
+    expect(defaultSupportPart([clip], 'vertical')).toBeUndefined();
+    expect(newSupport('x', legs)).toEqual({
+      id: 'x',
+      part: { partId: 'builtin.leg-set', partVersion: '1.0.0', qty: 1 },
+    });
+  });
+
+  it('changing the part pins its version and drops inputs it does not have', () => {
+    const moved = withPart(item({ inputValues: { n_saddles: 3, L_leg: 900 }, qty: 2, elevation: 100 }), legs);
+    expect(moved).toEqual({
+      id: 's1',
+      part: {
+        partId: 'builtin.leg-set',
+        partVersion: '1.0.0',
+        qty: 2,
+        elevation: 100,
+        inputValues: { L_leg: 900 },
+      },
+    });
+    expect(withPart(moved, { ...legs, version: '2.0.0' })).toBe(moved); // same id → untouched
+    expect(withPart(item({ inputValues: { n_saddles: 3 } }), legs).part).not.toHaveProperty('inputValues');
+  });
+});
+
+describe('inputs text', () => {
+  it('parses name=value pairs, matching names case-insensitively', () => {
+    expect(parseInputs('n_saddles=3; ARC=150', saddles)).toEqual({
+      ok: true,
+      values: { n_saddles: 3, arc: 150 },
+    });
+    expect(parseInputs('n_saddles: 3, arc 150', saddles)).toEqual({
+      ok: true,
+      values: { n_saddles: 3, arc: 150 },
+    });
+    expect(parseInputs('', saddles)).toEqual({ ok: true, values: {} });
+    expect(parseInputs('arc=1,5', saddles)).toEqual({ ok: true, values: { arc: 1.5 } });
+  });
+  it('names the problem and the part inputs', () => {
+    expect(parseInputs('arc', saddles)).toMatchObject({
+      ok: false,
+      message: expect.stringContaining('name=value'),
+    });
+    const bad = parseInputs('width=3', saddles);
+    expect(bad).toMatchObject({ ok: false });
+    expect(!bad.ok && bad.message).toMatch(/saddle-set has no input "width".*n_saddles, arc/);
+  });
+  it('formats in the part order and round-trips', () => {
+    const text = formatInputs({ arc: 150, n_saddles: 3 }, saddles);
+    expect(text).toBe('n_saddles=3; arc=150');
+    expect(parseInputs(text, saddles)).toEqual({ ok: true, values: { n_saddles: 3, arc: 150 } });
+    expect(formatInputs(undefined, saddles)).toBe('');
+  });
+  it('describes the inputs with defaults, units and bindings', () => {
+    const p = part('p', [['D', 2000]], {
+      inputs: [
+        { name: 'D', unit: 'mm', default: 2000, binding: 'shell.OD' },
+        { name: 'n', unit: 'count', default: 4 },
+      ],
+    });
+    expect(describeInputs(p)).toBe('D = 2000 mm (shell.OD)\nn = 4 ×');
+  });
+});
+
+describe('support columns', () => {
+  it('lists every declared column in order', () => {
+    expect(SUPPORT_COLUMN_ORDER.map((id) => columns()(id)?.id)).toEqual([...SUPPORT_COLUMN_ORDER]);
+  });
+  it('offers support parts only, by name', () => {
+    expect(columns()('part').options?.map((o) => o.value)).toEqual(['builtin.saddle-set', 'builtin.leg-set']);
+    expect(formatCell(columns()('part'), item())).toBe('saddle-set');
+  });
+  it('the part cell switches part, and flags a part that is not loaded', () => {
+    const next = columns()('part').set!(item({ inputValues: { n_saddles: 3 } }), 'builtin.leg-set');
+    expect(next.part).toMatchObject({ partId: 'builtin.leg-set' });
+    expect(validateCell(columns()('part'), item({ partId: 'gone.part' }), [])).toMatch(
+      /gone\.part.*not available/,
+    );
+    expect(validateCell(columns()('part'), item(), [])).toBeUndefined();
+  });
+  it('the inputs cell reads and writes only overrides, and rejects unknown names', () => {
+    const inputs = columns()('inputs');
+    expect(formatCell(inputs, item())).toBe('');
+    const set = inputs.set!(item(), 'n_saddles=3; arc=150');
+    expect(set.part.inputValues).toEqual({ n_saddles: 3, arc: 150 });
+    expect(inputs.set!(set, null).part).not.toHaveProperty('inputValues');
+    expect(parseCell(inputs, 'width=3', item())).toMatchObject({ ok: false });
+    // A stored name the part no longer has is shown as an error on the cell.
+    expect(validateCell(inputs, item({ inputValues: { width: 3 } }), [])).toMatch(/no input "width"/);
+  });
+  it('quantity is a required whole number ≥ 1', () => {
+    const qty = columns()('qty');
+    expect(qty.set!(item(), 3).part.qty).toBe(3);
+    expect(qty.set!(item(), null).part.qty).toBe(0);
+    expect(validateCell(qty, item({ qty: 0 }), [])).toBeDefined();
+  });
+  it('element and elevation keys are removed when cleared', () => {
+    expect(columns()('element').set!(item({ elementId: 'e2' }), null).part).not.toHaveProperty('elementId');
+    expect(columns()('element').set!(item(), 'e2').part.elementId).toBe('e2');
+    expect(columns()('elevation').set!(item({ elevation: 500 }), null).part).not.toHaveProperty('elevation');
+    expect(columns()('elevation').set!(item(), 1200).part.elevation).toBe(1200);
+    expect(parseCell(columns()('elevation'), '2 ft', item())).toEqual({ ok: true, value: 609.6 });
+  });
+  it('weight is the sum of the support lines, with the part inputs in its basis', () => {
+    const lines = supportLines([
+      {
+        id: 's1:part',
+        source: 'supports',
+        sourceId: 's1',
+        finishedKg: 300,
+        basis: 'saddle plates',
+      } as EvaluatedLine,
+      { id: 'a', source: 'attachments', sourceId: 's1', finishedKg: 5, basis: '' } as EvaluatedLine,
+    ]);
+    const w = columns({ lines })('weight');
+    expect(w.get(item())).toBe(300);
+    expect(w.basis!(item())).toContain('saddle plates');
+    expect(w.basis!(item())).toContain('n_saddles = 2 mm');
+    expect(w.get({ ...item(), id: 'none' })).toBeNull();
+  });
+});
+
+describe('kernel diagnostics', () => {
+  const d = (over: Partial<Diagnostic>): Diagnostic =>
+    ({ severity: 'warning', code: 'c', message: 'm', ...over }) as Diagnostic;
+  it('map by item id (expansion) or path (instance lookup) to a cell', () => {
+    const items = [item(), { ...item(), id: 's2' }];
+    const map = supportDiagnostics(
+      [
+        d({ message: 'bad input', sourceId: 's1', path: 'inputValues.arc' }),
+        d({ message: 'no part', path: 'supports.1.part.partId' }),
+        d({ message: 'unknown element', path: 'supports.0.part.elementId' }),
+        d({ message: 'info', sourceId: 's1', severity: 'info' }),
+        d({ message: 'other', sourceId: 'zzz' }),
+      ],
+      items,
+    );
+    expect(map.get('s1')?.get('inputs')).toBe('bad input');
+    expect(map.get('s1')?.get('element')).toBe('unknown element');
+    expect(map.get('s2')?.get('part')).toBe('no part');
+    expect(map.size).toBe(2);
+  });
+});
