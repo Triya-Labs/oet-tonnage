@@ -356,9 +356,10 @@ Sections in pipeline and BOM order: `body`, `nozzles`, `supports`, `internals`, 
 | `piping` | coils, limpets and runs with fittings (§16.9) | `<itemId>:coil`, `<itemId>:fluid`, `<itemId>:piping` |
 | `platforms` | §16.7 | `<itemId>:platform`, `<itemId>:clips` |
 | `insulation` | §16.6 | `<layerId>:insulation` |
+| `lining` | §16.10 | `<layerId>:lining` |
 | `attachments` | part instance, or loose weight: `fixed` line, category `loose`; `bucket: 'empty'` adds `bucketOverride { empty: true }`, `operating` follows the `loose` row | `<itemId>:part`, `<itemId>:loose` |
 
-Everything else waits for its builder (lining M3, exchanger bundle M5, tank M6): rows of a section without a builder, girth flanges (`element.unsupported`), the tube bundle and the tank body are reported once per section as `evaluate.builder-missing` (warning, path = section) with a count, so a partial weight never looks complete.
+Everything else waits for its builder (exchanger bundle M5, tank M6): rows of a section without a builder, girth flanges (`element.unsupported`), the tube bundle and the tank body are reported once per section as `evaluate.builder-missing` (warning, path = section) with a count, so a partial weight never looks complete.
 
 ### 16.3 Part expansion and bindings
 
@@ -463,6 +464,19 @@ Grid rates: item `kgPerM2`, else `preset('packing-support' | 'packing-holddown',
 | `run` | `<id>:piping` (`piping`) | `:pipe` `pipe(nps, schedule, length)`; then, in `FITTING_KINDS` order, `:<kind>` `fixed(fitting(kind, nps, schedule).kg)` × count, form `fitting`, note `90° elbow NPS 6 SCH 40`; the fitting row travels as provenance. |
 
 Placement: `elementId` and `levelRangeMm = [elevation, elevation + height]` for coils (liquid levels, sketch). Problems: no turns and no height → `piping.turns-missing` (error, no line); a missing pipe row → the resolver's `dataset.*` diagnostic on `piping.<i>.schedule` (no line); a missing fitting row → `dataset.*` on `piping.<i>.fittings.<kind>` (that fitting is left out); reducers and flange pairs have no dataset rows (`fitting.b169` has elbows, tees, caps and return bends) → `piping.fitting-unsupported` (warning, left out; enter them as loose attachments); an unknown `elementId` → `evaluate.element-unknown`. Welds, supports and clips of piping are not modelled.
+
+### 16.10 Lining builder (ADR-0041)
+
+`liningBuilder` (evaluate/lining.ts) weighs lining, weld overlay and cladding layers (PRD §8.9) on the **inside** surface of the covered elements. Per layer, line `<layerId>:lining` (source `lining`, category `lining`, label `Lining 3 mm` or `Lining 20 kg/m²`), one primitive `:lining` over A = Σ inside area of the covered elements, `elementOutsideAreaM2(e, −e.thickness)` (the element's surface offset inwards by its own thickness: cylinders π·ID·L, cones on the mean inside diameter, dished heads their inside dish plus the straight flange at the inside diameter, flat heads the inside disc). Rate, first match wins:
+
+| Layer gives | Primitive |
+| --- | --- |
+| `kgPerM2` | `area(A, kgPerM2)` |
+| `thickness` and `density` | `area(A, thickness/1000 × density)` |
+| `thickness` and `materialSpecId` | solid `volume(A × thickness/1000)`, ρ from the spec |
+| anything else | `lining.rate-missing` (error, path `lining.<i>.thickness` or `.density`), no line |
+
+`materialSpecId` is also the primitive's material (form `plate`, for the MTO). An empty `elementIds` covers every element except skirts and girth flanges (as insulation); an unknown id is `lining.element-unknown` and an element without an inside area `lining.element-unsupported` (warnings on `lining.<i>.elementIds[.k]`, the rest still counts). The `lining` category has the all-buckets rule row. Tubesheet cladding (`tubesheets[].cladding`, M5) reuses the layer shape but is not read here.
 
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 

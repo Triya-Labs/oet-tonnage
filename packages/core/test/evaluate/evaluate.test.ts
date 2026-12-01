@@ -17,6 +17,7 @@ import {
   evaluateProject,
   resolveSettings,
   type Builder,
+  type Builders,
   type Compartment,
   type Equipment,
   type EvaluationEnvironment,
@@ -187,7 +188,7 @@ describe('bodyBindings / elementBindings (values parts bind to)', () => {
 });
 
 describe('builders registry', () => {
-  it('lists every section in pipeline order; the defaults cover every section but lining', () => {
+  it('lists every section in pipeline order; the defaults cover every section', () => {
     expect(BUILDER_SECTIONS).toEqual([
       'body',
       'nozzles',
@@ -204,6 +205,7 @@ describe('builders registry', () => {
       'body',
       'insulation',
       'internals',
+      'lining',
       'nozzles',
       'piping',
       'platforms',
@@ -624,8 +626,9 @@ describe('evaluateEquipment: diagnostics flow into the result', () => {
         ],
         lining: [{ id: uid('i1'), elementIds: [], thickness: 3, density: 7850 }],
       }),
+      // Every section has a default builder now; one without models a section whose builder is not shipped yet.
+      { ...ENV, builders: { lining: undefined } as unknown as Builders },
     );
-    // Nozzle rows and internals have builders now (nozzles.test.ts, internals.test.ts, piping.test.ts); lining does not.
     const missing = result.diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
     expect(missing.map((d) => d.path)).toEqual(['lining']);
     expect(missing[0]!.message).toContain('1 lining layer');

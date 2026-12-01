@@ -185,3 +185,50 @@ for (const size of SIZES) {
     });
   }
 }
+
+// Insulation/lining tab (M3.5): the quick-start layer, a second layer on the heads only, a lining, and the
+// insulation drawn in the sketch with the first layer's row hovered.
+for (const size of SIZES) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`insulation ${size.width}x${size.height} ${theme}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+      await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+      await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
+      const dialog = page.getByRole('dialog', { name: 'New equipment' });
+      await dialog.getByRole('textbox', { name: 'Tag' }).fill('C-301');
+      await dialog.getByRole('textbox', { name: /Inside diameter/ }).fill('1800');
+      await dialog.getByRole('textbox', { name: /Length TL–TL/ }).fill('9000');
+      await dialog.getByRole('textbox', { name: /Shell thickness/ }).fill('14');
+      await dialog.getByRole('textbox', { name: /Head thickness/ }).fill('16');
+      await dialog.getByRole('textbox', { name: /Insulation thickness/ }).fill('80');
+      await page.keyboard.press('Enter');
+      await page.getByRole('tab', { name: 'Insulation/lining' }).click();
+      const ins = page.getByRole('grid', { name: 'Insulation', exact: true });
+      const lin = page.getByRole('grid', { name: 'Lining', exact: true });
+      await page.getByTestId('insulation-table').getByRole('button', { name: 'Add row' }).first().click();
+      await ins.locator('[data-cell="1:0"]').click();
+      await page.keyboard.type('heads');
+      await page.keyboard.press('Enter');
+      await ins.locator('[data-cell="1:3"]').click();
+      await page.keyboard.type('40');
+      await page.keyboard.press('Enter');
+      await page.getByTestId('lining-table').getByRole('button', { name: 'Add row' }).first().click();
+      await lin.locator('[data-cell="0:1"]').click();
+      await page.keyboard.type('3');
+      await page.keyboard.press('Enter');
+      await lin.locator('[data-cell="0:2"]').click();
+      await page.keyboard.type('8000');
+      await page.keyboard.press('Enter');
+      await page
+        .getByRole('button', { name: 'Dismiss' })
+        .click({ timeout: 2000 })
+        .catch(() => undefined);
+      await expect(lin.locator('[data-cell="0:6"]')).not.toHaveText('—');
+      await ins.locator('[data-cell="0:1"]').hover();
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `screenshots/insulation-${size.width}x${size.height}-${theme}.png` });
+    });
+  }
+}

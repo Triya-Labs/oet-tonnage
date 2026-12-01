@@ -47,7 +47,12 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
           {t('live.sketch')}
         </h2>
         {layout && equipment ? (
-          <VesselSketch layout={layout} tag={equipment.tag} unitSystem={unitSystem} />
+          <VesselSketch
+            layout={layout}
+            tag={equipment.tag}
+            unitSystem={unitSystem}
+            insulation={equipment.insulation}
+          />
         ) : (
           <div className={styles.sketch}>
             <p>{stack ? t('sketch.empty') : t('live.sketchHint')}</p>

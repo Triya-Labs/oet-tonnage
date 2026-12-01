@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-react';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { t } from '../app/i18n';
 import { BodyTab } from '../builders/BodyTab';
+import { InsulationTab } from '../builders/InsulationTab';
 import { PipingTab } from '../builders/PipingTab';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { useUiStore } from '../store/ui';
@@ -244,6 +245,8 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
               <BodyTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'piping' ? (
               <PipingTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'insulation' ? (
+              <InsulationTab doc={doc} equipment={equipment} result={eqResult} />
             ) : (
               <p className={styles.tabHint}>{t(`tabHint.${activeTab}`)}</p>
             )}

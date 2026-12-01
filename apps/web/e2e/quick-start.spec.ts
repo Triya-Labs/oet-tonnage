@@ -53,7 +53,7 @@ test('quick-start-to-five-weights', async ({ page }) => {
   await expect(fab).not.toHaveText(before!);
 
   // Hovering an element in the sketch highlights its row; Ctrl+Z (outside a text field) undoes the edit.
-  await page.locator('[data-testid="vessel-sketch"] path').nth(1).hover();
+  await page.locator('[data-testid="vessel-sketch"] path[data-element-id]').nth(1).hover();
   await expect(page.locator('[data-testid="vessel-sketch"] path[data-hovered="true"]')).toHaveCount(1);
   await page.getByRole('tab', { name: 'Elements' }).focus();
   await page.keyboard.press('Control+z');
