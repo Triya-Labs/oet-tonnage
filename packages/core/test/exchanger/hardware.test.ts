@@ -372,10 +372,10 @@ describe('bundle hardware: plumbing', () => {
     expect(bwg.ok && bwg.value.provenance?.rowId).toBeDefined();
   });
 
-  it('no hardware entered: no bundle lines; the tubes are still reported not evaluated', () => {
+  it('no hardware entered: no bundle lines; the baffles are still reported not evaluated', () => {
     const r = run(body('BEU'));
     expect(r.lines.map((l) => l.id)).toEqual([`${CHANNEL}:element`, `${SHELL}:element`]);
-    expect(diag(r, 'evaluate.builder-missing')).toMatchObject({ path: 'body.tubes' });
+    expect(diag(r, 'evaluate.builder-missing')).toMatchObject({ path: 'body.baffles' });
   });
 
   it('is deterministic', () => {
