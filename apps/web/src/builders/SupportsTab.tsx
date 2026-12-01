@@ -9,11 +9,11 @@ import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { defaultSupportPart, newSupport, supportColumns, supportDiagnostics, supportLines } from './supports';
+import { partChoices } from '../library/available';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `supports:${c.rowId}:${c.columnId}` : undefined;
 
-const NO_PARTS: readonly Part[] = [];
 const NO_ELEMENTS: readonly Element[] = [];
 
 export function SupportsTab({
@@ -34,14 +34,7 @@ export function SupportsTab({
   const orientation = body.kind === 'vessel' || body.kind === 'exchanger' ? body.orientation : undefined;
   const rows = equipment.supports;
 
-  const parts = useMemo<readonly Part[]>(
-    () => [
-      ...(env?.parts?.builtin ?? NO_PARTS),
-      ...(env?.parts?.library ?? NO_PARTS),
-      ...(doc.scoped.parts ?? NO_PARTS),
-    ],
-    [env, doc.scoped.parts],
-  );
+  const parts = useMemo<readonly Part[]>(() => partChoices(env, doc.scoped.parts), [env, doc.scoped.parts]);
   const lines = useMemo(() => supportLines(result?.lines ?? []), [result]);
   const kernel = useMemo(() => supportDiagnostics(result?.diagnostics ?? [], rows), [result, rows]);
   const columns = useMemo(

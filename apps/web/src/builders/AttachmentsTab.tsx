@@ -16,11 +16,11 @@ import {
   newAttachmentPart,
   newLoose,
 } from './attachments';
+import { partChoices } from '../library/available';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `attachments:${c.rowId}:${c.columnId}` : undefined;
 
-const NO_PARTS: readonly Part[] = [];
 const NO_ELEMENTS: readonly Element[] = [];
 
 export function AttachmentsTab({
@@ -38,14 +38,7 @@ export function AttachmentsTab({
   const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : NO_ELEMENTS;
   const rows = equipment.attachments;
 
-  const parts = useMemo<readonly Part[]>(
-    () => [
-      ...(env?.parts?.builtin ?? NO_PARTS),
-      ...(env?.parts?.library ?? NO_PARTS),
-      ...(doc.scoped.parts ?? NO_PARTS),
-    ],
-    [env, doc.scoped.parts],
-  );
+  const parts = useMemo<readonly Part[]>(() => partChoices(env, doc.scoped.parts), [env, doc.scoped.parts]);
   const lines = useMemo(() => attachmentLines(result?.lines ?? []), [result]);
   const kernel = useMemo(() => attachmentDiagnostics(result?.diagnostics ?? [], rows), [result, rows]);
   const columns = useMemo(
@@ -63,7 +56,7 @@ export function AttachmentsTab({
 
   return (
     <>
-      <PartsToolbar equipment={equipment} projectParts={doc.scoped.parts ?? NO_PARTS} />
+      <PartsToolbar equipment={equipment} projectParts={doc.scoped.parts} />
       <EditableTable<AttachmentItem>
         label={t('attachments.label')}
         columns={columns}

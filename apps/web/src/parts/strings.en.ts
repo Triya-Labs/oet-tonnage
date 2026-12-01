@@ -127,6 +127,7 @@ export const partStrings = {
   'parts.editor.openDescription':
     'Author a parametric part (plates, rings, pipes, fixed weights) for this project.',
   'parts.editor.edit': 'Edit part…',
+  'parts.editor.editTicked': 'Edit part',
   'parts.editor.editDescription': 'Open a part in the editor. A built-in part is saved as your own copy.',
   'parts.layer.project': 'project',
   'parts.layer.library': 'library',

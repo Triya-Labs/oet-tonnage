@@ -1,12 +1,6 @@
 // Internals tab (PRD §8.5, ADR-0034): trays, packing and demisters, one row per internal in the shared
 // EditableTable. Every table action is one store edit (one undo step); presets and weights are the kernel's.
-import {
-  materialCatalogFromDataset,
-  type Equipment,
-  type EquipmentResult,
-  type InternalItem,
-  type ProjectDoc,
-} from '@oet/tonnage-core';
+import { type Equipment, type EquipmentResult, type InternalItem, type ProjectDoc } from '@oet/tonnage-core';
 import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
@@ -16,6 +10,7 @@ import { useUiStore } from '../store/ui';
 import styles from './ElementsTab.module.css';
 import { internalColumns, internalDiagnostics, newInternal, presetKeys, type PresetLists } from './internals';
 import { linesBySource } from './itemDiagnostics';
+import { specChoices } from '../library/available';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `${c.rowId}:${c.columnId}` : undefined;
@@ -46,8 +41,7 @@ export function InternalsTab({
     [env],
   );
   const plateSpecs = useMemo(() => {
-    const builtin = env?.datasets ? (materialCatalogFromDataset(env.datasets).catalog.builtin ?? []) : [];
-    return [...builtin, ...(doc.scoped.specs ?? [])].filter((s) => s.form === 'plate');
+    return specChoices(env, doc.scoped.specs).filter((s) => s.form === 'plate');
   }, [env, doc.scoped.specs]);
   const lines = useMemo(
     () => linesBySource((result?.lines ?? []).filter((l) => l.source === 'internals')),

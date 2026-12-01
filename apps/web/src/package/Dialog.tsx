@@ -9,12 +9,15 @@ export function Dialog({
   children,
   footer,
   testId,
+  size = 'default',
 }: {
   title: string;
   onClose: () => void;
   children: ReactNode;
   footer: ReactNode;
   testId?: string;
+  /** `wide` for dialogs built around a table (the library). */
+  size?: 'default' | 'wide';
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const titleId = useId();
@@ -34,7 +37,7 @@ export function Dialog({
   return (
     <dialog
       ref={ref}
-      className={styles.dialog}
+      className={`${styles.dialog} ${size === 'wide' ? styles.wide : ''}`}
       aria-labelledby={titleId}
       data-testid={testId}
       onCancel={(e) => {

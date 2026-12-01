@@ -1,4 +1,4 @@
-import { FolderOpen, Moon, PanelLeft, PanelRight, Redo2, Settings, Sun, Undo2 } from 'lucide-react';
+import { FolderOpen, Library, Moon, PanelLeft, PanelRight, Redo2, Settings, Sun, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { t } from '../app/i18n';
 import { useSystemPrefersDark } from '../app/useApplyTheme';
@@ -67,6 +67,7 @@ export function TopBar({ className }: { className?: string | undefined }) {
   const homeOpen = useUiStore((s) => s.homeOpen);
   const setHomeOpen = useUiStore((s) => s.setHomeOpen);
   const setSettingsOpen = useUiStore((s) => s.setSettingsOpen);
+  const setLibraryOpen = useUiStore((s) => s.setLibraryOpen);
   const canUndo = useProjectStore((s) => s.canUndo);
   const canRedo = useProjectStore((s) => s.canRedo);
   const undo = useProjectStore((s) => s.undo);
@@ -119,6 +120,9 @@ export function TopBar({ className }: { className?: string | undefined }) {
           {t('topbar.issue')}
         </a>
       </nav>
+      <IconButton label={t('topbar.library')} onClick={() => setLibraryOpen(true)} data-testid="library-open">
+        <Library />
+      </IconButton>
       <IconButton label={t('topbar.settings')} onClick={() => setSettingsOpen(true)} data-tour="settings">
         <Settings />
       </IconButton>

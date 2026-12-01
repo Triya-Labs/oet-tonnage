@@ -4,7 +4,6 @@
 // element in the sketch and the other way round.
 import {
   bodyLayout,
-  materialCatalogFromDataset,
   type Element,
   type EquipmentResult,
   type EvaluatedLine,
@@ -19,6 +18,7 @@ import { newId, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { elementColumns, elementDiagnostics, newShell } from './elements';
 import styles from './ElementsTab.module.css';
+import { specChoices } from '../library/available';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `${c.rowId}:${c.columnId}` : undefined;
@@ -41,8 +41,7 @@ export function ElementsTab({
   const orientation = body.kind === 'vessel' || body.kind === 'exchanger' ? body.orientation : 'vertical';
 
   const plateSpecs = useMemo(() => {
-    const builtin = env?.datasets ? (materialCatalogFromDataset(env.datasets).catalog.builtin ?? []) : [];
-    return [...builtin, ...(doc.scoped.specs ?? [])].filter((s) => s.form === 'plate');
+    return specChoices(env, doc.scoped.specs).filter((s) => s.form === 'plate');
   }, [env, doc.scoped.specs]);
   const formDefaultId = equipment.formDefaultsOverride?.plate ?? doc.settings.formDefaults.plate;
   const formDefaultName = plateSpecs.find((s) => s.id === formDefaultId)?.name ?? formDefaultId;

@@ -1,6 +1,7 @@
 // Live evaluation (ARCHITECTURE §3–5): the `ProjectResult` is derived state of the open `ProjectDoc`. Edits
 // are debounced (≈50 ms) and the kernel's `evaluateProject` runs on the newest document; the UI shows only
-// what it returns (`.claude/rules/web.md`: the UI never computes a weight).
+// what it returns (`.claude/rules/web.md`: the UI never computes a weight). The environment is the vendored
+// datasets and built-in parts plus the user library (ADR-0049); a library change re-evaluates at once.
 import {
   evaluateProject,
   type Diagnostic,
@@ -10,7 +11,8 @@ import {
   type ProjectResult,
 } from '@oet/tonnage-core';
 import { create } from 'zustand';
-import { loadEnvironment, type LoadedEnvironment } from '../datasets/environment';
+import { loadBaseEnvironment, withLibrary, type LoadedEnvironment } from '../datasets/environment';
+import { libraryReady, useLibraryStore } from './library';
 import { selectDoc, useProjectStore } from './project';
 
 export const EVALUATE_DELAY_MS = 50;
@@ -20,7 +22,7 @@ export interface EvaluationState {
   envError: string | undefined;
   /** Dataset and part diagnostics from loading the environment. */
   envDiagnostics: Diagnostic[];
-  /** The loaded environment (datasets, built-in parts), for pickers and quick-start defaults. */
+  /** The loaded environment (datasets, built-in parts, user library), for pickers and quick-start defaults. */
   env: EvaluationEnvironment | null;
   result: ProjectResult | null;
   /** The document `result` was evaluated from. */
@@ -37,13 +39,14 @@ export const useEvaluationStore = create<EvaluationState>()(() => ({
 }));
 
 export interface EvaluationOptions {
+  /** The base environment (no user library); the library store's contents are layered on it. */
   load?: () => Promise<LoadedEnvironment>;
   delayMs?: number;
 }
 
 /** Starts watching the project store; returns a stop function. */
 export function startEvaluation({
-  load = loadEnvironment,
+  load = loadBaseEnvironment,
   delayMs = EVALUATE_DELAY_MS,
 }: EvaluationOptions = {}): () => void {
   const set = useEvaluationStore.setState;
@@ -55,7 +58,10 @@ export function startEvaluation({
     result: null,
     evaluated: null,
   });
+  let base: LoadedEnvironment | undefined;
   let loaded: LoadedEnvironment | undefined;
+  /** The environment `evaluated` was evaluated with. */
+  let evaluatedEnv: LoadedEnvironment | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let stopped = false;
 
@@ -63,7 +69,8 @@ export function startEvaluation({
     timer = undefined;
     if (stopped || !loaded) return;
     const doc = selectDoc(useProjectStore.getState());
-    if (doc === useEvaluationStore.getState().evaluated) return;
+    if (doc === useEvaluationStore.getState().evaluated && evaluatedEnv === loaded) return;
+    evaluatedEnv = loaded;
     if (!doc) {
       set({ result: null, evaluated: null });
       return;
@@ -76,12 +83,21 @@ export function startEvaluation({
     timer = setTimeout(run, delayMs);
   };
 
-  load().then(
-    (env) => {
+  /** Layers the current library on the base; publishes and re-evaluates when the result changed. */
+  const compose = () => {
+    if (stopped || !base) return;
+    const next = withLibrary(base, useLibraryStore.getState());
+    if (next === loaded) return;
+    loaded = next;
+    set({ envStatus: 'ready', envDiagnostics: next.diagnostics, env: next.env });
+    run();
+  };
+
+  Promise.all([load(), libraryReady()]).then(
+    ([env]) => {
       if (stopped) return;
-      loaded = env;
-      set({ envStatus: 'ready', envDiagnostics: env.diagnostics, env: env.env });
-      run();
+      base = env;
+      compose();
     },
     (e: unknown) => {
       if (stopped) return;
@@ -91,10 +107,14 @@ export function startEvaluation({
   const unsubscribe = useProjectStore.subscribe((s, prev) => {
     if (s.history?.present !== prev.history?.present) schedule();
   });
+  const unsubscribeLibrary = useLibraryStore.subscribe((s, prev) => {
+    if (s.parts !== prev.parts || s.specs !== prev.specs || s.overrides !== prev.overrides) compose();
+  });
 
   return () => {
     stopped = true;
     unsubscribe();
+    unsubscribeLibrary();
     if (timer !== undefined) clearTimeout(timer);
   };
 }

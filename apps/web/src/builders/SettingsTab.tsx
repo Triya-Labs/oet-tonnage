@@ -1,12 +1,7 @@
 // Settings tab (PRD §8.11, ADR-0033): equipment-level overrides of the project settings as four small tables.
 // Each table shows what this equipment uses; only differences from the project are stored (settings.ts), and
 // Ctrl+Delete on a row resets it to the project value. The kernel applies the overrides.
-import {
-  materialCatalogFromDataset,
-  type Equipment,
-  type MaterialForm,
-  type ProjectDoc,
-} from '@oet/tonnage-core';
+import { type Equipment, type MaterialForm, type ProjectDoc } from '@oet/tonnage-core';
 import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
@@ -31,6 +26,7 @@ import {
   type RuleMatrixRow,
 } from './settings';
 import styles from './SettingsTab.module.css';
+import { specChoices } from '../library/available';
 
 /** Row ids a table action touched: the edited row, the pasted rows, or the deleted one. */
 const touched = (c: TableChange): string[] =>
@@ -78,8 +74,7 @@ export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Eq
   const settings = doc.settings;
 
   const specs = useMemo(() => {
-    const builtin = env?.datasets ? (materialCatalogFromDataset(env.datasets).catalog.builtin ?? []) : [];
-    return [...builtin, ...(doc.scoped.specs ?? [])];
+    return specChoices(env, doc.scoped.specs);
   }, [env, doc.scoped.specs]);
 
   const formRows = useMemo(() => formDefaultRows(equipment), [equipment]);
