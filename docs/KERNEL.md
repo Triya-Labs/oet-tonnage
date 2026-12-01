@@ -545,3 +545,5 @@ Reports print what the evaluation produced; `outputs/` regroups it and sums subt
 ### 19.4 Project report
 
 `projectReport(project, result, options)`: per equipment in project order — tag, service, type, qty, maturity, sub-category (id and name), working rev, doc number, weights per unit and × qty, error and warning counts; `totals`, `subCategories` (with names) and `softItems` (with service) from `ProjectResult`; project MTO = `mergeMto` of each equipment's MTO × qty with its own resolved scrap %; dataset versions = union over equipment (a dataset at two versions lists both).
+
+`bodyCompartment(equipment, effectiveSettings, query?)` (evaluate/elements.ts, ADR-0035) returns the liquid compartment the body builder offers for a query (whole vessel, or one element alone), so the UI can show the valid level range and full inside volume without computing geometry. `undefined` for bodies with no volume model.

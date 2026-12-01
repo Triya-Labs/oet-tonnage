@@ -35,6 +35,11 @@ export interface ReportRequest {
   result: ProjectResult;
   /** Equipment for `equipment-*` kinds; `bom-csv` lists this one, or every equipment when omitted. */
   equipmentId?: string;
+  /**
+   * An issued revision (PRD §17, ADR-0033): `equipment-pdf` / `equipment-xlsx` / `bom-csv` print that snapshot,
+   * with its rev, issue date, prepared-by, dataset versions and content hash, instead of the working state.
+   */
+  snapshotId?: string | undefined;
   appVersion: string;
   /** ISO date-time stamped on working-state reports (the caller passes "now"). */
   generatedAt: string;
@@ -91,9 +96,16 @@ export async function generateReport(
       return [equipmentReport(req.project, { equipment: e, evaluation }, options)];
     });
   const code = projectCode(req.project);
+  const snapshotReport = () => {
+    const snapshot = req.project.snapshots.find((s) => s.id === req.snapshotId);
+    if (!snapshot) throw new Error(`No issued revision ${req.snapshotId ?? ''}.`);
+    return equipmentReport(req.project, { snapshot }, options);
+  };
 
   if (kind === 'equipment-pdf' || kind === 'equipment-xlsx') {
-    const [rep] = equipmentReports(req.equipmentId ? [req.equipmentId] : []);
+    const [rep] = req.snapshotId
+      ? [snapshotReport()]
+      : equipmentReports(req.equipmentId ? [req.equipmentId] : []);
     if (!rep) throw new Error(`No evaluated equipment ${req.equipmentId ?? '(none given)'}.`);
     return kind === 'equipment-pdf'
       ? {
@@ -104,8 +116,10 @@ export async function generateReport(
       : { name: safeFileName(rep.header.docNumber, 'xlsx'), mime: XLSX, bytes: equipmentWorkbook(rep, ctx) };
   }
   if (kind === 'bom-csv') {
-    const reps = equipmentReports(req.equipmentId ? [req.equipmentId] : undefined);
-    const base = req.equipmentId && reps[0] ? reps[0].header.docNumber : code;
+    const reps = req.snapshotId
+      ? [snapshotReport()]
+      : equipmentReports(req.equipmentId ? [req.equipmentId] : undefined);
+    const base = (req.equipmentId || req.snapshotId) && reps[0] ? reps[0].header.docNumber : code;
     return {
       name: safeFileName(`${base} ${t('report.sheet.bom')}`, 'csv'),
       mime: CSV,

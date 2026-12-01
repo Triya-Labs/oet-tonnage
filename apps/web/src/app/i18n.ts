@@ -3,9 +3,10 @@
 import { sectionStrings } from '../builders/sectionStrings.en';
 import { packageStrings } from '../package/strings.en';
 import { reportStrings } from '../reports/strings.en';
+import { revisionStrings } from '../revisions/strings.en';
 import { en } from './strings.en';
 
-const strings = { ...en, ...reportStrings, ...packageStrings, ...sectionStrings };
+const strings = { ...en, ...reportStrings, ...packageStrings, ...revisionStrings, ...sectionStrings };
 
 export type StringKey = keyof typeof strings;
 
