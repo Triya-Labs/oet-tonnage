@@ -4,7 +4,7 @@
 // nozzles, trays, piping, platforms, insulation and lining builders without changing the pipeline.
 import type { Compartment, CompartmentQuery, LiquidSide } from '../buckets/liquids';
 import type { DatasetResolver } from '../datasets/resolve';
-import type { Equipment, InternalItem } from '../model/equipment';
+import type { Equipment } from '../model/equipment';
 import type { Diagnostic, LineItem, LineSource, Provenance } from '../model/lines';
 import type { PartInstance } from '../model/parts';
 import { BUCKETS, type Bucket, type BucketOverride } from '../model/scalars';
@@ -170,45 +170,6 @@ export const supportsBuilder: Builder = ({ equipment }) => ({
   })),
   diagnostics: [],
 });
-
-/** Internals of kind `part` (line `<itemId>:part`, flags from the item); trays, packing and demisters wait for M3. */
-export const internalsBuilder: Builder = ({ equipment }) => {
-  const items: BuiltItem[] = [];
-  const other: Partial<Record<InternalItem['kind'], number>> = {};
-  equipment.internals.forEach((it, i) => {
-    if (it.kind !== 'part') {
-      other[it.kind] = (other[it.kind] ?? 0) + 1;
-      return;
-    }
-    const flags: LineItem['flags'] = {};
-    if (it.shopFitted !== undefined) flags.shopFitted = it.shopFitted;
-    if (it.installedDuringTest !== undefined) flags.installedDuringTest = it.installedDuringTest;
-    items.push({
-      part: {
-        instance: it.part,
-        id: `${it.id}:part`,
-        source: 'internals',
-        sourceId: it.id,
-        path: `internals.${i}.part`,
-        flags,
-      },
-      elementId: it.part.elementId,
-    });
-  });
-  const kinds = Object.keys(other) as InternalItem['kind'][];
-  const n = kinds.reduce((s, k) => s + other[k]!, 0);
-  const diagnostics =
-    n === 0
-      ? []
-      : [
-          missing(
-            equipment.id,
-            'internals',
-            `${plural(n, 'internal')} (${kinds.join(', ')}) ${n === 1 ? 'is' : 'are'} not evaluated: no builder for ${kinds.length === 1 ? 'it' : 'them'} yet.`,
-          ),
-        ];
-  return { items, diagnostics };
-};
 
 /**
  * Attachments: a part instance (`<itemId>:part`), or a loose fixed weight (`<itemId>:loose`, category `loose`).
