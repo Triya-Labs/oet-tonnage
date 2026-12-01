@@ -300,6 +300,7 @@ interface LineItem {                        // produced by builders and part exp
 
 interface EvaluatedLine extends LineItem {
   finishedKg: number; orderedKg?: number; areaM2?: number; volumeM3?: number;
+  displacedM3?: number;                     // installedDuringTest lines: volume taken out of the liquid, m³ (KERNEL §8.1; M5)
   basis: string;                            // "Ø3000 ID × 12 × 4500 L, SA-516-70, 7850 → 4,006 kg"
   provenance: { datasetVersion?: string; rowId?: string; layer?: string; source?: string }[];
   buckets: BucketFlags;
