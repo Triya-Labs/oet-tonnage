@@ -70,4 +70,45 @@ export const sectionStrings = {
   'piping.error.notCoil': 'A {kind} has no {field}; clear it.',
   'piping.notVessel': 'Piping is placed on a vessel or exchanger body.',
   'piping.basis.coil': '{type}: {length} m developed',
+
+  'attachments.label': 'Attachments and loose weights',
+  'attachments.empty':
+    'No attachments. Add a lifting lug, trunnion or clip from the library (Ctrl+Enter), or a loose weight such as an agitator or an instrument.',
+  'attachments.col.kind': 'Item',
+  'attachments.col.kindHelp':
+    'A library part (lifting lugs, trunnions, clips, your own parts) or a loose fixed weight (agitator, pump, instruments).',
+  'attachments.kind.part': 'Library part',
+  'attachments.kind.loose': 'Loose weight',
+  'attachments.col.part': 'Part',
+  'attachments.col.partHelp': 'Part to place; its dimensions come from the vessel through the part bindings.',
+  'attachments.col.description': 'Description',
+  'attachments.col.descriptionHelp':
+    'What the loose weight is (agitator, mounted pump, instrument set); printed in the BOM.',
+  'attachments.col.qty': 'Sets',
+  'attachments.col.qtyHelp': 'Number of sets of the part; each part also has its own count input.',
+  'attachments.col.inputs': 'Inputs',
+  'attachments.col.inputsHelp':
+    'Overrides of single part inputs, name=value separated by ;, for example n_lugs=4; w=250. Empty keeps the part defaults.',
+  'attachments.col.element': 'On element',
+  'attachments.col.elementHelp':
+    'Body element the part sits on (for element-bound dimensions). Empty = the first shell.',
+  'attachments.col.elevation': 'Elevation',
+  'attachments.col.elevationHelp': 'Position from the first tangent line.',
+  'attachments.col.kg': 'Weight',
+  'attachments.col.kgHelp': 'Fixed weight of the loose item, total for the row.',
+  'attachments.col.bucket': 'Counts in',
+  'attachments.col.bucketHelp':
+    'Operating: only the operating weight (and hydrotest rows per the loose rule). Empty: also the empty weight.',
+  'attachments.bucket.operating': 'Operating',
+  'attachments.bucket.empty': 'Empty + operating',
+  'attachments.col.weight': 'Total',
+  'attachments.col.weightHelp': 'Weight of the row from the kernel; hover for the basis and the part inputs.',
+  'attachments.newLoose': 'Loose item',
+  'attachments.partMissing': 'This part is not loaded.',
+  'attachments.inputsHeading': 'Part inputs (defaults):',
+  'attachments.error.partMissing': 'Part "{id}" is not available. Pick another part.',
+  'attachments.error.descriptionRequired': 'Describe the loose weight.',
+  'attachments.error.notUsed': 'A {kind} has no {field}; clear it.',
+  'attachments.elementBody': 'First shell',
+  'attachments.elementUnknown': 'Unknown element',
 } as const;
