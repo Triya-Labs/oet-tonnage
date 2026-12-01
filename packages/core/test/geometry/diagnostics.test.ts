@@ -169,6 +169,13 @@ describe('invalid primitive params', () => {
     ['fixed without kg', 'fixed', {}, 'geometry.param-missing@params.kg'],
     ['area rate as text', 'area', { areaM2: 2, kgPerM2: 'rate' }, 'geometry.param-unresolved@params.kgPerM2'],
     ['volume negative', 'volume', { volumeM3: -1, kgPerM3: 100 }, 'geometry.param-negative@params.volumeM3'],
+    [
+      'solid ordered volume negative',
+      'volume',
+      { volumeM3: 1, orderedVolumeM3: -1 },
+      'geometry.param-negative@params.orderedVolumeM3',
+    ],
+    ['solid area as text', 'volume', { volumeM3: 1, areaM2: 'A' }, 'geometry.param-unresolved@params.areaM2'],
   ] as const)('%s → %s', (_name, kind, params, code) => {
     const r = run(kind, params as Primitive['params']);
     expect(codes(r)).toContain(code);
@@ -203,6 +210,12 @@ describe('invalid primitive params', () => {
 describe('missing material and dataset inputs', () => {
   it('density-based kinds need a density', () => {
     const r = run('plate-rect', { w: 100, h: 100, t: 10 }, {});
+    expect(codes(r)).toEqual(['geometry.density-missing@']);
+    expect(r.finishedKg).toBe(0);
+  });
+
+  it('a solid volume (no kgPerM3) needs a density', () => {
+    const r = run('volume', { volumeM3: 1 }, {});
     expect(codes(r)).toEqual(['geometry.density-missing@']);
     expect(r.finishedKg).toBe(0);
   });

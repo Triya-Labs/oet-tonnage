@@ -402,8 +402,8 @@ export function effectiveFormDefaults(defaults: MaterialDefaults): Record<Materi
 /**
  * Product form a primitive is made as when neither it nor its builder says (KERNEL §14.4): plates, shells,
  * cones, heads → plate; `pipe` and coils (`torus`) → pipe; `tube` → tube; `section` → section; solid
- * `revolve`/`extrude` (no `t`) → forging, thin-walled ones → plate; rate kinds (`fixed`, `area`, `volume`)
- * need no density → `undefined`.
+ * `revolve`/`extrude` (no `t`) and a solid `volume` (no `kgPerM3`, ADR-0022) → forging, thin-walled ones →
+ * plate; rate kinds (`fixed`, `area`, `volume` with `kgPerM3`) need no density → `undefined`.
  */
 export function defaultFormForKind(
   kind: PrimitiveKind,
@@ -428,9 +428,10 @@ export function defaultFormForKind(
       return 'tube';
     case 'section':
       return 'section';
+    case 'volume':
+      return params['kgPerM3'] === undefined ? 'forging' : undefined;
     case 'fixed':
     case 'area':
-    case 'volume':
       return undefined;
   }
 }

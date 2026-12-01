@@ -47,6 +47,8 @@ for (const kind of PRIMITIVE_KINDS) {
           expectClose(r.solidVolumeM3, f.expected.solidVolumeM3, 'solidVolumeM3');
         if (f.expected.lengthM !== undefined) expectClose(r.lengthM, f.expected.lengthM, 'lengthM');
         if (f.expected.kgPerM !== undefined) expectClose(r.kgPerM, f.expected.kgPerM, 'kgPerM');
+        if (f.expected.orderedKg !== undefined) expectClose(r.orderedKg, f.expected.orderedKg, 'orderedKg');
+        else expect(r.orderedKg).toBeUndefined();
         if (f.expected.basis !== undefined) expect(r.basis).toBe(f.expected.basis);
         else expect(r.basis.startsWith(`${kind} `)).toBe(true);
       });
@@ -97,5 +99,16 @@ describe('primitiveGeometry is deterministic and pure', () => {
     );
     // KERNEL §11: <kind> <dims> × t <t> mm, <spec>, ρ <ρ> → <kg> kg
     expect(r.basis).toBe('plate-rect 2000 × 1000 × t 10 mm, SA-516-70, ρ 7850 → 157 kg');
+  });
+});
+
+describe('primitive note', () => {
+  it('prefixes the basis of an evaluated primitive', () => {
+    const r = primitiveGeometry({ id: 'x', kind: 'fixed', params: { kg: 5 }, qty: 1, note: 'davit' }, {});
+    expect(r.basis).toBe('davit: fixed 5 kg');
+  });
+  it('a primitive that is not evaluated keeps the plain "<kind> not evaluated" basis', () => {
+    const r = primitiveGeometry({ id: 'x', kind: 'fixed', params: {}, qty: 1, note: 'davit' }, {});
+    expect(r.basis.startsWith('fixed not evaluated')).toBe(true);
   });
 });
