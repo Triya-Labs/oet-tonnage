@@ -2,7 +2,6 @@
 // the other. Every table action is one store edit (one undo step); area and weights are the kernel's. Hovering
 // an insulation row highlights the layer in the sketch.
 import {
-  materialCatalogFromDataset,
   type Equipment,
   type EquipmentResult,
   type InsulationLayer,
@@ -28,6 +27,7 @@ import {
   presetChoices,
 } from './insulation';
 import styles from './InsulationTab.module.css';
+import { specChoices } from '../library/available';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `${c.rowId}:${c.columnId}` : undefined;
@@ -56,8 +56,7 @@ export function InsulationTab({
   const insulationPresets = useMemo(() => presetChoices(env?.datasets, 'insulation', 'kgPerM3'), [env]);
   const claddingPresets = useMemo(() => presetChoices(env?.datasets, 'cladding', 'kgPerM2'), [env]);
   const plateSpecs = useMemo(() => {
-    const builtin = env?.datasets ? (materialCatalogFromDataset(env.datasets).catalog.builtin ?? []) : [];
-    return [...builtin, ...(doc.scoped.specs ?? [])].filter((s) => s.form === 'plate');
+    return specChoices(env, doc.scoped.specs).filter((s) => s.form === 'plate');
   }, [env, doc.scoped.specs]);
   const diagnostics = useMemo(() => result?.diagnostics ?? [], [result]);
   const insResults = useMemo(() => insulationResults(result), [result]);

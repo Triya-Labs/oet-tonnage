@@ -2,7 +2,6 @@
 // one store edit (one undo step); weights are the kernel's nozzle lines; hovering a row highlights the nozzle in
 // the sketch and the other way round. Excel paste and duplicate-row come from the table.
 import {
-  materialCatalogFromDataset,
   type Element,
   type Equipment,
   type EquipmentResult,
@@ -16,6 +15,7 @@ import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { newNozzle, nextMark, nozzleColumns, nozzleDiagnostics, nozzleLines } from './nozzles';
+import { specChoices } from '../library/available';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `nozzles:${c.rowId}:${c.columnId}` : undefined;
@@ -40,8 +40,7 @@ export function NozzlesTab({
   const rows = equipment.nozzles;
 
   const specs = useMemo(() => {
-    const builtin = env?.datasets ? (materialCatalogFromDataset(env.datasets).catalog.builtin ?? []) : [];
-    return [...builtin, ...(doc.scoped.specs ?? [])];
+    return specChoices(env, doc.scoped.specs);
   }, [env, doc.scoped.specs]);
   const projectionTable = equipment.settingsOverride?.projectionTable ?? doc.settings.projectionTable;
   const lines = useMemo(() => nozzleLines(result?.lines ?? []), [result]);

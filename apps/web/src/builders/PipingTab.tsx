@@ -2,7 +2,6 @@
 // shared EditableTable, one row per item. Every table action is one store edit (one undo step); developed
 // length and weights are the kernel's.
 import {
-  materialCatalogFromDataset,
   type Equipment,
   type EquipmentResult,
   type PipingItem,
@@ -15,6 +14,7 @@ import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import styles from './ElementsTab.module.css';
 import { newPipingRow, pipingColumns, pipingDiagnostics, pipingResults, scheduleOptions } from './piping';
+import { specChoices } from '../library/available';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `${c.rowId}:${c.columnId}` : undefined;
@@ -35,8 +35,7 @@ export function PipingTab({
   const rows = equipment.piping;
 
   const pipeSpecs = useMemo(() => {
-    const builtin = env?.datasets ? (materialCatalogFromDataset(env.datasets).catalog.builtin ?? []) : [];
-    return [...builtin, ...(doc.scoped.specs ?? [])].filter((s) => s.form === 'pipe');
+    return specChoices(env, doc.scoped.specs).filter((s) => s.form === 'pipe');
   }, [env, doc.scoped.specs]);
   const formDefaultId = equipment.formDefaultsOverride?.pipe ?? doc.settings.formDefaults.pipe;
   const formDefaultName = pipeSpecs.find((s) => s.id === formDefaultId)?.name ?? formDefaultId;
