@@ -644,3 +644,14 @@ Rejected: a calibrated formula as the only estimator (no preview, no U-bend leng
 
 Consequences: no persisted shape change, no migration. Not called by the body builder yet, so results and snapshots are unchanged; the bundle items (tubes, tubesheets, baffles) call `exchangerTubeCount`. Tests: `packages/core/test/exchanger/layout.test.ts` (hand-counted layouts for every angle, 1–4 passes, U-tubes, impingement; formula hand values; generator vs formula on full-size bundles) and `count.test.ts`. The ROADMAP acceptance "within ±2 % of published table rows" is an `it.todo` until the oet-datasets tube-count fixture syncs (issue #90).
 
+## ADR-0058 — `tubecount` dataset group for the published tube-count fixture (2026-12-01, accepted)
+
+Context: ROADMAP M5 acceptance asks for the tube count "within ±2 % of published table rows in fixtures". oet-datasets 1.0.0 now ships `tubecount.ch330` (oet-datasets PR #21): 501 published counts read by four OCR readings of a scanned table, with shell ID, tube OD, pitch, square/triangle layout, passes and (page 1 only) the OTL. `pnpm sync:datasets` vendors every upstream file, and the kernel refuses a file whose group is not registered. Decision:
+
+- Register group `tubecount` in `DATASET_GROUPS`: key `shellIdIn` (label, as printed, so `8.07` and `12.00` stay distinct from fraction sizes) | `odIn` (fraction) | `pitchIn` (fraction) | `layout` (label) | `passes` (integer); required numbers `count`, `shellIdMm`, `odMm`, `pitchMm`; `otlMm` passes through; it is null in the file where the scan is illegible, and a null value is not served.
+- The dataset is a test fixture: no evaluation path reads it, so results and snapshots are unchanged. The web app's dataset glob registers it like every other file (a lazy chunk, loaded only if asked for).
+
+Rejected: keeping the fixture only under `packages/core/test/` (it would no longer come from oet-datasets with its provenance and version); a numeric `shellIdIn` (the table prints decimals and fractions, and the key must match the row as printed).
+
+Consequences: no persisted shape change, no migration. The ±2 % test itself stays an `it.todo` (issue #90): against the fixture's page-1 rows (OTL known) the current generator (ADR-0056) is within 2 % on 45 % of 1-pass rows and about 12 % of 6- and 8-pass rows, so the table's conventions (lane pattern for 6/8 passes, lattice centring) must be compared with KERNEL §6.2 first.
+

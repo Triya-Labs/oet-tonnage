@@ -31,7 +31,8 @@ export interface DatasetGroup {
 /**
  * Registered dataset groups (docs/DATASETS.md §2). `pipe` and `tube` follow the oet-datasets 1.0.0 files;
  * the value columns of `flange` (massKg), `fitting` (massKg) and `section` (kgPerM) are the contract the M2
- * dataset threads build to; `bolting`, `preset`, `rules`, `heads` and `materials` rows pass through; `stress` rows need `stressMPa` for their consumers.
+ * dataset threads build to; `bolting`, `preset`, `rules`, `heads` and `materials` rows pass through; `stress` rows need `stressMPa` for their consumers; `tubecount` rows (published tube counts, a test fixture for the
+ * tube-count estimator, ADR-0058) need `count` and the mm dimensions.
  */
 export const DATASET_GROUPS = {
   pipe: {
@@ -88,6 +89,17 @@ export const DATASET_GROUPS = {
     defaultDataset: 'stress.sec2d-small',
   },
   materials: { keys: [{ column: 'id', kind: 'text' }], values: [], defaultDataset: 'materials' },
+  tubecount: {
+    keys: [
+      { column: 'shellIdIn', kind: 'label' },
+      { column: 'odIn', kind: 'fraction' },
+      { column: 'pitchIn', kind: 'fraction' },
+      { column: 'layout', kind: 'label' },
+      { column: 'passes', kind: 'integer' },
+    ],
+    values: ['count', 'shellIdMm', 'odMm', 'pitchMm'],
+    defaultDataset: 'tubecount.ch330',
+  },
 } as const satisfies Record<string, DatasetGroup>;
 
 export type DatasetGroupName = keyof typeof DATASET_GROUPS;

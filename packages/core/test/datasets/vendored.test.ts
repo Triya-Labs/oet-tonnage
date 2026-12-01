@@ -74,6 +74,19 @@ describe('vendored datasets', () => {
     if (row.ok) expect(row.value.values).toMatchObject({ stressMPa: 177, form: 'plate' });
   });
 
+  it('serves tubecount.ch330 by shell as printed, tube, pitch, layout and passes (8.07 in, 5/8 on 13/16 triangle, 1 pass → 50)', () => {
+    // oet-datasets scripts/tubecount.ch330: page 1, first row, read alike by all four OCR readings.
+    const parsed = files.map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')) as unknown);
+    const r = createDatasetResolver(buildDatasetIndex(parsed).index);
+    const row = r.row('tubecount.ch330', ['8.07', '5/8', '13/16', 'triangular', 1]);
+    expect(row.ok).toBe(true);
+    if (row.ok) expect(row.value.values).toMatchObject({ count: 50, odMm: 15.875, pitchMm: 20.6375, otlMm: 173.253 });
+    const big = r.row('tubecount.ch330', ['42', '1', '1-1/4', 'triangular', 8]);
+    expect(big.ok && big.value.values).toMatchObject({ count: 816 });
+    // Page 2 OTLs are illegible in the scan: null in the file, so no otlMm is served.
+    if (big.ok) expect(big.value.values.otlMm).toBeUndefined();
+  });
+
   it('section(designation) finds the first row of each section catalogue by name alone, at its kgPerM', () => {
     const parsed = files.map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')) as unknown);
     const r = createDatasetResolver(buildDatasetIndex(parsed).index);
