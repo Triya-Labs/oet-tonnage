@@ -7,7 +7,7 @@ import type { Quantity } from './quantities';
 /**
  * Default rounding step per quantity, in each system's display unit (KERNEL §13.2).
  * PRD §20 fixes thickness, length, item mass, metric totals and summaries; the rest are `units/`
- * choices recorded in ADR-0011.
+ * choices recorded in ADR-0012.
  */
 export const DEFAULT_ROUNDING: Readonly<Record<Quantity, { metric: number; imperial: number }>> = {
   thickness: { metric: 0.1, imperial: 1 / 16 }, // mm | in

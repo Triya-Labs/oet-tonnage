@@ -133,7 +133,7 @@ Every `EvaluatedLine.basis` is a one-line, human-recomputable statement: `<kind>
 - `evaluateEquipment` must complete in < 50 ms for 300 lines on a 2020 laptop (vitest benchmark with a fixture).
 - Results are structurally equal for equal inputs (snapshot tests rely on this).
 
-## 13. Units and display rounding (`units/`, PRD §20, ADR-0011)
+## 13. Units and display rounding (`units/`, PRD §20, ADR-0012)
 
 Storage and computation are SI as the kernel uses them: lengths and thicknesses in mm, areas m², volumes m³, masses kg, densities kg/m³, mass rates kg/m and kg/m². `units/` is the only place that converts, and only for display and input. NPS, class, schedule and gauge are nominal labels and never convert.
 
@@ -161,13 +161,13 @@ All quantities except `linearMass` and `arealMass` are settings `RoundingQuantit
 | thickness | 0.1 mm | 1/16 in | PRD §20 |
 | length | 1 mm | 1/8 in | PRD §20 |
 | itemMass | 1 kg | 1 lb | PRD §20 |
-| totalMass | 10 kg | 10 lb | PRD §20 (metric); imperial ADR-0011 |
+| totalMass | 10 kg | 10 lb | PRD §20 (metric); imperial ADR-0012 |
 | summaryMass | 0.01 t | 0.01 sh tn | PRD §20 |
-| area | 0.01 m² | 0.1 ft² | ADR-0011 |
-| volume | 0.001 m³ | 0.01 ft³ | ADR-0011 |
-| density | 1 kg/m³ | 0.1 lb/ft³ | ADR-0011 |
-| linearMass | 0.01 kg/m | 0.01 lb/ft | ADR-0011 |
-| arealMass | 0.1 kg/m² | 0.01 lb/ft² | ADR-0011 |
+| area | 0.01 m² | 0.1 ft² | ADR-0012 |
+| volume | 0.001 m³ | 0.01 ft³ | ADR-0012 |
+| density | 1 kg/m³ | 0.1 lb/ft³ | ADR-0012 |
+| linearMass | 0.01 kg/m | 0.01 lb/ft | ADR-0012 |
+| arealMass | 0.1 kg/m² | 0.01 lb/ft² | ADR-0012 |
 
 `roundToStep(v, s)`: n = |v|/s; k = ⌊n + 0.5 + min(8·ε·n, 10⁻⁶)⌋ (halves away from zero; the ε slack makes decimal halves such as 1.005 → 1.01 round as typed); result = sign(v)·k·s, cleaned to the step's decimals, never −0. Non-finite values pass through. Rounding is applied at display/report time only; stored values and evaluation are never rounded.
 

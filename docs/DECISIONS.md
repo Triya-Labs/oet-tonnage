@@ -82,7 +82,7 @@ Decision:
 
 Consequences: `docs/DATA-MODEL.md` is updated to these shapes. Changing any of them now needs a v2 migration, a fixture and an ADR. The defaults themselves (rule matrix, allowance matrix, rounding, scrap and lap fractions) are not part of the schema; `buckets/`, `allowance/` and `units/` own them.
 
-## ADR-0011 — `units/`: display conversion, default rounding and input parsing (2026-12-01, accepted)
+## ADR-0012 — `units/`: display conversion, default rounding and input parsing (2026-12-01, accepted)
 
 Context: M1.5 builds `core/units` (PRD §20, DATA-MODEL §9). The PRD fixes storage (SI), the imperial display units and five rounding steps, but leaves open the remaining steps, the rounding mode, how text is written and what input syntax is accepted. Decision (spec in `docs/KERNEL.md` §13):
 
