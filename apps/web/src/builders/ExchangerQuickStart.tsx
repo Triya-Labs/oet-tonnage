@@ -1,6 +1,7 @@
-// Exchanger quick-start form (PRD §8.1, §9, ADR-0058): TEMA letters, shell and tube basics in the quick-start
-// dialog's chrome. Lengths parse and display through the kernel's units/ like the vessel form; Enter creates,
-// Esc cancels.
+// Exchanger and kettle reboiler quick-start forms (PRD §8.1, §9, §11, ADR-0058, ADR-0064): TEMA letters, shell
+// and tube basics in the quick-start dialog's chrome; the kettle form fixes the shell at K and asks for the kettle
+// ID, the shell length and the liquid level instead of the tube wall and passes. Lengths parse and display through
+// the kernel's units/ like the vessel form; Enter creates, Esc cancels.
 import { display, parse, unitLabel, type RoundingTable, type UnitSystem } from '@oet/tonnage-core';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -11,17 +12,30 @@ import { useEvaluationStore } from '../store/evaluation';
 import { useUiStore } from '../store/ui';
 import {
   defaultExchangerQuickStart,
+  defaultKettleQuickStart,
   exchangerQuickStartEquipment,
+  kettleQuickStartEquipment,
   validateExchangerQuickStart,
-  type ExchangerQuickStartErrors,
-  type ExchangerQuickStartField,
-  type ExchangerQuickStartInput,
+  validateKettleQuickStart,
+  type KettleQuickStartErrors,
+  type KettleQuickStartField,
+  type KettleQuickStartInput,
 } from './exchangerQuickstart';
 import { fineRounding, temaOptions, type TemaPosition } from './exchanger';
 import { quickStartDefaultsFromEnv } from './quickstart';
 import styles from './QuickStartDialog.module.css';
 
-const LENGTH_FIELDS = ['shellId', 'shellThickness', 'tubeOd', 'tubeWall', 'tubeLength', 'pitch'] as const;
+const LENGTH_FIELDS = [
+  'shellId',
+  'shellThickness',
+  'tubeOd',
+  'tubeWall',
+  'tubeLength',
+  'pitch',
+  'kettleId',
+  'shellLength',
+  'liquidLevel',
+] as const;
 type LengthField = (typeof LENGTH_FIELDS)[number];
 const quantityOf = (f: LengthField) => (f === 'shellThickness' || f === 'tubeWall' ? 'thickness' : 'length');
 // Tube dimensions show to 0.01 mm so 19.05 reads as entered (ADR-0058).
@@ -63,7 +77,16 @@ function Field({
   );
 }
 
-export function ExchangerQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
+export type ExchangerTemplate = 'exchanger' | 'kettle';
+
+export function ExchangerQuickStart({
+  kindSwitch,
+  template = 'exchanger',
+}: {
+  kindSwitch: ReactNode;
+  template?: ExchangerTemplate;
+}) {
+  const kettle = template === 'kettle';
   const target = useUiStore((s) => s.quickStart);
   const close = useUiStore((s) => s.closeQuickStart);
   const doc = useProjectStore(selectDoc);
@@ -75,9 +98,13 @@ export function ExchangerQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
   const subCategoryId =
     target?.subCategoryId ?? groups.find((g) => /exchanger/i.test(g.name))?.id ?? groups[0]?.id;
 
-  const [input, setInput] = useState<ExchangerQuickStartInput>(() =>
-    defaultExchangerQuickStart(nextTag(doc?.equipment.map((e) => e.tag) ?? [])),
-  );
+  // One state for both forms: the exchanger form ignores the kettle fields.
+  const [input, setInput] = useState<KettleQuickStartInput>(() => {
+    const tag = nextTag(doc?.equipment.map((e) => e.tag) ?? []);
+    return kettle
+      ? defaultKettleQuickStart(tag)
+      : { ...defaultKettleQuickStart(tag), ...defaultExchangerQuickStart(tag) };
+  });
   const [texts, setTexts] = useState<Record<LengthField, string>>(
     () =>
       Object.fromEntries(
@@ -87,7 +114,7 @@ export function ExchangerQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
   const [passesText, setPassesText] = useState(String(input.passes));
   const [parseErrors, setParseErrors] = useState<Partial<Record<LengthField, string>>>({});
   const [submitted, setSubmitted] = useState(false);
-  const [touched, setTouched] = useState<ReadonlySet<ExchangerQuickStartField>>(new Set());
+  const [touched, setTouched] = useState<ReadonlySet<KettleQuickStartField>>(new Set());
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   const hintId = useId();
@@ -96,10 +123,13 @@ export function ExchangerQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
     dialogRef.current?.querySelector<HTMLElement>('input[name="tag"]')?.focus();
   }, []);
 
-  const errors: ExchangerQuickStartErrors = { ...validateExchangerQuickStart(input), ...parseErrors };
+  const errors: KettleQuickStartErrors = {
+    ...(kettle ? validateKettleQuickStart(input) : validateExchangerQuickStart(input)),
+    ...parseErrors,
+  };
   const hasErrors = Object.keys(errors).length > 0;
-  const shown = (f: ExchangerQuickStartField) => (submitted || touched.has(f) ? errors[f] : undefined);
-  const touch = (f: ExchangerQuickStartField) => setTouched((s) => (s.has(f) ? s : new Set([...s, f])));
+  const shown = (f: KettleQuickStartField) => (submitted || touched.has(f) ? errors[f] : undefined);
+  const touch = (f: KettleQuickStartField) => setTouched((s) => (s.has(f) ? s : new Set([...s, f])));
 
   const setLength = (f: LengthField, text: string) => {
     setTexts((s) => ({ ...s, [f]: text }));
@@ -123,9 +153,8 @@ export function ExchangerQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
   const create = () => {
     setSubmitted(true);
     if (hasErrors || !ready) return;
-    insert(
-      exchangerQuickStartEquipment(input, { newId, subCategoryId, partVersion: envDefaults.partVersion }),
-    );
+    const ctx = { newId, subCategoryId, partVersion: envDefaults.partVersion };
+    insert(kettle ? kettleQuickStartEquipment(input, ctx) : exchangerQuickStartEquipment(input, ctx));
     close();
   };
 
@@ -208,7 +237,7 @@ export function ExchangerQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
             {t('quickstart.title')}
           </h2>
           <p id={hintId} className={styles.hint}>
-            {t('quickstart.exchanger.hint')}
+            {t(kettle ? 'quickstart.kettle.hint' : 'quickstart.exchanger.hint')}
           </p>
           {kindSwitch}
         </div>
@@ -236,29 +265,46 @@ export function ExchangerQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
               />
             )}
           </Field>
-          {letterSelect('front')}
-          {letterSelect('shell')}
-          {letterSelect('rear')}
-          {lengthInput('shellId', t('quickstart.exchanger.shellId'))}
-          {lengthInput('shellThickness', t('quickstart.exchanger.shellThickness'))}
-          {lengthInput('tubeOd', t('quickstart.exchanger.tubeOd'))}
-          {lengthInput('tubeWall', t('quickstart.exchanger.tubeWall'))}
-          {lengthInput('tubeLength', t('quickstart.exchanger.tubeLength'))}
-          {lengthInput('pitch', t('quickstart.exchanger.pitch'))}
-          <Field label={t('quickstart.exchanger.passes')} error={shown('passes')}>
-            {({ inputId, errorId }) => (
-              <input
-                id={inputId}
-                name="passes"
-                className={`${styles.input} ${styles.num}`}
-                inputMode="numeric"
-                value={passesText}
-                aria-invalid={shown('passes') ? true : undefined}
-                aria-describedby={errorId}
-                onChange={(e) => setPasses(e.target.value)}
-              />
-            )}
-          </Field>
+          {kettle ? (
+            <>
+              {letterSelect('front')}
+              {letterSelect('rear')}
+              {lengthInput('shellId', t('quickstart.kettle.shellId'))}
+              {lengthInput('kettleId', t('quickstart.kettle.kettleId'))}
+              {lengthInput('shellThickness', t('quickstart.exchanger.shellThickness'))}
+              {lengthInput('shellLength', t('quickstart.kettle.shellLength'))}
+              {lengthInput('tubeOd', t('quickstart.exchanger.tubeOd'))}
+              {lengthInput('pitch', t('quickstart.exchanger.pitch'))}
+              {lengthInput('tubeLength', t('quickstart.exchanger.tubeLength'))}
+              {lengthInput('liquidLevel', t('quickstart.kettle.liquidLevel'))}
+            </>
+          ) : (
+            <>
+              {letterSelect('front')}
+              {letterSelect('shell')}
+              {letterSelect('rear')}
+              {lengthInput('shellId', t('quickstart.exchanger.shellId'))}
+              {lengthInput('shellThickness', t('quickstart.exchanger.shellThickness'))}
+              {lengthInput('tubeOd', t('quickstart.exchanger.tubeOd'))}
+              {lengthInput('tubeWall', t('quickstart.exchanger.tubeWall'))}
+              {lengthInput('tubeLength', t('quickstart.exchanger.tubeLength'))}
+              {lengthInput('pitch', t('quickstart.exchanger.pitch'))}
+              <Field label={t('quickstart.exchanger.passes')} error={shown('passes')}>
+                {({ inputId, errorId }) => (
+                  <input
+                    id={inputId}
+                    name="passes"
+                    className={`${styles.input} ${styles.num}`}
+                    inputMode="numeric"
+                    value={passesText}
+                    aria-invalid={shown('passes') ? true : undefined}
+                    aria-describedby={errorId}
+                    onChange={(e) => setPasses(e.target.value)}
+                  />
+                )}
+              </Field>
+            </>
+          )}
           <div className={`${styles.actions} ${styles.wide}`}>
             <span className={styles.spacer} />
             <button type="button" className={styles.button} onClick={close}>
