@@ -1,4 +1,4 @@
-// Pasting a spreadsheet block into an EditableTable (UI-DESIGN §4, ADR-0027): which pasted column
+// Pasting a spreadsheet block into an EditableTable (UI-DESIGN §4, ADR-0030): which pasted column
 // goes to which table column, whether the first pasted row is a header, and the rows that result.
 // Pure: the component asks for a plan, shows it in the mapping dialog, then commits it in one change.
 

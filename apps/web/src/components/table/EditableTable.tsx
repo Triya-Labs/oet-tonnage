@@ -1,4 +1,4 @@
-// EditableTable (docs/UI-DESIGN.md §4, ADR-0027): the one grid every tab uses. TanStack Table
+// EditableTable (docs/UI-DESIGN.md §4, ADR-0030): the one grid every tab uses. TanStack Table
 // (ADR-0003) is the headless row/column model; this component owns markup, keyboard, editing,
 // validation display, clipboard and row actions. Rows are controlled: every change is reported as
 // one `onChange(nextRows, change)`, so the workbench store records one undo step per user action.

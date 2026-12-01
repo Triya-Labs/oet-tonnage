@@ -1,4 +1,4 @@
-// Column definitions for EditableTable (docs/UI-DESIGN.md §4, ADR-0027). A column says how to read a
+// Column definitions for EditableTable (docs/UI-DESIGN.md §4, ADR-0030). A column says how to read a
 // cell from a row, how to show it, how to turn typed or pasted text back into a value, and how to
 // write that value into a new row. The table never knows what a row is; tabs (Nozzles, Elements, …)
 // build their columns from these helpers. Number columns parse and display through core `units/`,

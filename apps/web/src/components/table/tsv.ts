@@ -1,4 +1,4 @@
-// Clipboard text as a grid (ADR-0027). Excel, LibreOffice and Google Sheets put a copied range on
+// Clipboard text as a grid (ADR-0030). Excel, LibreOffice and Google Sheets put a copied range on
 // the clipboard as tab-separated text: rows end in CRLF (or LF), and a cell that holds a tab, a line
 // break or a double quote is wrapped in double quotes with inner quotes doubled.
 

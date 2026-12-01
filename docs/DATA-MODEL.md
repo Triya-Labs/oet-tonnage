@@ -232,7 +232,8 @@ type InternalItem = { id: string; shopFitted?: boolean; installedDuringTest?: bo
       kgPerM3?: number;                                 // overrides the preset
       supportGrid?: { presetId?: string; kgPerM2?: number }; holdDown?: { presetId?: string; kgPerM2?: number };
       distributors?: { label: string; kg: number }[] }
-  | { kind: 'demister'; presetId: string; area?: number /* m²; else element cross-section */; kgPerM2?: number;
+  | { kind: 'demister'; presetId: string; area?: number /* m²; else element cross-section */;
+      kgPerM2?: number;                                 // else preset kg/m³ × 150 mm pad (ADR-0027)
       welded?: boolean; elementId?: string; elevation?: number }
   | { kind: 'part'; part: PartInstance });
 
@@ -248,7 +249,8 @@ type PipingItem = { id: string; location: 'internal' | 'external'; shopFitted: b
       fittings?: Partial<Record<FittingKind, number>> });
 
 interface PlatformItem  { id: string; elevation: number; spanDeg: number; width: number; presetId: string;
-                          clearance?: number; handrailKgPerM?: number;
+                          clearance?: number /* mm beyond shell OD + insulation; default 50 (ADR-0027) */;
+                          handrailKgPerM?: number /* default preset.handrail row; 0 = none */;
                           ladder?: { height: number; kgPerM: number; cageKgPerM?: number }; clips?: PartInstance }
 interface InsulationLayer { id: string; elementIds: string[]; kind: 'hot' | 'cold'; thickness: number; density: number; claddingKgPerM2: number; extraPct: number }
 interface LiningLayer     { id: string; elementIds: string[]; thickness?: number; density?: number; kgPerM2?: number; materialSpecId?: string }

@@ -1,4 +1,4 @@
-// Component lab (ADR-0027): `/lab.html` renders shared components in isolation for e2e tests and
+// Component lab (ADR-0030): `/lab.html` renders shared components in isolation for e2e tests and
 // screenshots. Not linked from the app; a separate entry, so it adds nothing to the app's bundle.
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';

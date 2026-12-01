@@ -1,4 +1,4 @@
-// Column-mapping dialog shown on the first multi-cell paste into a table (UI-DESIGN §4, ADR-0027).
+// Column-mapping dialog shown on the first multi-cell paste into a table (UI-DESIGN §4, ADR-0030).
 // The user confirms which pasted column fills which table column, whether the first row is a
 // header, and where the rows go. The confirmed mapping is remembered for later pastes of the same
 // shape, so a 300-row paste is one action after the first time.
