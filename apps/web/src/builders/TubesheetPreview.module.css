@@ -1,0 +1,105 @@
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  margin: 0;
+  min-width: 0;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  max-width: 340px;
+  aspect-ratio: 1;
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface-sunken);
+}
+
+.shell {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+}
+
+.otl {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 4 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.lane {
+  stroke: var(--text-faint);
+  stroke-width: 1;
+  stroke-dasharray: 8 3 2 3;
+  vector-effect: non-scaling-stroke;
+}
+
+.lane[data-role='u-bend'] {
+  stroke-dasharray: 2 3;
+}
+
+/* The one accent colour marks the live thing: the tubes. Alternate passes differ in strength. */
+.holes {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.holes[data-parity='1'] {
+  fill: none;
+}
+
+.impingement {
+  fill: var(--text-muted);
+  stroke: var(--text);
+  stroke-width: 0.75;
+  vector-effect: non-scaling-stroke;
+}
+
+.caption {
+  font-size: var(--fs-13);
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.note {
+  margin: 0;
+  max-width: 44ch;
+  font-size: var(--fs-13);
+  color: var(--text-faint);
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4) var(--sp-12);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-12);
+  color: var(--text-faint);
+}
+
+.legend li::before {
+  content: '';
+  display: inline-block;
+  width: 14px;
+  margin-right: var(--sp-4);
+  vertical-align: middle;
+  border-top: 1.5px solid var(--text);
+}
+
+.legend li[data-key='otl']::before,
+.legend li[data-key='lane']::before {
+  border-top-style: dashed;
+  border-top-color: var(--text-muted);
+}
+
+.legend li[data-key='impingement']::before {
+  border-top: 4px solid var(--text-muted);
+}

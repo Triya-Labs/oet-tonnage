@@ -209,3 +209,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+.kind {
+  margin-top: var(--sp-12);
+}
