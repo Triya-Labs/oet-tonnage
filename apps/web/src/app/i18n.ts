@@ -3,9 +3,10 @@
 import { nozzleTabStrings } from '../builders/strings.nozzles.en';
 import { packageStrings } from '../package/strings.en';
 import { reportStrings } from '../reports/strings.en';
+import { revisionStrings } from '../revisions/strings.en';
 import { en } from './strings.en';
 
-const strings = { ...en, ...reportStrings, ...packageStrings, ...nozzleTabStrings };
+const strings = { ...en, ...reportStrings, ...packageStrings, ...revisionStrings, ...nozzleTabStrings };
 
 export type StringKey = keyof typeof strings;
 

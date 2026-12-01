@@ -66,6 +66,12 @@ export interface ProjectState {
   edit: (recipe: (doc: ProjectDoc) => ProjectDoc, key?: string) => void;
   undo: () => void;
   redo: () => void;
+  /**
+   * Replaces the open project with `doc` and starts a fresh undo history, keeping the selection and tab. Used
+   * when issuing a revision (ADR-0033): an issued snapshot must not be undone silently. Ignored for another
+   * project's document.
+   */
+  checkpoint: (doc: ProjectDoc) => void;
   renameProject: (name: string) => void;
   /** Adds a blank equipment (to `subCategoryId`, else the selected equipment's, else the first) and selects it. */
   addEquipment: (subCategoryId?: string) => string;
@@ -133,6 +139,19 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       if (!h) return;
       const history = redo(h);
       set({ history, ...flags(history) });
+    },
+    checkpoint: (doc) => {
+      const h = get().history;
+      if (!h || h.present.id !== doc.id) return;
+      const history = createHistory(doc);
+      const selected = get().selectedEquipmentId;
+      set({
+        history,
+        ...flags(history),
+        selectedEquipmentId: doc.equipment.some((e) => e.id === selected)
+          ? selected
+          : (doc.equipment[0]?.id ?? null),
+      });
     },
     renameProject: (name) => {
       const trimmed = name.trim();

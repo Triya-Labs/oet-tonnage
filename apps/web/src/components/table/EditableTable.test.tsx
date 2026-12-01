@@ -337,6 +337,44 @@ describe('clipboard', () => {
   });
 });
 
+describe('read-only grid (no onChange)', () => {
+  function setupReadOnly() {
+    render(
+      <EditableTable<SampleNozzle>
+        label="Revisions"
+        columns={columns}
+        rows={sampleNozzles()}
+        getRowId={(r) => r.id}
+      />,
+    );
+    const grid = screen.getByRole('grid', { name: 'Revisions' });
+    const cell = (row: number, column: string) =>
+      grid.querySelector<HTMLElement>(`[data-cell="${row}:${col(column)}"]`)!;
+    return { grid, cell };
+  }
+
+  it('has no row actions, ignores row keys and paste, but still navigates', () => {
+    const { grid, cell } = setupReadOnly();
+    expect(grid.getAttribute('aria-readonly')).toBe('true');
+    expect(within(grid).queryByRole('button', { name: /delete/i })).toBeNull();
+    expect(within(grid).getAllByRole('columnheader')).toHaveLength(columns.length);
+    fireEvent.mouseDown(cell(0, 'mark'), { button: 0 });
+    for (const init of [
+      { key: 'Delete', ctrlKey: true },
+      { key: 'ArrowDown', altKey: true },
+      { key: 'd', ctrlKey: true },
+      { key: 'Enter', ctrlKey: true },
+    ])
+      fireEvent.keyDown(document.activeElement!, init);
+    fireEvent.paste(document.activeElement!, { clipboardData: { getData: () => 'a\tb\nc\td' } });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(cell(0, 'mark').textContent).toBe('N1');
+    expect(screen.getByText('3 rows')).toBeTruthy();
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(cell(1, 'mark'));
+  });
+});
+
 describe('EditableTable with fixedRows', () => {
   function Fixed({ onChange }: { onChange: (rows: SampleNozzle[], change: TableChange) => void }) {
     return (

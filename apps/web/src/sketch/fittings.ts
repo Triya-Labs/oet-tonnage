@@ -170,7 +170,10 @@ export function sketchFittings(layout: BodyLayout, input: FittingsInput): Fittin
     const w = row.mark.length * labelSize * 0.62;
     if (label.anchor === 'start') ext.add(label.x + w, label.y - labelSize);
     else if (label.anchor === 'end') ext.add(label.x - w, label.y - labelSize);
-    else (ext.add(label.x - w / 2, label.y - labelSize), ext.add(label.x + w / 2, label.y + labelSize * 0.3));
+    else {
+      ext.add(label.x - w / 2, label.y - labelSize);
+      ext.add(label.x + w / 2, label.y + labelSize * 0.3);
+    }
     ext.add(label.x, label.y + labelSize * 0.3);
   });
 

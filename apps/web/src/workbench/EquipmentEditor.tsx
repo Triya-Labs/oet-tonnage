@@ -4,7 +4,7 @@ import { MATURITIES, type Equipment, type Maturity } from '@oet/tonnage-core';
 import { Trash2 } from 'lucide-react';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { t } from '../app/i18n';
-import { ElementsTab } from '../builders/ElementsTab';
+import { BodyTab } from '../builders/BodyTab';
 import { NozzlesTab } from '../builders/NozzlesTab';
 import { SettingsTab } from '../builders/SettingsTab';
 import { SupportsTab } from '../builders/SupportsTab';
@@ -15,6 +15,7 @@ import { formatSummaryMass } from './format';
 import { IconButton } from './IconButton';
 import { ImportPackageButton } from '../package/ImportPackageButton';
 import { NewProjectButton } from './NewProjectButton';
+import { RevisionsButton } from '../revisions/RevisionsButton';
 import { WEIGHT_KINDS } from './weights';
 import styles from './EquipmentEditor.module.css';
 
@@ -126,6 +127,7 @@ function EquipmentHeader({ equipment }: { equipment: Equipment }) {
         <span className={styles.fieldLabel}>{t('equipment.rev')}</span>
         <span className={styles.readonlyValue}>{equipment.workingRev}</span>
       </div>
+      <RevisionsButton equipmentId={id} />
       <div className={styles.readonly}>
         <span className={styles.fieldLabel}>{t('equipment.type')}</span>
         <span className={styles.readonlyValue}>{t(`type.${equipment.type}`)}</span>
@@ -241,7 +243,7 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
             aria-labelledby={`tab-${activeTab}`}
           >
             {activeTab === 'elements' ? (
-              <ElementsTab doc={doc} equipment={equipment} result={eqResult} />
+              <BodyTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'nozzles' ? (
               <NozzlesTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'supports' ? (

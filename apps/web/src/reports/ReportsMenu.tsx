@@ -1,14 +1,13 @@
 // Reports menu (PRD §19, M3 item 7): per-equipment PDF/XLSX/CSV and project summary, roll-up and MTO. The
 // generators are a lazy chunk loaded on first use; they render the kernel's report models of the evaluated
 // project and never compute (rules/web.md). Files are saved through a blob URL, so it works offline.
-import { materialCatalogFromDataset } from '@oet/tonnage-core';
 import { FileDown } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { t, type StringKey } from '../app/i18n';
 import { APP_VERSION } from '../app/version';
-import { loadEnvironment } from '../datasets/environment';
 import { useEvaluationStore } from '../store/evaluation';
 import { selectEquipment, useProjectStore } from '../store/project';
+import { familyNames } from './families';
 import type { ReportKind } from './generate';
 import styles from './ReportsMenu.module.css';
 
@@ -23,14 +22,6 @@ const PROJECT_ITEMS: { kind: ReportKind; label: StringKey }[] = [
   { kind: 'project-mto-pdf', label: 'reports.mtoPdf' },
   { kind: 'project-mto-xlsx', label: 'reports.mtoXlsx' },
 ];
-
-async function familyNames(): Promise<Record<string, string>> {
-  const { env } = await loadEnvironment();
-  if (!env.datasets) return {};
-  const names: Record<string, string> = {};
-  for (const f of materialCatalogFromDataset(env.datasets).catalog.families) names[f.id] = f.name;
-  return names;
-}
 
 export function ReportsMenu() {
   const [open, setOpen] = useState(false);

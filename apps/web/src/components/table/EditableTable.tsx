@@ -53,7 +53,11 @@ export interface EditableTableProps<R extends RowData> {
   columns: readonly Column<R>[];
   rows: readonly R[];
   getRowId: (row: R) => string;
-  onChange: (rows: R[], change: TableChange) => void;
+  /**
+   * Called once per user action. Absent → a read-only grid (lists, diffs): no row actions, no row keyboard
+   * operations, no paste; navigation, copy and basis tooltips still work.
+   */
+  onChange?: (rows: R[], change: TableChange) => void;
   /** A new row with defaults and a fresh id. Absent → no adding rows and no pasting new rows. */
   createRow?: () => R;
   /** A copy of the row with a fresh id. Absent → no duplicate action. */
@@ -68,8 +72,8 @@ export interface EditableTableProps<R extends RowData> {
   onRowHover?: (rowId: string | undefined) => void;
   className?: string;
   /**
-   * The table lists a fixed set of rows (the Settings overrides): no moving rows, and the delete action
-   * reads "Reset" (the caller turns it into "back to the project value").
+   * The table lists a fixed set of rows (the Settings overrides): no moving rows, no pasting past the last
+   * row, and the delete action reads "Reset" (the caller turns it into "back to the project value").
    */
   fixedRows?: boolean;
 }
@@ -108,7 +112,9 @@ function sameErrors(a: readonly (string | undefined)[], b: readonly (string | un
 }
 
 export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
-  const { label, columns, rows, getRowId, onChange, createRow, duplicateRow } = props;
+  const { label, columns, rows, getRowId, createRow, duplicateRow } = props;
+  const readOnly = props.onChange === undefined;
+  const onChange = props.onChange ?? noChange;
   const uid = useId();
   const tableRef = useRef<HTMLTableElement>(null);
   const [active, setActive] = useState<Active | null>(null);
@@ -184,7 +190,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   // ── changes ─────────────────────────────────────────────────────────────────────────────────
   const setCell = (rowIndex: number, column: Column<R>, parsed: ParseResult): boolean => {
     const row = modelRows[rowIndex];
-    if (!row || !column.set) return false;
+    if (readOnly || !row || !column.set) return false;
     if (!parsed.ok) {
       setStatus({ text: `${column.header}: ${parsed.message}` });
       return false;
@@ -254,7 +260,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
 
   // ── editing ─────────────────────────────────────────────────────────────────────────────────
   const startEdit = (mode: EditMode, text?: string) => {
-    if (!activePos || !activeRow || !activeColumn || !isEditable(activeColumn)) return;
+    if (readOnly || !activePos || !activeRow || !activeColumn || !isEditable(activeColumn)) return;
     if (activeColumn.kind === 'checkbox') {
       toggleCheckbox();
       return;
@@ -322,23 +328,27 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     const pos = activePos;
 
     // Row operations.
-    if (mod && e.key === 'Enter') {
+    if (readOnly) {
+      // Navigation only.
+    } else if (mod && e.key === 'Enter') {
       e.preventDefault();
       insertRow(pos ? pos.row + 1 : rows.length);
       return;
     }
     if (!pos) return;
-    if (mod && (e.key === 'd' || e.key === 'D')) {
+    if (readOnly) {
+      // Navigation only.
+    } else if (mod && (e.key === 'd' || e.key === 'D')) {
       e.preventDefault();
       duplicateAt(pos.row);
       return;
     }
-    if (mod && e.key === 'Delete') {
+    if (!readOnly && mod && e.key === 'Delete') {
       e.preventDefault();
       deleteAt(pos.row);
       return;
     }
-    if (!props.fixedRows && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    if (!readOnly && !props.fixedRows && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
       moveRow(pos.row, e.key === 'ArrowUp' ? -1 : 1);
       return;
@@ -356,7 +366,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     }
 
     const column = activeColumn;
-    if (!column || !isEditable(column)) return;
+    if (readOnly || !column || !isEditable(column)) return;
     if (e.key === 'Enter' || e.key === 'F2') {
       e.preventDefault();
       startEdit('edit');
@@ -423,7 +433,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   };
 
   const onPaste = (e: ClipboardEvent<HTMLTableElement>) => {
-    if (pending) return;
+    if (pending || readOnly) return;
     const text = e.clipboardData.getData('text/plain');
     const isBlock = /[\t\r\n]/.test(text.replace(/\r?\n$/, ''));
     // Inside an open editor, a single value pastes as plain text into the input.
@@ -525,7 +535,10 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     activeRow && activeColumn?.kind === 'computed' ? activeColumn.basis?.(activeRow.original) : undefined;
   const canDuplicate = duplicateRow !== undefined;
   const fixed = props.fixedRows === true;
-  const rowActions = useMemo(() => ({ duplicate: canDuplicate, fixed }), [canDuplicate, fixed]);
+  const rowActions = useMemo(
+    () => (readOnly ? null : { duplicate: canDuplicate, fixed }),
+    [readOnly, canDuplicate, fixed],
+  );
   // Row buttons call the latest handlers through refs, so memoised rows keep stable props.
   const duplicateAtRef = useRef(duplicateAt);
   const deleteAtRef = useRef(deleteAt);
@@ -547,7 +560,8 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     [],
   );
 
-  const totalWidth = columns.reduce((w, c) => w + (c.width ?? DEFAULT_WIDTH), 0) + ACTIONS_WIDTH;
+  const totalWidth =
+    columns.reduce((w, c) => w + (c.width ?? DEFAULT_WIDTH), 0) + (readOnly ? 0 : ACTIONS_WIDTH);
   const tabbable: CellPos = activePos ?? { row: 0, col: 0 };
 
   return (
@@ -558,7 +572,8 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
           role="grid"
           aria-label={label}
           aria-rowcount={rows.length + 1}
-          aria-colcount={columns.length + 1}
+          aria-colcount={columns.length + (readOnly ? 0 : 1)}
+          aria-readonly={readOnly || undefined}
           className={styles.grid}
           // Widths are set through the CSSOM (React's style prop), which the strict CSP allows.
           style={{ width: '100%', minWidth: totalWidth }}
@@ -573,7 +588,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
             {columns.map((c) => (
               <col key={c.id} style={{ width: c.width ?? DEFAULT_WIDTH }} />
             ))}
-            <col style={{ width: ACTIONS_WIDTH }} />
+            {!readOnly && <col style={{ width: ACTIONS_WIDTH }} />}
             {/* Filler: takes the spare width so the header and row lines run to the edge. */}
             <col />
           </colgroup>
@@ -592,9 +607,11 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
                   {c.unit && <span className={styles.thUnit}>{c.unit}</span>}
                 </th>
               ))}
-              <th scope="col" aria-colindex={columns.length + 1} className={styles.th}>
-                <span className="visually-hidden">{t('table.rowActions')}</span>
-              </th>
+              {!readOnly && (
+                <th scope="col" aria-colindex={columns.length + 1} className={styles.th}>
+                  <span className="visually-hidden">{t('table.rowActions')}</span>
+                </th>
+              )}
               <th role="presentation" className={styles.th} />
             </tr>
           </thead>
@@ -732,6 +749,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
 }
 
 const ACTIONS_WIDTH = 168;
+const noChange = (): void => {};
 const DEFAULT_WIDTH = 96;
 const NO_ERRORS: (string | undefined)[] = [];
 
@@ -758,7 +776,8 @@ interface RowProps<R> {
   tabbableCol: number;
   highlighted: boolean;
   editor: ReactNode;
-  actions: { duplicate: boolean; fixed: boolean };
+  /** Null in a read-only grid: no actions cell. */
+  actions: { duplicate: boolean; fixed: boolean } | null;
   handlers: RowHandlers;
 }
 
@@ -816,59 +835,61 @@ function RowView<R>(p: RowProps<R>) {
           </td>
         );
       })}
-      <td role="gridcell" aria-colindex={columns.length + 1} className={styles.actions}>
-        <span className={styles.actionBar}>
-          {p.actions.duplicate && (
+      {p.actions && (
+        <td role="gridcell" aria-colindex={columns.length + 1} className={styles.actions}>
+          <span className={styles.actionBar}>
+            {p.actions.duplicate && (
+              <button
+                type="button"
+                tabIndex={-1}
+                className={styles.iconButton}
+                aria-label={t('table.duplicateRow')}
+                title={t('table.duplicateRow')}
+                onClick={() => p.handlers.duplicate(index)}
+              >
+                <Copy aria-hidden="true" />
+              </button>
+            )}
+            {!p.actions.fixed && (
+              <>
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  className={styles.iconButton}
+                  aria-label={t('table.moveUp')}
+                  title={t('table.moveUp')}
+                  disabled={index === 0}
+                  onClick={() => p.handlers.move(index, -1)}
+                >
+                  <ArrowUp aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  className={styles.iconButton}
+                  aria-label={t('table.moveDown')}
+                  title={t('table.moveDown')}
+                  disabled={p.last}
+                  onClick={() => p.handlers.move(index, 1)}
+                >
+                  <ArrowDown aria-hidden="true" />
+                </button>
+              </>
+            )}
+            {/* Destructive actions are never icon-only (UI-DESIGN §3). */}
             <button
               type="button"
               tabIndex={-1}
-              className={styles.iconButton}
-              aria-label={t('table.duplicateRow')}
-              title={t('table.duplicateRow')}
-              onClick={() => p.handlers.duplicate(index)}
+              className={styles.deleteButton}
+              title={t(p.actions.fixed ? 'table.resetRowTitle' : 'table.deleteRowTitle')}
+              onClick={() => p.handlers.remove(index)}
             >
-              <Copy aria-hidden="true" />
+              <Trash2 aria-hidden="true" />
+              {t(p.actions.fixed ? 'table.resetRow' : 'table.deleteRow')}
             </button>
-          )}
-          {!p.actions.fixed && (
-            <>
-              <button
-                type="button"
-                tabIndex={-1}
-                className={styles.iconButton}
-                aria-label={t('table.moveUp')}
-                title={t('table.moveUp')}
-                disabled={index === 0}
-                onClick={() => p.handlers.move(index, -1)}
-              >
-                <ArrowUp aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                tabIndex={-1}
-                className={styles.iconButton}
-                aria-label={t('table.moveDown')}
-                title={t('table.moveDown')}
-                disabled={p.last}
-                onClick={() => p.handlers.move(index, 1)}
-              >
-                <ArrowDown aria-hidden="true" />
-              </button>
-            </>
-          )}
-          {/* Destructive actions are never icon-only (UI-DESIGN §3). */}
-          <button
-            type="button"
-            tabIndex={-1}
-            className={styles.deleteButton}
-            title={t(p.actions.fixed ? 'table.resetRowTitle' : 'table.deleteRowTitle')}
-            onClick={() => p.handlers.remove(index)}
-          >
-            <Trash2 aria-hidden="true" />
-            {t(p.actions.fixed ? 'table.resetRow' : 'table.deleteRow')}
-          </button>
-        </span>
-      </td>
+          </span>
+        </td>
+      )}
       <td role="presentation" className={styles.filler} />
     </tr>
   );

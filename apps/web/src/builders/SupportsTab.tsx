@@ -1,7 +1,7 @@
 // Supports tab (PRD §8.5, ADR-0033): one row per support part instance (base ring, anchor chairs, saddles,
 // legs, lugs …) in the shared EditableTable. Part dimensions come from the vessel through the part's bindings;
 // the Inputs cell overrides single inputs. The kernel expands the parts and supplies the weights.
-import type { Equipment, EquipmentResult, Part, ProjectDoc, SupportItem } from '@oet/tonnage-core';
+import type { Element, Equipment, EquipmentResult, Part, ProjectDoc, SupportItem } from '@oet/tonnage-core';
 import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
@@ -14,6 +14,7 @@ const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `supports:${c.rowId}:${c.columnId}` : undefined;
 
 const NO_PARTS: readonly Part[] = [];
+const NO_ELEMENTS: readonly Element[] = [];
 
 export function SupportsTab({
   doc,
@@ -29,7 +30,7 @@ export function SupportsTab({
   const hovered = useUiStore((s) => s.hoveredRowId);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
   const body = equipment.body;
-  const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : [];
+  const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : NO_ELEMENTS;
   const orientation = body.kind === 'vessel' || body.kind === 'exchanger' ? body.orientation : undefined;
   const rows = equipment.supports;
 

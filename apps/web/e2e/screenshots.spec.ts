@@ -161,3 +161,39 @@ for (const size of SIZES) {
     });
   }
 }
+
+// Liquids and hydrotest (M3.6): a horizontal drum with an operating liquid at 60 %, the hydrotest row and
+// the displacement list, under the Elements table.
+for (const size of SIZES) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`liquids ${size.width}x${size.height} ${theme}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+      await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+      await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
+      const dialog = page.getByRole('dialog', { name: 'New equipment' });
+      await dialog.getByRole('textbox', { name: 'Tag' }).fill('D-201');
+      await dialog.getByRole('radio', { name: 'Horizontal' }).check();
+      await dialog.getByRole('textbox', { name: /Inside diameter/ }).fill('2000');
+      await dialog.getByRole('textbox', { name: /Length TL–TL/ }).fill('6000');
+      await dialog.getByRole('textbox', { name: /Shell thickness/ }).fill('12');
+      await dialog.getByRole('textbox', { name: /Head thickness/ }).fill('12');
+      await page.keyboard.press('Enter');
+      const panel = page.getByTestId('liquids-panel');
+      await panel.getByRole('button', { name: 'Add row' }).first().click();
+      const grid = panel.getByRole('grid', { name: 'Operating liquids' });
+      await grid.locator('[data-cell="0:3"]').click();
+      await page.keyboard.type('800');
+      await page.keyboard.press('Enter');
+      await grid.locator('[data-cell="0:2"]').click();
+      await page.keyboard.type('60');
+      await page.keyboard.press('Enter');
+      await expect(grid.locator('[data-cell="0:5"]')).not.toHaveText('—');
+      await panel.scrollIntoViewIfNeeded();
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `screenshots/liquids-${size.width}x${size.height}-${theme}.png` });
+    });
+  }
+}

@@ -3,7 +3,7 @@
 // spools, cones, skirts and sphere shells are density primitives; a dished or flat head is one solid `volume`
 // primitive whose material volume and blank come from `headGeometry` (KERNEL §2.1). Lengths mm, areas m²,
 // volumes m³. The builder never computes a weight: geometry/ does, with the material evaluate/ resolves.
-import type { CompartmentQuery } from '../buckets/liquids';
+import type { Compartment, CompartmentQuery } from '../buckets/liquids';
 import { fmtDim, fmtSig } from '../geometry/format';
 import {
   HEAD_TYPES,
@@ -265,8 +265,21 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
   }
 
   const whole = vesselStackCompartment(equipment, settings, diagnostics);
+  const compartments = compartmentResolver(body, settings, whole);
+  // A stack with no volume model (sphere shell, stack error, no elements): evaluate/ reports
+  // `evaluate.volume-missing` for liquids and hydrotest.
+  if (!whole) return { items, diagnostics };
+  return { items, diagnostics, compartments };
+};
+
+/** Compartment lookup of a vessel body: the whole stack, or one element alone (levels from its own bottom). */
+function compartmentResolver(
+  body: Extract<Equipment['body'], { kind: 'vessel' | 'exchanger' }>,
+  settings: ProjectSettings,
+  whole: VesselCompartment | undefined,
+): (q: CompartmentQuery) => VesselCompartment | undefined {
   const perElement = new Map<string, VesselCompartment | undefined>();
-  const compartments = (q: CompartmentQuery): VesselCompartment | undefined => {
+  return (q) => {
     if (q.side === 'tube') return undefined;
     if (q.elementId === undefined) return whole;
     if (perElement.has(q.elementId)) return perElement.get(q.elementId);
@@ -282,11 +295,24 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
     perElement.set(q.elementId, c);
     return c;
   };
-  // A stack with no volume model (sphere shell, stack error, no elements): evaluate/ reports
-  // `evaluate.volume-missing` for liquids and hydrotest.
-  if (!whole) return { items, diagnostics };
-  return { items, diagnostics, compartments };
-};
+}
+
+/**
+ * The liquid compartment a vessel body offers for a query (whole vessel, or one element), exactly what the
+ * evaluation uses for operating liquids and test water (KERNEL §8.1), so the UI can show the valid level range
+ * and the full volume without computing geometry itself. `undefined` for a body with no volume model
+ * (exchangers until M5, tanks, custom, sphere shells, an invalid stack). `settings` are the effective settings.
+ */
+export function bodyCompartment(
+  equipment: Equipment,
+  settings: ProjectSettings,
+  query: CompartmentQuery = {},
+): Compartment | undefined {
+  const body = equipment.body;
+  if (body.kind !== 'vessel') return undefined;
+  const whole = vesselStackCompartment(equipment, settings, []);
+  return whole ? compartmentResolver(body, settings, whole)(query) : undefined;
+}
 
 /**
  * The whole-vessel compartment of a vessel body, or `undefined` (pushing `geometry.stack-invalid` with the

@@ -82,25 +82,22 @@ export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Eq
     return [...builtin, ...(doc.scoped.specs ?? [])];
   }, [env, doc.scoped.specs]);
 
-  const formRows = useMemo(() => formDefaultRows(equipment), [equipment.formDefaultsOverride]);
+  const formRows = useMemo(() => formDefaultRows(equipment), [equipment]);
   const formCols = useMemo(
     () => formDefaultColumns({ specs, project: settings.formDefaults }),
     [specs, settings.formDefaults],
   );
-  const allowRows = useMemo(() => allowanceRows(equipment), [equipment.allowanceOverride]);
+  const allowRows = useMemo(() => allowanceRows(equipment), [equipment]);
   const allowCols = useMemo(
     () => allowanceColumns({ project: settings.allowanceMatrix }),
     [settings.allowanceMatrix],
   );
   const ruleRows = useMemo(
     () => ruleMatrixRows(equipment, settings.ruleMatrix),
-    [equipment.settingsOverride?.ruleMatrix, settings.ruleMatrix],
+    [equipment, settings.ruleMatrix],
   );
   const ruleCols = useMemo(() => ruleMatrixColumns(), []);
-  const nozzleRow = useMemo(
-    () => nozzleRulesRow(equipment, settings),
-    [equipment.settingsOverride?.cutoutDeduction, equipment.settingsOverride?.padRule, settings],
-  );
+  const nozzleRow = useMemo(() => nozzleRulesRow(equipment, settings), [equipment, settings]);
   const nozzleRows = useMemo(() => [nozzleRow], [nozzleRow]);
   const nozzleCols = useMemo(
     () => nozzleRulesColumns({ unitSystem: doc.unitSystem, rounding: settings.rounding, project: settings }),
