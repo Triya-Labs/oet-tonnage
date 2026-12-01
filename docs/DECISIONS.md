@@ -471,3 +471,13 @@ Context: ROADMAP M3 item 5 (Insulation/lining tab) and the insulation extent in 
 
 Consequences: no persisted shape change, no migration. Kernel tests `test/evaluate/lining.test.ts` (hand-derived), model tests `builders/insulation.test.ts`, sketch tests `sketch/insulation.test.ts`, e2e `insulation.spec.ts`. Deferred: insulation support rings and fireproofing layers; lining on tubesheets (M5); cladding of heads' straight flange on the outside.
 
+
+## ADR-0042 — Attachments tab (2026-12-01, accepted)
+
+Context: ROADMAP M3 item 5 (Attachments/custom tab). The model's `AttachmentItem` is either a library part instance or a loose fixed weight, and `attachmentsBuilder` already turns both into kernel lines (`<id>:part`, `<id>:loose`); no kernel change is needed. Decision:
+
+- **UI** (`builders/attachments.ts`, `AttachmentsTab.tsx`; conventions of ADR-0032/0036). One table, one row per item. The Item cell (library part / loose weight) decides which cells apply; switching kind replaces the payload (part → loose gives a 0 kg described item, loose → part needs a part) and keeps the id. The Part cell offers parts tagged `attachment` (lifting and tailing lugs, trunnion, clip, insulation support ring) and every project-scoped part. Part inputs are the same `name=value; …` text cell as the Supports tab (its helpers are reused), with unknown names reported in the cell. Loose rows have description, weight (≥ 0) and a bucket (operating, or empty + operating). A value in a cell the kind does not use is a cell error.
+- **Weights** are the kernel's lines for the row, with the part expansion as the hover basis. The UI computes nothing.
+- **Product defaults** (editable, visible): a new row is the built-in lifting lug on the first shell, one set; with no parts loaded it is a blank loose weight.
+
+Consequences: no persisted shape change. Tests in `builders/attachments.test.ts`, e2e `attachments.spec.ts`. Deferred: drawing attachments in the sketch, element-bound lug orientation.

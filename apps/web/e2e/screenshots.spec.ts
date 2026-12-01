@@ -250,6 +250,52 @@ for (const size of SIZES) {
   }
 }
 
+// Attachments tab (M3.5): lifting lugs, a trunnion pair and a loose agitator weight.
+for (const size of SIZES) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`attachments ${size.width}x${size.height} ${theme}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+      await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+      await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
+      const dialog = page.getByRole('dialog', { name: 'New equipment' });
+      await dialog.getByRole('textbox', { name: 'Tag' }).fill('V-301');
+      await dialog.getByRole('textbox', { name: /Inside diameter/ }).fill('2000');
+      await dialog.getByRole('textbox', { name: /Length TL–TL/ }).fill('4000');
+      await dialog.getByRole('textbox', { name: /Shell thickness/ }).fill('12');
+      await dialog.getByRole('textbox', { name: /Head thickness/ }).fill('12');
+      await page.keyboard.press('Enter');
+      await page.getByRole('tab', { name: 'Attachments' }).click();
+      const grid = page.getByRole('grid', { name: 'Attachments and loose weights' });
+      const cell = (r: number, c: number) => grid.locator(`[data-cell="${r}:${c}"]`);
+      await page.getByRole('button', { name: 'Add row' }).first().click();
+      await cell(0, 3).click();
+      await page.keyboard.type('2');
+      await page.keyboard.press('Enter');
+      await page.getByRole('button', { name: 'Add row' }).first().click();
+      await cell(1, 0).click();
+      await page.keyboard.type('loose');
+      await page.keyboard.press('Enter');
+      await cell(1, 2).click();
+      await page.keyboard.type('Agitator');
+      await page.keyboard.press('Enter');
+      await cell(1, 7).click();
+      await page.keyboard.type('650');
+      await page.keyboard.press('Enter');
+      await page
+        .getByRole('button', { name: 'Dismiss' })
+        .click({ timeout: 2000 })
+        .catch(() => undefined);
+      await expect(cell(0, 9)).not.toHaveText('—');
+      await expect(cell(1, 9)).not.toHaveText('—');
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `screenshots/attachments-${size.width}x${size.height}-${theme}.png` });
+    });
+  }
+}
+
 // Insulation/lining tab (M3.5): the quick-start layer, a second layer on the heads only, a lining, and the
 // insulation drawn in the sketch with the first layer's row hovered.
 for (const size of SIZES) {

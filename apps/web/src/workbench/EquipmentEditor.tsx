@@ -8,6 +8,7 @@ import { BodyTab } from '../builders/BodyTab';
 import { InsulationTab } from '../builders/InsulationTab';
 import { NozzlesTab } from '../builders/NozzlesTab';
 import { SettingsTab } from '../builders/SettingsTab';
+import { AttachmentsTab } from '../builders/AttachmentsTab';
 import { SupportsTab } from '../builders/SupportsTab';
 import { PipingTab } from '../builders/PipingTab';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
@@ -254,6 +255,8 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
               <PipingTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'insulation' ? (
               <InsulationTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'attachments' ? (
+              <AttachmentsTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'settings' ? (
               <SettingsTab doc={doc} equipment={equipment} />
             ) : (
