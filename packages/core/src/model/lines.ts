@@ -134,15 +134,71 @@ export const WeightTripleSchema = z.object({
 });
 export type WeightTriple = z.infer<typeof WeightTripleSchema>;
 
+/** The material a primitive was evaluated with (KERNEL §14.3), for the MTO (family × form, spec × form). */
+export const PrimitiveMaterialSchema = z.object({
+  specId: RefSchema,
+  specName: z.string(),
+  familyId: RefSchema,
+  form: MaterialFormSchema,
+});
+export type PrimitiveMaterial = z.infer<typeof PrimitiveMaterialSchema>;
+
 /**
- * Full evaluation output for one equipment, stored in snapshots. These fields are fixed; `evaluate/`
- * (ROADMAP M1.10) adds outputs such as liquids, CG, bundle weight and MTO. Until then unknown keys
- * are kept (`loose`) so snapshots never lose result data.
+ * One evaluated primitive (KERNEL §1.1, §16): signed measures × qty (negative for a hole), the material it was
+ * weighed with (absent for rate kinds without a spec), and its basis string. Masses kg, areas m², volumes m³,
+ * lengths m, kg/m per metre.
+ */
+export const PrimitiveResultSchema = z.object({
+  lineId: RefSchema,
+  id: RefSchema,
+  kind: PrimitiveKindSchema,
+  qty: FiniteSchema,
+  finishedKg: FiniteSchema,
+  areaM2: FiniteSchema.optional(),
+  solidVolumeM3: FiniteSchema.optional(),
+  lengthM: FiniteSchema.optional(),
+  kgPerM: FiniteSchema.optional(),
+  material: PrimitiveMaterialSchema.optional(),
+  basis: z.string(),
+});
+export type PrimitiveResult = z.infer<typeof PrimitiveResultSchema>;
+
+/**
+ * A part instance as evaluated (KERNEL §15.4, §16), for the BOM appendix (PRD §19.7): the version and layer
+ * used, each input's value and where it came from, and the expansion's basis lines.
+ */
+export const PartUseResultSchema = z.object({
+  lineId: RefSchema,
+  partId: RefSchema,
+  partVersion: z.string().min(1),
+  layer: z.enum(['builtin', 'pack', 'library', 'project']),
+  inputs: z.array(
+    z.object({
+      name: z.string().min(1),
+      value: z.number(),
+      unit: z.enum(['mm', 'kg', 'count', 'deg', 'none']),
+      source: z.enum(['entered', 'table', 'binding', 'default']),
+    }),
+  ),
+  basis: z.array(z.string()),
+});
+export type PartUseResult = z.infer<typeof PartUseResultSchema>;
+
+/**
+ * Full evaluation output for one equipment, stored in snapshots (KERNEL §16, ADR-0018). Weights are for one
+ * unit (the project roll-up multiplies by `Equipment.qty`). `primitives` and `parts` were added by
+ * `evaluate/` (M1.10) as optional fields, so v1 documents written before them still parse; outputs added
+ * later (CG, bundle weight, MTO groupings) follow the same rule. Unknown keys are kept (`loose`) so a
+ * snapshot from a newer app never loses result data.
  */
 export const EquipmentResultSchema = z.looseObject({
   equipmentId: IdSchema,
   lines: z.array(EvaluatedLineSchema),
   weights: z.record(BucketSchema, WeightTripleSchema),
   diagnostics: z.array(DiagnosticSchema),
+  /** Every primitive of every line, in line order. */
+  primitives: z.array(PrimitiveResultSchema).optional(),
+  /** Every part instance expanded, in line order. */
+  parts: z.array(PartUseResultSchema).optional(),
 });
 export type EquipmentResult = z.infer<typeof EquipmentResultSchema>;
