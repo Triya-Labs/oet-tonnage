@@ -61,7 +61,7 @@ export interface ProjectState {
   open: (doc: ProjectDoc) => void;
   close: () => void;
   /** Creates, opens and returns a new project. */
-  newProject: (name: string) => ProjectDoc;
+  newProject: (name: string, unitSystem?: ProjectDoc['unitSystem']) => ProjectDoc;
   /**
    * Applies `recipe` to the open project as one undo step (or merged into the previous step when `key`
    * repeats within a second). A recipe that returns its input changes nothing.
@@ -130,8 +130,13 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       set({ history, ...flags(history), selectedEquipmentId: doc.equipment[0]?.id ?? null });
     },
     close: () => set({ history: null, canUndo: false, canRedo: false, selectedEquipmentId: null }),
-    newProject: (name) => {
-      const doc = createProject({ newId: deps.newId, now: new Date(deps.now()).toISOString(), name });
+    newProject: (name, unitSystem) => {
+      const doc = createProject({
+        newId: deps.newId,
+        now: new Date(deps.now()).toISOString(),
+        name,
+        ...(unitSystem ? { unitSystem } : {}),
+      });
       get().open(doc);
       return doc;
     },

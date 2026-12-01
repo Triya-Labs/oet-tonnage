@@ -32,13 +32,16 @@ describe('useUiStore', () => {
     expect(useUiStore.getState().theme).toBe('light');
   });
 
-  it('persists only the theme, with a schema version, under the key theme-init.js reads', () => {
+  it('persists only the theme and default units, with a schema version, under the key theme-init.js reads', () => {
     useUiStore.getState().toggleTheme(false);
     useUiStore.getState().setLivePanelOpen(true);
     const saved = JSON.parse(localStorage.getItem(UI_STORAGE_KEY) ?? 'null') as {
       state: Record<string, unknown>;
       version: number;
     };
-    expect(saved).toEqual({ state: { theme: 'dark' }, version: UI_SCHEMA_VERSION });
+    expect(saved).toEqual({
+      state: { theme: 'dark', defaultUnitSystem: 'metric' },
+      version: UI_SCHEMA_VERSION,
+    });
   });
 });

@@ -30,6 +30,7 @@ Tonnage should feel like a precision instrument, not a SaaS dashboard: calm surf
 - ≤1366 px: tree collapses to a 48 px rail with icons; live panel becomes a right drawer (toggle) or a bottom strip showing the five totals.
 - ≥1920 px: live panel widens to show BOM section subtotals under the weights.
 - No page-level horizontal scroll ever; tables scroll internally.
+- **Home** replaces the editor when no project is open (and via the folder button in the top bar): New project, Import package, search, Recent, All projects, links. **Settings** (gear) is a dialog: appearance and units, profile, datasets, danger zone (ADR-0046).
 
 ## 3. Visual system
 

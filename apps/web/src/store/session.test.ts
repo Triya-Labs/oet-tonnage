@@ -1,8 +1,17 @@
 import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { getMeta, listBackups, listProjects, loadProject, openTonnageDb, putRawProject } from './db';
+import { getMeta, listBackups, listProjects, loadProject, openTonnageDb, putRawProject, setMeta } from './db';
 import { configureProjectStore, selectDoc, useProjectStore } from './project';
-import { openStoredProject, startSession, useSessionStore, type Session } from './session';
+import {
+  deleteStoredProject,
+  eraseAllData,
+  listStoredProjects,
+  openStoredProject,
+  openStoredProjectById,
+  startSession,
+  useSessionStore,
+  type Session,
+} from './session';
 
 let clock: number;
 let session: Session | undefined;
@@ -177,5 +186,51 @@ describe('session: openStoredProject (ADR-0031)', () => {
     p().renameProject('Alpha 2');
     await s.flush();
     expect(useSessionStore.getState().lastSavedAt).not.toBe(before);
+  });
+});
+
+describe('session: Home screen and danger zone (PRD §21–22)', () => {
+  it('lists stored projects, opens one by id after saving the open project, and deletes one', async () => {
+    const s = await boot();
+    const a = p().newProject('Alpha');
+    await s.flush();
+    clock += 60_000;
+    const b = p().newProject('Bravo');
+    p().renameProject('Bravo 2');
+    await s.flush();
+    expect((await listStoredProjects()).map((x) => x.name)).toEqual(['Bravo 2', 'Alpha']);
+
+    clock += 60_000;
+    p().renameProject('Bravo 3'); // an unsaved edit must survive switching away
+    expect(await openStoredProjectById(a.id)).toEqual({ ok: true });
+    expect(selectDoc(p())?.id).toBe(a.id);
+    const db = await openTonnageDb();
+    expect(await getMeta(db, 'lastProjectId')).toBe(a.id);
+    expect(await loadProject(db, b.id)).toMatchObject({ ok: true, doc: { name: 'Bravo 3' } });
+
+    await deleteStoredProject(a.id); // the open project: it is closed first
+    expect(selectDoc(p())).toBeNull();
+    expect((await listStoredProjects()).map((x) => x.id)).toEqual([b.id]);
+    expect(await getMeta(db, 'lastProjectId')).toBeUndefined();
+  });
+
+  it('reports a project that is gone instead of throwing', async () => {
+    await boot();
+    expect(await openStoredProjectById('nope')).toMatchObject({ ok: false });
+  });
+
+  it('wipes projects, backups, profile and file records, and stays empty', async () => {
+    const s = await boot();
+    p().newProject('Alpha');
+    await s.flush();
+    const db = await openTonnageDb();
+    await setMeta(db, 'profile', { name: 'A. Estimator' });
+    await eraseAllData();
+    await new Promise((r) => setTimeout(r, 20));
+    expect(selectDoc(p())).toBeNull();
+    expect(await listStoredProjects()).toEqual([]);
+    expect(await getMeta(db, 'profile')).toBeUndefined();
+    expect(await getMeta(db, 'lastProjectId')).toBeUndefined();
+    expect(await db.getAll('backups')).toEqual([]);
   });
 });

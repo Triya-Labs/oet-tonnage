@@ -186,6 +186,17 @@ export async function deleteProject(db: TonnageDb, id: string): Promise<void> {
   await tx.done;
 }
 
+/** Empties every store: projects, backups and meta (profile, file records). The danger zone's "wipe all data". */
+export async function clearAllData(db: TonnageDb): Promise<void> {
+  const tx = db.transaction(['projects', 'backups', 'meta'], 'readwrite');
+  await Promise.all([
+    tx.objectStore('projects').clear(),
+    tx.objectStore('backups').clear(),
+    tx.objectStore('meta').clear(),
+  ]);
+  await tx.done;
+}
+
 export interface BackupSummary {
   id: number;
   projectId: string;

@@ -16,7 +16,9 @@ for (const size of SIZES) {
       await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
       await page.getByRole('textbox', { name: 'Project name' }).fill('Hydrocracker revamp');
       await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
-      await page.getByRole('textbox', { name: 'Tag' }).fill('C-101');
+      const quickStart = page.getByRole('dialog', { name: 'New equipment' });
+      await quickStart.getByRole('textbox', { name: 'Tag' }).fill('C-101');
+      await quickStart.getByRole('button', { name: 'Create' }).click();
       await page.getByRole('textbox', { name: 'Service' }).fill('Debutaniser');
       await expect(page.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
       if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();

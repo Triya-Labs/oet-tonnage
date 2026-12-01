@@ -5,6 +5,8 @@
 import { ProjectDocSchema, type ProjectDoc } from '@oet/tonnage-core';
 import { create } from 'zustand';
 import {
+  clearAllData,
+  deleteProject,
   getMeta,
   listProjects,
   loadProject,
@@ -13,6 +15,7 @@ import {
   saveProject,
   setMeta,
   type PersistApi,
+  type ProjectSummary,
   type TonnageDb,
 } from './db';
 import { selectDoc, useProjectStore } from './project';
@@ -71,6 +74,39 @@ export async function flushActiveSession(): Promise<void> {
 export function openStoredProject(doc: ProjectDoc): void {
   if (adoptStored) adoptStored(doc);
   else useProjectStore.getState().open(doc);
+}
+
+/** What the Home screen and the danger zone do with the stored projects (set while a session runs). */
+interface StorageApi {
+  list: () => Promise<ProjectSummary[]>;
+  open: (id: string) => Promise<{ ok: true } | { ok: false; message: string }>;
+  remove: (id: string) => Promise<void>;
+  erase: () => Promise<void>;
+}
+let storageApi: StorageApi | undefined;
+
+/** Stored projects, newest first; empty when storage is unavailable. */
+export async function listStoredProjects(): Promise<ProjectSummary[]> {
+  return (await storageApi?.list()) ?? [];
+}
+
+/** Writes the open project, then opens the stored project `id` (Home → project). */
+export async function openStoredProjectById(
+  id: string,
+): Promise<{ ok: true } | { ok: false; message: string }> {
+  return storageApi
+    ? storageApi.open(id)
+    : { ok: false, message: 'Storage is not available in this browser.' };
+}
+
+/** Deletes a stored project and its backups; closes it first when it is the open one. */
+export async function deleteStoredProject(id: string): Promise<void> {
+  await storageApi?.remove(id);
+}
+
+/** Danger zone: closes the open project and empties the database (projects, backups, profile, file records). */
+export async function eraseAllData(): Promise<void> {
+  await storageApi?.erase();
 }
 
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -207,6 +243,43 @@ export function startSession({
     }
   })();
 
+  storageApi = {
+    list: async () => (db ? listProjects(db) : []),
+    open: async (id) => {
+      if (!db) return { ok: false, message: 'Storage is not available in this browser.' };
+      await flush();
+      const r = await loadProject(db, id);
+      if (!r.ok) return { ok: false, message: r.message };
+      saved = r.doc;
+      useProjectStore.getState().open(r.doc);
+      await setMeta(db, 'lastProjectId', r.doc.id);
+      return { ok: true };
+    },
+    remove: async (id) => {
+      if (!db) return;
+      await flush();
+      if (selectDoc(useProjectStore.getState())?.id === id) {
+        useProjectStore.getState().close();
+        saved = null;
+      }
+      await deleteProject(db, id);
+      if ((await getMeta(db, 'lastProjectId')) === id) await db.delete('meta', 'lastProjectId');
+    },
+    erase: async () => {
+      if (!db) return;
+      // Nothing may be saved again after the wipe: close the project and drop the pending write first.
+      useProjectStore.getState().close();
+      saved = null;
+      if (timer !== undefined) {
+        clearTimeout(timer);
+        timer = undefined;
+      }
+      await chain;
+      await clearAllData(db);
+      setState({ saveStatus: 'idle', lastSavedAt: undefined, saveError: undefined });
+    },
+  };
+
   activeFlush = async () => {
     await ready;
     await flush();
@@ -221,6 +294,7 @@ export function startSession({
       stopped = true;
       adoptStored = undefined;
       activeFlush = undefined;
+      storageApi = undefined;
       unsubscribe();
       if (typeof window !== 'undefined') {
         window.removeEventListener('pagehide', onPageHide);

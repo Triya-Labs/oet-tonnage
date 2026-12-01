@@ -7,6 +7,7 @@ import { t, type StringKey } from '../app/i18n';
 import { APP_VERSION } from '../app/version';
 import { useEvaluationStore } from '../store/evaluation';
 import { selectEquipment, useProjectStore } from '../store/project';
+import { useProjectFilesStore } from '../store/projectFiles';
 import { familyNames } from './families';
 import type { ReportKind } from './generate';
 import styles from './ReportsMenu.module.css';
@@ -34,6 +35,7 @@ export function ReportsMenu() {
   const evaluated = useEvaluationStore((s) => s.evaluated);
   const equipment = useProjectStore(selectEquipment);
   const hasProject = useProjectStore((s) => s.history !== null);
+  const profile = useProjectFilesStore((s) => s.profile);
   // The equipment must exist in the evaluated document, so the report matches the numbers on screen.
   const equipmentReady = !!equipment && !!evaluated?.equipment.some((e) => e.id === equipment.id);
   const ready = !!result && !!evaluated;
@@ -67,6 +69,7 @@ export function ReportsMenu() {
         project: evaluated,
         result,
         ...(equipment ? { equipmentId: equipment.id } : {}),
+        ...(profile ? { preparedBy: profile } : {}),
         appVersion: APP_VERSION,
         generatedAt: new Date().toISOString(),
         familyNames: names,

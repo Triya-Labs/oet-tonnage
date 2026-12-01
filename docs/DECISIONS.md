@@ -495,6 +495,17 @@ Context: ROADMAP M3 item 5 (Attachments/custom tab). The model's `AttachmentItem
 
 Consequences: no persisted shape change. Tests in `builders/attachments.test.ts`, e2e `attachments.spec.ts`. Deferred: drawing attachments in the sketch, element-bound lug orientation.
 
+## ADR-0046 — Home screen, settings dialog and the engineer profile (2026-12-01, accepted)
+
+Context: ROADMAP M3 item 10 (Home; Settings/datasets/danger zone) and PRD §21–22. The app opened on an empty editor, the engineer profile was only editable inside the export and issue dialogs, and working (unissued) reports had no "Prepared by". Decision:
+
+- **Home** (`home/HomeScreen.tsx`, `home/projects.ts`). Shown in the editor's place when no project is open, and on demand from the top bar's Projects button (`ui.homeOpen`, not persisted). Lists stored projects (search by every word of the name, "Recent" = the newest three, "All projects" for the rest), marks the open one, deletes with a second confirmation, and offers New project, Import package and links to openengtools.com and the GitHub issue form. Opening another project first flushes the open one (`openStoredProjectById`), so a pending edit is never lost. The template picker's "from sample" entry arrives with the sample project (same item, next PR).
+- **Settings** (`settings/SettingsDialog.tsx`, gear icon). Theme (light/dark/system), default unit system for new projects (`ui.defaultUnitSystem`, persisted in `tonnage.ui` with the theme; UI schema version unchanged because the key is additive and defaulted), profile (name, initials, company, role, contact; stored in the `meta` store as before), and the datasets bundled with the app (name, version, kind, rows, source) read from the loaded index. Each project keeps its own `unitSystem`.
+- **Profile → reports.** `ReportsMenu` passes the stored profile as `preparedBy`; with no profile the field is omitted (nothing is invented). Issued revisions still use the name typed in the issue dialog.
+- **Danger zone.** "Wipe all data" needs the export tick and the typed phrase `delete all data`, offers the export dialog first, empties the three IndexedDB stores (`clearAllData`), removes `tonnage.ui` and reloads. "Reset datasets" and "Reset library" are shown disabled with the reason: there are no dataset overrides or user library until M4, and the bundled datasets are read-only.
+
+Consequences: no persisted document shape change, no migration. Tests: `home/*.test.ts(x)`, `settings/*.test.ts(x)`, `store/session.test.ts` (list/open/delete/erase), `reports/ReportsMenu.test.tsx`, e2e `home-settings.spec.ts`. Deferred to the next PR of this item: sample project, tour, "from sample" in Home.
+
 ## ADR-0045 — Platforms tab (2026-12-01, accepted)
 
 Context: ROADMAP M3 item 5, Platforms tab (PRD §8.8); the builder is ADR-0027. Same conventions as the Internals tab (ADR-0034). Decision:

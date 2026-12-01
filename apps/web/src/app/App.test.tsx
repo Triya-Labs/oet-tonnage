@@ -30,8 +30,13 @@ describe('workbench shell', () => {
     render(<App />);
     expect(screen.getByRole('banner')).toBeTruthy();
     expect(screen.getByRole('navigation', { name: 'Project tree' })).toBeTruthy();
-    expect(screen.getByRole('main', { name: 'Equipment editor' })).toBeTruthy();
+    // With no project open the editor's place is the Home screen (PRD §22).
+    expect(screen.getByRole('main', { name: 'Home' })).toBeTruthy();
     expect(screen.getByRole('complementary', { name: 'Live panel' })).toBeTruthy();
+    act(() => {
+      useProjectStore.getState().newProject('Test');
+    });
+    expect(screen.getByRole('main', { name: 'Equipment editor' })).toBeTruthy();
   });
 
   it('shows the five weights as not computed, never as numbers the UI made up', () => {

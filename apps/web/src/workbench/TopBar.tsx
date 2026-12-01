@@ -1,4 +1,4 @@
-import { Moon, PanelLeft, PanelRight, Redo2, Sun, Undo2 } from 'lucide-react';
+import { FolderOpen, Moon, PanelLeft, PanelRight, Redo2, Settings, Sun, Undo2 } from 'lucide-react';
 import { useState } from 'react';
 import { t } from '../app/i18n';
 import { useSystemPrefersDark } from '../app/useApplyTheme';
@@ -64,6 +64,9 @@ export function TopBar({ className }: { className?: string | undefined }) {
   const treeOpen = useUiStore((s) => s.treeOpen);
   const setTreeOpen = useUiStore((s) => s.setTreeOpen);
   const hasProject = useProjectStore((s) => s.history !== null);
+  const homeOpen = useUiStore((s) => s.homeOpen);
+  const setHomeOpen = useUiStore((s) => s.setHomeOpen);
+  const setSettingsOpen = useUiStore((s) => s.setSettingsOpen);
   const canUndo = useProjectStore((s) => s.canUndo);
   const canRedo = useProjectStore((s) => s.canRedo);
   const undo = useProjectStore((s) => s.undo);
@@ -84,6 +87,14 @@ export function TopBar({ className }: { className?: string | undefined }) {
         <img src="/favicon.svg" alt="" width={22} height={22} />
         <span className={styles.name}>{t('app.name')}</span>
       </div>
+      <IconButton
+        label={t('topbar.projects')}
+        aria-pressed={homeOpen || !hasProject}
+        onClick={() => setHomeOpen(!homeOpen)}
+        data-testid="home-toggle"
+      >
+        <FolderOpen />
+      </IconButton>
       <span className={styles.sep} aria-hidden="true" />
       <ProjectName />
       {hasProject && (
@@ -108,6 +119,9 @@ export function TopBar({ className }: { className?: string | undefined }) {
           {t('topbar.issue')}
         </a>
       </nav>
+      <IconButton label={t('topbar.settings')} onClick={() => setSettingsOpen(true)}>
+        <Settings />
+      </IconButton>
       <IconButton
         label={theme === 'dark' ? t('theme.toLight') : t('theme.toDark')}
         onClick={() => toggleTheme(systemDark)}
