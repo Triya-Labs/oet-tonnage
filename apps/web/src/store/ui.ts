@@ -19,7 +19,14 @@ interface UiState {
   livePanelOpen: boolean;
   /** Project-tree drawer, only used at widths ≤1366 px where the tree is an icon rail. */
   treeOpen: boolean;
+  /** Quick-start dialog: open with the sub-category the equipment goes to (undefined → the default). */
+  quickStart: { subCategoryId: string | undefined } | null;
+  /** Element (or other row) hovered in the sketch or a table, highlighted in both. Not persisted. */
+  hoveredRowId: string | undefined;
   toggleTheme: (systemPrefersDark: boolean) => void;
+  openQuickStart: (subCategoryId?: string) => void;
+  closeQuickStart: () => void;
+  setHoveredRowId: (id: string | undefined) => void;
   setLivePanelOpen: (open: boolean) => void;
   setTreeOpen: (open: boolean) => void;
 }
@@ -35,6 +42,11 @@ export const useUiStore = create<UiState>()(
       theme: 'light',
       livePanelOpen: false,
       treeOpen: false,
+      quickStart: null,
+      hoveredRowId: undefined,
+      openQuickStart: (subCategoryId) => set({ quickStart: { subCategoryId }, treeOpen: false }),
+      closeQuickStart: () => set({ quickStart: null }),
+      setHoveredRowId: (id) => set((s) => (s.hoveredRowId === id ? s : { hoveredRowId: id })),
       toggleTheme: (systemPrefersDark) =>
         set((s) => ({ theme: resolveTheme(s.theme, systemPrefersDark) === 'dark' ? 'light' : 'dark' })),
       setLivePanelOpen: (open) => set({ livePanelOpen: open, ...(open ? { treeOpen: false } : {}) }),

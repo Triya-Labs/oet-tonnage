@@ -25,6 +25,14 @@ export {
 } from './elements';
 export { insulationBuilder } from './insulation';
 export {
+  OUTLINE_ARC_POINTS,
+  bodyLayout,
+  dishOutline,
+  type BodyLayout,
+  type ElementLayout,
+  type OutlinePoint,
+} from './layout';
+export {
   DEFAULT_DEMISTER_PAD_MM,
   DEFAULT_TRAY_PRESET,
   DEFAULT_TRAY_RING,

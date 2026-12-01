@@ -7,8 +7,12 @@ import { readFile } from 'node:fs/promises';
 async function projectWithEquipment(page: Page) {
   await page.goto('/');
   await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+  // A vessel from the quick-start dialog (M3.3) with its defaults, so reports carry real lines.
   await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
-  await page.getByRole('textbox', { name: 'Tag' }).fill('V-101');
+  const quickStart = page.getByRole('dialog', { name: 'New equipment' });
+  await quickStart.getByRole('textbox', { name: 'Tag' }).fill('V-101');
+  await quickStart.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByRole('textbox', { name: 'Tag' })).toHaveValue('V-101');
   await expect(page.getByTestId('weight-fabrication').locator('dd')).toHaveAttribute('data-live', 'true');
 }
 

@@ -10,8 +10,12 @@ async function newProject(page: Page, name: string, tag: string) {
   await page.goto('/');
   await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
   await page.getByRole('textbox', { name: 'Project name' }).fill(name);
+  // A vessel from the quick-start dialog (M3.3) with its defaults: elements, saddles or skirt, real weights.
   await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
-  await page.getByRole('textbox', { name: 'Tag' }).fill(tag);
+  const quickStart = page.getByRole('dialog', { name: 'New equipment' });
+  await quickStart.getByRole('textbox', { name: 'Tag' }).fill(tag);
+  await quickStart.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByRole('textbox', { name: 'Tag' })).toHaveValue(tag);
   await expect(page.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
 }
 
