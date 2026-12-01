@@ -9,7 +9,7 @@ Schema v1 conventions (ADR-0010; the zod schemas in `packages/core/src/model/` a
 - **Ids and refs.** An `id` of something the app creates (project, sub-category, equipment, element, row/item, layer, override, snapshot, rate-card extra) is a canonical lowercase UUID; the app mints v7 with `createIdFactory({ now, randomBytes })` (the kernel never reads the clock), and any RFC 9562 version is accepted on read. A *reference* to something authored outside the app or derived from another id (material spec, family, dataset row, preset, section, pack, part, and the derived ids of line items and primitives such as `<rowId>:flange`) is any non-empty string.
 - **Ratios are fractions.** Every `*Pct` field and every matrix cell stores a fraction 0 … 1 (`0.05` = 5 %), whatever the field name says; the UI shows percent. This includes `scrapPct`, `weldMetalPct`, `lapAllowancePct`, `extraPct`, `levelPct`, baffle `cutPct`, `allowancePct` and rate-card `percent` extras.
 - **Structure, not completeness.** Schemas check types, enums, ranges (dimensions ≥ 0, counts are integers, qty ≥ 1) and a few structural invariants (body kind matches equipment type; `levelMm` xor `levelPct`; attachment is part xor loose; ascending tables). Whether an element has the dimensions its type needs, or whether an `elementId` still exists, is checked by the builders and reported as `Diagnostic`s, so a half-entered row never stops a project from loading.
-- **Unknown keys are dropped** on parse, except in `EquipmentResult` (kept until `evaluate/` fixes its shape). A document from a newer schema version is refused by `migrate()` rather than parsed and stripped.
+- **Unknown keys are dropped** on parse, except in `EquipmentResult`, which keeps them so a snapshot written by a newer app never loses result data (ADR-0018). A document from a newer schema version is refused by `migrate()` rather than parsed and stripped.
 
 ## 1. Project
 
@@ -308,13 +308,30 @@ interface Diagnostic {                      // problems in user data; evaluation
   severity: 'error' | 'warning' | 'info'; code: string; message: string; sourceId?: string; path?: string;
 }
 
-interface EquipmentResult {                 // stored in snapshots; evaluate/ (M1.10) adds outputs (liquids, CG, bundle, MTO…)
-  equipmentId: string;                      // unknown keys are kept until then
-  lines: EvaluatedLine[];
-  weights: Record<Bucket, { modelled: number; allowance: number; total: number }>; // kg
+interface EquipmentResult {                 // stored in snapshots; shape fixed by evaluate/ (KERNEL §16.5, ADR-0018)
+  equipmentId: string;                      // unknown keys are kept (a newer app's outputs survive)
+  lines: EvaluatedLine[];                   // builder order (KERNEL §16.2), then liquids and test water
+  weights: Record<Bucket, { modelled: number; allowance: number; total: number }>; // kg, per unit (× qty in roll-ups)
   diagnostics: Diagnostic[];
+  primitives?: PrimitiveResult[];           // optional: added in M1.10; older v1 results parse without them
+  parts?: PartUseResult[];
+}
+
+interface PrimitiveResult {                 // one evaluated primitive; measures signed × qty
+  lineId: string; id: string; kind: PrimitiveKind; qty: number;
+  finishedKg: number; areaM2?: number; solidVolumeM3?: number; lengthM?: number; kgPerM?: number;
+  material?: { specId: string; specName: string; familyId: string; form: MaterialForm }; // absent for rate kinds without a spec
+  basis: string;
+}
+
+interface PartUseResult {                   // a part instance as expanded, for the BOM appendix
+  lineId: string; partId: string; partVersion: string; layer: 'builtin' | 'pack' | 'library' | 'project';
+  inputs: { name: string; value: number; unit: 'mm' | 'kg' | 'count' | 'deg' | 'none'; source: 'entered' | 'table' | 'binding' | 'default' }[];
+  basis: string[];
 }
 ```
+
+`EvaluatedLine.volumeM3` is the material volume of density primitives plus the net volume of `volume` primitives (so a liquid line carries its liquid volume); `areaM2` and `volumeM3` are floored at 0 like `finishedKg`.
 
 `finishedKg`, `orderedKg`, `areaM2`, `volumeM3` and the weight triples are ≥ 0 (a negative line is floored at 0 with a diagnostic, KERNEL §1).
 

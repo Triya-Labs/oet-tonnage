@@ -1,0 +1,575 @@
+// The evaluation pipeline for one equipment (docs/KERNEL.md §16, ARCHITECTURE §3): settings → materials →
+// builders → part expansion → primitives → buckets, liquids, test water → allowance → diagnostics. Pure and
+// deterministic: the same project, equipment and environment give deep-equal results. Never throws.
+import { allowancePct, weightTriples } from '../allowance/index';
+import {
+  lineDisplacementM3,
+  operatingLiquidLines,
+  resolveTestWaterDensity,
+  testWaterLines,
+  type Compartment,
+  type CompartmentQuery,
+  type Displacer,
+  type LiquidContext,
+  type LiquidSide,
+} from '../buckets/liquids';
+import { resolveBuckets } from '../buckets/rules';
+import { buildDatasetIndex, type DatasetIndex } from '../datasets/file';
+import { createDatasetResolver, describeProvenance, type OverrideLayer } from '../datasets/resolve';
+import { fmtSig } from '../geometry/format';
+import { primitiveGeometry, sumLineMass } from '../geometry/primitives';
+import { createMaterialLibrary, type MaterialCatalog, type MaterialLibrary } from '../materials/library';
+import {
+  createMaterialResolver,
+  materialGeometryContext,
+  primitiveMaterialRequest,
+  type MaterialRequest,
+  type MaterialResolution,
+} from '../materials/resolve';
+import type { Equipment } from '../model/equipment';
+import type {
+  Diagnostic,
+  EquipmentResult,
+  EvaluatedLine,
+  LineItem,
+  PartUseResult,
+  PrimitiveResult,
+  Provenance,
+} from '../model/lines';
+import type { Binding, Pack, Part } from '../model/parts';
+import type { ProjectDoc } from '../model/project';
+import type { Bucket } from '../model/scalars';
+import type { DatasetOverride, ProjectSettings } from '../model/settings';
+import type { CompiledPart } from '../parts/compile';
+import { partLineItem, type BindingValues, type ExpandedPart } from '../parts/expand';
+import { createPartLibrary, findPart, type LibraryPart, type PartLibrary } from '../parts/library';
+import { bodyBindings, elementBindings } from './bindings';
+import {
+  BUILDER_SECTIONS,
+  DEFAULT_BUILDERS,
+  builderMissing,
+  unbuiltRows,
+  type BuiltItem,
+  type Builders,
+  type ItemPlacement,
+  type PartRef,
+} from './builders';
+import { resolveSettings } from './settings';
+
+/** Everything outside the project document that an evaluation reads. Every field is optional. */
+export interface EvaluationEnvironment {
+  /** Loaded datasets (`createDatasetRegistry(...).load()` or `buildDatasetIndex`). */
+  datasets?: DatasetIndex | undefined;
+  /** Dataset overrides from installed packs and the user library (the project's come from `scoped`). */
+  datasetOverrides?:
+    | { pack?: readonly DatasetOverride[] | undefined; library?: readonly DatasetOverride[] | undefined }
+    | undefined;
+  /** Material families and built-in/library specs (the project's specs come from `scoped.specs`). */
+  materials?: Omit<MaterialCatalog, 'project'> | undefined;
+  /** Built-in and user-library parts (the project's come from `scoped.parts`). */
+  parts?: { builtin?: readonly Part[] | undefined; library?: readonly Part[] | undefined } | undefined;
+  /** Installed packs; those the project references in `scoped.packs` are used. */
+  packs?: readonly Pack[] | undefined;
+  /** Builders replacing or adding to `DEFAULT_BUILDERS`, by section. */
+  builders?: Builders | undefined;
+}
+
+/** Libraries built once per project (KERNEL §16.4); pass to `evaluateEquipment` for each equipment. */
+export interface EvaluationContext {
+  readonly project: ProjectDoc;
+  readonly materials: MaterialLibrary;
+  readonly parts: PartLibrary;
+  readonly datasetIndex: DatasetIndex;
+  readonly datasetLayers: readonly OverrideLayer[];
+  readonly builders: Readonly<Builders>;
+  /** Project-level problems: library and pack catalogue, dataset override layers. Reported once. */
+  readonly diagnostics: readonly Diagnostic[];
+}
+
+/** What a snapshot freezes besides the inputs (DATA-MODEL §7), for `snapshots/`. */
+export interface EquipmentResolved {
+  /** The project settings (the equipment's own overrides are in the snapshot inputs). */
+  settings: ProjectSettings;
+  /** Every part version expanded, in first-use order. */
+  parts: Part[];
+  /** Dataset rows served, keyed `<dataset>|<key>` (`DatasetResolver.used()`). */
+  datasetRows: Record<string, unknown>;
+  /** Dataset name → version of the rows served. */
+  datasetVersions: Record<string, string>;
+}
+
+export interface EquipmentEvaluation {
+  result: EquipmentResult;
+  resolved: EquipmentResolved;
+}
+
+const KG_BINDINGS: readonly Binding[] = ['equipment.emptyKg', 'equipment.operatingKg'];
+
+/**
+ * Build the per-project libraries (KERNEL §16.4): material library (`env.materials` + `scoped.specs`), part
+ * library (built-ins, the packs `scoped.packs` references, the user library, `scoped.parts`) and the dataset
+ * override layers (pack, library, `scoped.datasetOverrides`). A referenced pack that is not installed is an
+ * `evaluate.pack-missing` warning; one installed at another version is used with `evaluate.pack-version-mismatch`.
+ */
+export function createEvaluationContext(
+  project: ProjectDoc,
+  env: EvaluationEnvironment = {},
+): EvaluationContext {
+  const diagnostics: Diagnostic[] = [];
+  const materials = createMaterialLibrary({
+    families: env.materials?.families ?? [],
+    builtin: env.materials?.builtin,
+    library: env.materials?.library,
+    project: project.scoped.specs,
+    datasetVersion: env.materials?.datasetVersion,
+    source: env.materials?.source,
+  });
+  diagnostics.push(...materials.diagnostics);
+
+  const packs: Pack[] = [];
+  for (const ref of project.scoped.packs) {
+    const pack = (env.packs ?? []).find((p) => p.id === ref.packId);
+    if (!pack) {
+      diagnostics.push({
+        severity: 'warning',
+        code: 'evaluate.pack-missing',
+        message: `Pack ${ref.name} (${ref.packId} v${ref.version}) is referenced by the project but not installed; its parts and tables are not used.`,
+        sourceId: ref.packId,
+        path: 'scoped.packs',
+      });
+      continue;
+    }
+    if (pack.version !== ref.version) {
+      diagnostics.push({
+        severity: 'warning',
+        code: 'evaluate.pack-version-mismatch',
+        message: `Pack ${ref.packId} v${ref.version} is referenced; v${pack.version} is installed and used.`,
+        sourceId: ref.packId,
+        path: 'scoped.packs',
+      });
+    }
+    packs.push(pack);
+  }
+  const parts = createPartLibrary({
+    builtin: env.parts?.builtin,
+    packs,
+    library: env.parts?.library,
+    project: project.scoped.parts,
+  });
+  diagnostics.push(...parts.diagnostics);
+
+  const datasetIndex = env.datasets ?? buildDatasetIndex([]).index;
+  const datasetLayers: OverrideLayer[] = [];
+  if (env.datasetOverrides?.pack?.length)
+    datasetLayers.push({ layer: 'pack', overrides: env.datasetOverrides.pack });
+  if (env.datasetOverrides?.library?.length)
+    datasetLayers.push({ layer: 'library', overrides: env.datasetOverrides.library });
+  if (project.scoped.datasetOverrides.length)
+    datasetLayers.push({ layer: 'project', overrides: project.scoped.datasetOverrides });
+  diagnostics.push(...createDatasetResolver(datasetIndex, datasetLayers).diagnostics);
+
+  return {
+    project,
+    materials,
+    parts,
+    datasetIndex,
+    datasetLayers,
+    builders: { ...DEFAULT_BUILDERS, ...(env.builders ?? {}) },
+    diagnostics,
+  };
+}
+
+/** One evaluated line with what the pipeline needs beside it. */
+interface LineOutcome {
+  line: EvaluatedLine;
+  primitives: PrimitiveResult[];
+  diagnostics: Diagnostic[];
+  /** Σ material volume of density primitives, m³ (for displacement). */
+  solidM3?: number;
+  /** Density of the first primitive with a resolved material, kg/m³ (displacement of rate primitives). */
+  densityKgM3?: number;
+}
+
+/** A position in the line list: a built line, a part to expand later (second pass), or nothing (failed part). */
+interface Slot {
+  placement: ItemPlacement;
+  diagnostics: Diagnostic[];
+  outcome?: LineOutcome;
+  use?: PartUseResult;
+  deferred?: { ref: PartRef; compiled: CompiledPart; entry: LibraryPart; bindings: BindingValues };
+}
+
+const provKey = (p: Provenance): string =>
+  `${p.source ?? ''}\u0000${p.datasetVersion ?? ''}\u0000${p.rowId ?? ''}\u0000${p.layer ?? ''}`;
+
+/** Local name of a derived primitive id for the line basis: `<lineId>:web` → `web`. */
+function localId(lineId: string, primitiveId: string): string {
+  return primitiveId.startsWith(`${lineId}:`) ? primitiveId.slice(lineId.length + 1) : primitiveId;
+}
+
+function errorText(e: unknown): string {
+  return e instanceof Error ? e.message : String(e);
+}
+
+/**
+ * Evaluate one equipment of `ctx.project` (KERNEL §16, ARCHITECTURE §3). `equipment` may be an edited copy not
+ * yet in the project (the UI re-evaluates the open equipment on each edit). Weights are for one unit, kg.
+ * Problems in user data are Diagnostics on the result; the evaluation always completes.
+ */
+export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment): EquipmentEvaluation {
+  const project = ctx.project;
+  const eqId = equipment.id;
+  // 1. settings
+  const settings = resolveSettings(project.settings, equipment.settingsOverride);
+  // 2. materials, datasets
+  const datasets = createDatasetResolver(ctx.datasetIndex, ctx.datasetLayers);
+  const geometryResolvers = datasets.geometryResolvers();
+  const resolveMaterial = createMaterialResolver(ctx.materials, {
+    project: project.settings.formDefaults,
+    equipment: equipment.formDefaultsOverride,
+  });
+  const rules = { project: project.settings.ruleMatrix, equipment: equipment.settingsOverride?.ruleMatrix };
+
+  const head: Diagnostic[] = [];
+  // 3. builders
+  const items: BuiltItem[] = [];
+  let compartments: ((q: CompartmentQuery) => Compartment | undefined) | undefined;
+  let testSides: readonly LiquidSide[] | undefined;
+  for (const section of BUILDER_SECTIONS) {
+    const builder = ctx.builders[section];
+    if (!builder) {
+      const rows = unbuiltRows(equipment, section);
+      if (rows)
+        head.push(builderMissing(eqId, section, `${rows}: not evaluated, no ${section} builder yet.`));
+      continue;
+    }
+    try {
+      const out = builder({ equipment, settings, datasets });
+      head.push(...out.diagnostics);
+      items.push(...out.items);
+      if (section === 'body') {
+        compartments = out.compartments;
+        testSides = out.testSides;
+      }
+    } catch (e) {
+      head.push({
+        severity: 'error',
+        code: 'evaluate.builder-failed',
+        message: `The ${section} builder failed (${errorText(e)}); its rows are not evaluated.`,
+        sourceId: eqId,
+        path: section,
+      });
+    }
+  }
+  head.push(...maturityDiagnostics(equipment));
+
+  // 5–7. one line: materials → primitives → line mass → buckets → allowance
+  function evaluateLine(line: LineItem, extraProvenance: readonly Provenance[] = []): LineOutcome {
+    const diagnostics: Diagnostic[] = [];
+    const primitives: PrimitiveResult[] = [];
+    const kgs: number[] = [];
+    const bases: string[] = [];
+    const provenance: Provenance[] = [];
+    const seen = new Set<string>();
+    const addProv = (p: Provenance): void => {
+      const k = provKey(p);
+      if (seen.has(k)) return;
+      seen.add(k);
+      provenance.push({ ...p });
+    };
+    extraProvenance.forEach(addProv);
+    let area: number | undefined;
+    let solid: number | undefined;
+    let liquid: number | undefined;
+    let densityKgM3: number | undefined;
+    for (const p of line.primitives) {
+      const req: MaterialRequest = primitiveMaterialRequest(p);
+      let mat: MaterialResolution | undefined;
+      if (req.form !== undefined || req.ref !== undefined) {
+        mat = resolveMaterial(req);
+        diagnostics.push(...mat.diagnostics);
+      }
+      const m = mat?.material;
+      if (densityKgM3 === undefined && m?.densityKgM3 !== undefined) densityKgM3 = m.densityKgM3;
+      const g = primitiveGeometry(p, { ...materialGeometryContext(m), ...geometryResolvers });
+      diagnostics.push(...g.diagnostics);
+      g.provenance.forEach(addProv);
+      const basis = g.provenance.length
+        ? `${g.basis} [${g.provenance.map(describeProvenance).join('; ')}]`
+        : g.basis;
+      bases.push(basis);
+      kgs.push(g.finishedKg);
+      if (g.areaM2 !== undefined) area = (area ?? 0) + g.areaM2;
+      if (g.solidVolumeM3 !== undefined) solid = (solid ?? 0) + g.solidVolumeM3;
+      const v = p.params['volumeM3'];
+      if (p.kind === 'volume' && typeof v === 'number' && g.diagnostics.length === 0)
+        liquid = (liquid ?? 0) + v * p.qty;
+      const pr: PrimitiveResult = {
+        lineId: line.id,
+        id: p.id,
+        kind: p.kind,
+        qty: p.qty,
+        finishedKg: g.finishedKg,
+        basis,
+      };
+      if (g.areaM2 !== undefined) pr.areaM2 = g.areaM2;
+      if (g.solidVolumeM3 !== undefined) pr.solidVolumeM3 = g.solidVolumeM3;
+      if (g.lengthM !== undefined) pr.lengthM = g.lengthM;
+      if (g.kgPerM !== undefined) pr.kgPerM = g.kgPerM;
+      if (m) pr.material = { specId: m.specId, specName: m.specName, familyId: m.familyId, form: m.form };
+      primitives.push(pr);
+    }
+    const sum = sumLineMass(line.id, kgs);
+    diagnostics.push(...sum.diagnostics);
+    const finishedKg = sum.finishedKg;
+    let basis: string;
+    if (bases.length === 0) basis = 'no primitives → 0 kg';
+    else if (bases.length === 1) basis = bases[0]!;
+    else
+      basis = `${line.primitives.map((p, i) => `${localId(line.id, p.id)}: ${bases[i]}`).join('; ')} ⇒ ${fmtSig(finishedKg)} kg`;
+    const ev: EvaluatedLine = {
+      ...line,
+      finishedKg,
+      basis,
+      provenance,
+      buckets: resolveBuckets(line, rules),
+      allowancePct: allowancePct(
+        line.category,
+        equipment.maturity,
+        project.settings.allowanceMatrix,
+        equipment.allowanceOverride,
+      ),
+    };
+    if (area !== undefined) ev.areaM2 = Math.max(0, area);
+    if (solid !== undefined || liquid !== undefined) ev.volumeM3 = Math.max(0, (solid ?? 0) + (liquid ?? 0));
+    const out: LineOutcome = { line: ev, primitives, diagnostics };
+    if (solid !== undefined) out.solidM3 = solid;
+    if (densityKgM3 !== undefined) out.densityKgM3 = densityKgM3;
+    return out;
+  }
+
+  function partUse(lineId: string, entry: LibraryPart, expansion: ExpandedPart): PartUseResult {
+    return {
+      lineId,
+      partId: expansion.partId,
+      partVersion: expansion.partVersion,
+      layer: entry.layer,
+      inputs: expansion.inputs.map(({ name, value, unit, source }) => ({ name, value, unit, source })),
+      basis: [...expansion.basis],
+    };
+  }
+
+  function expandInto(
+    slot: Slot,
+    ref: PartRef,
+    compiled: CompiledPart,
+    entry: LibraryPart,
+    bindings: BindingValues,
+  ): void {
+    const { line, expansion } = partLineItem(compiled, ref.instance, {
+      id: ref.id,
+      source: ref.source,
+      sourceId: ref.sourceId,
+      label: ref.label,
+      flags: ref.flags,
+      bucketOverride: ref.bucketOverride,
+      bindings,
+    });
+    slot.diagnostics.push(...expansion.diagnostics);
+    slot.outcome = evaluateLine(line, expansion.provenance);
+    slot.use = partUse(line.id, entry, expansion);
+  }
+
+  // 4. expand parts (those bound to the equipment weight wait for the second pass)
+  const shell = bodyBindings(equipment.body);
+  const usedParts: Part[] = [];
+  const usedKeys = new Set<string>();
+  const slots: Slot[] = items.map((item) => {
+    const placement: ItemPlacement = {};
+    if (item.elementId !== undefined) placement.elementId = item.elementId;
+    if (item.side !== undefined) placement.side = item.side;
+    if (item.levelRangeMm !== undefined) placement.levelRangeMm = item.levelRangeMm;
+    const slot: Slot = { placement, diagnostics: [] };
+    if ('line' in item) {
+      slot.outcome = evaluateLine(item.line);
+      return slot;
+    }
+    const ref = item.part;
+    const inst = ref.instance;
+    const found = findPart(ctx.parts, inst.partId, inst.partVersion, { sourceId: ref.sourceId });
+    for (const d of found.diagnostics)
+      slot.diagnostics.push({
+        ...d,
+        path: `${ref.path}.${d.code === 'part.version-substituted' ? 'partVersion' : 'partId'}`,
+      });
+    if (!found.ok) return slot;
+    const key = `${found.entry.part.id}@${found.entry.part.version}`;
+    if (!usedKeys.has(key)) {
+      usedKeys.add(key);
+      usedParts.push(found.entry.part);
+    }
+    let element: BindingValues = {};
+    if (inst.elementId !== undefined) {
+      const eb = elementBindings(equipment.body, inst.elementId);
+      if (eb) element = eb;
+      else
+        slot.diagnostics.push({
+          severity: 'warning',
+          code: 'evaluate.element-unknown',
+          message: `Element ${inst.elementId} is not in the body; element-bound inputs use their defaults.`,
+          sourceId: ref.sourceId,
+          path: `${ref.path}.elementId`,
+        });
+    }
+    const bindings: BindingValues = { ...shell, ...element, ...(ref.bindings ?? {}) };
+    const waits = found.compiled.part.inputs.some(
+      (i) =>
+        i.binding !== undefined &&
+        KG_BINDINGS.includes(i.binding) &&
+        inst.inputValues?.[i.name] === undefined,
+    );
+    if (waits) slot.deferred = { ref, compiled: found.compiled, entry: found.entry, bindings };
+    else expandInto(slot, ref, found.compiled, found.entry, bindings);
+    return slot;
+  });
+
+  // 6. liquids and test water (displacement from the item lines evaluated so far)
+  const tail: LineOutcome[] = [];
+  const tailDiagnostics: Diagnostic[] = [];
+  const body = equipment.body;
+  if (equipment.liquids.length > 0 && (body.kind === 'custom' || !compartments)) {
+    tailDiagnostics.push(volumeMissing(eqId, 'liquids', 'Operating liquids are not computed'));
+  }
+  if (body.kind !== 'custom') {
+    const liquidCtx: LiquidContext = {
+      equipmentId: eqId,
+      resolveCompartment: compartments ?? (() => undefined),
+      displacers: displacers(slots),
+      testWaterDensityKgM3: resolveTestWaterDensity(
+        equipment.hydrotest,
+        project.settings,
+        equipment.settingsOverride,
+      ),
+      testSides,
+    };
+    const parts = [];
+    if (compartments) parts.push(operatingLiquidLines(equipment.liquids, liquidCtx));
+    if (compartments || equipment.hydrotest.waterWeightOverride !== undefined)
+      parts.push(testWaterLines(equipment.hydrotest, liquidCtx));
+    else tailDiagnostics.push(volumeMissing(eqId, 'hydrotest', 'Hydrotest water is not computed'));
+    for (const r of parts) {
+      tailDiagnostics.push(...r.diagnostics);
+      for (const l of r.lines) tail.push(evaluateLine(l));
+    }
+  }
+
+  // Second pass: parts bound to equipment.emptyKg / operatingKg get the first pass totals (modelled + allowance).
+  if (slots.some((s) => s.deferred)) {
+    const first = weightTriples([
+      ...slots.flatMap((s) => (s.outcome ? [s.outcome.line] : [])),
+      ...tail.map((t) => t.line),
+    ]);
+    const kg: BindingValues = {
+      'equipment.emptyKg': first.empty.total,
+      'equipment.operatingKg': first.operating.total,
+    };
+    for (const s of slots) {
+      if (!s.deferred) continue;
+      const { ref, compiled, entry, bindings } = s.deferred;
+      expandInto(s, ref, compiled, entry, { ...bindings, ...kg });
+    }
+  }
+
+  const outcomes = [...slots.flatMap((s) => (s.outcome ? [s.outcome] : [])), ...tail];
+  const lines = outcomes.map((o) => o.line);
+  const diagnostics: Diagnostic[] = [
+    ...head,
+    ...slots.flatMap((s) => [...s.diagnostics, ...(s.outcome?.diagnostics ?? [])]),
+    ...tailDiagnostics,
+    ...tail.flatMap((t) => t.diagnostics),
+  ];
+  const result: EquipmentResult = {
+    equipmentId: eqId,
+    lines,
+    weights: weightTriples(lines),
+    diagnostics,
+    primitives: outcomes.flatMap((o) => o.primitives),
+    parts: slots.flatMap((s) => (s.use ? [s.use] : [])),
+  };
+  return {
+    result,
+    resolved: {
+      settings: project.settings,
+      parts: usedParts,
+      datasetRows: datasets.used(),
+      datasetVersions: datasets.usedVersions(),
+    },
+  };
+}
+
+/** Items flagged `installedDuringTest` as displacers (KERNEL §8.1); items without a volume are left out. */
+function displacers(slots: readonly Slot[]): Displacer[] {
+  const out: Displacer[] = [];
+  for (const s of slots) {
+    const o = s.outcome;
+    if (!o || o.line.flags.installedDuringTest !== true) continue;
+    const m3 = lineDisplacementM3({ finishedKg: o.line.finishedKg, solidVolumeM3: o.solidM3 }, o.densityKgM3);
+    if (m3 === undefined) continue;
+    const d: Displacer = {
+      lineId: o.line.id,
+      displacedM3: Math.max(0, m3),
+      installedDuringTest: true,
+      shopFitted: o.line.flags.shopFitted !== false,
+    };
+    if (s.placement.elementId !== undefined) d.elementId = s.placement.elementId;
+    if (s.placement.side !== undefined) d.side = s.placement.side;
+    if (s.placement.levelRangeMm !== undefined) d.levelRangeMm = s.placement.levelRangeMm;
+    out.push(d);
+  }
+  return out;
+}
+
+function volumeMissing(equipmentId: string, path: string, what: string): Diagnostic {
+  return {
+    severity: 'warning',
+    code: 'evaluate.volume-missing',
+    message: `${what}: this body has no inside volume model yet.`,
+    sourceId: equipmentId,
+    path,
+  };
+}
+
+/**
+ * Maturity warnings (PRD §7: the tool warns, never infers): a vessel, exchanger or tank tagged `detailed` or
+ * `vendor-verified` with no nozzles, and a vessel or exchanger with no supports.
+ */
+function maturityDiagnostics(e: Equipment): Diagnostic[] {
+  if (e.maturity !== 'detailed' && e.maturity !== 'vendor-verified') return [];
+  if (e.body.kind === 'custom') return [];
+  const out: Diagnostic[] = [];
+  const warn = (path: string, what: string): void => {
+    out.push({
+      severity: 'warning',
+      code: 'maturity.mismatch',
+      message: `Maturity is ${e.maturity} but no ${what} are modelled.`,
+      sourceId: e.id,
+      path,
+    });
+  };
+  if (e.nozzles.length === 0) warn('nozzles', 'nozzles');
+  if (e.body.kind !== 'tank' && e.supports.length === 0) warn('supports', 'supports');
+  return out;
+}
+
+/** Zero weights in every bucket. */
+export function zeroWeights(): EquipmentResult['weights'] {
+  const z = (): { modelled: number; allowance: number; total: number } => ({
+    modelled: 0,
+    allowance: 0,
+    total: 0,
+  });
+  return { fabrication: z(), empty: z(), operating: z(), shopHydro: z(), siteHydro: z() } satisfies Record<
+    Bucket,
+    unknown
+  >;
+}
