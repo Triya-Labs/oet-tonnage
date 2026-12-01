@@ -1,0 +1,35 @@
+// Every dataset vendored into datasets/ by `pnpm sync:datasets` must load cleanly through the kernel
+// (docs/DATASETS.md §4): valid shape, registered key layout, unique keys, kg/mm units, provenance present.
+// Before the first M2 sync the directory holds only README.md, and this checks that nothing else is there.
+import { readFileSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import { buildDatasetIndex, createDatasetResolver } from '../../src/index';
+
+const DIR = fileURLToPath(new URL('../../../../datasets/', import.meta.url));
+const files = readdirSync(DIR)
+  .filter((f) => f.endsWith('.json'))
+  .sort();
+
+describe('vendored datasets', () => {
+  it('contains only JSON datasets, packs, VERSION and README.md', () => {
+    for (const f of readdirSync(DIR)) expect(['README.md', 'VERSION', 'packs'].includes(f) || f.endsWith('.json')).toBe(true);
+  });
+
+  it('every file loads without errors or warnings, under its file name', () => {
+    const parsed = files.map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')) as { name?: unknown });
+    const { index, diagnostics } = buildDatasetIndex(parsed);
+    expect(diagnostics).toEqual([]);
+    expect([...index.datasets.keys()].sort()).toEqual(files.map((f) => f.replace(/\.json$/, '')));
+  });
+
+  it('every row of every file resolves through the resolver', () => {
+    const parsed = files.map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')) as unknown);
+    const { index } = buildDatasetIndex(parsed);
+    const r = createDatasetResolver(index);
+    for (const [name, ds] of index.datasets) {
+      for (const key of ds.rows.keys()) expect(r.row(name, key).ok, `${name} ${key}`).toBe(true);
+    }
+  });
+});
