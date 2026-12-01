@@ -35,3 +35,16 @@ export {
   type BundleLineKey,
   type ExchangerTubeDims,
 } from './hardware';
+export {
+  DEFAULT_TUBE_LAYOUT,
+  tubeCountFormula,
+  tubeLanes,
+  tubeLayout,
+  tubeLayoutDiagnostic,
+  type TubeHole,
+  type TubeLane,
+  type TubeLayout,
+  type TubeLayoutDeg,
+  type TubeLayoutInput,
+} from './layout';
+export { exchangerTubeCount, type ExchangerTubeCount, type TubeCountOptions } from './count';
