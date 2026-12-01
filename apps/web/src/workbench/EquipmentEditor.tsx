@@ -15,7 +15,8 @@ import { SupportsTab } from '../builders/SupportsTab';
 import { PipingTab } from '../builders/PipingTab';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { useUiStore } from '../store/ui';
-import { EDITOR_TABS, selectDoc, selectEquipment, useProjectStore, type EditorTab } from '../store/project';
+import { ExchangerTab } from '../builders/ExchangerTab';
+import { selectDoc, selectEquipment, tabsFor, useProjectStore, type EditorTab } from '../store/project';
 import { formatSummaryMass } from './format';
 import { IconButton } from './IconButton';
 import { RevisionsButton } from '../revisions/RevisionsButton';
@@ -143,20 +144,28 @@ function EquipmentHeader({ equipment }: { equipment: Equipment }) {
   );
 }
 
-function Tabs({ active, onSelect }: { active: EditorTab; onSelect: (tab: EditorTab) => void }) {
+function Tabs({
+  tabs,
+  active,
+  onSelect,
+}: {
+  tabs: readonly EditorTab[];
+  active: EditorTab;
+  onSelect: (tab: EditorTab) => void;
+}) {
   const refs = useRef<Partial<Record<EditorTab, HTMLButtonElement | null>>>({});
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    const i = EDITOR_TABS.indexOf(active);
-    const n = EDITOR_TABS.length;
+    const i = tabs.indexOf(active);
+    const n = tabs.length;
     const next =
       e.key === 'ArrowRight'
-        ? EDITOR_TABS[(i + 1) % n]
+        ? tabs[(i + 1) % n]
         : e.key === 'ArrowLeft'
-          ? EDITOR_TABS[(i - 1 + n) % n]
+          ? tabs[(i - 1 + n) % n]
           : e.key === 'Home'
-            ? EDITOR_TABS[0]
+            ? tabs[0]
             : e.key === 'End'
-              ? EDITOR_TABS[n - 1]
+              ? tabs[n - 1]
               : undefined;
     if (!next) return;
     e.preventDefault();
@@ -165,7 +174,7 @@ function Tabs({ active, onSelect }: { active: EditorTab; onSelect: (tab: EditorT
   };
   return (
     <div className={styles.tabs} role="tablist" aria-label={t('tab.list')} onKeyDown={onKeyDown}>
-      {EDITOR_TABS.map((tab) => (
+      {tabs.map((tab) => (
         <button
           key={tab}
           ref={(el) => {
@@ -202,7 +211,10 @@ function Empty({ title, hint, action }: { title: string; hint: string; action?: 
 export function EquipmentEditor({ className }: { className?: string | undefined }) {
   const doc = useProjectStore(selectDoc);
   const equipment = useProjectStore(selectEquipment);
-  const activeTab = useProjectStore((s) => s.activeTab);
+  const storedTab = useProjectStore((s) => s.activeTab);
+  const tabs = tabsFor(equipment);
+  // The Exchanger tab exists only for exchangers; another equipment falls back to Elements.
+  const activeTab: EditorTab = tabs.includes(storedTab) ? storedTab : 'elements';
   const setActiveTab = useProjectStore((s) => s.setActiveTab);
   const openQuickStart = useUiStore((s) => s.openQuickStart);
   const result = useEvaluationStore((s) => (s.evaluated === doc ? s.result : null));
@@ -226,7 +238,7 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
       {doc && equipment && (
         <>
           <EquipmentHeader key={equipment.id} equipment={equipment} />
-          <Tabs active={activeTab} onSelect={setActiveTab} />
+          <Tabs tabs={tabs} active={activeTab} onSelect={setActiveTab} />
           <div
             className={styles.panel}
             role="tabpanel"
@@ -235,6 +247,8 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
           >
             {activeTab === 'elements' ? (
               <BodyTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'exchanger' ? (
+              <ExchangerTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'internals' ? (
               <InternalsTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'platforms' ? (
