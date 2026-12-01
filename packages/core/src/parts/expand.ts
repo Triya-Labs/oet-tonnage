@@ -1,0 +1,342 @@
+// Part expansion (docs/KERNEL.md §15.3–15.4, ARCHITECTURE §3 step 4): bind inputs, apply lookup tables,
+// evaluate expression params, and emit numeric primitives for geometry/. Pure; problems are Diagnostics.
+import { evaluateExpression } from '../expr/evaluate';
+import { formatExprNumber, printExpression } from '../expr/print';
+import type { Diagnostic, LineItem, LineSource, ParamValue, Primitive, Provenance } from '../model/lines';
+import type { Binding, Part, PartInput, PartInstance } from '../model/parts';
+import type { BucketOverride } from '../model/scalars';
+import { compilePart, type CompiledPart, type PartIssue } from './compile';
+import { lookupTableRow } from './lookup';
+
+/** Values of the equipment properties inputs bind to (mm, kg, NPS), supplied by the caller (builders). */
+export type BindingValues = Partial<Record<Binding, number>>;
+
+/** Where an input's value came from, in precedence order: entered > table > binding > default. */
+export type InputSource = 'entered' | 'table' | 'binding' | 'default';
+
+export interface ResolvedPartInput {
+  name: string;
+  unit: PartInput['unit'];
+  value: number;
+  source: InputSource;
+  binding?: Binding;
+  /** Set when `source` is `table`. */
+  table?: {
+    name: string;
+    keyInput: string;
+    key: number;
+    rowKey: number;
+    belowRange?: true;
+    pack?: { id: string; version: string };
+  };
+}
+
+export interface ResolvedInputs {
+  /** In the part's input order. */
+  inputs: ResolvedPartInput[];
+  /** Input name → value, for expressions. */
+  scope: Record<string, number>;
+  diagnostics: Diagnostic[];
+}
+
+/** What expansion reads from a `PartInstance`; a whole instance can be passed. */
+export type PartUse = Pick<PartInstance, 'qty' | 'inputValues'> & Partial<PartInstance>;
+
+const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+
+/**
+ * Resolve every input of a compiled part (KERNEL §15.3): a value entered on the instance wins, then a lookup
+ * table that drives the input (keyed on another input, tables in dependency order), then the binding's value
+ * from `bindings`, then the input default. A declared binding with no value falls back to the default with a
+ * `part.binding-missing` warning (only when no table supplied the value). Units are the inputs' own (mm, kg,
+ * count, deg); nothing is converted. Never throws.
+ */
+export function resolvePartInputs(
+  compiled: CompiledPart,
+  inputValues: Readonly<Record<string, number>> | undefined,
+  bindings: BindingValues | undefined,
+  sourceId?: string,
+): ResolvedInputs {
+  const { part } = compiled;
+  const diagnostics: Diagnostic[] = [];
+  const at = (d: Omit<Diagnostic, 'sourceId'>): void => {
+    diagnostics.push(sourceId === undefined ? d : { ...d, sourceId });
+  };
+  const declared = new Set(part.inputs.map((i) => i.name));
+  for (const name of Object.keys(inputValues ?? {})) {
+    if (!declared.has(name)) {
+      at({
+        severity: 'warning',
+        code: 'part.input-unknown',
+        message: `Part "${part.name}" has no input "${name}"; the entered value is ignored.`,
+        path: `inputValues.${name}`,
+      });
+    }
+  }
+
+  const byName = new Map<string, ResolvedPartInput>();
+  const inputs = part.inputs.map((input) => {
+    const entered =
+      inputValues && Object.hasOwn(inputValues, input.name) ? inputValues[input.name] : undefined;
+    const bound = input.binding !== undefined ? bindings?.[input.binding] : undefined;
+    const r: ResolvedPartInput = isFiniteNumber(entered)
+      ? { name: input.name, unit: input.unit, value: entered, source: 'entered' }
+      : isFiniteNumber(bound)
+        ? { name: input.name, unit: input.unit, value: bound, source: 'binding' }
+        : { name: input.name, unit: input.unit, value: input.default, source: 'default' };
+    if (input.binding !== undefined) r.binding = input.binding;
+    byName.set(input.name, r);
+    return r;
+  });
+
+  for (const active of compiled.tables) {
+    const { table } = active;
+    const key = byName.get(table.keyInput)?.value;
+    if (key === undefined) continue;
+    const found = lookupTableRow(table, key);
+    const from = active.pack ? ` (pack ${active.pack.id} v${active.pack.version})` : '';
+    if (!found.ok) {
+      at({
+        severity: 'error',
+        code: 'part.table-no-match',
+        message:
+          `Part "${part.name}": table "${table.name}"${from} has no row for ${table.keyInput} = ` +
+          `${formatExprNumber(key)}; ${active.drives.join(', ')} keep their other values.`,
+        path: `tables.${active.index}`,
+      });
+      continue;
+    }
+    if (found.belowRange) {
+      at({
+        severity: 'warning',
+        code: 'part.table-below-range',
+        message:
+          `Part "${part.name}": ${table.keyInput} = ${formatExprNumber(key)} is below the first row of table ` +
+          `"${table.name}"${from}; the first row (${formatExprNumber(found.row.key)}) is used.`,
+        path: `tables.${active.index}`,
+      });
+    }
+    for (const name of active.drives) {
+      const r = byName.get(name)!;
+      if (r.source === 'entered') continue;
+      const v = found.row.values[name];
+      if (!isFiniteNumber(v)) {
+        at({
+          severity: 'warning',
+          code: 'part.table-value-missing',
+          message:
+            `Part "${part.name}": table "${table.name}"${from} row ${formatExprNumber(found.row.key)} has no ` +
+            `value for ${name}; its ${r.source} value is used.`,
+          path: `inputs.${name}`,
+        });
+        continue;
+      }
+      r.value = v;
+      r.source = 'table';
+      r.table = {
+        name: table.name,
+        keyInput: table.keyInput,
+        key,
+        rowKey: found.row.key,
+        ...(found.belowRange ? { belowRange: true as const } : {}),
+        ...(active.pack ? { pack: active.pack } : {}),
+      };
+    }
+  }
+
+  for (const r of inputs) {
+    if (r.source === 'default' && r.binding !== undefined) {
+      at({
+        severity: 'warning',
+        code: 'part.binding-missing',
+        message: `Part "${part.name}": no value for ${r.binding}; input ${r.name} uses its default ${formatExprNumber(r.value)}.`,
+        path: `inputs.${r.name}`,
+      });
+    }
+  }
+
+  const scope: Record<string, number> = {};
+  for (const r of inputs) scope[r.name] = r.value;
+  return { inputs, scope, diagnostics };
+}
+
+const UNIT_SUFFIX: Record<PartInput['unit'], string> = {
+  mm: ' mm',
+  kg: ' kg',
+  deg: '°',
+  count: '',
+  none: '',
+};
+
+/** `h_web = 450 mm (table saddle_dims, D = 3000 → row 2800)` (KERNEL §11, §15.4). */
+function inputBasis(r: ResolvedPartInput): string {
+  let src: string;
+  if (r.source === 'table' && r.table) {
+    const t = r.table;
+    const pack = t.pack ? ` from pack ${t.pack.id} v${t.pack.version}` : '';
+    const below = t.belowRange ? ', below the first row' : '';
+    src = `table ${t.name}${pack}, ${t.keyInput} = ${formatExprNumber(t.key)} → row ${formatExprNumber(t.rowKey)}${below}`;
+  } else if (r.source === 'binding') {
+    src = r.binding!;
+  } else {
+    src = r.source;
+  }
+  return `${r.name} = ${formatExprNumber(r.value)}${UNIT_SUFFIX[r.unit]} (${src})`;
+}
+
+export interface ExpandOptions {
+  /** Prefix of derived primitive ids (`<idPrefix>:<primitive id>`), normally the line item id. */
+  idPrefix: string;
+  bindings?: BindingValues | undefined;
+}
+
+export interface ExpandedPart {
+  partId: string;
+  partVersion: string;
+  inputs: ResolvedPartInput[];
+  /** The part's primitives with expressions replaced by numbers, ids derived, qty × instance qty. */
+  primitives: Primitive[];
+  /** Input lines, then one line per evaluated expression (`web.w = 0.3*D = 0.3*3000 = 900`). */
+  basis: string[];
+  /** The part version, and each pack table row used. */
+  provenance: Provenance[];
+  diagnostics: Diagnostic[];
+}
+
+function issueDiagnostic(issue: PartIssue, idPrefix: string): Diagnostic {
+  return issue.primitiveId !== undefined && issue.param !== undefined
+    ? {
+        severity: issue.severity,
+        code: issue.code,
+        message: issue.message,
+        sourceId: `${idPrefix}:${issue.primitiveId}`,
+        path: `params.${issue.param}`,
+      }
+    : {
+        severity: issue.severity,
+        code: issue.code,
+        message: issue.message,
+        sourceId: idPrefix,
+        path: issue.path,
+      };
+}
+
+function cloneParam(v: ParamValue): ParamValue {
+  return Array.isArray(v) ? v.map(([a, b]) => [a, b]) : v;
+}
+
+/**
+ * Expand one part use into numeric primitives (KERNEL §15.4): resolve inputs (`resolvePartInputs`), evaluate
+ * each expression param, keep label params verbatim, derive ids `<idPrefix>:<primitive id>` and multiply each
+ * primitive's qty by `instance.qty`. A failed expression is a Diagnostic on the derived primitive and the param
+ * keeps its text, so geometry/ reports it unresolved and the primitive weighs 0. Accepts a `Part` or a
+ * `CompiledPart` (compile once, expand many). Deterministic; never throws.
+ */
+export function expandPart(
+  part: Part | CompiledPart,
+  instance: PartUse,
+  options: ExpandOptions,
+): ExpandedPart {
+  const compiled = 'issues' in part ? part : compilePart(part);
+  const p = compiled.part;
+  const { idPrefix } = options;
+  const diagnostics = compiled.issues.map((i) => issueDiagnostic(i, idPrefix));
+  const resolved = resolvePartInputs(compiled, instance.inputValues, options.bindings, idPrefix);
+  diagnostics.push(...resolved.diagnostics);
+  const { scope } = resolved;
+  const basis = resolved.inputs.map(inputBasis);
+
+  const primitives = p.primitives.map((prim, index) => {
+    const id = `${idPrefix}:${prim.id}`;
+    const params: Record<string, ParamValue> = {};
+    for (const [k, v] of Object.entries(prim.params)) params[k] = cloneParam(v);
+    for (const cp of compiled.params[index] ?? []) {
+      if (!cp.expr) continue;
+      const ev = evaluateExpression(cp.expr, scope);
+      const path = cp.coord ? `${cp.param}.${cp.coord[0]}.${cp.coord[1]}` : cp.param;
+      for (const d of ev.diagnostics) {
+        diagnostics.push({
+          severity: d.severity,
+          code: d.code,
+          message: `Part "${p.name}", ${cp.label}: ${d.message}`,
+          sourceId: id,
+          path: `params.${path}`,
+        });
+      }
+      const steps = [
+        printExpression(cp.expr),
+        printExpression(cp.expr, { values: scope }),
+        formatExprNumber(ev.value),
+      ];
+      basis.push(`${cp.label} = ${steps.filter((s, i) => i === 0 || s !== steps[i - 1]).join(' = ')}`);
+      if (ev.diagnostics.length) continue;
+      if (cp.coord) {
+        const pts = params[cp.param] as [ParamValue, ParamValue][];
+        pts[cp.coord[0]]![cp.coord[1]] = ev.value;
+      } else {
+        params[cp.param] = ev.value;
+      }
+    }
+    const out: Primitive = { ...prim, id, params, qty: prim.qty * instance.qty };
+    return out;
+  });
+
+  const provenance: Provenance[] = [{ source: `part ${p.id}`, datasetVersion: p.version }];
+  const seen = new Set<string>();
+  for (const r of resolved.inputs) {
+    const t = r.table;
+    if (!t?.pack) continue;
+    const rowId = `${t.name}|${formatExprNumber(t.rowKey)}`;
+    if (seen.has(rowId)) continue;
+    seen.add(rowId);
+    provenance.push({ source: `pack ${t.pack.id}`, datasetVersion: t.pack.version, layer: 'pack', rowId });
+  }
+
+  return {
+    partId: p.id,
+    partVersion: p.version,
+    inputs: resolved.inputs,
+    primitives,
+    basis,
+    provenance,
+    diagnostics,
+  };
+}
+
+export interface PartLineOptions extends Omit<ExpandOptions, 'idPrefix'> {
+  /** Line item id, also the prefix of the derived primitive ids. */
+  id: string;
+  source: LineSource;
+  /** The row/item that holds the part instance. */
+  sourceId: string;
+  /** Defaults to the part name, with ` × <qty>` when qty > 1. */
+  label?: string | undefined;
+  flags?: LineItem['flags'] | undefined;
+  bucketOverride?: BucketOverride | undefined;
+}
+
+/**
+ * A part instance as one `LineItem` (DATA-MODEL §5): the expanded primitives under the part's category. The
+ * expansion (inputs, basis lines, provenance, diagnostics) is returned beside it for `evaluate/`. Implements
+ * docs/KERNEL.md §15.4. Never throws.
+ */
+export function partLineItem(
+  part: Part | CompiledPart,
+  instance: PartUse,
+  options: PartLineOptions,
+): { line: LineItem; expansion: ExpandedPart } {
+  const compiled = 'issues' in part ? part : compilePart(part);
+  const expansion = expandPart(compiled, instance, { idPrefix: options.id, bindings: options.bindings });
+  const p = compiled.part;
+  const line: LineItem = {
+    id: options.id,
+    source: options.source,
+    sourceId: options.sourceId,
+    label: options.label ?? (instance.qty > 1 ? `${p.name} × ${instance.qty}` : p.name),
+    category: p.category,
+    primitives: expansion.primitives,
+    flags: { ...(options.flags ?? {}) },
+  };
+  if (options.bucketOverride) line.bucketOverride = { ...options.bucketOverride };
+  return { line, expansion };
+}
