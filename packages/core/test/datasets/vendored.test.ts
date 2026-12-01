@@ -13,8 +13,9 @@ const files = readdirSync(DIR)
   .sort();
 
 describe('vendored datasets', () => {
-  it('contains only JSON datasets, packs, VERSION and README.md', () => {
-    for (const f of readdirSync(DIR)) expect(['README.md', 'VERSION', 'packs'].includes(f) || f.endsWith('.json')).toBe(true);
+  it('contains only JSON datasets, packs, parts, VERSION and README.md', () => {
+    for (const f of readdirSync(DIR))
+      expect(['README.md', 'VERSION', 'packs', 'parts'].includes(f) || f.endsWith('.json')).toBe(true);
   });
 
   it('every file loads without errors or warnings, under its file name', () => {
