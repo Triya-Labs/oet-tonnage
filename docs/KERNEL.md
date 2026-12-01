@@ -132,3 +132,57 @@ Every `EvaluatedLine.basis` is a one-line, human-recomputable statement: `<kind>
 - No `Date.now()`, `Math.random()`, or locale calls inside evaluation; ids are supplied by the caller.
 - `evaluateEquipment` must complete in < 50 ms for 300 lines on a 2020 laptop (vitest benchmark with a fixture).
 - Results are structurally equal for equal inputs (snapshot tests rely on this).
+
+## 13. Units and display rounding (`units/`, PRD §20, ADR-0011)
+
+Storage and computation are SI as the kernel uses them: lengths and thicknesses in mm, areas m², volumes m³, masses kg, densities kg/m³, mass rates kg/m and kg/m². `units/` is the only place that converts, and only for display and input. NPS, class, schedule and gauge are nominal labels and never convert.
+
+### 13.1 Quantities and display units
+
+| Quantity | Storage | Metric display | Imperial display | Factor (storage per imperial unit) |
+| --- | --- | --- | --- | --- |
+| `thickness`, `length` | mm | mm | in | 25.4 (exact) |
+| `area` | m² | m² | ft² | 0.3048² = 0.09290304 |
+| `volume` | m³ | m³ | ft³ | 0.3048³ = 0.028316846592 |
+| `density` | kg/m³ | kg/m³ | lb/ft³ | 0.45359237 / 0.3048³ ≈ 16.018463 |
+| `linearMass` | kg/m | kg/m | lb/ft | 0.45359237 / 0.3048 ≈ 1.488164 |
+| `arealMass` | kg/m² | kg/m² | lb/ft² | 0.45359237 / 0.3048² ≈ 4.882428 |
+| `itemMass`, `totalMass` | kg | kg | lb | 0.45359237 (exact) |
+| `summaryMass` | kg | t (×1000) | sh tn | 2000 × 0.45359237 = 907.18474 |
+
+All quantities except `linearMass` and `arealMass` are settings `RoundingQuantity` values; those two use the `units/` default rounding only. API: `toDisplay(si, q, system)`, `fromDisplay(v, q, system)`, `unitLabel(q, system)`, `storageUnit(q)`.
+
+### 13.2 Rounding
+
+`roundingStep(q, system, table?)` = `settings.rounding[q][system]` when present, else the default below (steps in the display unit):
+
+| Quantity | Metric | Imperial | Source |
+| --- | --- | --- | --- |
+| thickness | 0.1 mm | 1/16 in | PRD §20 |
+| length | 1 mm | 1/8 in | PRD §20 |
+| itemMass | 1 kg | 1 lb | PRD §20 |
+| totalMass | 10 kg | 10 lb | PRD §20 (metric); imperial ADR-0011 |
+| summaryMass | 0.01 t | 0.01 sh tn | PRD §20 |
+| area | 0.01 m² | 0.1 ft² | ADR-0011 |
+| volume | 0.001 m³ | 0.01 ft³ | ADR-0011 |
+| density | 1 kg/m³ | 0.1 lb/ft³ | ADR-0011 |
+| linearMass | 0.01 kg/m | 0.01 lb/ft | ADR-0011 |
+| arealMass | 0.1 kg/m² | 0.01 lb/ft² | ADR-0011 |
+
+`roundToStep(v, s)`: n = |v|/s; k = ⌊n + 0.5 + min(8·ε·n, 10⁻⁶)⌋ (halves away from zero; the ε slack makes decimal halves such as 1.005 → 1.01 round as typed); result = sign(v)·k·s, cleaned to the step's decimals, never −0. Non-finite values pass through. Rounding is applied at display/report time only; stored values and evaluation are never rounded.
+
+### 13.3 Display
+
+`display(si, q, system, { rounding?, fractions?, thousands? }) → { value, text, unit }`: convert, round to the step, then write the text with the step's fixed decimals (0.1 → `12.0`, 0.01 → `0.80`) so columns line up. Imperial lengths and thicknesses write binary-fraction steps as reduced fractions (`3/8`, `150 1/2`) unless `fractions: false`. `thousands` groups the whole part (`1,234,570`). Non-finite values show `—`. No `Intl` or locale calls: the same input prints the same text everywhere.
+
+### 13.4 Parse
+
+`parse(text, q, system) → { ok: true, value } | { ok: false, code, message }`, value in SI storage units; never throws.
+
+- A bare number is in the display unit of `q` for `system` (mm or in, …, t or sh tn for summaries). An explicit unit of the same dimension wins (`25 mm` in an imperial project is 25 mm).
+- Numbers: optional sign (ASCII or `−`), decimal point, exponent, fraction `3/8`, mixed number `1 1/2` or `1-1/2`, thousands separators (comma, space, no-break or thin space) only in groups of three. A decimal comma (`1,5`) is refused with a message, never guessed.
+- Lengths also accept feet-inches: `12' 6 1/2"`, `12'-6 1/2"`, `12 ft 6.5 in`, `5'`.
+- Units (case-insensitive, spaces ignored, `²`/`³` or `2`/`3`): length mm, cm, m, in, `"`, ft, `'`; area m², mm², ft², sq ft, in²; volume m³, L, ft³, cu ft; density kg/m³, g/cm³, lb/ft³, pcf; kg/m, lb/ft, plf; kg/m², lb/ft², psf; mass kg, t, tonne(s), lb, lbs, sh tn, short ton(s).
+- Error codes: `empty`, `syntax`, `unit` (unknown or wrong dimension), `ambiguous-unit` (`ton`, `tons`, `gal`).
+
+Property (tested): for every quantity, system and option set, `parse(display(x).text)` lands within half a step of `x` in the display unit.

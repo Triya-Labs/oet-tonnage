@@ -366,4 +366,4 @@ interface Snapshot {
 
 ### 9. Units
 
-Storage is SI. `core/units` provides `display(value, quantity, unitSystem)` and `parse(text, quantity, unitSystem)`; the UI binds inputs through these. NPS and class are nominal labels and never converted. Rounding table (per quantity) lives in settings and is applied only at display/report time.
+Storage is SI. `core/units` provides `display(value, quantity, unitSystem, { rounding?, fractions?, thousands? }) → { value, text, unit }` and `parse(text, quantity, unitSystem) → { ok, value } | { ok: false, code, message }`; the UI binds inputs through these. Quantities are the `RoundingQuantity` values plus `linearMass` (kg/m) and `arealMass` (kg/m²), which use the `units/` default rounding. NPS and class are nominal labels and never converted. Rounding table (per quantity) lives in settings and is applied only at display/report time. Factors, default steps, rounding mode and the accepted input syntax: `docs/KERNEL.md` §13.

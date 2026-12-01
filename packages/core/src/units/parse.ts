@@ -101,7 +101,7 @@ const DIMENSION_NAMES: Record<Dimension, string> = {
 
 // Whole numbers: plain digits, or groups of three after a 1–3 digit lead, separated by a comma,
 // space, no-break space, thin space or narrow no-break space.
-const INT = String.raw`(?:\d{1,3}(?:[,    ]\d{3})+|\d+)`;
+const INT = String.raw`(?:\d{1,3}(?:[, \u00a0\u2009\u202f]\d{3})+|\d+)`;
 const DECIMAL = String.raw`(?:${INT}(?:\.\d*)?|\.\d+)(?:e[-+]?\d+)?`;
 const FRACTION = String.raw`\d+\/\d+`;
 const MIXED = String.raw`${INT}(?:[ -]|\s+)${FRACTION}`;
@@ -143,11 +143,11 @@ function magnitude(token: string): number {
     const den = Number(frac[2]);
     return den === 0 ? Number.NaN : Number(frac[1]) / den;
   }
-  return Number(t.replace(/[,    ]/g, ''));
+  return Number(t.replace(/[, \u00a0\u2009\u202f]/g, ''));
 }
 
 function wholeNumber(token: string): number {
-  return Number(token.replace(/[,    ]/g, ''));
+  return Number(token.replace(/[, \u00a0\u2009\u202f]/g, ''));
 }
 
 function syntaxError(text: string): ParseResult {

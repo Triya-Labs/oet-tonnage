@@ -92,7 +92,7 @@ describe('toDisplay / fromDisplay', () => {
 
   it('converts masses and mass rates', () => {
     // 1000 kg / 0.45359237 = 2204.62262… lb
-    expect(toDisplay(1000, 'itemMass', 'imperial')).toBeCloseTo(2204.6226218487757, 9);
+    expect(toDisplay(1000, 'itemMass', 'imperial')).toBeCloseTo(2204.622621848776, 9);
     // 1000 kg / 907.18474 = 1.10231131… short tons
     expect(toDisplay(1000, 'summaryMass', 'imperial')).toBeCloseTo(1.1023113109243878, 12);
     // 7850 kg/m³ / 16.01846337396 = 490.059… lb/ft³

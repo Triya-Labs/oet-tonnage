@@ -53,7 +53,7 @@ describe('parse — number syntax', () => {
     expect(value(parse('1,500', 'length', 'metric'))).toBe(1500);
     expect(value(parse('1,234,567.5', 'totalMass', 'metric'))).toBe(1234567.5);
     expect(value(parse('1 500', 'length', 'metric'))).toBe(1500);
-    expect(value(parse('1 500', 'length', 'metric'))).toBe(1500);
+    expect(value(parse('1\u202f500', 'length', 'metric'))).toBe(1500);
   });
 
   it('rejects a decimal comma instead of guessing', () => {
