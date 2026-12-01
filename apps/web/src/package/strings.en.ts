@@ -1,5 +1,5 @@
 // English UI strings for packages, the linked local file, the export reminder and the multi-tab warning
-// (M3.8, ADR-0031). Merged into ./strings.en.ts; same copy rules (docs/UI-DESIGN.md §5).
+// (M3.8, ADR-0031). Merged in ../app/i18n.ts; same copy rules (docs/UI-DESIGN.md §5).
 export const packageStrings = {
   'package.menu': 'Package',
   'package.menuTitle': 'Export, import or link a .tonnage.zip package',

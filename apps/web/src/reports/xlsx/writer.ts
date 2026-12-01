@@ -1,0 +1,257 @@
+// Minimal SpreadsheetML (XLSX) writer (ADR-0004): inline strings, numbers with a fixed number of decimals,
+// bold header and title styles, column widths and a frozen header. Zipped deterministically by the kernel's
+// `writeZip` (fixed timestamps, sorted entries), so the same workbook gives the same bytes on every machine.
+import { writeZip } from '@oet/tonnage-core';
+
+/** Cell style: plain, bold (table headers, subtotals) or title (sheet heading). */
+export type CellStyle = 'plain' | 'bold' | 'title';
+
+/** A number cell keeps its value and prints with `decimals` (0–4) and thousands grouping. */
+export interface NumberCell {
+  v: number;
+  decimals?: number;
+  style?: CellStyle;
+}
+export interface TextCell {
+  v: string;
+  style?: CellStyle;
+}
+export type Cell = string | number | null | undefined | NumberCell | TextCell;
+
+export interface Sheet {
+  /** Sheet name; made valid and unique by `writeXlsx` (31 characters, no `[]:*?/\`). */
+  name: string;
+  rows: Cell[][];
+  /** Rows frozen at the top (the header). */
+  freezeRows?: number;
+  /** Column widths in characters; missing columns are sized from their content (6–80). */
+  widths?: number[];
+}
+
+export interface WorkbookMeta {
+  title?: string;
+  /** ISO date-time written as the created/modified date (fixed so output is deterministic). */
+  date?: string;
+  creator?: string;
+}
+
+const MAX_DECIMALS = 4;
+// Style index layout in cellXfs: 0 plain text, 1 bold text, 2 title; then numbers per style × decimals:
+// 3 + style·(MAX_DECIMALS + 1) + decimals with style 0 plain, 1 bold.
+const NUMBER_BASE = 3;
+
+function numFmtId(decimals: number): number {
+  // Built-in 3 = "#,##0", 4 = "#,##0.00"; others are custom from 164.
+  if (decimals === 0) return 3;
+  if (decimals === 2) return 4;
+  return 164 + decimals;
+}
+
+function stylesXml(): string {
+  const custom = [1, 3, 4].map((d) => `<numFmt numFmtId="${164 + d}" formatCode="#,##0.${'0'.repeat(d)}"/>`);
+  const xfs: string[] = [
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
+    '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>',
+    '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>',
+  ];
+  for (const font of [0, 1])
+    for (let d = 0; d <= MAX_DECIMALS; d++)
+      xfs.push(
+        `<xf numFmtId="${numFmtId(d)}" fontId="${font}" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"${font ? ' applyFont="1"' : ''}/>`,
+      );
+  return (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
+    `<numFmts count="${custom.length}">${custom.join('')}</numFmts>` +
+    '<fonts count="3">' +
+    '<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>' +
+    '<font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font>' +
+    '<font><b/><sz val="14"/><name val="Calibri"/><family val="2"/></font>' +
+    '</fonts>' +
+    '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
+    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+    '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
+    `<cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs>` +
+    '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
+    '</styleSheet>'
+  );
+}
+
+/** XML text: escapes markup characters and drops characters XML 1.0 cannot carry. */
+export function xmlText(s: string): string {
+  return (
+    s
+      // eslint-disable-next-line no-control-regex -- XML 1.0 Char production: tab, LF, CR are the allowed controls
+      .replace(/[^\u0009\u000A\u000D\u0020-\uD7FF\uE000-\uFFFD\u{10000}-\u{10FFFF}]/gu, '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+  );
+}
+
+/** Column letters for a 0-based index: 0 → A, 25 → Z, 26 → AA. */
+export function columnName(i: number): string {
+  let n = i + 1;
+  let s = '';
+  while (n > 0) {
+    const r = (n - 1) % 26;
+    s = String.fromCharCode(65 + r) + s;
+    n = Math.floor((n - 1) / 26);
+  }
+  return s;
+}
+
+/** Valid, unique sheet names (Excel: 1–31 characters, none of `[]:*?/\`, not starting/ending with `'`). */
+export function sheetNames(names: readonly string[]): string[] {
+  const used = new Set<string>();
+  return names.map((raw) => {
+    let base =
+      raw
+        .replace(/[[\]:*?/\\]/g, '-')
+        .replace(/^'+|'+$/g, '')
+        .trim() || 'Sheet';
+    base = base.slice(0, 31);
+    let name = base;
+    for (let k = 2; used.has(name.toLowerCase()); k++) {
+      const suffix = ` (${k})`;
+      name = base.slice(0, 31 - suffix.length) + suffix;
+    }
+    used.add(name.toLowerCase());
+    return name;
+  });
+}
+
+function styleIndex(style: CellStyle | undefined): number {
+  return style === 'bold' ? 1 : style === 'title' ? 2 : 0;
+}
+
+function cellXml(ref: string, cell: Cell): string | undefined {
+  if (cell === null || cell === undefined) return undefined;
+  if (typeof cell === 'number') cell = { v: cell };
+  if (typeof cell === 'string') cell = { v: cell };
+  if (typeof cell.v === 'number') {
+    if (!Number.isFinite(cell.v)) return `<c r="${ref}" t="inlineStr"><is><t>—</t></is></c>`;
+    const c = cell as NumberCell;
+    const d = Math.max(0, Math.min(MAX_DECIMALS, Math.round(c.decimals ?? 0)));
+    const s = NUMBER_BASE + (c.style === 'bold' || c.style === 'title' ? 1 : 0) * (MAX_DECIMALS + 1) + d;
+    return `<c r="${ref}" s="${s}"><v>${String(c.v)}</v></c>`;
+  }
+  const text = xmlText(cell.v);
+  const s = styleIndex(cell.style);
+  const space = /^\s|\s$/.test(text) ? ' xml:space="preserve"' : '';
+  return `<c r="${ref}" t="inlineStr"${s ? ` s="${s}"` : ''}><is><t${space}>${text}</t></is></c>`;
+}
+
+function cellLength(cell: Cell): number {
+  if (cell === null || cell === undefined) return 0;
+  if (typeof cell === 'number') return String(cell).length + 2;
+  if (typeof cell === 'string') return cell.length;
+  if (typeof cell.v === 'number')
+    return String(Math.round(cell.v)).length + ((cell as NumberCell).decimals ?? 0) + 3;
+  // Titles span columns; they do not size the first column.
+  return cell.style === 'title' ? 0 : cell.v.length;
+}
+
+function sheetXml(sheet: Sheet): string {
+  const cols = Math.max(0, ...sheet.rows.map((r) => r.length));
+  const widths: number[] = [];
+  for (let c = 0; c < cols; c++) {
+    const given = sheet.widths?.[c];
+    if (given !== undefined) widths.push(given);
+    else {
+      const longest = Math.max(0, ...sheet.rows.map((r) => cellLength(r[c])));
+      widths.push(Math.min(80, Math.max(6, longest + 2)));
+    }
+  }
+  const freeze = sheet.freezeRows ?? 0;
+  const view =
+    freeze > 0
+      ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${freeze}" topLeftCell="A${freeze + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
+      : '<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
+  const colXml = widths.length
+    ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
+    : '';
+  const rows = sheet.rows
+    .map((row, r) => {
+      const cells = row
+        .map((cell, c) => cellXml(`${columnName(c)}${r + 1}`, cell))
+        .filter((x): x is string => x !== undefined);
+      return cells.length ? `<row r="${r + 1}">${cells.join('')}</row>` : '';
+    })
+    .join('');
+  return (
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+    '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+    `${view}<sheetFormatPr defaultRowHeight="15"/>${colXml}<sheetData>${rows}</sheetData>` +
+    '</worksheet>'
+  );
+}
+
+const utf8 = (s: string): Uint8Array => new TextEncoder().encode(s);
+
+/**
+ * Write a workbook (ADR-0004). Sheets keep their order; names are made valid and unique. Returns the
+ * `.xlsx` bytes. Pure and deterministic: the same sheets and meta give the same bytes.
+ */
+export function writeXlsx(sheets: readonly Sheet[], meta: WorkbookMeta = {}): Uint8Array {
+  const list = sheets.length ? sheets : [{ name: 'Sheet1', rows: [] }];
+  const names = sheetNames(list.map((s) => s.name));
+  const files: Record<string, Uint8Array> = {};
+  const date = (meta.date ?? '1980-01-01T00:00:00Z').replace(/\.\d+Z$/, 'Z');
+  files['[Content_Types].xml'] = utf8(
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+      '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+      '<Default Extension="xml" ContentType="application/xml"/>' +
+      '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+      '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      list
+        .map(
+          (_, i) =>
+            `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+        )
+        .join('') +
+      '<Override PartName="/docProps/core.xml" ContentType="application/vnd.openxmlformats-package.core-properties+xml"/>' +
+      '</Types>',
+  );
+  files['_rels/.rels'] = utf8(
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/>' +
+      '</Relationships>',
+  );
+  files['docProps/core.xml'] = utf8(
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">' +
+      (meta.title ? `<dc:title>${xmlText(meta.title)}</dc:title>` : '') +
+      (meta.creator ? `<dc:creator>${xmlText(meta.creator)}</dc:creator>` : '') +
+      `<dcterms:created xsi:type="dcterms:W3CDTF">${xmlText(date)}</dcterms:created>` +
+      `<dcterms:modified xsi:type="dcterms:W3CDTF">${xmlText(date)}</dcterms:modified>` +
+      '</cp:coreProperties>',
+  );
+  files['xl/workbook.xml'] = utf8(
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+      `<sheets>${names.map((n, i) => `<sheet name="${xmlText(n)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets>` +
+      '</workbook>',
+  );
+  files['xl/_rels/workbook.xml.rels'] = utf8(
+    '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+      list
+        .map(
+          (_, i) =>
+            `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`,
+        )
+        .join('') +
+      `<Relationship Id="rId${list.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
+      '</Relationships>',
+  );
+  files['xl/styles.xml'] = utf8(stylesXml());
+  list.forEach((s, i) => {
+    files[`xl/worksheets/sheet${i + 1}.xml`] = utf8(sheetXml(s));
+  });
+  return writeZip(files);
+}

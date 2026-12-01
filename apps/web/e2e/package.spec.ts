@@ -15,7 +15,10 @@ async function newProject(page: Page, name: string, tag: string) {
   await expect(page.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
 }
 
-async function exportProject(page: Page, sender?: string): Promise<{ download: Download; bytes: Uint8Array }> {
+async function exportProject(
+  page: Page,
+  sender?: string,
+): Promise<{ download: Download; bytes: Uint8Array }> {
   await page.getByRole('button', { name: 'Package', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Export package…' }).click();
   const dialog = page.getByRole('dialog', { name: 'Export package' });
