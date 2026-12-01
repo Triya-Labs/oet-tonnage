@@ -1,10 +1,22 @@
-// tonnage-cli command handling, separated from the entry point so it can be unit-tested.
-// The kernel commands (`eval`, and evaluating reference cases in `ref`) arrive in M1.12
-// (docs/ROADMAP.md). Until then the CLI only discovers reference cases and refuses to pass any it
-// cannot evaluate: an unevaluated case must fail CI, never pass silently (docs/TESTING.md §2).
-import { existsSync, readdirSync, statSync } from 'node:fs';
-import { join, relative } from 'node:path';
-import { CORE_VERSION } from '../src/index';
+// tonnage-cli command handling, separated from the entry point so it can be unit-tested (docs/ROADMAP.md M1.12,
+// docs/TESTING.md §2, ARCHITECTURE §2). `eval` evaluates a case.json or a .tonnage.zip and prints JSON; `ref`
+// runs every reference case against its expected.json and never passes a case it could not check fully.
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { dirname, join, relative, resolve } from 'node:path';
+import { z } from 'zod/v4';
+import {
+  CORE_VERSION,
+  canonicalJson,
+  datasetVersions,
+  evaluateProject,
+  type Bucket,
+  type DatasetIndex,
+  type Diagnostic,
+  type EvaluationEnvironment,
+  type MaterialCatalog,
+  type ProjectResult,
+} from '../src/index';
+import { DEFAULT_DATASETS_DIR, issuesText, loadDatasetsDir, loadInput, loadMaterialsFile } from './env';
 
 export interface CliIo {
   out: (line: string) => void;
@@ -14,13 +26,21 @@ export interface CliIo {
 export const USAGE = [
   'Usage: tonnage-cli <command> [args]',
   '',
-  '  eval <case.json|package.zip>   evaluate and print EquipmentResult/ProjectResult JSON (M1.12)',
-  '  ref <reference-cases dir>      run every case against expected.json; exit 1 on failure',
+  '  eval <case.json|package.zip>   evaluate every equipment and print the ProjectResult as JSON',
+  '       [--summary]               print only the five weights per equipment, totals and diagnostics',
+  '  ref <reference-cases dir>      check every case against its expected.json; exit 1 on any failure',
   '  --version                      print the kernel version',
   '  help                           print this message',
+  '',
+  'Options for eval and ref:',
+  '  --datasets <dir>               dataset files (*.json); default: the vendored datasets/',
+  '  --materials <file>             material catalogue { families, specs } (eval only; ref uses the',
+  '                                 nearest materials.json from the case directory up to the ref directory)',
+  '',
+  'Exit codes: 0 ok; 1 eval found error diagnostics or a reference case failed; 2 usage or unreadable input.',
 ].join('\n');
 
-/** Exit codes: 0 ok, 1 a check failed, 2 usage error or command not available yet. */
+/** Exit codes: 0 ok, 1 a check failed, 2 usage error or unreadable input. */
 export function run(argv: readonly string[], io: CliIo): number {
   const [command, ...args] = argv;
   switch (command) {
@@ -34,33 +54,301 @@ export function run(argv: readonly string[], io: CliIo): number {
       io.out(USAGE);
       return 0;
     case 'eval':
-      io.err('tonnage-cli eval: not implemented yet (docs/ROADMAP.md M1.12).');
-      return 2;
-    case 'ref':
-      return ref(args[0], io);
+    case 'ref': {
+      const parsed = parseArgs(command, args);
+      if (!parsed.ok) {
+        io.err(`tonnage-cli ${command}: ${parsed.message}\n\n${USAGE}`);
+        return 2;
+      }
+      return command === 'eval' ? evalCommand(parsed.value, io) : refCommand(parsed.value, io);
+    }
     default:
       io.err(command === undefined ? USAGE : `tonnage-cli: unknown command "${command}"\n\n${USAGE}`);
       return 2;
   }
 }
 
-function ref(dir: string | undefined, io: CliIo): number {
-  if (dir === undefined) {
-    io.err('tonnage-cli ref: missing <reference-cases dir>');
+interface Args {
+  target: string;
+  datasets: string;
+  materials?: string;
+  summary: boolean;
+}
+
+function parseArgs(
+  command: 'eval' | 'ref',
+  args: readonly string[],
+): { ok: true; value: Args } | { ok: false; message: string } {
+  const positional: string[] = [];
+  const out: Omit<Args, 'target'> = { datasets: DEFAULT_DATASETS_DIR, summary: false };
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i]!;
+    if (a === '--datasets' || (a === '--materials' && command === 'eval')) {
+      const v = args[++i];
+      if (v === undefined) return { ok: false, message: `${a} needs a value` };
+      if (a === '--datasets') out.datasets = v;
+      else out.materials = v;
+    } else if (a === '--summary' && command === 'eval') out.summary = true;
+    else if (a.startsWith('-')) return { ok: false, message: `unknown option "${a}"` };
+    else positional.push(a);
+  }
+  const what = command === 'eval' ? '<case.json|package.zip>' : '<reference-cases dir>';
+  if (positional.length === 0) return { ok: false, message: `missing ${what}` };
+  if (positional.length > 1) return { ok: false, message: `expected one ${what}, got ${positional.length}` };
+  return { ok: true, value: { target: positional[0]!, ...out } };
+}
+
+const isError = (d: Diagnostic): boolean => d.severity === 'error';
+
+/** Every diagnostic of a project result: the project's, then each equipment's in project order. */
+function allDiagnostics(r: ProjectResult): Diagnostic[] {
+  return [...r.diagnostics, ...r.equipment.flatMap((e) => e.result.diagnostics)];
+}
+
+function evaluate(
+  input: { project: Parameters<typeof evaluateProject>[0]; packs: EvaluationEnvironment['packs'] },
+  index: DatasetIndex,
+  materials: Omit<MaterialCatalog, 'project'> | undefined,
+): ProjectResult {
+  return evaluateProject(input.project, { datasets: index, materials, packs: input.packs });
+}
+
+function evalCommand(args: Args, io: CliIo): number {
+  const datasets = loadDatasetsDir(args.datasets);
+  let materials: Omit<MaterialCatalog, 'project'> | undefined;
+  if (args.materials !== undefined) {
+    const m = loadMaterialsFile(args.materials);
+    if (!m.ok) {
+      io.err(`tonnage-cli eval: ${args.materials}: ${m.message}`);
+      return 2;
+    }
+    materials = m.catalog;
+  }
+  const input = loadInput(args.target, datasets.index);
+  if (!input.ok) {
+    io.err(`tonnage-cli eval: ${args.target}: ${input.message}`);
     return 2;
   }
+  const result = evaluate(input.value, datasets.index, materials);
+  const diagnostics = [...datasets.diagnostics, ...input.value.diagnostics, ...result.diagnostics];
+  const versions = datasetVersions(datasets.index);
+  const out = args.summary
+    ? {
+        projectId: result.projectId,
+        datasetVersions: versions,
+        totals: result.totals,
+        equipment: result.equipment.map((e, i) => {
+          const eq = input.value.project.equipment[i]!;
+          return {
+            equipmentId: eq.id,
+            tag: eq.tag,
+            qty: eq.qty,
+            weights: e.result.weights,
+            diagnostics: e.result.diagnostics,
+          };
+        }),
+        diagnostics,
+      }
+    : {
+        projectId: result.projectId,
+        datasetVersions: versions,
+        totals: result.totals,
+        subCategories: result.subCategories,
+        softItems: result.softItems,
+        diagnostics,
+        equipment: result.equipment,
+      };
+  io.out(JSON.stringify(out, null, 2));
+  const errors = [...diagnostics, ...result.equipment.flatMap((e) => e.result.diagnostics)].filter(
+    isError,
+  ).length;
+  if (errors > 0) {
+    io.err(`tonnage-cli eval: ${errors} error diagnostic(s); the weights are incomplete.`);
+    return 1;
+  }
+  return 0;
+}
+
+// ── ref ─────────────────────────────────────────────────────────────────────────────────────────────
+
+/** `expected.json` key → bucket (docs/TESTING.md §2, reference-cases/README.md). */
+const EXPECTED_KEYS: Record<`${Bucket}Kg`, Bucket> = {
+  fabricationKg: 'fabrication',
+  emptyKg: 'empty',
+  operatingKg: 'operating',
+  shopHydroKg: 'shopHydro',
+  siteHydroKg: 'siteHydro',
+};
+
+/** Keys TESTING §2 reserves for results the kernel does not compute yet: a case using them fails. */
+const NOT_CHECKED_YET = ['bundleKg', 'cgMm'] as const;
+
+const Kg = z.number().nonnegative();
+/**
+ * `expected.json`: the five bucket totals (modelled + allowance, per unit, kg) of the case's one equipment, the
+ * tolerance in % of each expected value, and the warning codes the case accepts. Unknown keys are refused so a
+ * misspelt weight never goes unchecked.
+ */
+export const ExpectedSchema = z.strictObject({
+  fabricationKg: Kg,
+  emptyKg: Kg,
+  operatingKg: Kg,
+  shopHydroKg: Kg,
+  siteHydroKg: Kg,
+  tolerancePct: z.number().positive(),
+  allowWarnings: z.array(z.string().min(1)).optional(),
+});
+export type Expected = z.infer<typeof ExpectedSchema>;
+
+const fmtKg = (v: number): string => v.toFixed(2);
+function fmtPct(actual: number, expected: number): string {
+  if (expected === 0) return actual === 0 ? '+0.00 %' : 'n/a';
+  const p = ((actual - expected) / expected) * 100;
+  return `${p >= 0 ? '+' : '−'}${Math.abs(p).toFixed(2)} %`;
+}
+
+function readCaseJson(path: string): { ok: true; value: unknown } | { ok: false; message: string } {
+  try {
+    return { ok: true, value: JSON.parse(readFileSync(path, 'utf8')) as unknown };
+  } catch (e) {
+    return { ok: false, message: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/**
+ * Where a case's material catalogue may be: the case directory, then each directory above it up to the `ref`
+ * root, then the root's parent when the root is itself a case (`ref reference-cases/<slug>`). Nearest first.
+ */
+export function materialsCandidates(caseDir: string, root: string): string[] {
+  const out: string[] = [];
+  let d = resolve(caseDir);
+  const top = resolve(root);
+  for (;;) {
+    out.push(join(d, 'materials.json'));
+    if (d === top || dirname(d) === d) break;
+    d = dirname(d);
+  }
+  if (existsSync(join(top, 'case.json'))) out.push(join(dirname(top), 'materials.json'));
+  return out;
+}
+
+/** Check one case directory. Returns the problems (empty = pass) and a one-line summary of the weights. */
+export function checkCase(
+  dir: string,
+  root: string,
+  index: DatasetIndex,
+): { problems: string[]; summary: string } {
+  const problems: string[] = [];
+  if (!existsSync(join(dir, 'README.md')))
+    problems.push('README.md missing (the hand calculation or citation)');
+
+  let expected: Expected | undefined;
+  const rawExpected = readCaseJson(join(dir, 'expected.json'));
+  if (!rawExpected.ok) problems.push(`expected.json: ${rawExpected.message}`);
+  else {
+    const obj = rawExpected.value;
+    const rest: Record<string, unknown> =
+      typeof obj === 'object' && obj !== null && !Array.isArray(obj)
+        ? { ...(obj as Record<string, unknown>) }
+        : {};
+    for (const k of NOT_CHECKED_YET) {
+      if (k in rest) {
+        problems.push(`expected.json ${k} is not checked by this kernel yet; remove it or add the check`);
+        delete rest[k];
+      }
+    }
+    const parsed = ExpectedSchema.safeParse(
+      typeof obj === 'object' && obj !== null && !Array.isArray(obj) ? rest : obj,
+    );
+    if (parsed.success) expected = parsed.data;
+    else for (const i of parsed.error.issues) problems.push(`expected.json ${issuesText([i])}`);
+  }
+
+  const materialsPath = materialsCandidates(dir, root).find((p) => existsSync(p));
+  let materials: Omit<MaterialCatalog, 'project'> | undefined;
+  if (materialsPath) {
+    const m = loadMaterialsFile(materialsPath);
+    if (m.ok) materials = m.catalog;
+    else problems.push(`${relative(root, materialsPath)}: ${m.message}`);
+  }
+
+  const input = loadInput(join(dir, 'case.json'), index);
+  if (!input.ok) {
+    problems.push(`case.json: ${input.message}`);
+    return { problems, summary: '' };
+  }
+  const count = input.value.project.equipment.length;
+  if (count !== 1) {
+    problems.push(`case.json must hold exactly one equipment, found ${count}`);
+    return { problems, summary: '' };
+  }
+
+  const result = evaluate(input.value, index, materials);
+  // Determinism (KERNEL §12): a second evaluation must be identical.
+  if (canonicalJson(result) !== canonicalJson(evaluate(input.value, index, materials))) {
+    problems.push('two evaluations differ (KERNEL §12 determinism)');
+  }
+
+  const allowed = new Set(expected?.allowWarnings ?? []);
+  for (const d of [...input.value.diagnostics, ...allDiagnostics(result)]) {
+    const where = d.path ? ` at ${d.path}` : '';
+    if (d.severity === 'error') problems.push(`error ${d.code}${where}: ${d.message}`);
+    else if (d.severity === 'warning' && !allowed.has(d.code)) {
+      problems.push(
+        `warning ${d.code}${where}: ${d.message} (list it in allowWarnings if the case expects it)`,
+      );
+    }
+  }
+
+  const weights = result.equipment[0]!.result.weights;
+  const parts: string[] = [];
+  for (const [key, bucket] of Object.entries(EXPECTED_KEYS) as [keyof typeof EXPECTED_KEYS, Bucket][]) {
+    const actual = weights[bucket]?.total ?? 0;
+    if (!expected) {
+      parts.push(`${bucket} ${fmtKg(actual)} kg`);
+      continue;
+    }
+    const exp = expected[key];
+    const tol = expected.tolerancePct;
+    const pct = fmtPct(actual, exp);
+    parts.push(`${bucket} ${fmtKg(actual)} kg (${pct})`);
+    if (Math.abs(actual - exp) > (tol / 100) * Math.abs(exp) + 1e-9) {
+      problems.push(`${bucket} ${fmtKg(actual)} kg, expected ${fmtKg(exp)} kg ±${tol} % (${pct})`);
+    }
+  }
+  return { problems, summary: parts.join(', ') };
+}
+
+function refCommand(args: Args, io: CliIo): number {
+  const dir = args.target;
   if (!existsSync(dir) || !statSync(dir).isDirectory()) {
     io.err(`tonnage-cli ref: not a directory: ${dir}`);
     return 2;
   }
-  const cases = findCases(dir).map((p) => relative(dir, p) || '.');
+  const cases = findCases(dir);
   if (cases.length === 0) {
     io.out(`tonnage-cli ref: 0 reference cases in ${dir}`);
     return 0;
   }
-  for (const c of cases) io.err(`${c}: not evaluated: the kernel cannot evaluate cases yet (M1.12)`);
-  io.err(`tonnage-cli ref: ${cases.length} case(s) found, 0 evaluated`);
-  return 1;
+  const datasets = loadDatasetsDir(args.datasets);
+  let ok = true;
+  for (const d of datasets.diagnostics) {
+    io.err(`datasets: ${d.severity} ${d.code}: ${d.message}`);
+    if (isError(d)) ok = false;
+  }
+  let passed = 0;
+  for (const c of cases) {
+    const name = relative(dir, c) || '.';
+    const { problems, summary } = checkCase(c, dir, datasets.index);
+    if (problems.length === 0) {
+      passed++;
+      io.out(`PASS ${name}: ${summary}`);
+    } else {
+      for (const p of problems) io.err(`FAIL ${name}: ${p}`);
+    }
+  }
+  io.out(`tonnage-cli ref: ${passed} of ${cases.length} case(s) passed`);
+  return ok && passed === cases.length ? 0 : 1;
 }
 
 /** Directories under `root` (inclusive) that contain a `case.json`, sorted for stable output. */

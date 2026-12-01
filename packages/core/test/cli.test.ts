@@ -1,9 +1,97 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+// tonnage-cli (docs/ROADMAP.md M1.12, docs/TESTING.md §2): `eval` a case.json or a package, `ref` a directory of
+// reference cases against their expected.json. Every expected weight is worked by hand below.
+//
+// The fixture equipment V-1 (preliminary, so allowance 0.10 on every category but liquids, KERNEL §9):
+//   custom body lump: fabrication 5000, empty 5200, operating 9000, shopHydro 11000, siteHydro 10500 kg
+//     → one `loose` line per bucket, landing only in that bucket (KERNEL §16.2)
+//   attachment cli-plate: plate-rect 1000 × 1000 × 10, SA-516 Gr.70 (carbon steel 7850)
+//     V = 1 × 1 × 0.01 = 0.01 m³ → 0.01 × 7850 = 78.5 kg, category welded-external (all five buckets)
+//   attachment cli-spool: pipe NPS 6 SCH 40 × 1000 L from the `pipe.b36` fixture (OD 100, wall 10), SA-106 Gr.B
+//     A = π/4 × (100² − 80²) = 900π mm², V = 900π × 1000 mm³ = 9e-4π m³ → 9e-4π × 7850 = 7.065π kg ≈ 22.1953
+//     category piping (all five buckets)
+//   bucket total = (lump + 78.5 + 7.065π) × 1.10
+//     fabrication (5000 + 78.5 + 7.065π) × 1.1 ≈ 5610.7649
+//     empty       (5200 + 78.5 + 7.065π) × 1.1 ≈ 5830.7649
+//     operating   (9000 + 78.5 + 7.065π) × 1.1 ≈ 10010.7649
+//     shopHydro  (11000 + 78.5 + 7.065π) × 1.1 ≈ 12210.7649
+//     siteHydro  (10500 + 78.5 + 7.065π) × 1.1 ≈ 11660.7649
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { findCases, run } from '../bin/cli';
-import { CORE_VERSION } from '../src/index';
+import { loadDatasetsDir, loadMaterialsFile, DEFAULT_DATASETS_DIR } from '../bin/env';
+import { CORE_VERSION, exportPackage, type Bucket, type Part, type ProjectDoc } from '../src/index';
+import { PIPE } from './datasets/fixtures';
+import { equipment, project, uid } from './fixtures/evaluate';
+import { BUILTIN_SPECS, FAMILIES } from './fixtures/materials';
+
+const PI = Math.PI;
+const PARTS_KG = 78.5 + 7.065 * PI;
+const LUMP: Record<Bucket, number> = {
+  fabrication: 5000,
+  empty: 5200,
+  operating: 9000,
+  shopHydro: 11000,
+  siteHydro: 10500,
+};
+const TOTAL = (b: Bucket): number => (LUMP[b] + PARTS_KG) * 1.1;
+const BUCKET_LIST: Bucket[] = ['fabrication', 'empty', 'operating', 'shopHydro', 'siteHydro'];
+
+const PLATE: Part = {
+  id: 'cli-plate',
+  name: 'CLI plate',
+  version: '1.0.0',
+  scope: 'project',
+  inputs: [],
+  primitives: [{ id: 'p', kind: 'plate-rect', params: { w: 1000, h: 1000, t: 10 }, qty: 1 }],
+  category: 'welded-external',
+  tags: [],
+};
+const SPOOL: Part = {
+  id: 'cli-spool',
+  name: 'CLI spool',
+  version: '1.0.0',
+  scope: 'project',
+  inputs: [],
+  primitives: [{ id: 'pipe', kind: 'pipe', params: { nps: '6', schedule: '40', L: 1000 }, qty: 1 }],
+  category: 'piping',
+  tags: [],
+};
+
+const EQ = uid('e1');
+
+function caseProject(patch: Partial<ProjectDoc> = {}, eqPatch = {}): ProjectDoc {
+  const p = project(
+    [
+      equipment({
+        id: EQ,
+        tag: 'V-1',
+        body: { kind: 'custom', lump: { ...LUMP } },
+        attachments: [
+          { id: uid('a1'), part: { partId: 'cli-plate', partVersion: '1.0.0', qty: 1 } },
+          { id: uid('a2'), part: { partId: 'cli-spool', partVersion: '1.0.0', qty: 1 } },
+        ],
+        ...eqPatch,
+      }),
+    ],
+    patch,
+  );
+  p.scoped.parts = [PLATE, SPOOL];
+  return p;
+}
+
+function expected(patch: Record<string, unknown> = {}) {
+  return {
+    fabricationKg: TOTAL('fabrication'),
+    emptyKg: TOTAL('empty'),
+    operatingKg: TOTAL('operating'),
+    shopHydroKg: TOTAL('shopHydro'),
+    siteHydroKg: TOTAL('siteHydro'),
+    tolerancePct: 0.5,
+    ...patch,
+  };
+}
 
 function capture() {
   const out: string[] = [];
@@ -11,56 +99,305 @@ function capture() {
   return { io: { out: (l: string) => out.push(l), err: (l: string) => err.push(l) }, out, err };
 }
 
-describe('tonnage-cli (placeholder until M1.12)', () => {
-  let dir: string;
-  beforeEach(() => {
-    dir = mkdtempSync(join(tmpdir(), 'tonnage-cli-'));
-  });
-  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+const writeJson = (path: string, v: unknown): void => writeFileSync(path, `${JSON.stringify(v, null, 2)}\n`);
 
+let dir: string;
+let datasets: string;
+let materials: string;
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), 'tonnage-cli-'));
+  datasets = join(dir, 'datasets');
+  mkdirSync(datasets);
+  writeJson(join(datasets, 'pipe.b36.json'), PIPE);
+  writeFileSync(join(datasets, 'README.md'), 'not a dataset');
+  materials = join(dir, 'materials.json');
+  writeJson(materials, { families: FAMILIES, specs: BUILTIN_SPECS });
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+function close(actual: number, expectedKg: number): void {
+  expect(Math.abs(actual - expectedKg)).toBeLessThan(1e-9 * expectedKg);
+}
+
+describe('tonnage-cli basics', () => {
   it('prints the kernel version', () => {
     const c = capture();
     expect(run(['--version'], c.io)).toBe(0);
     expect(c.out).toEqual([CORE_VERSION]);
   });
 
-  it('exits 2 with usage when no command is given', () => {
+  it('exits 2 with usage when no command is given, and for unknown commands and options', () => {
     const c = capture();
     expect(run([], c.io)).toBe(2);
     expect(c.err.join('\n')).toContain('Usage: tonnage-cli');
-  });
-
-  it('exits 2 for unknown commands and for eval, which is not implemented yet', () => {
     expect(run(['frobnicate'], capture().io)).toBe(2);
-    expect(run(['eval', 'x.json'], capture().io)).toBe(2);
+    expect(run(['eval', 'x.json', '--bogus'], capture().io)).toBe(2);
+    expect(run(['eval', 'x.json', '--datasets'], capture().io)).toBe(2);
   });
 
-  it('ref passes on a directory with no cases (the state of reference-cases/ before M1.12)', () => {
-    writeFileSync(join(dir, 'README.md'), '# cases');
+  it('the default datasets directory is the vendored datasets/ at the repository root', () => {
+    expect(existsSync(join(DEFAULT_DATASETS_DIR, 'README.md'))).toBe(true);
+    expect(readFileSync(join(DEFAULT_DATASETS_DIR, 'README.md'), 'utf8')).toContain('oet-datasets');
+  });
+});
+
+describe('environment loading (bin/env.ts)', () => {
+  it('indexes every *.json in the datasets directory and ignores other files', () => {
+    const r = loadDatasetsDir(datasets);
+    expect(r.diagnostics).toEqual([]);
+    expect([...r.index.datasets.keys()]).toEqual(['pipe.b36']);
+  });
+
+  it('a missing datasets directory is an empty index; an unparsable file is a diagnostic, not a throw', () => {
+    expect(loadDatasetsDir(join(dir, 'nope')).index.datasets.size).toBe(0);
+    writeFileSync(join(datasets, 'broken.json'), '{ not json');
+    const r = loadDatasetsDir(datasets);
+    expect(r.index.datasets.has('pipe.b36')).toBe(true);
+    expect(r.diagnostics.map((d) => [d.code, d.severity])).toEqual([['cli.dataset-unreadable', 'error']]);
+  });
+
+  it('reads a materials catalogue { families, specs } and refuses a malformed one', () => {
+    const ok = loadMaterialsFile(materials);
+    expect(ok.ok).toBe(true);
+    if (ok.ok) {
+      expect(ok.catalog.families.map((f) => f.id)).toEqual(FAMILIES.map((f) => f.id));
+      expect(ok.catalog.builtin?.length).toBe(BUILTIN_SPECS.length);
+    }
+    writeJson(join(dir, 'bad.json'), { families: [{ id: 'cs' }], specs: [] });
+    const bad = loadMaterialsFile(join(dir, 'bad.json'));
+    expect(bad.ok).toBe(false);
+    if (!bad.ok) expect(bad.message).toContain('families.0.name');
+  });
+});
+
+describe('tonnage-cli eval', () => {
+  it('evaluates a case.json and prints the ProjectResult JSON with the hand-derived totals', () => {
+    const file = join(dir, 'case.json');
+    writeJson(file, caseProject());
     const c = capture();
-    expect(run(['ref', dir], c.io)).toBe(0);
+    expect(run(['eval', file, '--datasets', datasets, '--materials', materials], c.io)).toBe(0);
+    const out = JSON.parse(c.out.join('\n'));
+    for (const b of BUCKET_LIST) close(out.totals[b].total, TOTAL(b));
+    // modelled = lump + parts; allowance = 0.1 × modelled
+    close(out.totals.fabrication.modelled, 5000 + PARTS_KG);
+    expect(out.equipment).toHaveLength(1);
+    expect(out.equipment[0].result.lines.map((l: { id: string }) => l.id)).toContain(`${uid('a2')}:part`);
+    expect(out.datasetVersions).toEqual({ 'pipe.b36': '1.0.0' });
+    expect(out.diagnostics).toEqual([]);
+  });
+
+  it('--summary prints the five weights per equipment and the totals only', () => {
+    const file = join(dir, 'case.json');
+    writeJson(file, caseProject());
+    const c = capture();
+    expect(run(['eval', file, '--summary', '--datasets', datasets, '--materials', materials], c.io)).toBe(0);
+    const out = JSON.parse(c.out.join('\n'));
+    expect(Object.keys(out).sort()).toEqual([
+      'datasetVersions',
+      'diagnostics',
+      'equipment',
+      'projectId',
+      'totals',
+    ]);
+    expect(out.equipment).toHaveLength(1);
+    expect(out.equipment[0].tag).toBe('V-1');
+    expect(out.equipment[0].lines).toBeUndefined();
+    close(out.equipment[0].weights.operating.total, TOTAL('operating'));
+  });
+
+  it('is deterministic: two runs print identical text', () => {
+    const file = join(dir, 'case.json');
+    writeJson(file, caseProject());
+    const a = capture();
+    const b = capture();
+    run(['eval', file, '--datasets', datasets, '--materials', materials], a.io);
+    run(['eval', file, '--datasets', datasets, '--materials', materials], b.io);
+    expect(a.out.join('\n')).toBe(b.out.join('\n'));
+  });
+
+  it('exits 1 and still prints the result when the evaluation has error diagnostics (no material catalogue)', () => {
+    const file = join(dir, 'case.json');
+    writeJson(file, caseProject());
+    const c = capture();
+    expect(run(['eval', file, '--datasets', datasets], c.io)).toBe(1);
+    const out = JSON.parse(c.out.join('\n'));
+    expect(
+      out.equipment[0].result.diagnostics.some((d: { severity: string }) => d.severity === 'error'),
+    ).toBe(true);
+    expect(c.err.join('\n')).toMatch(/error diagnostic/);
+  });
+
+  it('exits 2 on a missing file, a file that is not JSON, and a document that fails migrate()', () => {
+    expect(run(['eval'], capture().io)).toBe(2);
+    expect(run(['eval', join(dir, 'missing.json')], capture().io)).toBe(2);
+    writeFileSync(join(dir, 'text.json'), 'hello');
+    expect(run(['eval', join(dir, 'text.json')], capture().io)).toBe(2);
+    writeJson(join(dir, 'newer.json'), { ...caseProject(), schemaVersion: 99 });
+    const c = capture();
+    expect(run(['eval', join(dir, 'newer.json')], c.io)).toBe(2);
+    expect(c.err.join('\n')).toContain('newer.json');
+    expect(run(['eval', materials, '--materials', join(dir, 'nope.json')], capture().io)).toBe(2);
+  });
+
+  it('evaluates a .tonnage.zip package to the same totals as its project', () => {
+    const exported = exportPackage(
+      caseProject(),
+      { materials: { families: FAMILIES, builtin: BUILTIN_SPECS } },
+      {
+        kind: 'project',
+        exportedAt: '2026-12-01T00:00:00Z',
+        appVersion: '0.0.1',
+        sender: { name: 'A. Engineer' },
+      },
+    );
+    expect(exported.ok).toBe(true);
+    if (!exported.ok) return;
+    const file = join(dir, 'drum.tonnage.zip');
+    writeFileSync(file, exported.bytes);
+    const c = capture();
+    expect(run(['eval', file, '--datasets', datasets, '--materials', materials], c.io)).toBe(0);
+    const out = JSON.parse(c.out.join('\n'));
+    for (const b of BUCKET_LIST) close(out.totals[b].total, TOTAL(b));
+  });
+
+  it('exits 2 on a .zip that is not a Tonnage package', () => {
+    const file = join(dir, 'junk.zip');
+    writeFileSync(file, 'PK not really');
+    const c = capture();
+    expect(run(['eval', file], c.io)).toBe(2);
+    expect(c.err.join('\n')).toContain('package.not-a-zip');
+  });
+});
+
+describe('tonnage-cli ref', () => {
+  let cases: string;
+  beforeEach(() => {
+    cases = join(dir, 'cases');
+    mkdirSync(cases);
+    writeJson(join(cases, 'materials.json'), { families: FAMILIES, specs: BUILTIN_SPECS });
+  });
+
+  function addCase(slug: string, doc: unknown, exp: unknown, readme = true): string {
+    const d = join(cases, slug);
+    mkdirSync(d, { recursive: true });
+    writeJson(join(d, 'case.json'), doc);
+    writeJson(join(d, 'expected.json'), exp);
+    if (readme) writeFileSync(join(d, 'README.md'), '# hand calculation');
+    return d;
+  }
+
+  const ref = (c = capture()) => ({ code: run(['ref', cases, '--datasets', datasets], c.io), ...c });
+
+  it('passes on a directory with no cases', () => {
+    const c = capture();
+    expect(run(['ref', join(dir, 'datasets')], c.io)).toBe(0);
     expect(c.out[0]).toContain('0 reference cases');
   });
 
-  it('ref fails, never passes silently, when a case exists that it cannot evaluate', () => {
-    mkdirSync(join(dir, 'drum-horizontal-cs'));
-    writeFileSync(join(dir, 'drum-horizontal-cs', 'case.json'), '{}');
-    const c = capture();
-    expect(run(['ref', dir], c.io)).toBe(1);
-    expect(c.err.join('\n')).toContain('drum-horizontal-cs: not evaluated');
-  });
-
-  it('ref rejects a missing directory', () => {
+  it('rejects a missing directory', () => {
     expect(run(['ref'], capture().io)).toBe(2);
     expect(run(['ref', join(dir, 'nope')], capture().io)).toBe(2);
   });
 
-  it('findCases discovers top-level and community cases in sorted order', () => {
+  it('passes a case whose five weights match expected.json, using the shared materials.json', () => {
+    addCase('drum', caseProject(), expected());
+    const r = ref();
+    expect(r.err).toEqual([]);
+    expect(r.code).toBe(0);
+    expect(r.out.join('\n')).toMatch(/PASS drum/);
+    expect(r.out.at(-1)).toBe('tonnage-cli ref: 1 of 1 case(s) passed');
+  });
+
+  it('applies the tolerance in % of the expected value: 5586.35 vs 5610.76 (−0.43 %) passes, 5580 (−0.55 %) fails', () => {
+    // (5610.7649 − 5586.35) / 5586.35 = +0.437 % ≤ 0.5 %
+    addCase('inside', caseProject(), expected({ fabricationKg: 5586.35 }));
+    // (5610.7649 − 5580) / 5580 = +0.551 % > 0.5 %
+    addCase('outside', caseProject(), expected({ fabricationKg: 5580 }));
+    const r = ref();
+    expect(r.code).toBe(1);
+    expect(r.out.join('\n')).toMatch(/PASS inside/);
+    expect(r.err.join('\n')).toMatch(
+      /FAIL outside: fabrication 5610\.76 kg, expected 5580\.00 kg ±0\.5 % \(\+0\.55 %\)/,
+    );
+    expect(r.out.at(-1)).toBe('tonnage-cli ref: 1 of 2 case(s) passed');
+  });
+
+  it('finds the shared materials.json from a nested community case and when given one case directory', () => {
+    const d = addCase('community/drum', caseProject(), expected());
+    const r = ref();
+    expect(r.code).toBe(0);
+    expect(r.out.join('\n')).toMatch(/PASS community\/drum/);
+    const one = capture();
+    expect(run(['ref', join(cases, 'community'), '--datasets', datasets], one.io)).toBe(1); // above the catalogue
+    expect(run(['ref', d, '--datasets', datasets], capture().io)).toBe(1); // parent is community/, no catalogue
+    const top = addCase('top', caseProject(), expected());
+    const single = capture();
+    expect(run(['ref', top, '--datasets', datasets], single.io)).toBe(0);
+    expect(single.out.join('\n')).toMatch(/PASS \.:/);
+  });
+
+  it('a case-local materials.json replaces the shared one', () => {
+    const d = addCase('local', caseProject(), expected());
+    // A case-local catalogue without SA-106 Gr.B (the project's pipe form-default) leaves the spool without a
+    // material: an error diagnostic, so the case fails although the shared catalogue would have passed it.
+    writeJson(join(d, 'materials.json'), {
+      families: FAMILIES,
+      specs: BUILTIN_SPECS.filter((s) => s.id !== 'sa-106-b'),
+    });
+    const r = ref();
+    expect(r.code).toBe(1);
+    expect(r.err.join('\n')).toMatch(/FAIL local: error /);
+  });
+
+  it('fails on any error diagnostic, and on warnings not listed in allowWarnings', () => {
+    // An unknown sub-category is a project warning (evaluate.subcategory-unknown); weights are unaffected.
+    addCase('warned', caseProject({}, { subCategoryId: uid('99') }), expected());
+    addCase(
+      'allowed',
+      caseProject({}, { subCategoryId: uid('99') }),
+      expected({ allowWarnings: ['evaluate.subcategory-unknown'] }),
+    );
+    const r = ref();
+    expect(r.code).toBe(1);
+    expect(r.err.join('\n')).toMatch(/FAIL warned: warning evaluate\.subcategory-unknown/);
+    expect(r.out.join('\n')).toMatch(/PASS allowed/);
+  });
+
+  it('fails a case without README.md, with more than one equipment, or with an invalid document', () => {
+    addCase('no-readme', caseProject(), expected(), false);
+    const two = caseProject();
+    two.equipment.push({ ...two.equipment[0]!, id: uid('e2'), tag: 'V-2' });
+    addCase('two', two, expected());
+    addCase('invalid', { schemaVersion: 1, id: 'x' }, expected());
+    const r = ref();
+    expect(r.code).toBe(1);
+    const err = r.err.join('\n');
+    expect(err).toMatch(/FAIL no-readme: README\.md missing/);
+    expect(err).toMatch(/FAIL two: case\.json must hold exactly one equipment, found 2/);
+    expect(err).toMatch(/FAIL invalid: case\.json/);
+  });
+
+  it('fails an expected.json it cannot check fully: missing weights, unknown keys, bundle/CG not computed yet', () => {
+    const { siteHydroKg: _omit, ...partial } = expected();
+    addCase('partial', caseProject(), partial);
+    addCase('bundle', caseProject(), expected({ bundleKg: 1000 }));
+    addCase('typo', caseProject(), expected({ operatinKg: 1 }));
+    const r = ref();
+    expect(r.code).toBe(1);
+    const err = r.err.join('\n');
+    expect(err).toMatch(/FAIL partial: expected\.json siteHydroKg/);
+    expect(err).toMatch(/FAIL bundle: expected\.json bundleKg is not checked by this kernel yet/);
+    expect(err).toMatch(/FAIL typo: expected\.json/);
+  });
+
+  it('findCases discovers top-level and community cases in sorted order, skipping fixtures', () => {
     for (const p of ['b-case', 'a-case', 'community/c-case', 'fixtures/schema/v1']) {
-      mkdirSync(join(dir, p), { recursive: true });
+      mkdirSync(join(dir, 'f', p), { recursive: true });
     }
-    for (const p of ['b-case', 'a-case', 'community/c-case']) writeFileSync(join(dir, p, 'case.json'), '{}');
-    expect(findCases(dir).map((p) => p.slice(dir.length + 1))).toEqual([
+    for (const p of ['b-case', 'a-case', 'community/c-case'])
+      writeFileSync(join(dir, 'f', p, 'case.json'), '{}');
+    writeFileSync(join(dir, 'f', 'fixtures/schema/v1', 'project.json'), '{}');
+    expect(findCases(join(dir, 'f')).map((p) => p.slice(join(dir, 'f').length + 1))).toEqual([
       'a-case',
       'b-case',
       'community/c-case',
