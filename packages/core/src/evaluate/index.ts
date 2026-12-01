@@ -4,7 +4,6 @@ export {
   BUILDER_SECTIONS,
   attachmentsBuilder,
   customBodyBuilder,
-  internalsBuilder,
   supportsBuilder,
   type Builder,
   type BuilderContext,
@@ -26,6 +25,18 @@ export {
 } from './elements';
 export { insulationBuilder } from './insulation';
 export {
+  DEFAULT_DEMISTER_PAD_MM,
+  DEFAULT_TRAY_PRESET,
+  DEFAULT_TRAY_RING,
+  PACKING_HOLDDOWN_PRESET_GROUP,
+  PACKING_SUPPORT_PRESET_GROUP,
+  hostElement,
+  internalsBuilder,
+  presetNumber,
+  type HostElement,
+  type PresetNumber,
+} from './internals';
+export {
   DEFAULT_FLANGE_CATALOGUE,
   boltingPrimitives,
   createNozzleBuilder,
@@ -35,6 +46,12 @@ export {
   type BoltingParts,
   type NozzleBuilderOptions,
 } from './nozzles';
+export {
+  DEFAULT_HANDRAIL_PRESET,
+  DEFAULT_PLATFORM_CLEARANCE_MM,
+  insulationThicknessOn,
+  platformsBuilder,
+} from './platforms';
 export {
   createEvaluationContext,
   evaluateEquipment,

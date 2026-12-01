@@ -170,4 +170,5 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0024 | Part primitive `qty` may be an expression over the part's inputs (counts such as anchor chairs, saddle ribs); schema v2 with a no-op v1 → v2 migration |
 | 0025 | Built-in parts live in oet-datasets `parts/` (generated, rule values from `rules.supports`), vendored to `datasets/parts/` by `pnpm sync:datasets`, ids `builtin.<name>`; the CLI loads them as `env.parts.builtin` |
 | 0026 | Material families and built-in specs from the vendored `materials` dataset when `env.materials` is omitted; head blank factors from `heads.blank` rows; `reference-cases/materials.json` removed |
+| 0027 | Trays, packing, demister and platform builders in `DEFAULT_BUILDERS`; sized on `elementId` or the first shell; defaults: tray row `GENERIC`, demister pad 150 mm, platform clearance 50 mm beyond insulation, handrail on the outer arc |
 | 0029 | `outputs/`: report models (BOM sections, nozzle schedule, insulation rows, MTO family × form and spec × form × size with scrap, equipment/project reports, doc numbers, working-state content hash); no shape change |

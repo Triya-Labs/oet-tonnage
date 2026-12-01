@@ -81,10 +81,10 @@ Shipped as `Part`s with inputs bound to `shell.OD`/`shell.t`/`equipment.operatin
 
 ## 5. Internals, platforms, insulation
 
-- Trays: count = floor((topEl − bottomEl)/spacing) + 1 unless entered. Deck = `area(π/4·ID², preset(tray, type, material) kg/m²)`. Support ring auto-line: annulus(od = ID, id = ID − 2·w, t) with w default 60 mm, t 10 mm; bolting bar ignored unless preset exists. Category: deck → `tray`, ring → `welded-internal`.
-- Packing: `volume(bed height × π/4·ID², kgPerM3)`; support grid & hold-down → `area` items category `welded-internal` (support) / `packing` (hold-down loose) per preset metadata; distributors → fixed.
-- Demister: `area` → `packing` category by default (loose), flag to make welded.
-- Platforms: area = (span/360)·π/4·((ID+2t+2·clearance+2·width)² − (ID+2t+2·clearance)²) × preset kg/m²; handrail = outer arc length × kg/m; ladder = height × kg/m + cage; clips = part × count → `welded-external`.
+- Trays: count = floor((topEl − bottomEl)/spacing) + 1 unless entered. Deck = `area(π/4·ID², preset('trays', presetId ?? 'GENERIC').kgPerM2)` (the vendored preset has one generic row). Support ring auto-line: annulus(od = ID, id = ID − 2·w, t) with w default 60 mm, t 10 mm, in the shell material; bolting bar ignored unless preset exists. Category: deck → `tray`, ring → `welded-internal`.
+- Packing: `volume(bed height × π/4·ID², kgPerM3)` (item rate, else `preset('packing', presetId)`); support grid → `area` item category `welded-internal`, hold-down → `area` category `packing` (loose), rate typed or `preset('packing-support' | 'packing-holddown', presetId).kgPerM2`; distributors → fixed, category `packing`.
+- Demister: `area(A, kg/m²)`, A = item area else π/4·ID²; kg/m² = item rate else `preset('demister', presetId).kgPerM3` × 150 mm pad; category `packing` (loose), `welded` → `welded-internal`.
+- Platforms: D_in = OD + 2·t_ins + 2·clearance (t_ins = insulation on the shell, clearance default 50 mm), D_out = D_in + 2·width; area = (span/360)·π/4·(D_out² − D_in²) × preset kg/m² (grating only; framing is not in the preset); handrail = outer arc length (span/360)·π·D_out × kg/m (default `preset('handrail', 'PIPE RAILING 1-1/2 SCH 40')`); ladder = height × kg/m + height × cage kg/m; clips = part × count → `welded-external`. Contract in §16.7 (ADR-0027).
 - Insulation: area = outside surface of selected elements (cylinder π·(OD+2·tins)·L, heads outside area at OD+2·tins) × (1 + extraPct); mass = area·tins·ρ + area·cladding kg/m². Reported with area, thickness, density, cladding, mass. Builder contract in §16.6 (dished heads: inside surface offset by t + tins, plus the straight flange; cones π·(mean OD + 2·tins)·slant; flat heads π/4·(OD + 2·tins)²; an empty element list covers every element except skirts and girth flanges).
 - Lining: inside area × (t·ρ or kg/m²).
 
@@ -345,18 +345,19 @@ entered (PartInstance.inputValues)  >  table (a table driving it, keyed on anoth
 
 Sections in pipeline and BOM order: `body`, `nozzles`, `supports`, `internals`, `piping`, `platforms`, `insulation`, `lining`, `attachments`. A `Builder(ctx: { equipment, settings, datasets })` returns `{ items, diagnostics, compartments?, testSides? }`; an item is a finished `LineItem` or a `PartRef` (part instance + line id, source, sourceId, equipment-relative path, label, flags, bucket override, extra bindings) that evaluate/ expands (step 4), plus where it sits (`elementId`, `side`, `levelRangeMm`) for displacement. Only the body builder supplies `compartments` (inside volumes, §8.1) and `testSides`. A builder that throws is an `evaluate.builder-failed` error and its rows are skipped. A finished line may carry `provenance` by primitive id (dataset rows the builder looked up: flange, bolting, preset weights); evaluate/ appends them to that primitive's basis and to the line's provenance, like geometry's own dataset rows.
 
-`DEFAULT_BUILDERS` (M1.10, extended by ADR-0022 — the element-stack body, nozzles and insulation are in §16.6):
+`DEFAULT_BUILDERS` (M1.10, extended by ADR-0022 — the element-stack body, nozzles and insulation are in §16.6 — and ADR-0027 — internals and platforms, §16.7):
 
 | Section | Builds | Line id |
 | --- | --- | --- |
 | `body` | vessel/exchanger elements (§16.6); custom body: one `fixed` line per bucket given in `lump`, category `loose`, bucket override = only that bucket (lump weights are per-bucket totals, not additive) | `<elementId>:element`, `<equipmentId>:lump:<bucket>` |
 | `nozzles` | §16.6 | `<rowId>:nozzle`, `<rowId>:bolting` |
 | `supports` | each item's part instance | `<itemId>:part` |
-| `internals` | items of kind `part`, with the item's `shopFitted` / `installedDuringTest` flags | `<itemId>:part` |
+| `internals` | trays, packing, demisters (§16.7); items of kind `part`, with the item's `shopFitted` / `installedDuringTest` flags | `<itemId>:trays`, `:rings`, `:packing`, `:support-grid`, `:demister`, `:part` |
+| `platforms` | §16.7 | `<itemId>:platform`, `<itemId>:clips` |
 | `insulation` | §16.6 | `<layerId>:insulation` |
 | `attachments` | part instance, or loose weight: `fixed` line, category `loose`; `bucket: 'empty'` adds `bucketOverride { empty: true }`, `operating` follows the `loose` row | `<itemId>:part`, `<itemId>:loose` |
 
-Everything else waits for its builder (trays/packing/demisters, piping, platforms, lining M3, exchanger bundle M5, tank M6): rows of a section without a builder, girth flanges (`element.unsupported`), the tube bundle and the tank body are reported once per section as `evaluate.builder-missing` (warning, path = section) with a count, so a partial weight never looks complete.
+Everything else waits for its builder (piping, lining M3, exchanger bundle M5, tank M6): rows of a section without a builder, girth flanges (`element.unsupported`), the tube bundle and the tank body are reported once per section as `evaluate.builder-missing` (warning, path = section) with a count, so a partial weight never looks complete.
 
 ### 16.3 Part expansion and bindings
 
@@ -412,6 +413,33 @@ Elements are additive along the axis: a head's straight flange is its own cylind
 **Insulation (`insulationBuilder`).** Per layer, line `<layerId>:insulation` (category `insulation`, label `Insulation (hot) 50 mm`): A = Σ outside area of the elements offset by t_ins (`elementOutsideAreaM2`, §5) × (1 + extraPct); primitives `:insulation` `area(A, t_ins/1000 × ρ)` and `:cladding` `area(A, claddingKgPerM2)`. Empty `elementIds` = every element except skirts and girth flanges; unknown or unsupported elements are `insulation.element-unknown` / `insulation.element-unsupported` warnings.
 
 **Supports.** Saddles, skirts-as-parts, legs and lugs stay part instances through `supportsBuilder` (§4, §16.3: `shell.OD`/`shell.t` bindings); the built-in `builtin.saddle-set` (M2 item 7, ADR-0025) binds `shell.OD`/`shell.t`.
+
+### 16.7 Internals and platforms builders (ADR-0027)
+
+Rates come from the item or a preset row; a looked-up row travels as builder provenance and is appended to the primitive's basis. Diagnostic paths are equipment-relative (`internals.<i>…`, `platforms.<i>…`).
+
+**Host element.** `hostElement`: the item's `elementId`, else the first `shell` of a vessel or exchanger (an unknown id is `evaluate.element-unknown`, warning, first shell used). No shell → `internals.shell-missing` / `platform.shell-missing` (warning) and the item gives no lines (platform clips still expand). Platforms have no `elementId` and always use the first shell; elevations place items for the sketch and do not choose the element yet. ID/OD from the element basis (OD basis: ID = d − 2t).
+
+**Internals (`internalsBuilder`).** Per item, in item order:
+
+| Kind | Line (category, flags) | Primitives |
+| --- | --- | --- |
+| `trays` | `<id>:trays` (`tray`, item flags: `shopFitted: false` reads `tray-site`) | `:deck` `area(π/4·ID², kgPerM2)` × n; n = count ?? floor((top − bottom)/spacing) + 1; rate `preset('trays', presetId ?? 'GENERIC').kgPerM2` |
+| | `<id>:rings` (`welded-internal`, no flags), unless `supportRing: false` | `:ring` `annulus(ID, ID − 2·w, t)` × n, w 60 / t 10 by default, host element material, form `plate` |
+| `packing` | `<id>:packing` (`packing`, item flags) | `:bed` `volume(π/4·ID² × bedHeight, kgPerM3)`, kgPerM3 = item ?? `preset('packing', presetId)`; `:hold-down` `area(π/4·ID², kgPerM2)`; `:distributor-<k>` `fixed(kg)` |
+| | `<id>:support-grid` (`welded-internal`, no flags) | `:grid` `area(π/4·ID², kgPerM2)` |
+| `demister` | `<id>:demister` (`packing`, or `welded-internal` when `welded`; item flags) | `:pad` `area(A, kgPerM2)`, A = area ?? π/4·ID², kgPerM2 = item ?? `preset('demister', presetId).kgPerM3` × `DEFAULT_DEMISTER_PAD_MM` (150) / 1000 |
+| `part` | `<id>:part`, item flags | the part instance |
+
+Grid rates: item `kgPerM2`, else `preset('packing-support' | 'packing-holddown', presetId).kgPerM2`; neither → `internals.rate-missing` (warning, grid left out). Top below bottom without an entered count → `internals.range-invalid` (error, no tray lines). A preset row without the numeric column → `dataset.value-missing` (error); a missing dataset or row is the resolver's diagnostic on `.presetId`. The rest of the item still counts.
+
+**Platforms (`platformsBuilder`).** Per platform, line `<id>:platform` (category `platform`), label `Platform EL <elevation>, <span>° × <width> mm`:
+
+- D_in = shell OD + 2·Σ thickness of the insulation layers covering the shell (`insulationThicknessOn`; an empty element list covers all but skirts and girth flanges) + 2·(clearance ?? `DEFAULT_PLATFORM_CLEARANCE_MM` = 50); D_out = D_in + 2·width.
+- `:grating` `area((span/360)·π/4·(D_out² − D_in²), preset('platform', presetId).kgPerM2)`.
+- `:handrail` `fixed((span/360)·π·D_out × kg/m)`, kg/m = `handrailKgPerM` ?? `preset('handrail', DEFAULT_HANDRAIL_PRESET).kgPerM`; 0 → none. Outer arc only.
+- `:ladder` `fixed(height × kgPerM)`, `:cage` `fixed(height × cageKgPerM)` when given.
+- `clips`: part instance, line `<id>:clips`, path `platforms.<i>.clips`, the part's own category.
 
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 
