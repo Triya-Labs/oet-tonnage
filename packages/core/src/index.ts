@@ -241,6 +241,12 @@ export {
   type Point,
 } from './geometry/formulas';
 export {
+  profileIssues,
+  segmentsIntersect,
+  type ProfileCheckOptions,
+  type ProfileIssue,
+} from './geometry/profile';
+export {
   primitiveGeometry,
   sumLineMass,
   type GeometryContext,
