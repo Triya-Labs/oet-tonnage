@@ -181,7 +181,9 @@ for (const size of SIZES) {
       await dialog.getByRole('textbox', { name: /Length TL–TL/ }).fill('6000');
       await dialog.getByRole('textbox', { name: /Shell thickness/ }).fill('12');
       await dialog.getByRole('textbox', { name: /Head thickness/ }).fill('12');
-      await page.keyboard.press('Enter');
+      // Create is enabled once the datasets have loaded; Enter before that does nothing.
+      await expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled();
+      await dialog.getByRole('button', { name: 'Create' }).click();
       const panel = page.getByTestId('liquids-panel');
       await panel.getByRole('button', { name: 'Add row' }).first().click();
       const grid = panel.getByRole('grid', { name: 'Operating liquids' });
@@ -215,7 +217,9 @@ for (const size of SIZES) {
       await dialog.getByRole('textbox', { name: /Length TL–TL/ }).fill('4000');
       await dialog.getByRole('textbox', { name: /Shell thickness/ }).fill('12');
       await dialog.getByRole('textbox', { name: /Head thickness/ }).fill('12');
-      await page.keyboard.press('Enter');
+      // Create is enabled once the datasets have loaded; Enter before that does nothing.
+      await expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled();
+      await dialog.getByRole('button', { name: 'Create' }).click();
       await page.getByRole('tab', { name: 'Piping/coils' }).click();
       const grid = page.getByRole('grid', { name: 'Piping and coils' });
       const cell = (r: number, c: number) => grid.locator(`[data-cell="${r}:${c}"]`);
@@ -267,7 +271,9 @@ for (const size of SIZES) {
       await dialog.getByRole('textbox', { name: /Length TL–TL/ }).fill('4000');
       await dialog.getByRole('textbox', { name: /Shell thickness/ }).fill('12');
       await dialog.getByRole('textbox', { name: /Head thickness/ }).fill('12');
-      await page.keyboard.press('Enter');
+      // Create is enabled once the datasets have loaded; Enter before that does nothing.
+      await expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled();
+      await dialog.getByRole('button', { name: 'Create' }).click();
       await page.getByRole('tab', { name: 'Attachments' }).click();
       const grid = page.getByRole('grid', { name: 'Attachments and loose weights' });
       const cell = (r: number, c: number) => grid.locator(`[data-cell="${r}:${c}"]`);

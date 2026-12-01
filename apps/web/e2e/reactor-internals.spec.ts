@@ -290,7 +290,7 @@ test('reactor-internals-from-a-ui-authored-package', async ({ page }) => {
     });
   } catch (e) {
     const err = e as { stdout?: string; stderr?: string };
-    throw new Error(`tonnage-cli ref failed:\n${err.stdout ?? ''}\n${err.stderr ?? ''}`);
+    throw new Error(`tonnage-cli ref failed:\n${err.stdout ?? ''}\n${err.stderr ?? ''}`, { cause: e });
   }
   expect(out).toMatch(/PASS reactor-internals from reactor-ui\.tonnage\.zip/);
   expect(out).toMatch(/1 of 1 case\(s\) passed/);
