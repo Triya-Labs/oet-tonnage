@@ -1,4 +1,4 @@
-// Exchanger baffles (docs/KERNEL.md §6.4, ADR-0058, PRD §9.5): single-segmental, double-segmental, NTIW and
+// Exchanger baffles (docs/KERNEL.md §6.4, ADR-0060, PRD §9.5): single-segmental, double-segmental, NTIW and
 // support plates. Disc of the baffle diameter clipped by the cut chords (segment formula) − tube holes on the
 // plate, × t. Expected values are derived by hand in the comments.
 //

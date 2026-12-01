@@ -155,7 +155,7 @@ Coordinates on the tubesheet face: origin on the shell axis, y up (towards the i
 - **Seeding** (`temaDefaultBundleParts(tema, partVersion)`): rear S → floating head cover + backing ring; T → cover; each `{ partId, partVersion, qty: 1 }` with the loaded built-in's version (none loaded → left out), inputs at the part defaults. The UI writes them into the body when the TEMA type is applied, as it does the default stack. An expansion joint is never seeded.
 - Tubes and tubesheets are still `evaluate.builder-missing` on `body.tubes` until their M5 items land (baffles: §6.4); the bundle weight (M5 item 7) sums the tubes, tubesheets, baffles and these lines except the expansion joint (shell).
 
-### 6.4 Baffles (`exchanger/baffles.ts`, ADR-0058)
+### 6.4 Baffles (`exchanger/baffles.ts`, ADR-0060)
 
 Same coordinates as §6.2 (crossflow vertical, y up), so cut chords are horizontal. Product defaults `DEFAULT_BAFFLES` (options, not persisted; review issue): baffle-to-shell diametral clearance 5 mm, tube hole = OD + 0.8 mm, cut 25 % (single, NTIW) or 20 % (double) when `cutPct` is not entered (info `exchanger.baffle-cut-default`).
 

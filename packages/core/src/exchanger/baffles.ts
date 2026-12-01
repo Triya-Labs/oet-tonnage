@@ -1,4 +1,4 @@
-// Exchanger baffles (docs/KERNEL.md §6.4, ADR-0058, PRD §9.5): single-segmental, double-segmental,
+// Exchanger baffles (docs/KERNEL.md §6.4, ADR-0060, PRD §9.5): single-segmental, double-segmental,
 // no-tubes-in-window (NTIW) and full support plates. A baffle is a disc of the baffle diameter (shell ID − the
 // baffle-to-shell clearance) clipped by its cut chords (circle-segment formula), less the tube holes on the plate,
 // × thickness. The hole count per plate comes from the tube layout (§6.2): hole centres on the plate side of the
@@ -21,7 +21,7 @@ export const BAFFLE_TYPE_NAMES: Readonly<Record<BaffleType, string>> = Object.fr
   support: 'support plate',
 });
 
-/** Product defaults (ADR-0058, under review in a `needs-human` issue). Not persisted fields. */
+/** Product defaults (ADR-0060, under review in a `needs-human` issue). Not persisted fields. */
 export const DEFAULT_BAFFLES = Object.freeze({
   /** Diametral clearance between the baffle edge and the shell ID, mm: baffle Ø = shell ID − this. */
   shellClearanceMm: 5,
@@ -124,7 +124,7 @@ export interface BafflePlates {
 }
 
 /**
- * Plate outlines and hole counts of a baffle set (KERNEL §6.4, ADR-0058). Baffle radius R = (ID − clearance)/2;
+ * Plate outlines and hole counts of a baffle set (KERNEL §6.4, ADR-0060). Baffle radius R = (ID − clearance)/2;
  * a cut c (fraction of ID) puts the window chord at d = ID·(0.5 − c) from the axis; seg(R, d) = R²·acos(d/R) −
  * d·√(R² − d²). Crossflow is vertical (y up, as in the layout), so chords are horizontal:
  * - single: outline πR² − seg(R, d); plates alternate window up (plate y ≤ d) and down (y ≥ −d), the first up:
@@ -306,7 +306,7 @@ function shellId(body: ExchangerBody): number | undefined {
 }
 
 /**
- * Baffle set of an exchanger body (KERNEL §6.4, ADR-0058): count (`baffleCount`), cut (`cutPct`, else
+ * Baffle set of an exchanger body (KERNEL §6.4, ADR-0060): count (`baffleCount`), cut (`cutPct`, else
  * `DEFAULT_BAFFLES.cutPct` / `doubleCutPct` with info `exchanger.baffle-cut-default`), the first shell's ID, and
  * the tube holes of `exchangerTubeCount` (layout hole centres, or the area fraction when the formula was used)
  * → `bafflePlates`. `undefined` value when there is nothing to weigh (count 0). Diagnostics: no count and no
@@ -421,7 +421,7 @@ export function exchangerBaffles(
 const MM2_TO_M2 = 1e-6;
 
 /**
- * The baffle line of an exchanger (KERNEL §6.4, ADR-0058): `<eq>:baffles`, source `elements`, category
+ * The baffle line of an exchanger (KERNEL §6.4, ADR-0060): `<eq>:baffles`, source `elements`, category
  * `welded-internal`, shell side, in `baffles.materialSpecId` (else the plate form default). Primitives: per plate
  * group a solid `volume` (`:plates`, `:centre`, `:wings`; volumeM3 = outline area × t, areaM2 = outline area,
  * qty = plates, form `plate`) and one `plate-circle(hole Ø, t)` at qty −holesTotal (`:holes`). Diagnostics of
