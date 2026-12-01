@@ -107,8 +107,8 @@ export const RECIPIENT_ENV: EvaluationEnvironment = {
 export const E1 = uid('e1');
 export const E2 = uid('e2');
 export const SUP1 = uid('5a1');
-export const ATT1 = uid('a1');
-export const ATT2 = uid('a2');
+export const ATT1 = uid('a01');
+export const ATT2 = uid('a02');
 
 export const PROFILE: EngineerProfile = { name: 'A. Engineer', company: 'EPC Ltd' };
 

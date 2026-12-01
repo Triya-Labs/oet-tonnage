@@ -178,7 +178,7 @@ export interface ImportEquipmentResult {
 
 /**
  * Give an equipment fresh ids (KERNEL §18.4 copy): every UUID under an `id` key (the equipment, elements, rows,
- * items, layers) is replaced by `newId()` in walk order, and every string equal to a replaced id anywhere in the
+ * items, layers) is replaced by `newId()` — the equipment's first, then in sorted-key walk order — and every string equal to a replaced id anywhere in the
  * equipment (e.g. `elementId`) follows. References outside the equipment (sub-category, parts, specs) are kept.
  */
 export function remapEquipmentIds(
@@ -189,12 +189,16 @@ export function remapEquipmentIds(
   const collect = (v: unknown): void => {
     if (Array.isArray(v)) v.forEach(collect);
     else if (v !== null && typeof v === 'object') {
-      for (const [k, x] of Object.entries(v)) {
+      const o = v as Record<string, unknown>;
+      for (const k of Object.keys(o).sort()) {
+        const x = o[k];
         if (k === 'id' && typeof x === 'string' && isUuid(x) && !map.has(x)) map.set(x, newId());
         else collect(x);
       }
     }
   };
+  // The equipment's own id first, then the rest in sorted-key order (independent of how the JSON was written).
+  if (isUuid(equipment.id)) map.set(equipment.id, newId());
   collect(equipment);
   const rewrite = (v: unknown): unknown => {
     if (typeof v === 'string') return map.get(v) ?? v;
