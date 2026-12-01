@@ -2,9 +2,10 @@
 // languages (PRD §22). Keys are type-checked, so a missing string is a compile error.
 import { packageStrings } from '../package/strings.en';
 import { reportStrings } from '../reports/strings.en';
+import { revisionStrings } from '../revisions/strings.en';
 import { en } from './strings.en';
 
-const strings = { ...en, ...reportStrings, ...packageStrings };
+const strings = { ...en, ...reportStrings, ...packageStrings, ...revisionStrings };
 
 export type StringKey = keyof typeof strings;
 

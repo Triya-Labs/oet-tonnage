@@ -195,4 +195,21 @@ describe('project store', () => {
     s().setActiveTab('nozzles');
     expect(s().activeTab).toBe('nozzles');
   });
+  it('checkpoint replaces the document, clears undo and keeps the selected equipment', () => {
+    const doc = s().newProject('P');
+    s().addEquipment();
+    const id2 = s().addEquipment();
+    expect(s().canUndo).toBe(true);
+    const present = selectDoc(s())!;
+    const next = { ...present, name: 'Issued' };
+    s().checkpoint(next);
+    expect(selectDoc(s())).toBe(next);
+    expect(s().canUndo).toBe(false);
+    expect(s().canRedo).toBe(false);
+    expect(s().selectedEquipmentId).toBe(id2);
+    // Another project's document is ignored.
+    s().checkpoint({ ...next, id: '0190a1b2-0000-7000-8000-00000000ffff', name: 'Other' });
+    expect(selectDoc(s())!.name).toBe('Issued');
+    expect(doc.id).toBe(next.id);
+  });
 });
