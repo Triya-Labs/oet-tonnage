@@ -4,6 +4,7 @@
 import {
   compareSemver,
   loadPack,
+  lookupTableFromCsv,
   type Diagnostic,
   type Pack,
   type PackRef,
@@ -37,9 +38,62 @@ const fail = (message: string, diagnostics: Diagnostic[] = []): ReadPackResult =
 
 const lower = (s: string) => s.toLowerCase();
 
+/** `tables/saddle.csv` → `saddle.csv` (a pack names its CSV by path; the user picks files by name). */
+const baseName = (path: string) => lower(path.split(/[\\/]/).pop() ?? path);
+
 /**
- * Reads a pack from the picked files: one `.json` file holding the pack (DATA-MODEL §6), validated by the
- * kernel's `loadPack` (schema, every part, duplicates). Never throws; a refused pack lists the kernel's errors.
+ * Tables kept as CSV files (oet-datasets `schemas/pack.schema.json`: `tables[].csv`) read from the picked
+ * files by base name with the kernel's `lookupTableFromCsv` (KERNEL §15.7, ADR-0051), so the pack holds
+ * `rows` like a pack written inline. Returns the rewritten pack JSON, or the reason it cannot be read.
+ */
+function inlineCsvTables(
+  raw: Record<string, unknown>,
+  files: readonly PickedFile[],
+  packName: string,
+): { ok: true; raw: Record<string, unknown>; diagnostics: Diagnostic[] } | ReadPackResult {
+  const tables = raw.tables;
+  if (!Array.isArray(tables)) return { ok: true, raw, diagnostics: [] };
+  const byName = new Map(files.map((f) => [lower(f.name), f]));
+  const missing: string[] = [];
+  const diagnostics: Diagnostic[] = [];
+  const problems: string[] = [];
+  const sourceId = typeof raw.id === 'string' && raw.id !== '' ? raw.id : undefined;
+  const out = tables.map((t: unknown) => {
+    if (!isRecord(t) || typeof t.csv !== 'string' || 'rows' in t) return t;
+    const csvFile = byName.get(baseName(t.csv));
+    if (!csvFile) {
+      missing.push(t.csv);
+      return t;
+    }
+    const name = typeof t.name === 'string' ? t.name : '';
+    const mode = t.mode === 'exact' ? 'exact' : 'step';
+    const read = lookupTableFromCsv(csvFile.text, {
+      name,
+      mode,
+      ...(typeof t.keyInput === 'string' ? { keyInput: t.keyInput } : {}),
+      sourceId,
+    });
+    diagnostics.push(...read.diagnostics);
+    if (!read.ok) {
+      const first = read.diagnostics.find((d) => d.severity === 'error');
+      problems.push(`${csvFile.name}: ${first?.message ?? 'no table'}`);
+      return t;
+    }
+    const { csv: _csv, ...rest } = t;
+    return { ...rest, keyInput: read.table.keyInput, mode: read.table.mode, rows: read.table.rows };
+  });
+  if (missing.length)
+    return fail(
+      `${packName} names CSV file(s) that were not picked: ${missing.join(', ')}. Pick them with the .json file.`,
+    );
+  if (problems.length) return fail(`${packName}: ${problems.join('; ')}`, diagnostics);
+  return { ok: true, raw: { ...raw, tables: out }, diagnostics };
+}
+
+/**
+ * Reads a pack from the picked files: one `.json` file holding the pack (DATA-MODEL §6) plus the CSV files its
+ * tables name (`tables[].csv`, read by the kernel's CSV reader), validated by the kernel's `loadPack` (schema,
+ * every part, duplicates). Never throws; a refused pack lists the kernel's errors.
  */
 export function readPackFiles(files: readonly PickedFile[]): ReadPackResult {
   const json = files.filter((f) => lower(f.name).endsWith('.json'));
@@ -51,14 +105,15 @@ export function readPackFiles(files: readonly PickedFile[]): ReadPackResult {
   } catch (e) {
     return fail(`${file.name} is not JSON: ${e instanceof Error ? e.message : String(e)}`);
   }
-  if (
-    isRecord(raw) &&
-    Array.isArray(raw.tables) &&
-    raw.tables.some((t) => isRecord(t) && 'csv' in t && !('rows' in t))
-  )
-    return fail(
-      `${file.name} keeps its tables in CSV files; this version installs packs whose tables are inside pack.json.`,
-    );
+  let csvDiagnostics: Diagnostic[] = [];
+  if (isRecord(raw)) {
+    const inlined = inlineCsvTables(raw, files, file.name);
+    if (!inlined.ok) return inlined;
+    if ('raw' in inlined) {
+      raw = inlined.raw;
+      csvDiagnostics = inlined.diagnostics;
+    }
+  }
   const loaded = loadPack(raw);
   if (!loaded.ok) {
     const errors = loaded.diagnostics.filter((d) => d.severity === 'error');
@@ -66,12 +121,12 @@ export function readPackFiles(files: readonly PickedFile[]): ReadPackResult {
       .slice(0, 3)
       .map((d) => (d.path ? `${d.path}: ${d.message}` : d.message))
       .join('; ');
-    return fail(
-      `${file.name} is not a valid pack (${errors.length} problem(s)): ${list}`,
-      loaded.diagnostics,
-    );
+    return fail(`${file.name} is not a valid pack (${errors.length} problem(s)): ${list}`, [
+      ...csvDiagnostics,
+      ...loaded.diagnostics,
+    ]);
   }
-  return { ok: true, pack: loaded.pack, diagnostics: loaded.diagnostics };
+  return { ok: true, pack: loaded.pack, diagnostics: [...csvDiagnostics, ...loaded.diagnostics] };
 }
 
 function isRecord(x: unknown): x is Record<string, unknown> {

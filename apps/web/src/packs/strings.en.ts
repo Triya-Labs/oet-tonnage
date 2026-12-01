@@ -35,7 +35,8 @@ export const packStrings = {
   'packs.status.missingHint':
     'The project references this pack but it is not installed here, so its tables are not used. Install it, or untick Use to stop referencing it.',
   'packs.install': 'Install pack file…',
-  'packs.installHint': 'A pack .json file (DATA-MODEL §6): lookup tables, parts and an attribution.',
+  'packs.installHint':
+    'A pack .json file (DATA-MODEL §6): lookup tables, parts and an attribution. Pick its table .csv files with it.',
   'packs.installed': 'Installed {name} v{version}.',
   'packs.installedUsed': 'Installed {name} v{version}; the open project now uses it.',
   'packs.replaced': 'Installed {name} v{version} in place of v{previous}.',

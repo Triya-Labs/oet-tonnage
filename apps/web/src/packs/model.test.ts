@@ -29,7 +29,7 @@ describe('readPackFiles', () => {
     expect(r).toEqual({ ok: true, pack: testPack(), diagnostics: [] });
   });
 
-  it('refuses no or two .json files, bad JSON, and CSV-table bundles with a reason', () => {
+  it('refuses no or two .json files, bad JSON, and a CSV table whose file was not picked', () => {
     expect(readPackFiles([file('t.csv', 'a,b')])).toMatchObject({
       ok: false,
       message: 'Pick one pack .json file.',
@@ -45,7 +45,45 @@ describe('readPackFiles', () => {
         tables: [{ name: 'x', keyInput: 'D', mode: 'step', csv: 'x.csv' }],
       }),
     ]);
-    expect(bundle.ok === false && bundle.message).toMatch(/keeps its tables in CSV files/);
+    expect(bundle.ok === false && bundle.message).toBe(
+      'pack.json names CSV file(s) that were not picked: x.csv. Pick them with the .json file.',
+    );
+  });
+
+  it('reads tables kept as CSV files (oet-datasets layout) with the kernel CSV reader (#84, ADR-0051)', () => {
+    // tables/chairs.csv is matched by base name, case ignored; rows come out sorted (2000 before 3000).
+    const r = readPackFiles([
+      file('pack.json', {
+        ...testPack(),
+        tables: [{ name: 'chairs', keyInput: 'D', mode: 'step', csv: 'tables/Chairs.csv' }],
+      }),
+      file('chairs.csv', '# ACME std 4, table 2\nD (mm),n_chairs\n3000,16\n0,8\n'),
+    ]);
+    expect(r.ok).toBe(true);
+    expect(r.ok && r.pack.tables).toEqual([
+      {
+        name: 'chairs',
+        keyInput: 'D',
+        mode: 'step',
+        rows: [
+          { key: 0, values: { n_chairs: 8 } },
+          { key: 3000, values: { n_chairs: 16 } },
+        ],
+      },
+    ]);
+    expect(r.diagnostics.map((d) => [d.code, d.sourceId])).toEqual([['table.csv-sorted', testPack().id]]);
+  });
+
+  it('a CSV file with no usable rows refuses the pack with the file name', () => {
+    const r = readPackFiles([
+      file('pack.json', {
+        ...testPack(),
+        tables: [{ name: 'x', keyInput: 'D', mode: 'step', csv: 'x.csv' }],
+      }),
+      file('x.csv', 'D,n\nabc,1\n'),
+    ]);
+    expect(r.ok === false && r.message).toMatch(/^pack\.json: x\.csv: Table "x": the CSV has no row/);
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['table.csv-key', 'table.csv-no-rows']);
   });
 
   it('a pack the kernel refuses lists its first problems with paths', () => {

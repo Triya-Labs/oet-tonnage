@@ -4,7 +4,7 @@
 // ROADMAP M4 acceptance, ADR-0053). Every number is the kernel's.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { packFile } from './packs-fixture';
+import { csvPackFiles, packFile } from './packs-fixture';
 
 async function quickStartDrum(page: Page) {
   await page.goto('/');
@@ -108,4 +108,31 @@ test('package-carries-the-pack-it-uses', async ({ page, browser }) => {
   await vendor.getByRole('button', { name: 'Settings' }).click();
   await expect(vendor.getByTestId('settings-packs-counts')).toHaveText('Installed 1');
   await other.close();
+});
+
+// #84: a pack whose tables are CSV files installs when its .json and CSV files are picked together; the CSV
+// table replaces the built-in chord table as the inline one does.
+test('install-pack-with-csv-tables', async ({ page }) => {
+  await quickStartDrum(page);
+  await page.getByRole('tab', { name: 'Supports' }).click();
+  const weight = page.getByRole('grid', { name: 'Supports' }).locator('[data-cell="0:5"] span').first();
+  await expect(weight).not.toHaveText('—');
+  const builtIn = Number((await weight.textContent())!.replace(/[^\d.]/g, ''));
+
+  await page.getByRole('button', { name: 'Settings' }).click();
+  await page.getByRole('dialog', { name: 'Settings' }).getByRole('button', { name: 'Manage packs…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Standard packs' });
+  // Only the .json: the missing CSV file is named.
+  await dialog.getByTestId('packs-install-input').setInputFiles(csvPackFiles()[0]!);
+  await expect(dialog.getByTestId('packs-notice')).toContainText(
+    'names CSV file(s) that were not picked: tables/chord.csv',
+  );
+  await dialog.getByTestId('packs-install-input').setInputFiles(csvPackFiles());
+  await expect(dialog.getByTestId('packs-notice')).toHaveText(
+    'Installed ACME saddle standard v1.0.0; the open project now uses it.',
+  );
+  await expect(packRow(page, 'acme-saddles')).toContainText('Tables 1 · parts 1');
+  await dialog.getByRole('button', { name: 'Close' }).click();
+  const kg = async () => Number((await weight.textContent())!.replace(/[^\d.]/g, '') || NaN);
+  await expect.poll(kg).toBeLessThan(builtIn);
 });
