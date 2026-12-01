@@ -1,7 +1,7 @@
 // Nozzle builder (docs/KERNEL.md §3, §16.6, ADR-0022): neck pipe + flange + blind + pad + davit − cut-out on the
 // nozzle line, studs and nuts on a bolting line. Dataset rows are the synthetic fixtures of
 // test/datasets/fixtures.ts (pipe 6|40: OD 100, wall 10; flange.testcat 6|150|WN 10 kg, 6|150|BL 12 kg;
-// bolting 6|150: 8 studs × 0.5 kg, nuts 0.25 kg) plus a davit preset row below. Expected values are derived by
+// bolting 6|150: 8 studs Ø20 × 100 mm, nuts AF 30 × H 20 mm) plus a davit preset row below. Expected values are derived by
 // hand in the comments; ρ 7850 kg/m³; projection table ≤ 12" → 200 mm; pad rule OD × 2, shell thickness.
 import { describe, expect, it } from 'vitest';
 import {
@@ -14,7 +14,7 @@ import {
   type EvaluationEnvironment,
   type NozzleRow,
 } from '../../src/index';
-import { BOLTING, FLANGE, PIPE } from '../datasets/fixtures';
+import { BOLTING, BOLTING_KG, FLANGE, PIPE } from '../datasets/fixtures';
 import { equipment, project, uid } from '../fixtures/evaluate';
 import { BUILTIN_SPECS, FAMILIES } from '../fixtures/materials';
 
@@ -100,7 +100,10 @@ const prim = (r: ReturnType<typeof run>, id: string) => r.result.primitives!.fin
 //   pad annulus OD 2 × 100 = 200, ID 100, t 10: π/4 × (0.2² − 0.1²) × 0.010 × 7850 = 0.58875π kg
 //   cut-out plate-circle Ø100 × 10: −π/4 × 0.1² × 0.010 × 7850 = −0.19625π kg
 //   one nozzle = 1.48365π + 0.58875π − 0.19625π + 22 = 1.87615π + 22 = 27.89413 kg; × 2 = 3.7523π + 44
-//   bolting (blind fitted): studs 8 × 0.5 = 4 kg, nuts 16 × 0.25 = 4 kg → 8 kg; × 2 = 16 kg
+//   bolting (blind fitted, ADR-0023), solids of the bolting material (SA-193 B7, ρ 7850):
+//     stud V = π/4 × 20² × 100 = 10000π mm³ → 7850 × 1e-5π = 0.0785π kg (0.246615)
+//     nut  V = (√3/2 × 30² − π/4 × 20²) × 20 = 9000√3 − 2000π mm³ → 0.07065√3 − 0.0157π kg (0.073046)
+//     × 2: 16 studs = 1.256π kg; 32 nuts = 2.2608√3 − 0.5024π kg; line = 0.7536π + 2.2608√3 = 6.28333 kg
 describe('nozzle builder: flanged nozzle with blind, default projection and pad', () => {
   const r = run([nozzle(N1, { qty: 2, blind: true })]);
 
@@ -160,12 +163,24 @@ describe('nozzle builder: flanged nozzle with blind, default projection and pad'
     expect(p.material!.specId).toBe('sa-516-70');
   });
 
-  it('bolting: 16 studs × 0.5 + 32 nuts × 0.25 = 16 kg, bolting form, dataset row in provenance', () => {
+  it('bolting: 16 studs (1.256π kg) + 32 nuts (2.2608√3 − 0.5024π kg) = 6.28333 kg from dimensions', () => {
     const b = line(r, `${N1}:bolting`);
-    close(b.finishedKg, 16);
-    expect(prim(r, `${N1}:bolting:studs`).qty).toBe(16);
-    expect(prim(r, `${N1}:bolting:nuts`).qty).toBe(32);
-    expect(prim(r, `${N1}:bolting:studs`).material!.form).toBe('bolting');
+    close(b.finishedKg, 0.7536 * PI + 2.2608 * Math.sqrt(3));
+    const studs = prim(r, `${N1}:bolting:studs`);
+    const nuts = prim(r, `${N1}:bolting:nuts`);
+    expect(studs.qty).toBe(16);
+    expect(nuts.qty).toBe(32);
+    close(studs.finishedKg, 1.256 * PI);
+    close(nuts.finishedKg, 2.2608 * Math.sqrt(3) - 0.5024 * PI);
+    close(studs.solidVolumeM3, 16 * 1e-5 * PI);
+    expect(studs.material!.form).toBe('bolting');
+    expect(nuts.material!.specId).toBe('sa-193-b7');
+  });
+
+  it('bolting basis names the stud and nut sizes and the dataset row', () => {
+    const b = line(r, `${N1}:bolting`);
+    expect(b.basis).toContain('stud Ø20 × 100 mm');
+    expect(b.basis).toContain('heavy hex nut AF 30 × H 20 mm, bore Ø20');
     expect(b.basis).toContain('[bolting.b165 v1.0.0 row 6|150]');
   });
 
@@ -315,5 +330,42 @@ describe('nozzle builder: problems', () => {
     const r = run([nozzle(N1)], {}, { ...ENV, builders: {} });
     const d = r.result.diagnostics.find((x) => x.code.startsWith('dataset.') && x.sourceId === N1)!;
     expect(d.message).toContain('flange.texasflange');
+  });
+});
+
+describe('nozzle builder: bolting catalogues', () => {
+  it('a catalogue with studKg/nutKg weights is used as fixed weights: 16 × 0.5 + 32 × 0.25 = 16 kg', () => {
+    const env: EvaluationEnvironment = {
+      ...ENV,
+      datasets: buildDatasetIndex([PIPE, FLANGE, BOLTING_KG, PRESET_DAVIT]).index,
+    };
+    const r = run([nozzle(N1, { qty: 2, blind: true })], {}, env);
+    close(line(r, `${N1}:bolting`).finishedKg, 16);
+    expect(prim(r, `${N1}:bolting:studs`).qty).toBe(16);
+    expect(prim(r, `${N1}:bolting:nuts`).qty).toBe(32);
+  });
+
+  it('a row without dimensions or weights is an error and no bolting line', () => {
+    const bare = { ...BOLTING, columns: ['nps', 'cls', 'count'], rows: [['6', 150, 8]] };
+    const env: EvaluationEnvironment = {
+      ...ENV,
+      datasets: buildDatasetIndex([PIPE, FLANGE, bare, PRESET_DAVIT]).index,
+    };
+    const r = run([nozzle(N1, { blind: true })], {}, env);
+    expect(r.result.lines.map((l) => l.id)).not.toContain(`${N1}:bolting`);
+    expect(r.result.diagnostics.find((d) => d.code === 'dataset.value-missing')?.message).toContain(
+      'boltDiaMm, studLenMm, nutAfMm, nutHMm',
+    );
+  });
+
+  it('a nut no wider than its bore is an error (no negative nut mass)', () => {
+    const bad = { ...BOLTING, rows: [['6', 150, 8, '3/4', 20, 100, 20, 20]] };
+    const env: EvaluationEnvironment = {
+      ...ENV,
+      datasets: buildDatasetIndex([PIPE, FLANGE, bad, PRESET_DAVIT]).index,
+    };
+    const r = run([nozzle(N1, { blind: true })], {}, env);
+    expect(r.result.lines.map((l) => l.id)).not.toContain(`${N1}:bolting`);
+    expect(r.result.diagnostics.some((d) => d.code === 'dataset.value-invalid')).toBe(true);
   });
 });

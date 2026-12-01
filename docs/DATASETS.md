@@ -40,7 +40,7 @@ Rules:
 | `tube.tema` | computed | OD ½″–2″ × BWG 8–22 from the BWG gauge table | gauge table spot-checked |
 | `flange.texasflange` | transcribed | PDF → text extraction (pdfplumber) → parse tables → JSON; human spot-check 5 % | 5 % spot rows match; row count matches catalogue |
 | `flange.<second>` | transcribed | Second public catalogue chosen in M2 (issue #: dataset-second-catalogue) | same |
-| `bolting.b165` | computed + transcribed | Stud/nut dims per size (transcribed) → mass computed; bolt count/size per NPS×class (transcribed from B16.5/B16.47 tables as published in catalogues) | spot-check |
+| `bolting.b165` | computed | Bolt count, diameter, raised-face stud length per NPS×class and heavy hex nut AF/H, extracted from public B16.5/B18.2.2 tables (≥ 2 sources agree); dimensions only, the kernel computes stud and nut mass with the bolting material density (ADR-0023) | spot-check |
 | `fitting.b169` | transcribed | Public vendor catalogue | spot-check |
 | `section.is`, `section.eu`, `section.us` | transcribed | Published tables | spot-check |
 | `preset.trays`, `preset.packing`, `preset.platform`, `preset.handrail`, `preset.ladder`, `preset.demister`, `preset.dimple`, `preset.insulation`, `preset.fireproofing`, `preset.davit`, `preset.otl-clearance` | preset | Engineering practice ranges; every value marked approximate | reviewed by maintainer; wide tolerances documented |
@@ -64,7 +64,7 @@ Transcription work is done by Claude Code threads following `oet-datasets/CONTRI
   | `pipe` | `nps` (fraction), `schedule` | `odMm`, `wallMm` | `pipe.b36` |
   | `tube` | `odIn` (fraction), `bwg` (integer) | `odMm`, `wallMm` | `tube.tema` |
   | `flange` | `nps`, `cls` (integer), `type` (label) | `massKg` | — (catalogue chosen per project) |
-  | `bolting` | `nps`, `cls` | — (fixed in M2 item 3) | `bolting.b165` |
+  | `bolting` | `nps`, `cls` | — (read by `evaluate/nozzles`: `count` + `boltDiaMm`, `studLenMm`, `nutAfMm`, `nutHMm`, or `studKg`, `nutKg`; ADR-0023) | `bolting.b165` |
   | `fitting` | `kind` (label), `nps`, `schedule` | `massKg` | `fitting.b169` |
   | `section` | `designation` (label) | `kgPerM` | — (all `section.*` searched by name) |
   | `preset` | `key` (label) | — | — (`preset.<group>`) |

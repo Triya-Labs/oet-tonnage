@@ -255,3 +255,12 @@ Context: the M1 acceptance case `drum-horizontal-cs` needs the vessel element st
 
 Consequences: no persisted input shape changes, no migration. `drum-horizontal-cs` can be evaluated with a project-scoped saddle part and fixture or real datasets. Deferred: lining, trays/packing/demisters, piping, platforms (M3), pack projection tables and pad rules in the nozzle builder, a project setting for the flange catalogue (schema change), liquid volume for sphere shells (M7).
 
+## ADR-0023 — Bolting mass from stud and nut dimensions (2026-12-01, accepted)
+
+Context: ADR-0022 had the nozzle builder read precomputed `studKg` and `nutKg` from `bolting.b165`. oet-datasets' rules say computed datasets, bolting mass by name, store dimensions only, and PRD §13 says bolting is "computed from stud/nut dimensions × density". The real `bolting.b165` 1.0.0 (oet-datasets PR #5) therefore carries `count`, `boltDia`, `boltDiaMm`, `studLenMm` (raised face), `nutAfMm`, `nutHMm` per `nps|cls`. Builders get no material resolver (ADR-0022), so they cannot multiply by ρ themselves. Decision (KERNEL §3, §16.6):
+
+- **Studs and nuts are solid `volume` primitives** (ADR-0022's density kind) of the bolting material (form `bolting`, `materialOverride.bolting` or the form default): stud V = π/4·d²·L, a full-diameter rod (threads ignored, so studs err a little heavy); heavy hex nut V = (√3/2·AF² − π/4·d²)·H with basic AF and H. evaluate/ multiplies by ρ, so SA-193 B8 studs weigh as stainless. The nut formula is within 2.5 % of Engineers Edge's printed nut weights from 5/8 in to 4 in (oet-datasets `verification/bolting.b165.json`). Each primitive's note gives the sizes, so the basis can be recomputed.
+- **Weight catalogues still work.** A row with `count`, `studKg`, `nutKg` and no dimensions (a pack or company table, or a project override) gives `fixed` primitives as before. A row with neither is `dataset.value-missing`; a non-positive size or a nut no wider than its bore is `dataset.value-invalid`; the bolting line is left out in both cases.
+- `DATASET_GROUPS.bolting.values` stays empty: either column set is valid, and the builder reports what is missing.
+
+Rejected: storing `studKg`/`nutKg` in the dataset (against the oet-datasets rule and fixes the density at carbon steel); a stud mass from the thread stress area (no source for it in the dataset; the difference is a few % on a minor line). No persisted shape changes, no migration. The synthetic test fixture changes to dimension columns; the `studKg`/`nutKg` fixture remains as `BOLTING_KG`.

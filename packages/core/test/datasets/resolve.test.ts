@@ -67,7 +67,7 @@ describe('builtin rows', () => {
     expect(r.fitting('elbow90', 6, 'Sch 40')).toMatchObject({ ok: true, value: { kg: 25 } });
     expect(r.bolting(6, 150)).toMatchObject({
       ok: true,
-      value: { values: { nps: '6', cls: 150, count: 8, studKg: 0.5, nutKg: 0.25 } },
+      value: { values: { nps: '6', cls: 150, count: 8, boltDia: '3/4', boltDiaMm: 20, studLenMm: 100, nutAfMm: 30, nutHMm: 20 } },
     });
     expect(r.preset('trays', 'Sieve')).toMatchObject({
       ok: true,
