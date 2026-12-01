@@ -46,7 +46,6 @@ import { createPartLibrary, findPart, type LibraryPart, type PartLibrary } from 
 import { bodyBindings, elementBindings } from './bindings';
 import {
   BUILDER_SECTIONS,
-  DEFAULT_BUILDERS,
   builderMissing,
   unbuiltRows,
   type BuiltItem,
@@ -54,6 +53,7 @@ import {
   type ItemPlacement,
   type PartRef,
 } from './builders';
+import { DEFAULT_BUILDERS } from './defaults';
 import { resolveSettings } from './settings';
 
 /** Everything outside the project document that an evaluation reads. Every field is optional. */
@@ -264,7 +264,11 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
   head.push(...maturityDiagnostics(equipment));
 
   // 5–7. one line: materials → primitives → line mass → buckets → allowance
-  function evaluateLine(line: LineItem, extraProvenance: readonly Provenance[] = []): LineOutcome {
+  function evaluateLine(
+    line: LineItem,
+    extraProvenance: readonly Provenance[] = [],
+    primitiveProvenance?: Readonly<Record<string, readonly Provenance[]>>,
+  ): LineOutcome {
     const diagnostics: Diagnostic[] = [];
     const primitives: PrimitiveResult[] = [];
     const kgs: number[] = [];
@@ -281,6 +285,8 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     let area: number | undefined;
     let solid: number | undefined;
     let liquid: number | undefined;
+    let ordered = false;
+    let orderedSum = 0;
     let densityKgM3: number | undefined;
     for (const p of line.primitives) {
       const req: MaterialRequest = primitiveMaterialRequest(p);
@@ -293,17 +299,24 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       if (densityKgM3 === undefined && m?.densityKgM3 !== undefined) densityKgM3 = m.densityKgM3;
       const g = primitiveGeometry(p, { ...materialGeometryContext(m), ...geometryResolvers });
       diagnostics.push(...g.diagnostics);
-      g.provenance.forEach(addProv);
-      const basis = g.provenance.length
-        ? `${g.basis} [${g.provenance.map(describeProvenance).join('; ')}]`
-        : g.basis;
+      const prov = [...g.provenance, ...(primitiveProvenance?.[p.id] ?? [])];
+      prov.forEach(addProv);
+      const basis = prov.length ? `${g.basis} [${prov.map(describeProvenance).join('; ')}]` : g.basis;
       bases.push(basis);
       kgs.push(g.finishedKg);
       if (g.areaM2 !== undefined) area = (area ?? 0) + g.areaM2;
       if (g.solidVolumeM3 !== undefined) solid = (solid ?? 0) + g.solidVolumeM3;
+      // A rate `volume` (liquid, packing) adds its net volume; a solid one is material volume (ADR-0022).
       const v = p.params['volumeM3'];
-      if (p.kind === 'volume' && typeof v === 'number' && g.diagnostics.length === 0)
+      if (
+        p.kind === 'volume' &&
+        typeof v === 'number' &&
+        g.diagnostics.length === 0 &&
+        g.solidVolumeM3 === undefined
+      )
         liquid = (liquid ?? 0) + v * p.qty;
+      if (g.orderedKg !== undefined) ordered = true;
+      orderedSum += g.orderedKg ?? g.finishedKg;
       const pr: PrimitiveResult = {
         lineId: line.id,
         id: p.id,
@@ -316,6 +329,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       if (g.solidVolumeM3 !== undefined) pr.solidVolumeM3 = g.solidVolumeM3;
       if (g.lengthM !== undefined) pr.lengthM = g.lengthM;
       if (g.kgPerM !== undefined) pr.kgPerM = g.kgPerM;
+      if (g.orderedKg !== undefined) pr.orderedKg = g.orderedKg;
       if (m) pr.material = { specId: m.specId, specName: m.specName, familyId: m.familyId, form: m.form };
       primitives.push(pr);
     }
@@ -340,6 +354,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
         equipment.allowanceOverride,
       ),
     };
+    if (ordered) ev.orderedKg = Math.max(0, orderedSum);
     if (area !== undefined) ev.areaM2 = Math.max(0, area);
     if (solid !== undefined || liquid !== undefined) ev.volumeM3 = Math.max(0, (solid ?? 0) + (liquid ?? 0));
     const out: LineOutcome = { line: ev, primitives, diagnostics };
@@ -391,7 +406,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     if (item.levelRangeMm !== undefined) placement.levelRangeMm = item.levelRangeMm;
     const slot: Slot = { placement, diagnostics: [] };
     if ('line' in item) {
-      slot.outcome = evaluateLine(item.line);
+      slot.outcome = evaluateLine(item.line, [], item.provenance);
       return slot;
     }
     const ref = item.part;

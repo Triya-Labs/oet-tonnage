@@ -5,7 +5,7 @@
 import type { Compartment, CompartmentQuery, LiquidSide } from '../buckets/liquids';
 import type { DatasetResolver } from '../datasets/resolve';
 import type { Equipment, InternalItem } from '../model/equipment';
-import type { Diagnostic, LineItem, LineSource } from '../model/lines';
+import type { Diagnostic, LineItem, LineSource, Provenance } from '../model/lines';
 import type { PartInstance } from '../model/parts';
 import { BUCKETS, type Bucket, type BucketOverride } from '../model/scalars';
 import type { ProjectSettings } from '../model/settings';
@@ -52,8 +52,16 @@ export interface PartRef {
   bindings?: BindingValues | undefined;
 }
 
-/** One builder output item: a finished line, or a part instance to expand. */
-export type BuiltItem = ({ line: LineItem } | { part: PartRef }) & ItemPlacement;
+/**
+ * One builder output item: a finished line, or a part instance to expand. A finished line may name the
+ * dataset rows a primitive's value came from (`provenance`, by primitive id: flange, bolting and preset
+ * weights the builder looked up); they are appended to that primitive's basis and to the line's provenance.
+ */
+export type BuiltItem = (
+  | { line: LineItem; provenance?: Readonly<Record<string, readonly Provenance[]>> | undefined }
+  | { part: PartRef }
+) &
+  ItemPlacement;
 
 export interface BuilderOutput {
   items: BuiltItem[];
@@ -115,8 +123,9 @@ function lumpItems(equipment: Equipment): BuiltItem[] {
 }
 
 /**
- * Body builder: a custom body's lump weights. Vessel, exchanger and tank bodies are built by the element-stack,
- * exchanger and tank builders (M3, M5, M6); until then their contents are reported `evaluate.builder-missing`.
+ * Body builder for custom bodies: the lump weights. On its own (the M1.10 default) it reports vessel,
+ * exchanger and tank contents `evaluate.builder-missing`; `elementStackBodyBuilder` (ADR-0022) now builds
+ * vessel and exchanger elements and delegates custom bodies here.
  */
 export const customBodyBuilder: Builder = ({ equipment }) => {
   const body = equipment.body;
@@ -238,14 +247,6 @@ export const attachmentsBuilder: Builder = ({ equipment }) => {
   });
   return { items, diagnostics: [] };
 };
-
-/** The builders M1.10 ships. Sections without one report their rows `evaluate.builder-missing`. */
-export const DEFAULT_BUILDERS: Readonly<Builders> = Object.freeze({
-  body: customBodyBuilder,
-  supports: supportsBuilder,
-  internals: internalsBuilder,
-  attachments: attachmentsBuilder,
-});
 
 /** Rows a section without a builder leaves unevaluated, for `evaluate.builder-missing`. */
 export function unbuiltRows(equipment: Equipment, section: BuilderSection): string | undefined {

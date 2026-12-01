@@ -381,11 +381,12 @@ describe('primitives', () => {
       section: 'section',
       fixed: undefined,
       area: undefined,
-      volume: undefined,
+      volume: 'forging', // solid without kgPerM3 (ADR-0022)
     } as const;
     for (const kind of PRIMITIVE_KINDS) expect(defaultFormForKind(kind, {}), kind).toBe(expected[kind]);
     expect(defaultFormForKind('revolve', { t: 6 })).toBe('plate');
     expect(defaultFormForKind('extrude', { t: 6 })).toBe('plate');
+    expect(defaultFormForKind('volume', { volumeM3: 1, kgPerM3: 450 })).toBeUndefined(); // rate: no density
   });
 
   it('primitiveMaterialRequest: explicit form and spec win; source and path point at the primitive', () => {

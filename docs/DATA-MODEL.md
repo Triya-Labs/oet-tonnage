@@ -320,6 +320,7 @@ interface EquipmentResult {                 // stored in snapshots; shape fixed 
 interface PrimitiveResult {                 // one evaluated primitive; measures signed × qty
   lineId: string; id: string; kind: PrimitiveKind; qty: number;
   finishedKg: number; areaM2?: number; solidVolumeM3?: number; lengthM?: number; kgPerM?: number;
+  orderedKg?: number;                       // optional: head blanks (ADR-0022); absent where ordered = finished
   material?: { specId: string; specName: string; familyId: string; form: MaterialForm }; // absent for rate kinds without a spec
   basis: string;
 }

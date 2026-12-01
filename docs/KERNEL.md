@@ -24,8 +24,11 @@ All dimensions in mm; convert to m before multiplying by density (kg/m³). `ρ` 
 | `fixed` | kg | — | kg |
 | `area` | areaM2, kgPerM2 | — | A·rate |
 | `volume` | volumeM3, kgPerM3 | — | V·rate |
+| `volume` (solid, ADR-0022) | volumeM3 (material volume), no kgPerM3; areaM2? (reported only), orderedVolumeM3? | — | V·ρ; ordered Vₒ·ρ |
 
-Mass of a primitive = formula × qty (qty may be negative). A line item's finished mass = Σ primitives, floored at 0 with a diagnostic if negative.
+Mass of a primitive = formula × qty (qty may be negative). A line item's finished mass = Σ primitives, floored at 0 with a diagnostic if negative. A primitive's `note`, when set, leads its basis (`davit: fixed 30 kg`).
+
+A solid `volume` (no `kgPerM3`) is a body whose material volume is computed outside the primitive formulas, today a dished head from §2.1: it is a density kind (material form default `forging`, the head builder asks for `plate`), reports `solidVolumeM3` = V and `areaM2` when given, and `orderedVolumeM3` gives `orderedKg` = Vₒ·ρ × qty (the head blank).
 
 Pipe/tube kg/m = π·ρ·(OD − t)·t·10⁻⁶ with OD, t in mm and ρ in kg/m³. At ρ = 7850 this is ASME B36.10M's plain-end mass 0.0246615·(OD − t)·t (formerly written here rounded as 0.02466); other materials scale by ρ/7850 automatically. Dataset rows store OD and wall; mass is computed, never transcribed.
 
@@ -36,7 +39,7 @@ Pipe/tube kg/m = π·ρ·(OD − t)·t·10⁻⁶ with OD, t in mm and ρ in kg/m
 - Output: `unitKg` (one) and `finishedKg = unitKg × qty` (signed), plus, where the kind defines them and also × qty, `areaM2` (the area the mass is computed from: plate area, mid-surface area, or the `area` param), `solidVolumeM3` (material volume, density kinds only), `lengthM` (pipe, tube, section, coil, extrusion), `kgPerM`, `provenance` and a basis string (§11).
 - Problems are `Diagnostic`s with severity `error`, `sourceId` = primitive id and `path` = `params.<name>` or `qty`: `geometry.param-missing`, `-unresolved`, `-negative`, `-invalid`, `geometry.invalid` (inconsistent values such as id > od, chord > 2R, wall > OD/2, fewer points than the kind needs), `geometry.density-missing`, `geometry.dataset-missing`. Every bad param is reported, not just the first; the primitive then weighs 0. Nothing throws.
 - `sumLineMass(lineId, kgs)` is the line rule above: Σ signed primitive masses; |Σ| within 10⁻⁹ of the gross mass counts as 0; a negative line is 0 kg with a `line.negative-mass` warning.
-- Ordered weight is not defined for primitives here; heads (§2) and tank plates (§7) define their own.
+- Ordered weight is not defined for the formula kinds; heads (§2) and tank plates (§7) define their own. A solid `volume` carries it as `orderedVolumeM3` → `orderedKg` (ADR-0022).
 
 ## 2. Heads: finished geometry, volume, blank
 
@@ -64,7 +67,7 @@ Partial volume at level y (vertical vessel): integrate volume of revolution of t
 
 ## 3. Nozzles
 
-Per row: neck = `pipe(nps, schedule, projection + inside projection + shell penetration)`, where penetration = shell t for set-on/set-in handled as: outside projection measured from vessel OD; neck length = projection + t_shell + insideProjection. Flange from `flange(catalogue, nps, cls, type)`; blind from `flange(..., 'BL')`; bolting = count × (stud kg + 2 nuts kg) from `bolting(nps, cls)`; pad = annulus(od = padRule.odFactor × neck OD (default 2.0), id = neck OD, t = shell t or fixed); davit = `preset('davit', nps)`; cut-out = −1 × plate-circle(d = neck OD, t = shell t) when `cutoutDeduction`. LWN: flange dataset provides the full forged neck weight at a standard length; extra projection adds pipe at the LWN bore. Category per component: neck/flange/pad/blind/davit → `nozzle`; studs/nuts → `bolting`.
+Contract (`evaluate/nozzles`, ADR-0022) in §16.6. Per row: neck = `pipe(nps, schedule, projection + inside projection + shell penetration)`, where penetration = shell t for set-on/set-in handled as: outside projection measured from vessel OD; neck length = projection + t_shell + insideProjection. Flange from `flange(catalogue, nps, cls, type)`; blind from `flange(..., 'BL')`; bolting = count × (stud kg + 2 nuts kg) from `bolting(nps, cls)`; pad = annulus(od = padRule.odFactor × neck OD (default 2.0), id = neck OD, t = shell t or fixed); davit = `preset('davit', nps)`; cut-out = −1 × plate-circle(d = neck OD, t = shell t) when `cutoutDeduction`. LWN: flange dataset provides the full forged neck weight at a standard length; extra projection adds pipe at the LWN bore. Category per component: neck/flange/pad/blind/davit → `nozzle`; studs/nuts → `bolting`.
 
 ## 4. Supports (built-in parametric parts)
 
@@ -82,7 +85,7 @@ Shipped as `Part`s with inputs bound to `shell.OD`/`shell.t`/`equipment.operatin
 - Packing: `volume(bed height × π/4·ID², kgPerM3)`; support grid & hold-down → `area` items category `welded-internal` (support) / `packing` (hold-down loose) per preset metadata; distributors → fixed.
 - Demister: `area` → `packing` category by default (loose), flag to make welded.
 - Platforms: area = (span/360)·π/4·((ID+2t+2·clearance+2·width)² − (ID+2t+2·clearance)²) × preset kg/m²; handrail = outer arc length × kg/m; ladder = height × kg/m + cage; clips = part × count → `welded-external`.
-- Insulation: area = outside surface of selected elements (cylinder π·(OD+2·tins)·L, heads outside area at OD+2·tins) × (1 + extraPct); mass = area·tins·ρ + area·cladding kg/m². Reported with area, thickness, density, cladding, mass.
+- Insulation: area = outside surface of selected elements (cylinder π·(OD+2·tins)·L, heads outside area at OD+2·tins) × (1 + extraPct); mass = area·tins·ρ + area·cladding kg/m². Reported with area, thickness, density, cladding, mass. Builder contract in §16.6 (dished heads: inside surface offset by t + tins, plus the straight flange; cones π·(mean OD + 2·tins)·slant; flat heads π/4·(OD + 2·tins)²; an empty element list covers every element except skirts and girth flanges).
 - Lining: inside area × (t·ρ or kg/m²).
 
 ## 6. Exchanger specifics
@@ -338,18 +341,20 @@ entered (PartInstance.inputValues)  >  table (a table driving it, keyed on anoth
 
 ### 16.2 Builders
 
-Sections in pipeline and BOM order: `body`, `nozzles`, `supports`, `internals`, `piping`, `platforms`, `insulation`, `lining`, `attachments`. A `Builder(ctx: { equipment, settings, datasets })` returns `{ items, diagnostics, compartments?, testSides? }`; an item is a finished `LineItem` or a `PartRef` (part instance + line id, source, sourceId, equipment-relative path, label, flags, bucket override, extra bindings) that evaluate/ expands (step 4), plus where it sits (`elementId`, `side`, `levelRangeMm`) for displacement. Only the body builder supplies `compartments` (inside volumes, §8.1) and `testSides`. A builder that throws is an `evaluate.builder-failed` error and its rows are skipped.
+Sections in pipeline and BOM order: `body`, `nozzles`, `supports`, `internals`, `piping`, `platforms`, `insulation`, `lining`, `attachments`. A `Builder(ctx: { equipment, settings, datasets })` returns `{ items, diagnostics, compartments?, testSides? }`; an item is a finished `LineItem` or a `PartRef` (part instance + line id, source, sourceId, equipment-relative path, label, flags, bucket override, extra bindings) that evaluate/ expands (step 4), plus where it sits (`elementId`, `side`, `levelRangeMm`) for displacement. Only the body builder supplies `compartments` (inside volumes, §8.1) and `testSides`. A builder that throws is an `evaluate.builder-failed` error and its rows are skipped. A finished line may carry `provenance` by primitive id (dataset rows the builder looked up: flange, bolting, preset weights); evaluate/ appends them to that primitive's basis and to the line's provenance, like geometry's own dataset rows.
 
-`DEFAULT_BUILDERS` (M1.10):
+`DEFAULT_BUILDERS` (M1.10, extended by ADR-0022 — the element-stack body, nozzles and insulation are in §16.6):
 
 | Section | Builds | Line id |
 | --- | --- | --- |
-| `body` | custom body: one `fixed` line per bucket given in `lump`, category `loose`, bucket override = only that bucket (lump weights are per-bucket totals, not additive) | `<equipmentId>:lump:<bucket>` |
+| `body` | vessel/exchanger elements (§16.6); custom body: one `fixed` line per bucket given in `lump`, category `loose`, bucket override = only that bucket (lump weights are per-bucket totals, not additive) | `<elementId>:element`, `<equipmentId>:lump:<bucket>` |
+| `nozzles` | §16.6 | `<rowId>:nozzle`, `<rowId>:bolting` |
 | `supports` | each item's part instance | `<itemId>:part` |
 | `internals` | items of kind `part`, with the item's `shopFitted` / `installedDuringTest` flags | `<itemId>:part` |
+| `insulation` | §16.6 | `<layerId>:insulation` |
 | `attachments` | part instance, or loose weight: `fixed` line, category `loose`; `bucket: 'empty'` adds `bucketOverride { empty: true }`, `operating` follows the `loose` row | `<itemId>:part`, `<itemId>:loose` |
 
-Everything else waits for its builder (element stack and nozzles M3, trays/packing/demisters, piping, platforms, insulation, lining M3, exchanger M5, tank M6): rows of a section without a builder, vessel/exchanger elements, the tube bundle and the tank body are reported once per section as `evaluate.builder-missing` (warning, path = section) with a count, so a partial weight never looks complete.
+Everything else waits for its builder (trays/packing/demisters, piping, platforms, lining M3, exchanger bundle M5, tank M6): rows of a section without a builder, girth flanges (`element.unsupported`), the tube bundle and the tank body are reported once per section as `evaluate.builder-missing` (warning, path = section) with a count, so a partial weight never looks complete.
 
 ### 16.3 Part expansion and bindings
 
@@ -358,7 +363,7 @@ Per `PartRef`: `findPart` (diagnostic paths `<path>.partId` / `.partVersion`); a
 ### 16.4 Lines, buckets, liquids, allowance
 
 - Each primitive: material by `primitiveMaterialRequest` (skipped for rate kinds with no spec), geometry with the material density and the dataset resolvers (§1.1, §14.4). Line mass by `sumLineMass` (§1).
-- `EvaluatedLine`: `finishedKg`; `areaM2` = Σ signed primitive areas, `volumeM3` = Σ material volume of density primitives + Σ `volumeM3 × qty` of `volume` primitives (a liquid line's net liquid volume), both floored at 0 and omitted when no primitive has one; `orderedKg` is not set until heads and tank plates define it. `provenance`: the part (and pack rows), then each dataset row once. `buckets` by `resolveBuckets` (§8.1) with the project matrix and the equipment's row overrides; `allowancePct` by `allowancePct` (§9) with the equipment maturity and cell overrides.
+- `EvaluatedLine`: `finishedKg`; `areaM2` = Σ signed primitive areas, `volumeM3` = Σ material volume of density primitives + Σ `volumeM3 × qty` of `volume` primitives (a liquid line's net liquid volume), both floored at 0 and omitted when no primitive has one (a solid `volume` counts as material volume, not liquid); `orderedKg` = Σ (primitive `orderedKg` ?? `finishedKg`), set only when some primitive has an ordered mass (heads, ADR-0022), floored at 0. `provenance`: the part (and pack rows), then each dataset row once. `buckets` by `resolveBuckets` (§8.1) with the project matrix and the equipment's row overrides; `allowancePct` by `allowancePct` (§9) with the equipment maturity and cell overrides.
 - **Basis** (§11): a one-primitive line is the primitive's basis; otherwise `<local id>: <primitive basis>; … ⇒ <line kg> kg`, where the local id is the primitive id without the `<lineId>:` prefix. A primitive whose value came from a dataset row appends `[<describeProvenance>]`, e.g. `[pipe.b36 v1.0.0 row 6|40 (project override)]`. The part's input and expression lines go to `EquipmentResult.parts[].basis` (the PDF appendix, PRD §19.7).
 - **Liquids and test water** (§8): only when the body builder supplied `compartments`. Displacers are the evaluated item lines flagged `installedDuringTest` (material volume from geometry, else `finishedKg / ρ` of the first resolved material), with the builder's placement. A custom body has none (its lump carries them); liquids entered on it, or on a body without a volume model, give `evaluate.volume-missing` (path `liquids`), and so does the hydrotest of a body without a volume model (path `hydrotest`) unless `waterWeightOverride` is set. Test water density: `resolveTestWaterDensity` with the equipment override.
 - `weights = weightTriples(lines)` (§9), per unit.
@@ -370,7 +375,39 @@ Per `PartRef`: `findPart` (diagnostic paths `<path>.partId` / `.partVersion`); a
 - `EquipmentResult` (DATA-MODEL §5): `equipmentId`, `lines` (builder order, then liquids and test water), `weights`, `diagnostics`, `primitives` (every primitive: signed measures × qty, the material `{ specId, specName, familyId, form }` for the MTO, basis) and `parts` (per expanded instance: version, layer, inputs `{ name, value, unit, source }`, basis lines).
 - `EquipmentEvaluation.resolved` is what a snapshot freezes besides the inputs (DATA-MODEL §7): the project `settings`, the `parts` versions expanded (first-use order), `datasetRows` (`used()`) and `datasetVersions` (`usedVersions()`).
 - `ProjectResult`: `equipment` (one evaluation each, project order), `totals` (Σ weights × `qty`), `subCategories` (Σ × qty per sub-category in `order`; an unknown id follows with `evaluate.subcategory-unknown`), `softItems` (datasheet/preliminary equipment by fabrication total × qty, heaviest first, PRD §7) and the project `diagnostics`.
+- `PrimitiveResult.orderedKg` (× qty) is set where the primitive has an ordered mass (ADR-0022).
 - Performance (§12): libraries are built once per project, compiled parts and materials are memoised; a 300-line equipment of parts and loose weights evaluates in about 8 ms in Node (the M1.13 benchmark fixture is the gate).
+
+### 16.6 Element-stack, nozzle and insulation builders (ADR-0022)
+
+The vessel path of `drum-horizontal-cs` (TESTING §2). Builders emit primitives with category tags and never weigh; geometry/ weighs with the material evaluate/ resolves. Diagnostic paths are equipment-relative.
+
+**Body (`elementStackBodyBuilder`, the default `body`).** Vessel and exchanger elements, in stack order, one line `<elementId>:element` each (source `elements`, category `pressure`; a skirt is `support`), placed on its element; material `element.materialSpecId`, else the `plate` form-default.
+
+| Element | Primitive | Params |
+| --- | --- | --- |
+| `shell`, `spool`, cylindrical `skirt` | `cylinder` (`:shell`) | d, basis, t, L = length |
+| `cone`, conical `skirt` (`diameter2` ≠ `diameter`) | `cone` (`:cone`) | d1 = diameter, d2 = diameter2, basis, t, h = length |
+| `head-hemi`/`-ellip`/`-tori`/`-flat` | solid `volume` (`:head`) | `headGeometry` with the project plate series: volumeM3 = `solidVolumeM3` (dish + straight flange), areaM2 = mid area, orderedVolumeM3 = `blankSolidVolumeM3`; note = head, mid area and blank. Head diagnostics are reported on the element (`body.elements.<i>.<field>`); an invalid head weighs 0. |
+| `sphere-shell` | `sphere-zone` (`:sphere`) | R = (ID + t)/2, z from −R to R (A = 4πR²); no liquid volume yet (`element.volume-unsupported`, info) |
+| `girth-flange` | none | `element.unsupported` warning (no geometry rule; use a custom part) |
+
+Elements are additive along the axis: a head's straight flange is its own cylinder, so a shell between tangent lines whose heads have straight flanges is entered as TL–TL − 2·sf. Compartments (vessels only): the elements inside the envelope (all but skirts and girth flanges) as a `vesselCompartment` stack (§2.1); `geometry.stack-invalid` is reported on the element. A query with `elementId` uses that element alone (levels from its own bottom); `side: 'tube'` has none. Without a whole-vessel compartment (no elements, sphere shell, stack error) the builder supplies none and evaluate/ reports `evaluate.volume-missing`. Exchanger bodies get their element lines, no compartment, and the tube bundle stays `evaluate.builder-missing` (M5); tanks are unchanged; custom bodies give the lump lines.
+
+**Nozzles (`createNozzleBuilder({ flangeCatalogue })`, default `nozzleBuilder` with `flange.texasflange`).** Per row, line `<rowId>:nozzle` (category `categoryOverride ?? 'nozzle'`, label `N1 6" #150 WN × 2`), every primitive × row qty:
+
+- `:neck` `pipe(nps, schedule, L)`, L = (row projection ?? projection table: first row with nps ≤ maxNps, above the last the last) + t of the element it sits on + insideProjection. No neck for `LWN` (the catalogue weight includes the forged neck; `nozzle.lwn-neck` info).
+- `:flange` `fixed` = `flange(catalogue, nps, cls, flangeType).massKg` unless `none`; `:blind` = the `BL` row when `blind`. Form `forging`, spec `materialOverride.flange`.
+- `:pad` `annulus(od = pad.od ?? padRule.odFactor × neck OD, id = neck OD, t = pad.thickness ?? (fixed ? padRule.fixedMm : element t))` unless `pad: false`; spec `materialOverride.pad`.
+- `:davit` `fixed` = `preset('davit', nps).massKg` when `davit`.
+- `:cutout` `plate-circle(neck OD, element t)`, qty −row qty, in the element's material, when `cutoutDeduction`.
+- Bolting, only when a blind is fitted (the joint the vessel supplier closes): line `<rowId>:bolting`, category `bolting`, `:studs` `fixed` studKg × count·qty and `:nuts` `fixed` nutKg × 2·count·qty from `bolting(nps, cls)` columns `count`, `studKg`, `nutKg`; form `bolting`.
+- The element is `elementId`, else the first shell (`evaluate.element-unknown` for an unknown id); with no shell at all (`nozzle.shell-missing`) the neck is the projection only and there is no pad or cut-out. The neck OD comes from the pipe row; without it (`nozzle.neck-od-missing`) there is no pad or cut-out. Missing dataset rows are the resolver's `dataset.*` diagnostics on the row (path `nozzles.<i>.flangeType` / `.blind` / `.davit`); the rest of the row still counts. `bucketOverride` applies to both lines.
+- Pack projection tables and pad rules (§15.6) are not applied yet; the project settings are.
+
+**Insulation (`insulationBuilder`).** Per layer, line `<layerId>:insulation` (category `insulation`, label `Insulation (hot) 50 mm`): A = Σ outside area of the elements offset by t_ins (`elementOutsideAreaM2`, §5) × (1 + extraPct); primitives `:insulation` `area(A, t_ins/1000 × ρ)` and `:cladding` `area(A, claddingKgPerM2)`. Empty `elementIds` = every element except skirts and girth flanges; unknown or unsupported elements are `insulation.element-unknown` / `insulation.element-unsupported` warnings.
+
+**Supports.** Saddles, skirts-as-parts, legs and lugs stay part instances through `supportsBuilder` (§4, §16.3: `shell.OD`/`shell.t` bindings); the built-in saddle part is M2 item 7.
 
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 

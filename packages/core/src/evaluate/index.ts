@@ -2,7 +2,6 @@
 export { bodyBindings, elementBindings } from './bindings';
 export {
   BUILDER_SECTIONS,
-  DEFAULT_BUILDERS,
   attachmentsBuilder,
   customBodyBuilder,
   internalsBuilder,
@@ -16,6 +15,24 @@ export {
   type ItemPlacement,
   type PartRef,
 } from './builders';
+export { DEFAULT_BUILDERS } from './defaults';
+export {
+  ELEMENT_TYPE_NAMES,
+  elementDiameters,
+  elementHeadGeometry,
+  elementOutsideAreaM2,
+  elementStackBodyBuilder,
+  headInput,
+} from './elements';
+export { insulationBuilder } from './insulation';
+export {
+  DEFAULT_FLANGE_CATALOGUE,
+  createNozzleBuilder,
+  nozzleBuilder,
+  nozzleItems,
+  projectionFor,
+  type NozzleBuilderOptions,
+} from './nozzles';
 export {
   createEvaluationContext,
   evaluateEquipment,

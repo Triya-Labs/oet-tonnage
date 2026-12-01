@@ -1,0 +1,310 @@
+// Nozzle builder (docs/KERNEL.md §3, §16.6, ADR-0022, PRD §8.4): one nozzle row → a nozzle line (neck pipe,
+// flange, blind, reinforcing pad, davit, shell cut-out) and, when a blind closes the joint, a bolting line
+// (studs, nuts). Weights come from geometry/ (pipe, annulus, plate-circle) and from dataset rows the builder
+// looks up (flange, bolting, davit preset), which travel with their provenance. Lengths mm, masses kg.
+import type { DatasetResolver } from '../datasets/resolve';
+import type { Element, Equipment, NozzleRow } from '../model/equipment';
+import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
+import type { ProjectSettings } from '../model/settings';
+import type { Builder, BuiltItem } from './builders';
+
+/** Flange catalogue used when none is configured: the first PRD §13 catalogue. */
+export const DEFAULT_FLANGE_CATALOGUE = 'flange.texasflange';
+
+export interface NozzleBuilderOptions {
+  /** Flange dataset (`flange.<catalogue>` or the short name). Default `DEFAULT_FLANGE_CATALOGUE`. */
+  flangeCatalogue?: string | undefined;
+}
+
+/**
+ * Projection, mm, for an NPS from the project projection table (DATA-MODEL §1): the first row with
+ * `nps ≤ maxNps`; above the last row, the last row (open-ended). `undefined` for an empty table.
+ */
+export function projectionFor(table: ProjectSettings['projectionTable'], nps: number): number | undefined {
+  for (const row of table) if (nps <= row.maxNps + 1e-9) return row.projectionMm;
+  return table[table.length - 1]?.projectionMm;
+}
+
+/** Nominal size as printed in labels: `6"`, `1-1/2"` stays as the number given (`1.5"`). */
+const npsText = (nps: number): string => `${nps}"`;
+
+interface Shell {
+  element: Element;
+  t: number;
+}
+
+/** The element a nozzle sits on (KERNEL §3): `elementId`, else the first shell; with diagnostics. */
+function shellOf(
+  equipment: Equipment,
+  row: NozzleRow,
+  i: number,
+  diagnostics: Diagnostic[],
+): Shell | undefined {
+  const body = equipment.body;
+  const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : [];
+  if (row.elementId !== undefined) {
+    const e = elements.find((x) => x.id === row.elementId);
+    if (e) return { element: e, t: e.thickness };
+    diagnostics.push({
+      severity: 'warning',
+      code: 'evaluate.element-unknown',
+      message: `Nozzle ${row.mark}: element ${row.elementId} is not in the body; the first shell is used.`,
+      sourceId: row.id,
+      path: `nozzles.${i}.elementId`,
+    });
+  }
+  const shell = elements.find((x) => x.type === 'shell');
+  if (shell) return { element: shell, t: shell.thickness };
+  diagnostics.push({
+    severity: 'warning',
+    code: 'nozzle.shell-missing',
+    message: `Nozzle ${row.mark}: no shell element to sit on; the neck is the projection only, without pad or cut-out.`,
+    sourceId: row.id,
+    path: `nozzles.${i}`,
+  });
+  return undefined;
+}
+
+/**
+ * Builds one nozzle row (KERNEL §3). Exported for tests and for the exchanger builder (M5).
+ *
+ * - neck `pipe(nps, schedule, L)`, L = projection (row, else the projection table) + shell t + inside
+ *   projection; none for LWN (the catalogue weight includes the forged neck, `nozzle.lwn-neck` info) or when
+ *   the row has no projection and the table is empty;
+ * - flange `flange(catalogue, nps, cls, type)` and, when `blind`, `flange(…, 'BL')`, as `fixed` forgings;
+ * - pad `annulus(od = padRule.odFactor × neck OD | pad.od, id = neck OD, t = shell t | padRule.fixedMm |
+ *   pad.thickness)` unless `pad: false`;
+ * - davit `preset('davit', nps).massKg` when `davit`;
+ * - cut-out `−plate-circle(neck OD, shell t)` in the shell material when `settings.cutoutDeduction`;
+ * - bolting line when a blind is fitted: `count × studKg` studs + `2 × count × nutKg` nuts from
+ *   `bolting(nps, cls)` (the joint the vessel supplier closes; mating piping bolting is not vessel weight).
+ * Everything × row qty. The neck OD comes from the pipe row; without it there is no pad or cut-out.
+ */
+export function nozzleItems(
+  row: NozzleRow,
+  i: number,
+  ctx: { equipment: Equipment; settings: ProjectSettings; datasets: DatasetResolver },
+  options: NozzleBuilderOptions = {},
+): { items: BuiltItem[]; diagnostics: Diagnostic[] } {
+  const { equipment, settings, datasets } = ctx;
+  const diagnostics: Diagnostic[] = [];
+  const catalogue = options.flangeCatalogue ?? DEFAULT_FLANGE_CATALOGUE;
+  const q = row.qty;
+  const lineId = `${row.id}:nozzle`;
+  const primitives: Primitive[] = [];
+  const provenance: Record<string, Provenance[]> = {};
+  const report = (d: Diagnostic, field: string): void => {
+    diagnostics.push({ ...d, sourceId: row.id, path: `nozzles.${i}.${field}` });
+  };
+  const mo = row.materialOverride ?? {};
+  const spec = (id: string | undefined) => (id === undefined ? {} : { materialSpecId: id });
+
+  const shell = shellOf(equipment, row, i, diagnostics);
+  const pipe = datasets.pipe(row.nps, row.schedule);
+  const neckOd = pipe.ok ? pipe.value.od : undefined;
+  if (!pipe.ok && shell) {
+    diagnostics.push({
+      severity: 'warning',
+      code: 'nozzle.neck-od-missing',
+      message: `Nozzle ${row.mark}: no pipe row for NPS ${row.nps} SCH ${row.schedule}, so no neck OD; pad and cut-out are left out.`,
+      sourceId: row.id,
+      path: `nozzles.${i}.schedule`,
+    });
+  }
+
+  // neck
+  if (row.flangeType === 'LWN') {
+    diagnostics.push({
+      severity: 'info',
+      code: 'nozzle.lwn-neck',
+      message: `Nozzle ${row.mark}: the LWN catalogue weight includes its forged neck at the catalogue length; extra projection is not added.`,
+      sourceId: row.id,
+      path: `nozzles.${i}.flangeType`,
+    });
+  } else {
+    const projection = row.projection ?? projectionFor(settings.projectionTable, row.nps);
+    if (projection !== undefined) {
+      const L = projection + (shell?.t ?? 0) + (row.insideProjection ?? 0);
+      primitives.push({
+        id: `${lineId}:neck`,
+        kind: 'pipe',
+        params: { nps: row.nps, schedule: row.schedule, L },
+        qty: q,
+        form: 'pipe',
+        ...spec(mo.neck),
+      });
+    }
+  }
+
+  // flange and blind
+  const flanged = row.flangeType !== 'none';
+  if (flanged) {
+    const f = datasets.flange(catalogue, row.nps, row.cls, row.flangeType);
+    if (f.ok) {
+      const id = `${lineId}:flange`;
+      primitives.push({
+        id,
+        kind: 'fixed',
+        params: { kg: f.value.kg },
+        qty: q,
+        form: 'forging',
+        ...spec(mo.flange),
+      });
+      provenance[id] = [f.value.provenance];
+    } else report(f.diagnostic, 'flangeType');
+  }
+  if (flanged && row.blind) {
+    const b = datasets.flange(catalogue, row.nps, row.cls, 'BL');
+    if (b.ok) {
+      const id = `${lineId}:blind`;
+      primitives.push({
+        id,
+        kind: 'fixed',
+        params: { kg: b.value.kg },
+        qty: q,
+        form: 'forging',
+        ...spec(mo.flange),
+      });
+      provenance[id] = [b.value.provenance];
+    } else report(b.diagnostic, 'blind');
+  }
+
+  // pad
+  if (shell && neckOd !== undefined && row.pad !== false) {
+    const rule = settings.padRule;
+    const pad = row.pad ?? {};
+    const od = pad.od ?? rule.odFactor * neckOd;
+    const t = pad.thickness ?? (rule.thicknessMode === 'fixed' ? rule.fixedMm : shell.t);
+    if (t !== undefined) {
+      primitives.push({
+        id: `${lineId}:pad`,
+        kind: 'annulus',
+        params: { od, id: neckOd, t },
+        qty: q,
+        form: 'plate',
+        ...spec(mo.pad),
+      });
+    }
+  }
+
+  // davit
+  if (row.davit) {
+    const d = datasets.preset('davit', String(row.nps));
+    const kg = d.ok ? d.value.values['massKg'] : undefined;
+    if (d.ok && typeof kg === 'number') {
+      const id = `${lineId}:davit`;
+      primitives.push({ id, kind: 'fixed', params: { kg }, qty: q });
+      provenance[id] = [d.value.provenance];
+    } else if (d.ok) {
+      report(
+        {
+          severity: 'error',
+          code: 'dataset.value-missing',
+          message: `preset.davit row ${row.nps} has no massKg.`,
+        },
+        'davit',
+      );
+    } else report(d.diagnostic, 'davit');
+  }
+
+  // cut-out
+  if (shell && neckOd !== undefined && settings.cutoutDeduction) {
+    primitives.push({
+      id: `${lineId}:cutout`,
+      kind: 'plate-circle',
+      params: { d: neckOd, t: shell.t },
+      qty: -q,
+      form: 'plate',
+      ...spec(shell.element.materialSpecId),
+    });
+  }
+
+  const items: BuiltItem[] = [];
+  const label = `${row.mark} ${npsText(row.nps)} #${row.cls}${flanged ? ` ${row.flangeType}` : ''}${q === 1 ? '' : ` × ${q}`}`;
+  const line: LineItem = {
+    id: lineId,
+    source: 'nozzles',
+    sourceId: row.id,
+    label,
+    category: row.categoryOverride ?? 'nozzle',
+    primitives,
+    flags: {},
+  };
+  if (row.bucketOverride) line.bucketOverride = row.bucketOverride;
+  items.push({ line, provenance, elementId: row.elementId });
+
+  // bolting (blind fitted)
+  if (flanged && row.blind) {
+    const b = datasets.bolting(row.nps, row.cls);
+    if (!b.ok) report(b.diagnostic, 'blind');
+    else {
+      const v = b.value.values;
+      const count = v['count'];
+      const studKg = v['studKg'];
+      const nutKg = v['nutKg'];
+      if (typeof count !== 'number' || typeof studKg !== 'number' || typeof nutKg !== 'number') {
+        report(
+          {
+            severity: 'error',
+            code: 'dataset.value-missing',
+            message: `${b.value.provenance.source ?? 'bolting'} row ${b.value.provenance.rowId ?? ''} needs count, studKg and nutKg.`,
+          },
+          'blind',
+        );
+      } else {
+        const boltId = `${row.id}:bolting`;
+        const bolt: LineItem = {
+          id: boltId,
+          source: 'nozzles',
+          sourceId: row.id,
+          label: `${row.mark} bolting ${npsText(row.nps)} #${row.cls}${q === 1 ? '' : ` × ${q}`}`,
+          category: 'bolting',
+          primitives: [
+            {
+              id: `${boltId}:studs`,
+              kind: 'fixed',
+              params: { kg: studKg },
+              qty: count * q,
+              form: 'bolting',
+              ...spec(mo.bolting),
+            },
+            {
+              id: `${boltId}:nuts`,
+              kind: 'fixed',
+              params: { kg: nutKg },
+              qty: 2 * count * q,
+              form: 'bolting',
+              ...spec(mo.bolting),
+            },
+          ],
+          flags: {},
+        };
+        if (row.bucketOverride) bolt.bucketOverride = row.bucketOverride;
+        const prov = [b.value.provenance];
+        items.push({
+          line: bolt,
+          provenance: { [`${boltId}:studs`]: prov, [`${boltId}:nuts`]: prov },
+          elementId: row.elementId,
+        });
+      }
+    }
+  }
+  return { items, diagnostics };
+}
+
+/** A nozzles-section builder with the given options (KERNEL §16.6). */
+export function createNozzleBuilder(options: NozzleBuilderOptions = {}): Builder {
+  return (ctx) => {
+    const items: BuiltItem[] = [];
+    const diagnostics: Diagnostic[] = [];
+    ctx.equipment.nozzles.forEach((row, i) => {
+      const r = nozzleItems(row, i, ctx, options);
+      items.push(...r.items);
+      diagnostics.push(...r.diagnostics);
+    });
+    return { items, diagnostics };
+  };
+}
+
+/** The default nozzle builder: flanges from `DEFAULT_FLANGE_CATALOGUE`. */
+export const nozzleBuilder: Builder = createNozzleBuilder();

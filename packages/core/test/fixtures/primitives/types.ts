@@ -9,7 +9,7 @@ export interface PrimitiveFixture {
   params: Record<string, ParamValue>;
   /** Defaults to 1. */
   qty?: number;
-  /** Density of the resolved material, kg/m³. Omitted for rate kinds. */
+  /** Density of the resolved material, kg/m³. Omitted for rate kinds (a solid `volume` needs it). */
   density?: number;
   /** Stub dataset rows the evaluator would get from `datasets/` (synthetic values, not shipped data). */
   pipeRow?: { od: number; wall: number };
@@ -25,6 +25,8 @@ export interface PrimitiveFixture {
     lengthM?: number;
     /** Mass per metre used, kg/m. */
     kgPerM?: number;
+    /** Ordered mass, kg, × qty (solid `volume` with `orderedVolumeM3`). */
+    orderedKg?: number;
     /** Exact basis string, when the case pins it. */
     basis?: string;
   };
