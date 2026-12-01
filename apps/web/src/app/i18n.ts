@@ -4,6 +4,9 @@ import { en } from './strings.en';
 
 export type StringKey = keyof typeof en;
 
-export function t(key: StringKey): string {
-  return en[key];
+/** The English string for `key`, with `{name}` placeholders replaced from `vars`. */
+export function t(key: StringKey, vars?: Readonly<Record<string, string | number>>): string {
+  const text: string = en[key];
+  if (!vars) return text;
+  return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
 }

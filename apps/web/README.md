@@ -7,7 +7,8 @@ The Tonnage PWA: React 19 + TypeScript + Vite, TanStack Table under `EditableTab
 | --- | --- |
 | `src/app/` | App root, i18n (`t()` + `strings.en.ts`), theme application, PWA update banner |
 | `src/workbench/` | Three-pane shell: top bar, project tree, equipment editor, live panel |
-| `src/store/` | Zustand stores; the only place that persists anything |
+| `src/store/` | Zustand stores; the only place that persists anything (ADR-0028): `project.ts` (open project + undo/redo), `db.ts` (IndexedDB), `session.ts` (autosave, reopen), `evaluation.ts` (live `ProjectResult`), `ui.ts` (theme, drawers) |
+| `src/datasets/` | The evaluation environment: vendored `datasets/` and built-in parts as lazy chunks |
 | `src/styles/` | Design tokens (`tokens.css`), self-hosted font, base styles |
 | `public/` | Icons, manifest assets, `theme-init.js` (applies the theme before first paint) |
 | `e2e/` | Playwright specs, run against the production build |

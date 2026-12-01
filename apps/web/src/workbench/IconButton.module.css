@@ -25,3 +25,13 @@
   height: var(--icon-sm);
   stroke-width: var(--icon-stroke);
 }
+
+.button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.button:disabled:hover {
+  background: transparent;
+  color: var(--text-muted);
+}

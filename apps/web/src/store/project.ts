@@ -1,0 +1,181 @@
+// The open project (ARCHITECTURE §5, ADR-0028): one in-memory `ProjectDoc`, edited by immutable updates,
+// with an undo/redo history of documents. Evaluation and persistence watch this store from outside
+// (./session.ts, ./evaluation.ts); the store itself does no I/O and computes no weight.
+import { createIdFactory, type Equipment, type ProjectDoc } from '@oet/tonnage-core';
+import { create } from 'zustand';
+import { createEquipment, createProject, nextTag } from './defaults';
+import { canRedo, canUndo, commit, createHistory, redo, undo, type History } from './history';
+
+/** Equipment editor tabs (PRD §22), in display order. */
+export const EDITOR_TABS = [
+  'elements',
+  'nozzles',
+  'supports',
+  'internals',
+  'piping',
+  'platforms',
+  'insulation',
+  'attachments',
+  'settings',
+] as const;
+export type EditorTab = (typeof EDITOR_TABS)[number];
+
+export interface ProjectStoreDeps {
+  /** Clock, ms since the epoch. */
+  now: () => number;
+  /** New UUID v7. */
+  newId: () => string;
+}
+
+const browserDeps = (): ProjectStoreDeps => {
+  const now = () => Date.now();
+  return {
+    now,
+    newId: createIdFactory({ now, randomBytes: (n) => crypto.getRandomValues(new Uint8Array(n)) }),
+  };
+};
+
+let deps: ProjectStoreDeps = browserDeps();
+
+/** Replaces the clock and id source (tests). */
+export function configureProjectStore(next: ProjectStoreDeps): void {
+  deps = next;
+}
+
+export interface ProjectState {
+  history: History<ProjectDoc> | null;
+  canUndo: boolean;
+  canRedo: boolean;
+  selectedEquipmentId: string | null;
+  activeTab: EditorTab;
+
+  /** Opens `doc` with a fresh history; selects its first equipment. */
+  open: (doc: ProjectDoc) => void;
+  close: () => void;
+  /** Creates, opens and returns a new project. */
+  newProject: (name: string) => ProjectDoc;
+  /**
+   * Applies `recipe` to the open project as one undo step (or merged into the previous step when `key`
+   * repeats within a second). A recipe that returns its input changes nothing.
+   */
+  edit: (recipe: (doc: ProjectDoc) => ProjectDoc, key?: string) => void;
+  undo: () => void;
+  redo: () => void;
+  renameProject: (name: string) => void;
+  /** Adds a blank equipment (to `subCategoryId`, else the selected equipment's, else the first) and selects it. */
+  addEquipment: (subCategoryId?: string) => string;
+  updateEquipment: (id: string, patch: Partial<Omit<Equipment, 'id'>>, key?: string) => void;
+  removeEquipment: (id: string) => void;
+  selectEquipment: (id: string | null) => void;
+  setActiveTab: (tab: EditorTab) => void;
+}
+
+const flags = (h: History<ProjectDoc> | null) => ({
+  canUndo: h !== null && canUndo(h),
+  canRedo: h !== null && canRedo(h),
+});
+
+export const useProjectStore = create<ProjectState>()((set, get) => {
+  const edit: ProjectState['edit'] = (recipe, key) => {
+    const h = get().history;
+    if (!h) return;
+    const next = recipe(h.present);
+    if (next === h.present) return;
+    const at = deps.now();
+    const stamped = { ...next, updatedAt: new Date(at).toISOString() };
+    const history = commit(h, stamped, { key, at });
+    set({ history, ...flags(history) });
+  };
+
+  return {
+    history: null,
+    canUndo: false,
+    canRedo: false,
+    selectedEquipmentId: null,
+    activeTab: 'elements',
+
+    open: (doc) => {
+      const history = createHistory(doc);
+      set({ history, ...flags(history), selectedEquipmentId: doc.equipment[0]?.id ?? null });
+    },
+    close: () => set({ history: null, canUndo: false, canRedo: false, selectedEquipmentId: null }),
+    newProject: (name) => {
+      const doc = createProject({ newId: deps.newId, now: new Date(deps.now()).toISOString(), name });
+      get().open(doc);
+      return doc;
+    },
+    edit,
+    undo: () => {
+      const h = get().history;
+      if (!h) return;
+      const history = undo(h);
+      set({ history, ...flags(history) });
+    },
+    redo: () => {
+      const h = get().history;
+      if (!h) return;
+      const history = redo(h);
+      set({ history, ...flags(history) });
+    },
+    renameProject: (name) => {
+      const trimmed = name.trim();
+      if (trimmed === '') return;
+      edit((doc) => (doc.name === trimmed ? doc : { ...doc, name: trimmed }), 'project:name');
+    },
+    addEquipment: (subCategoryId) => {
+      const id = deps.newId();
+      edit((doc) => {
+        const selected = doc.equipment.find((e) => e.id === get().selectedEquipmentId);
+        const sub =
+          subCategoryId ??
+          selected?.subCategoryId ??
+          [...doc.subCategories].sort((a, b) => a.order - b.order)[0]?.id;
+        if (sub === undefined) return doc;
+        const eq = createEquipment({
+          newId: () => id,
+          subCategoryId: sub,
+          tag: nextTag(doc.equipment.map((e) => e.tag)),
+        });
+        return { ...doc, equipment: [...doc.equipment, eq] };
+      });
+      set({ selectedEquipmentId: id });
+      return id;
+    },
+    updateEquipment: (id, patch, key) => {
+      edit(
+        (doc) => {
+          const i = doc.equipment.findIndex((e) => e.id === id);
+          const current = doc.equipment[i];
+          if (!current) return doc;
+          const changed = (Object.keys(patch) as (keyof typeof patch)[]).some(
+            (k) => !Object.is(current[k], patch[k]),
+          );
+          if (!changed) return doc;
+          const equipment = doc.equipment.slice();
+          equipment[i] = { ...current, ...patch } as Equipment;
+          return { ...doc, equipment };
+        },
+        key && `equipment:${id}:${key}`,
+      );
+    },
+    removeEquipment: (id) => {
+      const doc = get().history?.present;
+      const i = doc?.equipment.findIndex((e) => e.id === id) ?? -1;
+      if (!doc || i < 0) return;
+      edit((d) => ({ ...d, equipment: d.equipment.filter((e) => e.id !== id) }));
+      if (get().selectedEquipmentId === id) {
+        const neighbour = doc.equipment[i + 1] ?? doc.equipment[i - 1];
+        set({ selectedEquipmentId: neighbour?.id ?? null });
+      }
+    },
+    selectEquipment: (id) => set({ selectedEquipmentId: id }),
+    setActiveTab: (tab) => set({ activeTab: tab }),
+  };
+});
+
+/** The open project, or null. */
+export const selectDoc = (s: ProjectState): ProjectDoc | null => s.history?.present ?? null;
+
+/** The selected equipment if it still exists in the open project (undo can remove it). */
+export const selectEquipment = (s: ProjectState): Equipment | null =>
+  s.history?.present.equipment.find((e) => e.id === s.selectedEquipmentId) ?? null;

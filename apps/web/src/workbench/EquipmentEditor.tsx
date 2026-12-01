@@ -1,27 +1,267 @@
+// Centre pane (PRD §22): equipment header, section tabs, the section's table, a status strip and — at
+// ≤1366 px, where the live panel is a drawer — the five totals. The tables arrive with M3 items 3–5.
+import { MATURITIES, type Equipment, type Maturity } from '@oet/tonnage-core';
+import { Trash2 } from 'lucide-react';
+import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { t } from '../app/i18n';
+import { equipmentResult, useEvaluationStore } from '../store/evaluation';
+import { EDITOR_TABS, selectDoc, selectEquipment, useProjectStore, type EditorTab } from '../store/project';
+import { formatSummaryMass } from './format';
+import { IconButton } from './IconButton';
+import { NewProjectButton } from './NewProjectButton';
 import { WEIGHT_KINDS } from './weights';
 import styles from './EquipmentEditor.module.css';
 
+/** A text field whose draft is local; valid values are committed as one coalesced undo step per field. */
+function Field({
+  label,
+  value,
+  validate,
+  commit,
+  inputMode,
+  size,
+}: {
+  label: string;
+  value: string;
+  /** Returns an error message, or undefined when `text` can be committed. */
+  validate: (text: string) => string | undefined;
+  commit: (text: string) => void;
+  inputMode?: 'numeric' | 'text';
+  size: 's' | 'm' | 'l';
+}) {
+  const [draft, setDraft] = useState(value);
+  // Follow the store (undo/redo, another equipment): adjust state during render, not in an effect.
+  const [shown, setShown] = useState(value);
+  if (shown !== value) {
+    setShown(value);
+    setDraft(value);
+  }
+  const error = validate(draft);
+  const errorId = useId();
+  return (
+    <label className={styles.field} data-size={size}>
+      <span className={styles.fieldLabel}>{label}</span>
+      <input
+        className={styles.input}
+        value={draft}
+        inputMode={inputMode}
+        aria-invalid={error ? true : undefined}
+        aria-describedby={error ? errorId : undefined}
+        onChange={(e) => {
+          setDraft(e.target.value);
+          if (validate(e.target.value) === undefined) commit(e.target.value);
+        }}
+        onBlur={() => setDraft(value)}
+      />
+      {error && (
+        <span id={errorId} className={styles.fieldError} role="alert">
+          {error}
+        </span>
+      )}
+    </label>
+  );
+}
+
+function EquipmentHeader({ equipment }: { equipment: Equipment }) {
+  const update = useProjectStore((s) => s.updateEquipment);
+  const remove = useProjectStore((s) => s.removeEquipment);
+  const id = equipment.id;
+  return (
+    <div className={styles.header}>
+      <Field
+        label={t('equipment.tag')}
+        value={equipment.tag}
+        size="m"
+        validate={(v) => (v.trim() === '' ? t('equipment.tagRequired') : undefined)}
+        commit={(v) => update(id, { tag: v.trim() }, 'tag')}
+      />
+      <Field
+        label={t('equipment.service')}
+        value={equipment.service ?? ''}
+        size="l"
+        validate={() => undefined}
+        commit={(v) => {
+          const service = v.trim();
+          if (service === '') {
+            const { service: _drop, ...rest } = equipment;
+            useProjectStore
+              .getState()
+              .edit(
+                (doc) => ({ ...doc, equipment: doc.equipment.map((e) => (e.id === id ? rest : e)) }),
+                `equipment:${id}:service`,
+              );
+          } else update(id, { service }, 'service');
+        }}
+      />
+      <Field
+        label={t('equipment.qty')}
+        value={String(equipment.qty)}
+        size="s"
+        inputMode="numeric"
+        validate={(v) => (/^\s*[1-9]\d*\s*$/.test(v) ? undefined : t('equipment.qtyInvalid'))}
+        commit={(v) => update(id, { qty: Number(v) }, 'qty')}
+      />
+      <label className={styles.field} data-size="m">
+        <span className={styles.fieldLabel}>{t('equipment.maturity')}</span>
+        <select
+          className={styles.input}
+          data-maturity={equipment.maturity}
+          value={equipment.maturity}
+          onChange={(e) => update(id, { maturity: e.target.value as Maturity })}
+        >
+          {MATURITIES.map((m) => (
+            <option key={m} value={m}>
+              {t(`maturity.${m}`)}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className={styles.readonly}>
+        <span className={styles.fieldLabel}>{t('equipment.rev')}</span>
+        <span className={styles.readonlyValue}>{equipment.workingRev}</span>
+      </div>
+      <div className={styles.readonly}>
+        <span className={styles.fieldLabel}>{t('equipment.type')}</span>
+        <span className={styles.readonlyValue}>{t(`type.${equipment.type}`)}</span>
+      </div>
+      <div className={styles.headerSpacer} />
+      <IconButton label={t('equipment.remove', { tag: equipment.tag })} onClick={() => remove(id)}>
+        <Trash2 />
+      </IconButton>
+    </div>
+  );
+}
+
+function Tabs({ active, onSelect }: { active: EditorTab; onSelect: (tab: EditorTab) => void }) {
+  const refs = useRef<Partial<Record<EditorTab, HTMLButtonElement | null>>>({});
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    const i = EDITOR_TABS.indexOf(active);
+    const n = EDITOR_TABS.length;
+    const next =
+      e.key === 'ArrowRight'
+        ? EDITOR_TABS[(i + 1) % n]
+        : e.key === 'ArrowLeft'
+          ? EDITOR_TABS[(i - 1 + n) % n]
+          : e.key === 'Home'
+            ? EDITOR_TABS[0]
+            : e.key === 'End'
+              ? EDITOR_TABS[n - 1]
+              : undefined;
+    if (!next) return;
+    e.preventDefault();
+    onSelect(next);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div className={styles.tabs} role="tablist" aria-label={t('tab.list')} onKeyDown={onKeyDown}>
+      {EDITOR_TABS.map((tab) => (
+        <button
+          key={tab}
+          ref={(el) => {
+            refs.current[tab] = el;
+          }}
+          type="button"
+          role="tab"
+          id={`tab-${tab}`}
+          aria-controls={`tabpanel-${tab}`}
+          aria-selected={tab === active}
+          tabIndex={tab === active ? 0 : -1}
+          className={styles.tab}
+          onClick={() => onSelect(tab)}
+        >
+          {t(`tab.${tab}`)}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function Empty({ title, hint, action }: { title: string; hint: string; action?: ReactNode }) {
+  return (
+    <div className={styles.body}>
+      <div className={styles.empty}>
+        <h1 className={styles.emptyTitle}>{title}</h1>
+        <p className={styles.emptyHint}>{hint}</p>
+        {action && <div className={styles.emptyAction}>{action}</div>}
+      </div>
+    </div>
+  );
+}
+
 export function EquipmentEditor({ className }: { className?: string | undefined }) {
+  const doc = useProjectStore(selectDoc);
+  const equipment = useProjectStore(selectEquipment);
+  const activeTab = useProjectStore((s) => s.activeTab);
+  const setActiveTab = useProjectStore((s) => s.setActiveTab);
+  const addEquipment = useProjectStore((s) => s.addEquipment);
+  const result = useEvaluationStore((s) => (s.evaluated === doc ? s.result : null));
+  const eqResult = equipment ? equipmentResult(result, equipment.id) : null;
+  const errors = eqResult?.diagnostics.filter((d) => d.severity === 'error').length ?? 0;
+  const warnings = eqResult?.diagnostics.filter((d) => d.severity === 'warning').length ?? 0;
+
   return (
     <main className={`${styles.editor} ${className ?? ''}`} aria-label={t('editor.title')}>
-      <div className={styles.body}>
-        <div className={styles.empty}>
-          <h1 className={styles.emptyTitle}>{t('editor.emptyTitle')}</h1>
-          <p className={styles.emptyHint}>{t('editor.emptyHint')}</p>
-        </div>
+      {!doc && (
+        <Empty
+          title={t('editor.noProjectTitle')}
+          hint={t('editor.noProjectHint')}
+          action={<NewProjectButton />}
+        />
+      )}
+      {doc && !equipment && (
+        <Empty
+          title={t('editor.noEquipmentTitle')}
+          hint={t('editor.noEquipmentHint')}
+          action={
+            <button type="button" className={styles.secondary} onClick={() => addEquipment()}>
+              {t('tree.addEquipment')}
+            </button>
+          }
+        />
+      )}
+      {doc && equipment && (
+        <>
+          <EquipmentHeader key={equipment.id} equipment={equipment} />
+          <Tabs active={activeTab} onSelect={setActiveTab} />
+          <div
+            className={styles.panel}
+            role="tabpanel"
+            id={`tabpanel-${activeTab}`}
+            aria-labelledby={`tab-${activeTab}`}
+          >
+            <p className={styles.tabHint}>{t(`tabHint.${activeTab}`)}</p>
+          </div>
+        </>
+      )}
+      <div className={styles.status} role="status">
+        {equipment
+          ? eqResult
+            ? t('editor.diagnostics', { errors, warnings })
+            : t('live.loadingDatasets')
+          : t('editor.status')}
       </div>
-      <div className={styles.status}>{t('editor.status')}</div>
       {/* At ≤1366 px the live panel is a drawer, so the five totals stay on screen here (PRD §22). */}
       <dl className={styles.totals} data-testid="totals-strip">
-        {WEIGHT_KINDS.map((w) => (
-          <div key={w.id} className={styles.total}>
-            <dt>{t(w.label)}</dt>
-            <dd className="num" title={t('live.notComputed')}>
-              —
-            </dd>
-          </div>
-        ))}
+        {WEIGHT_KINDS.map((w) => {
+          const m = formatSummaryMass(
+            eqResult?.weights[w.id]?.total,
+            doc?.unitSystem ?? 'metric',
+            doc?.settings.rounding,
+          );
+          return (
+            <div key={w.id} className={styles.total}>
+              <dt>{t(w.label)}</dt>
+              <dd
+                className="num"
+                data-live={eqResult ? 'true' : undefined}
+                title={eqResult ? undefined : t('live.notComputed')}
+              >
+                {m.text}
+                {eqResult && <span className={styles.totalUnit}> {m.unit}</span>}
+              </dd>
+            </div>
+          );
+        })}
       </dl>
     </main>
   );

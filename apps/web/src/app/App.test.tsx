@@ -1,5 +1,7 @@
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { startEvaluation } from '../store/evaluation';
+import { configureProjectStore, selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { App } from './App';
 
@@ -17,7 +19,8 @@ beforeAll(() => {
 describe('workbench shell', () => {
   beforeEach(() => {
     localStorage.clear();
-    act(() => useUiStore.setState({ theme: 'light', livePanelOpen: false }));
+    act(() => useUiStore.setState({ theme: 'light', livePanelOpen: false, treeOpen: false }));
+    act(() => useProjectStore.getState().close());
   });
   afterEach(cleanup);
 
@@ -55,5 +58,111 @@ describe('workbench shell', () => {
     );
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.getByRole('button', { name: 'Show live panel' })).toBeTruthy();
+  });
+});
+
+describe('workbench wired to the project store', () => {
+  let stopEvaluation: (() => void) | undefined;
+  beforeEach(() => {
+    let n = 0;
+    let clock = Date.parse('2026-12-01T10:00:00Z');
+    configureProjectStore({
+      now: () => (clock += 5000),
+      newId: () => `0190a1b2-0000-7000-8000-${(++n).toString(16).padStart(12, '0')}`,
+    });
+    act(() => useProjectStore.getState().close());
+    act(() => useUiStore.setState({ theme: 'light', livePanelOpen: false, treeOpen: false }));
+  });
+  afterEach(() => {
+    stopEvaluation?.();
+    stopEvaluation = undefined;
+    cleanup();
+  });
+
+  it('creates a project from the empty state and lists its sub-categories in the tree', () => {
+    render(<App />);
+    fireEvent.click(within(screen.getByRole('main')).getByRole('button', { name: 'New project' }));
+    const tree = screen.getByRole('navigation', { name: 'Project tree' });
+    for (const g of ['Columns', 'Vessels', 'Exchangers', 'Tanks']) {
+      expect(within(tree).getByRole('heading', { name: g })).toBeTruthy();
+    }
+    expect(screen.getByRole('textbox', { name: 'Project name' })).toHaveProperty('value', 'Untitled project');
+  });
+
+  it('adds equipment from the tree, opens it in the editor and edits it with undo/redo', () => {
+    render(<App />);
+    act(() => void useProjectStore.getState().newProject('P'));
+    fireEvent.click(screen.getByRole('button', { name: 'Add a blank equipment to Vessels' }));
+    const tag = screen.getByRole('textbox', { name: 'Tag' });
+    expect(tag).toHaveProperty('value', 'EQ-1');
+    fireEvent.change(tag, { target: { value: 'V-101' } });
+    expect(within(screen.getByRole('navigation', { name: 'Project tree' })).getByText('V-101')).toBeTruthy();
+    // Ctrl+Z outside a text field undoes the project edit.
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true });
+    expect(screen.getByRole('textbox', { name: 'Tag' })).toHaveProperty('value', 'EQ-1');
+    fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true, shiftKey: true });
+    expect(screen.getByRole('textbox', { name: 'Tag' })).toHaveProperty('value', 'V-101');
+    // The top-bar buttons do the same.
+    fireEvent.click(screen.getByRole('button', { name: 'Undo (Ctrl+Z)' }));
+    expect(screen.getByRole('textbox', { name: 'Tag' })).toHaveProperty('value', 'EQ-1');
+    fireEvent.click(screen.getByRole('button', { name: 'Redo (Ctrl+Shift+Z)' }));
+    expect(screen.getByRole('textbox', { name: 'Tag' })).toHaveProperty('value', 'V-101');
+  });
+
+  it('never commits an empty tag or a bad qty, and says what to change', () => {
+    render(<App />);
+    act(() => {
+      useProjectStore.getState().newProject('P');
+      useProjectStore.getState().addEquipment();
+    });
+    fireEvent.change(screen.getByRole('textbox', { name: 'Tag' }), { target: { value: ' ' } });
+    expect(screen.getByRole('alert').textContent).toBe('Tag cannot be empty.');
+    fireEvent.change(screen.getByRole('textbox', { name: 'Qty' }), { target: { value: '0' } });
+    expect(screen.getAllByRole('alert').map((a) => a.textContent)).toContain(
+      'Qty must be a whole number of 1 or more.',
+    );
+    const eq = selectDoc(useProjectStore.getState())!.equipment[0]!;
+    expect(eq.tag).toBe('EQ-1');
+    expect(eq.qty).toBe(1);
+  });
+
+  it('moves between section tabs with the arrow keys', () => {
+    render(<App />);
+    act(() => {
+      useProjectStore.getState().newProject('P');
+      useProjectStore.getState().addEquipment();
+    });
+    const tabs = screen.getByRole('tablist', { name: 'Equipment sections' });
+    expect(within(tabs).getAllByRole('tab')).toHaveLength(9);
+    const elements = within(tabs).getByRole('tab', { name: 'Elements' });
+    expect(elements.getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(elements, { key: 'ArrowRight' });
+    expect(within(tabs).getByRole('tab', { name: 'Nozzles' }).getAttribute('aria-selected')).toBe('true');
+    fireEvent.keyDown(tabs, { key: 'End' });
+    expect(within(tabs).getByRole('tab', { name: 'Settings' }).getAttribute('aria-selected')).toBe('true');
+    expect(screen.getByRole('tabpanel').getAttribute('aria-labelledby')).toBe('tab-settings');
+  });
+
+  it('shows the kernel weights of the selected equipment in the live panel and the tree', async () => {
+    // A custom lump of 2500 kg fabrication only (other buckets 0). The live panel prints the kernel's
+    // total for fabrication in t to 2 decimals; the rest stay 0.00 t.
+    stopEvaluation = startEvaluation({ delayMs: 0, load: async () => ({ env: {}, diagnostics: [] }) });
+    render(<App />);
+    act(() => {
+      useProjectStore.getState().newProject('P');
+      const id = useProjectStore.getState().addEquipment();
+      useProjectStore
+        .getState()
+        .updateEquipment(id, { body: { kind: 'custom', lump: { fabrication: 2500 } } });
+    });
+    const fabrication = screen.getByTestId('weight-fabrication');
+    await waitFor(() => expect(fabrication.querySelector('dd')?.getAttribute('data-live')).toBe('true'));
+    const shown = fabrication.querySelector('dd span')!.textContent!;
+    const tree = screen.getByRole('navigation', { name: 'Project tree' });
+    // Same figure in the tree as in the live panel.
+    expect(within(tree).getByTitle('Fabrication weight, total incl. allowance').textContent).toBe(
+      shown.trim(),
+    );
+    expect(screen.getByTestId('weight-empty').querySelector('dd span')!.textContent).toMatch(/^0\.00/);
   });
 });

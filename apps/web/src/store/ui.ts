@@ -17,8 +17,11 @@ interface UiState {
   theme: ThemePreference;
   /** Live-panel drawer, only used at widths ≤1366 px where the panel is not docked. */
   livePanelOpen: boolean;
+  /** Project-tree drawer, only used at widths ≤1366 px where the tree is an icon rail. */
+  treeOpen: boolean;
   toggleTheme: (systemPrefersDark: boolean) => void;
   setLivePanelOpen: (open: boolean) => void;
+  setTreeOpen: (open: boolean) => void;
 }
 
 export function resolveTheme(pref: ThemePreference, systemPrefersDark: boolean): ResolvedTheme {
@@ -31,9 +34,11 @@ export const useUiStore = create<UiState>()(
     (set) => ({
       theme: 'light',
       livePanelOpen: false,
+      treeOpen: false,
       toggleTheme: (systemPrefersDark) =>
         set((s) => ({ theme: resolveTheme(s.theme, systemPrefersDark) === 'dark' ? 'light' : 'dark' })),
-      setLivePanelOpen: (open) => set({ livePanelOpen: open }),
+      setLivePanelOpen: (open) => set({ livePanelOpen: open, ...(open ? { treeOpen: false } : {}) }),
+      setTreeOpen: (open) => set({ treeOpen: open, ...(open ? { livePanelOpen: false } : {}) }),
     }),
     {
       name: UI_STORAGE_KEY,

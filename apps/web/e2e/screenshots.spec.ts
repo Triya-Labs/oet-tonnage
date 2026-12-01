@@ -11,6 +11,16 @@ for (const size of SIZES) {
     test(`workbench ${size.width}x${size.height} ${theme}`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.goto('/');
+      // A project with two equipment, so the tree, header, tabs and live panel show their wired state.
+      await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+      await page.getByRole('textbox', { name: 'Project name' }).fill('Hydrocracker revamp');
+      await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
+      await page.getByRole('textbox', { name: 'Tag' }).fill('C-101');
+      await page.getByRole('textbox', { name: 'Service' }).fill('Debutaniser');
+      await page.getByRole('combobox', { name: 'Maturity' }).selectOption('preliminary');
+      await page.getByRole('tab', { name: 'Nozzles' }).click();
+      await expect(page.getByTestId('totals-strip').locator('dd[data-live="true"]')).toHaveCount(5);
+      await expect(page.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
       if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await page.mouse.move(size.width / 2, size.height / 2); // no hover state on the toggle
