@@ -1,8 +1,8 @@
 name: Deploy
 
 # Deploys apps/web to tonnage.openengtools.com on version tags.
-# Hosting target is a static host (Cloudflare Pages recommended). Set the secrets below in the repo
-# and uncomment the deploy step for the host you use. Until then this workflow only builds and uploads the artifact.
+# Hosting target is Cloudflare Pages (project `tonnage`). Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the
+# repo to enable the deploy step; until then this workflow only builds and uploads the artifact.
 
 on:
   push:
@@ -28,9 +28,16 @@ jobs:
         with:
           name: tonnage-web-${{ github.ref_name }}
           path: apps/web/dist
-      # Cloudflare Pages (needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets):
-      # - uses: cloudflare/wrangler-action@v3
-      #   with:
-      #     apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      #     accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      #     command: pages deploy apps/web/dist --project-name=tonnage
+      # Deploys only when the Cloudflare secrets are configured; otherwise this is a build-only run (ADR-0044).
+      - id: cf
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Cloudflare secrets not set; skipping deploy"; fi
+      - if: steps.cf.outputs.enabled == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy apps/web/dist --project-name=tonnage --branch=main

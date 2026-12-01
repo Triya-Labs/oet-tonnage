@@ -353,11 +353,13 @@ Sections in pipeline and BOM order: `body`, `nozzles`, `supports`, `internals`, 
 | `nozzles` | §16.6 | `<rowId>:nozzle`, `<rowId>:bolting` |
 | `supports` | each item's part instance | `<itemId>:part` |
 | `internals` | trays, packing, demisters (§16.7); items of kind `part`, with the item's `shopFitted` / `installedDuringTest` flags | `<itemId>:trays`, `:rings`, `:packing`, `:support-grid`, `:demister`, `:part` |
+| `piping` | coils, limpets and runs with fittings (§16.9) | `<itemId>:coil`, `<itemId>:fluid`, `<itemId>:piping` |
 | `platforms` | §16.7 | `<itemId>:platform`, `<itemId>:clips` |
 | `insulation` | §16.6 | `<layerId>:insulation` |
+| `lining` | §16.10 | `<layerId>:lining` |
 | `attachments` | part instance, or loose weight: `fixed` line, category `loose`; `bucket: 'empty'` adds `bucketOverride { empty: true }`, `operating` follows the `loose` row | `<itemId>:part`, `<itemId>:loose` |
 
-Everything else waits for its builder (piping, lining M3, exchanger bundle M5, tank M6): rows of a section without a builder, girth flanges (`element.unsupported`), the tube bundle and the tank body are reported once per section as `evaluate.builder-missing` (warning, path = section) with a count, so a partial weight never looks complete.
+Everything else waits for its builder (exchanger bundle M5, tank M6): rows of a section without a builder, girth flanges (`element.unsupported`), the tube bundle and the tank body are reported once per section as `evaluate.builder-missing` (warning, path = section) with a count, so a partial weight never looks complete.
 
 ### 16.3 Part expansion and bindings
 
@@ -451,6 +453,31 @@ Grid rates: item `kgPerM2`, else `preset('packing-support' | 'packing-holddown',
 - **Outline.** Outside radius against z, ascending, `OUTLINE_ARC_POINTS` (16) points per arc: shell/spool/skirt/girth flange a line at OD/2; cone and conical skirt from `diameter` (start) to `diameter2` (end); hemispherical head a circle of R + t about the tangent line; torispherical head the crown (Rc + t, centre on the axis at hc = √((Rc − rk)² − (R − rk)²)) and knuckle (rk + t, centre (R − rk, 0)) arcs, exact offsets, meeting at sin α = (R − rk)/(Rc − rk); 2:1 head an ellipse with semi-axes R + t and D/4 + t (an approximation used only for drawing); flat head a plate of thickness t. Radii and depths come from `headGeometry` (defaults Rc = D, rk = 0.06·D).
 - **Result.** `{ orientation, elements: [{ elementId, index, type, start, end, outline, valid }], tangentLines, min, max, maxRadius }`, mm. An element with missing or invalid dimensions is laid out with what is known (a refused head is a stub of its straight flange) and `valid: false`; the body builder reports the reason.
 
+### 16.9 Piping builder (ADR-0040)
+
+`pipingBuilder` (evaluate/piping.ts) weighs the Piping/coils tab (PRD §8.7). It reads pipe rows (`pipe.b36`) and fitting rows (`fitting.b169`) through the dataset resolver; the weights come from geometry (`torus`, `pipe`). Internal items carry `installedDuringTest: true` (they displace test water, §8.1); every item carries its `shopFitted` flag. The `coil` and `piping` categories share the "coils / attached piping" rule row, so a site-fitted flag does not change the buckets today. Item order is kept; diagnostics are on `piping.<i>.…` paths.
+
+| Item | Line (category) | Primitives |
+| --- | --- | --- |
+| `coil`, `limpet` | `<id>:coil` (`coil`) | `:coil` `torus(Dm = meanDiameter, pitch = pitch ?? pipe OD + 50 mm, turns, or H = height, nps, schedule, halfPipe = 1 for a limpet)`, form `pipe`, material `materialSpecId`. Turns win over the height. The basis notes the defaulted pitch. |
+| `coil`, `limpet` with `fluidDensity` | `<id>:fluid` (`liquid`) | `:fluid` `volume(L × π/4 × ID² (× ½ for a limpet), fluidDensity)`, with L = turns × √((π·Dm)² + p²) and ID = OD − 2·wall from the pipe row. Operating weight only (the `liquid` rule row). |
+| `run` | `<id>:piping` (`piping`) | `:pipe` `pipe(nps, schedule, length)`; then, in `FITTING_KINDS` order, `:<kind>` `fixed(fitting(kind, nps, schedule).kg)` × count, form `fitting`, note `90° elbow NPS 6 SCH 40`; the fitting row travels as provenance. |
+
+Placement: `elementId` and `levelRangeMm = [elevation, elevation + height]` for coils (liquid levels, sketch). Problems: no turns and no height → `piping.turns-missing` (error, no line); a missing pipe row → the resolver's `dataset.*` diagnostic on `piping.<i>.schedule` (no line); a missing fitting row → `dataset.*` on `piping.<i>.fittings.<kind>` (that fitting is left out); reducers and flange pairs have no dataset rows (`fitting.b169` has elbows, tees, caps and return bends) → `piping.fitting-unsupported` (warning, left out; enter them as loose attachments); an unknown `elementId` → `evaluate.element-unknown`. Welds, supports and clips of piping are not modelled.
+
+### 16.10 Lining builder (ADR-0041)
+
+`liningBuilder` (evaluate/lining.ts) weighs lining, weld overlay and cladding layers (PRD §8.9) on the **inside** surface of the covered elements. Per layer, line `<layerId>:lining` (source `lining`, category `lining`, label `Lining 3 mm` or `Lining 20 kg/m²`), one primitive `:lining` over A = Σ inside area of the covered elements, `elementOutsideAreaM2(e, −e.thickness)` (the element's surface offset inwards by its own thickness: cylinders π·ID·L, cones on the mean inside diameter, dished heads their inside dish plus the straight flange at the inside diameter, flat heads the inside disc). Rate, first match wins:
+
+| Layer gives | Primitive |
+| --- | --- |
+| `kgPerM2` | `area(A, kgPerM2)` |
+| `thickness` and `density` | `area(A, thickness/1000 × density)` |
+| `thickness` and `materialSpecId` | solid `volume(A × thickness/1000)`, ρ from the spec |
+| anything else | `lining.rate-missing` (error, path `lining.<i>.thickness` or `.density`), no line |
+
+`materialSpecId` is also the primitive's material (form `plate`, for the MTO). An empty `elementIds` covers every element except skirts and girth flanges (as insulation); an unknown id is `lining.element-unknown` and an element without an inside area `lining.element-unsupported` (warnings on `lining.<i>.elementIds[.k]`, the rest still counts). The `lining` category has the all-buckets rule row. Tubesheet cladding (`tubesheets[].cladding`, M5) reuses the layer shape but is not read here.
+
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 
 "Issue revision" freezes one equipment: its inputs, the resolved settings, part versions and dataset rows, and the full result. Pure: ids, timestamps and the engineer profile are passed in.
@@ -532,3 +559,5 @@ Reports print what the evaluation produced; `outputs/` regroups it and sums subt
 ### 19.4 Project report
 
 `projectReport(project, result, options)`: per equipment in project order — tag, service, type, qty, maturity, sub-category (id and name), working rev, doc number, weights per unit and × qty, error and warning counts; `totals`, `subCategories` (with names) and `softItems` (with service) from `ProjectResult`; project MTO = `mergeMto` of each equipment's MTO × qty with its own resolved scrap %; dataset versions = union over equipment (a dataset at two versions lists both).
+
+`bodyCompartment(equipment, effectiveSettings, query?)` (evaluate/elements.ts, ADR-0035) returns the liquid compartment the body builder offers for a query (whole vessel, or one element alone), so the UI can show the valid level range and full inside volume without computing geometry. `undefined` for bodies with no volume model.

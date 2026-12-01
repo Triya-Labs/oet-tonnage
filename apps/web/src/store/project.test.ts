@@ -102,6 +102,30 @@ describe('project store', () => {
     expect(selectDoc(s())).toBe(before);
   });
 
+  it('replaces one list section as one undo step; unknown equipment and identical rows change nothing', () => {
+    s().newProject('P');
+    const id = s().addEquipment();
+    const row = {
+      id: '0190a1b2-0000-7000-8000-00000000f001',
+      kind: 'run' as const,
+      location: 'internal' as const,
+      shopFitted: true,
+      nps: 2,
+      schedule: '40',
+      length: 1000,
+    };
+    s().setSectionRows(id, 'piping', [row], 'r:length');
+    expect(selectEquipment(s())!.piping).toEqual([row]);
+    expect(ProjectDocSchema.safeParse(selectDoc(s())).success).toBe(true);
+    const rows = selectEquipment(s())!.piping;
+    const before = selectDoc(s());
+    s().setSectionRows(id, 'piping', rows);
+    s().setSectionRows('nope', 'piping', [row]);
+    expect(selectDoc(s())).toBe(before);
+    s().undo();
+    expect(selectEquipment(s())!.piping).toEqual([]);
+  });
+
   it('stamps updatedAt on every edit with the injected clock', () => {
     s().newProject('P');
     clock += 60_000;
@@ -195,6 +219,23 @@ describe('project store', () => {
     s().setActiveTab('nozzles');
     expect(s().activeTab).toBe('nozzles');
   });
+  it('checkpoint replaces the document, clears undo and keeps the selected equipment', () => {
+    const doc = s().newProject('P');
+    s().addEquipment();
+    const id2 = s().addEquipment();
+    expect(s().canUndo).toBe(true);
+    const present = selectDoc(s())!;
+    const next = { ...present, name: 'Issued' };
+    s().checkpoint(next);
+    expect(selectDoc(s())).toBe(next);
+    expect(s().canUndo).toBe(false);
+    expect(s().canRedo).toBe(false);
+    expect(s().selectedEquipmentId).toBe(id2);
+    // Another project's document is ignored.
+    s().checkpoint({ ...next, id: '0190a1b2-0000-7000-8000-00000000ffff', name: 'Other' });
+    expect(selectDoc(s())!.name).toBe('Issued');
+    expect(doc.id).toBe(next.id);
+  });
 });
 
 describe('internals edits (ADR-0034)', () => {
@@ -206,7 +247,7 @@ describe('internals edits (ADR-0034)', () => {
     const eq = selectEquipment(s())!;
     expect(eq.id).toBe(id);
     const before = selectDoc(s());
-    s().setInternals(id, eq.internals);
+    s().setSectionRows(id, 'internals', eq.internals);
     expect(selectDoc(s())).toBe(before);
 
     const tray = {
@@ -217,7 +258,7 @@ describe('internals edits (ADR-0034)', () => {
       topElevation: 0,
       spacing: 600,
     };
-    s().setInternals(id, [tray]);
+    s().setSectionRows(id, 'internals', [tray]);
     expect(selectEquipment(s())!.internals).toEqual([tray]);
     const parsed = ProjectDocSchema.safeParse(selectDoc(s()));
     expect(parsed.success ? [] : parsed.error.issues).toEqual([]);

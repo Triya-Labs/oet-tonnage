@@ -1,13 +1,7 @@
 // The open project (ARCHITECTURE §5, ADR-0028): one in-memory `ProjectDoc`, edited by immutable updates,
 // with an undo/redo history of documents. Evaluation and persistence watch this store from outside
 // (./session.ts, ./evaluation.ts); the store itself does no I/O and computes no weight.
-import {
-  createIdFactory,
-  type Element,
-  type Equipment,
-  type InternalItem,
-  type ProjectDoc,
-} from '@oet/tonnage-core';
+import { createIdFactory, type Element, type Equipment, type ProjectDoc } from '@oet/tonnage-core';
 import { create } from 'zustand';
 import { createEquipment, createProject, nextTag } from './defaults';
 import { canRedo, canUndo, commit, createHistory, redo, undo, type History } from './history';
@@ -25,6 +19,9 @@ export const EDITOR_TABS = [
   'settings',
 ] as const;
 export type EditorTab = (typeof EDITOR_TABS)[number];
+
+/** List sections of an equipment that the section tabs edit as whole row arrays. */
+export type SectionKey = 'internals' | 'platforms' | 'piping' | 'insulation' | 'lining' | 'attachments';
 
 export interface ProjectStoreDeps {
   /** Clock, ms since the epoch. */
@@ -72,6 +69,12 @@ export interface ProjectState {
   edit: (recipe: (doc: ProjectDoc) => ProjectDoc, key?: string) => void;
   undo: () => void;
   redo: () => void;
+  /**
+   * Replaces the open project with `doc` and starts a fresh undo history, keeping the selection and tab. Used
+   * when issuing a revision (ADR-0033): an issued snapshot must not be undone silently. Ignored for another
+   * project's document.
+   */
+  checkpoint: (doc: ProjectDoc) => void;
   renameProject: (name: string) => void;
   /** Adds a blank equipment (to `subCategoryId`, else the selected equipment's, else the first) and selects it. */
   addEquipment: (subCategoryId?: string) => string;
@@ -79,30 +82,23 @@ export interface ProjectState {
   insertEquipment: (equipment: Equipment) => void;
   updateEquipment: (id: string, patch: Partial<Omit<Equipment, 'id'>>, key?: string) => void;
   /**
+   * Replaces one equipment with `recipe(equipment)` as one undo step (the Nozzles, Supports and Settings
+   * tabs, which also remove optional keys). A recipe that returns its input changes nothing.
+   */
+  editEquipment: (id: string, recipe: (equipment: Equipment) => Equipment, key?: string) => void;
+  /**
    * Replaces the element stack of a vessel or exchanger body (the Elements tab, one call per table action).
    * Ignored for other bodies.
    */
   setElements: (id: string, elements: Element[], key?: string) => void;
-  /** Replace the equipment's internals (Internals tab, ADR-0034); `key` merges consecutive edits of one cell. */
-  setInternals: (id: string, internals: InternalItem[], key?: string) => void;
+  /**
+   * Replaces the rows of one list section of an equipment (piping, insulation, lining, attachments: the
+   * section tabs, one call per table action, ADR-0040). Unknown equipment is ignored.
+   */
+  setSectionRows: <K extends SectionKey>(id: string, section: K, rows: Equipment[K], key?: string) => void;
   removeEquipment: (id: string) => void;
   selectEquipment: (id: string | null) => void;
   setActiveTab: (tab: EditorTab) => void;
-}
-
-/** The doc with one list section of one equipment replaced (same array → same doc, so no empty undo step). */
-function replaceSection<K extends 'internals' | 'platforms'>(
-  doc: ProjectDoc,
-  id: string,
-  section: K,
-  items: Equipment[K],
-): ProjectDoc {
-  const i = doc.equipment.findIndex((e) => e.id === id);
-  const current = doc.equipment[i];
-  if (!current || current[section] === items) return doc;
-  const equipment = doc.equipment.slice();
-  equipment[i] = { ...current, [section]: items };
-  return { ...doc, equipment };
 }
 
 const flags = (h: History<ProjectDoc> | null) => ({
@@ -152,6 +148,19 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       const history = redo(h);
       set({ history, ...flags(history) });
     },
+    checkpoint: (doc) => {
+      const h = get().history;
+      if (!h || h.present.id !== doc.id) return;
+      const history = createHistory(doc);
+      const selected = get().selectedEquipmentId;
+      set({
+        history,
+        ...flags(history),
+        selectedEquipmentId: doc.equipment.some((e) => e.id === selected)
+          ? selected
+          : (doc.equipment[0]?.id ?? null),
+      });
+    },
     renameProject: (name) => {
       const trimmed = name.trim();
       if (trimmed === '') return;
@@ -194,10 +203,17 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         key && `equipment:${id}:elements:${key}`,
       );
     },
-    setInternals: (id, internals, key) => {
+    setSectionRows: (id, section, rows, key) => {
       edit(
-        (doc) => replaceSection(doc, id, 'internals', internals),
-        key && `equipment:${id}:internals:${key}`,
+        (doc) => {
+          const i = doc.equipment.findIndex((e) => e.id === id);
+          const current = doc.equipment[i];
+          if (!current || current[section] === rows) return doc;
+          const equipment = doc.equipment.slice();
+          equipment[i] = { ...current, [section]: rows };
+          return { ...doc, equipment };
+        },
+        key && `equipment:${id}:${section}:${key}`,
       );
     },
     updateEquipment: (id, patch, key) => {
@@ -212,6 +228,21 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
           if (!changed) return doc;
           const equipment = doc.equipment.slice();
           equipment[i] = { ...current, ...patch } as Equipment;
+          return { ...doc, equipment };
+        },
+        key && `equipment:${id}:${key}`,
+      );
+    },
+    editEquipment: (id, recipe, key) => {
+      edit(
+        (doc) => {
+          const i = doc.equipment.findIndex((e) => e.id === id);
+          const current = doc.equipment[i];
+          if (!current) return doc;
+          const next = recipe(current);
+          if (next === current) return doc;
+          const equipment = doc.equipment.slice();
+          equipment[i] = next;
           return { ...doc, equipment };
         },
         key && `equipment:${id}:${key}`,

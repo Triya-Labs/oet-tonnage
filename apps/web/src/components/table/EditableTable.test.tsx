@@ -336,3 +336,84 @@ describe('clipboard', () => {
     expect(copied).toBe('150');
   });
 });
+
+describe('read-only grid (no onChange)', () => {
+  function setupReadOnly() {
+    render(
+      <EditableTable<SampleNozzle>
+        label="Revisions"
+        columns={columns}
+        rows={sampleNozzles()}
+        getRowId={(r) => r.id}
+      />,
+    );
+    const grid = screen.getByRole('grid', { name: 'Revisions' });
+    const cell = (row: number, column: string) =>
+      grid.querySelector<HTMLElement>(`[data-cell="${row}:${col(column)}"]`)!;
+    return { grid, cell };
+  }
+
+  it('has no row actions, ignores row keys and paste, but still navigates', () => {
+    const { grid, cell } = setupReadOnly();
+    expect(grid.getAttribute('aria-readonly')).toBe('true');
+    expect(within(grid).queryByRole('button', { name: /delete/i })).toBeNull();
+    expect(within(grid).getAllByRole('columnheader')).toHaveLength(columns.length);
+    fireEvent.mouseDown(cell(0, 'mark'), { button: 0 });
+    for (const init of [
+      { key: 'Delete', ctrlKey: true },
+      { key: 'ArrowDown', altKey: true },
+      { key: 'd', ctrlKey: true },
+      { key: 'Enter', ctrlKey: true },
+    ])
+      fireEvent.keyDown(document.activeElement!, init);
+    fireEvent.paste(document.activeElement!, { clipboardData: { getData: () => 'a\tb\nc\td' } });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(cell(0, 'mark').textContent).toBe('N1');
+    expect(screen.getByText('3 rows')).toBeTruthy();
+    fireEvent.keyDown(document.activeElement!, { key: 'ArrowDown' });
+    expect(document.activeElement).toBe(cell(1, 'mark'));
+  });
+});
+
+describe('EditableTable with fixedRows', () => {
+  function Fixed({ onChange }: { onChange: (rows: SampleNozzle[], change: TableChange) => void }) {
+    return (
+      <EditableTable<SampleNozzle>
+        label="Fixed"
+        columns={columns}
+        rows={sampleNozzles()}
+        getRowId={(r) => r.id}
+        onChange={onChange}
+        fixedRows
+      />
+    );
+  }
+
+  it('has no move buttons, offers Reset instead of Delete, and keeps the row and focus', () => {
+    const changes: TableChange[] = [];
+    render(<Fixed onChange={(_rows, change) => changes.push(change)} />);
+    const grid = screen.getByRole('grid', { name: 'Fixed' });
+    expect(within(grid).queryAllByRole('button', { name: 'Move row up' })).toHaveLength(0);
+    expect(within(grid).queryAllByRole('button', { name: 'Delete' })).toHaveLength(0);
+    const first = grid.querySelector<HTMLElement>(`[data-cell="0:${col('mark')}"]`)!;
+    fireEvent.mouseDown(first, { button: 0 });
+    fireEvent.keyDown(document.activeElement ?? grid, { key: 'ArrowUp', altKey: true });
+    expect(changes).toEqual([]);
+    fireEvent.keyDown(document.activeElement ?? grid, { key: 'Delete', ctrlKey: true });
+    expect(changes).toEqual([{ type: 'delete', rowId: 'n-a' }]);
+    expect(screen.getByText('Row reset to the project value.')).toBeTruthy();
+    expect(within(grid).getAllByRole('row')).toHaveLength(4); // header + 3 rows, the row is still there
+  });
+
+  it('a paste past the last row fills the rows and ignores the rest', () => {
+    const changes: TableChange[] = [];
+    render(<Fixed onChange={(_rows, change) => changes.push(change)} />);
+    const grid = screen.getByRole('grid', { name: 'Fixed' });
+    fireEvent.mouseDown(grid.querySelector<HTMLElement>(`[data-cell="2:${col('mark')}"]`)!, { button: 0 });
+    fireEvent.paste(document.activeElement ?? grid, { clipboardData: { getData: () => 'A\nB\nC\n' } });
+    const dialog = screen.getByRole('dialog', { name: 'Map pasted columns' });
+    expect(within(dialog).queryByRole('radio', { name: 'Add as new rows at the end' })).toBeNull();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Paste rows' }));
+    expect(changes).toEqual([{ type: 'paste', rowIds: ['n-c'] }]);
+  });
+});

@@ -21,9 +21,12 @@ export {
   elementHeadGeometry,
   elementOutsideAreaM2,
   elementStackBodyBuilder,
+  bodyCompartment,
   headInput,
 } from './elements';
 export { insulationBuilder } from './insulation';
+export { liningBuilder } from './lining';
+export { DEFAULT_COIL_PITCH_ADD_MM, FITTING_KINDS_WITH_DATA, pipingBuilder } from './piping';
 export {
   OUTLINE_ARC_POINTS,
   bodyLayout,

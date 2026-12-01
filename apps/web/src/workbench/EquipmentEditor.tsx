@@ -4,8 +4,14 @@ import { MATURITIES, type Equipment, type Maturity } from '@oet/tonnage-core';
 import { Trash2 } from 'lucide-react';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { t } from '../app/i18n';
-import { ElementsTab } from '../builders/ElementsTab';
 import { InternalsTab } from '../builders/InternalsTab';
+import { BodyTab } from '../builders/BodyTab';
+import { InsulationTab } from '../builders/InsulationTab';
+import { NozzlesTab } from '../builders/NozzlesTab';
+import { SettingsTab } from '../builders/SettingsTab';
+import { AttachmentsTab } from '../builders/AttachmentsTab';
+import { SupportsTab } from '../builders/SupportsTab';
+import { PipingTab } from '../builders/PipingTab';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { useUiStore } from '../store/ui';
 import { EDITOR_TABS, selectDoc, selectEquipment, useProjectStore, type EditorTab } from '../store/project';
@@ -13,6 +19,7 @@ import { formatSummaryMass } from './format';
 import { IconButton } from './IconButton';
 import { ImportPackageButton } from '../package/ImportPackageButton';
 import { NewProjectButton } from './NewProjectButton';
+import { RevisionsButton } from '../revisions/RevisionsButton';
 import { WEIGHT_KINDS } from './weights';
 import styles from './EquipmentEditor.module.css';
 
@@ -124,6 +131,7 @@ function EquipmentHeader({ equipment }: { equipment: Equipment }) {
         <span className={styles.fieldLabel}>{t('equipment.rev')}</span>
         <span className={styles.readonlyValue}>{equipment.workingRev}</span>
       </div>
+      <RevisionsButton equipmentId={id} />
       <div className={styles.readonly}>
         <span className={styles.fieldLabel}>{t('equipment.type')}</span>
         <span className={styles.readonlyValue}>{t(`type.${equipment.type}`)}</span>
@@ -239,9 +247,21 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
             aria-labelledby={`tab-${activeTab}`}
           >
             {activeTab === 'elements' ? (
-              <ElementsTab doc={doc} equipment={equipment} result={eqResult} />
+              <BodyTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'internals' ? (
               <InternalsTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'nozzles' ? (
+              <NozzlesTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'supports' ? (
+              <SupportsTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'piping' ? (
+              <PipingTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'insulation' ? (
+              <InsulationTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'attachments' ? (
+              <AttachmentsTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'settings' ? (
+              <SettingsTab doc={doc} equipment={equipment} />
             ) : (
               <p className={styles.tabHint}>{t(`tabHint.${activeTab}`)}</p>
             )}

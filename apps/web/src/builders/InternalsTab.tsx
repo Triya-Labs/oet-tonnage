@@ -29,7 +29,7 @@ export function InternalsTab({
   equipment: Equipment;
   result: EquipmentResult | null;
 }) {
-  const setInternals = useProjectStore((s) => s.setInternals);
+  const setSectionRows = useProjectStore((s) => s.setSectionRows);
   const env = useEvaluationStore((s) => s.env);
   const hovered = useUiStore((s) => s.hoveredRowId);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
@@ -75,7 +75,7 @@ export function InternalsTab({
       columns={columns}
       rows={items}
       getRowId={(r) => r.id}
-      onChange={(rows, change) => setInternals(equipment.id, rows, changeKey(change))}
+      onChange={(rows, change) => setSectionRows(equipment.id, 'internals', rows, changeKey(change))}
       createRow={() => newInternal(newId())}
       duplicateRow={(r) => ({ ...r, id: newId() })}
       emptyHint={t('internals.empty')}
