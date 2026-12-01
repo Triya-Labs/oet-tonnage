@@ -29,7 +29,7 @@ Rules of the shape:
 
 ```
 oet-tonnage/
-├─ apps/web/                  Vite + TypeScript PWA (framework: see ADR-0003 in DECISIONS.md)
+├─ apps/web/                  React 19 + TypeScript + Vite PWA (ADR-0003 in DECISIONS.md)
 │  ├─ src/
 │  │  ├─ app/                 routing, shell, theme, settings
 │  │  ├─ workbench/           three-pane layout, project tree, tabs, live panel
@@ -112,13 +112,13 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 
 ## 5. UI architecture (apps/web)
 
-- **State**: one in-memory `ProjectDoc` per open project in a store (framework-native store); the evaluated `ProjectResult` is derived state. Undo/redo is a history of `ProjectDoc` patches.
+- **State**: one in-memory `ProjectDoc` per open project in a Zustand store (`src/store/`, ADR-0003); the evaluated `ProjectResult` is derived state. Undo/redo is a history of `ProjectDoc` patches.
 - **Workbench**: three panes with CSS grid; the right live panel is a container query driven component that becomes a drawer ≤1366 px. The centre tabs mount one editable table each.
 - **Editable table** (`tables/`): a single reusable grid used by Nozzles, Elements, Internals, Piping, Platforms, Custom parts, Rate card, Datasets. Features: Tab/Enter/arrow navigation, type-ahead selects (NPS, class, spec), TSV paste from Excel with column mapping, row duplicate/move, per-cell validation message, "basis" hover for computed cells. This component is the keystone of the "parity with Excel" principle; build and test it once.
 - **Sketch** (`sketch/`): consumes `ProjectResult.geometry` (element outlines, elevations, nozzle marks, supports, platforms, insulation extent) and renders SVG. The same SVG string is embedded in the PDF.
 - **Reports** (`reports/`): PDF via a client-side generator (pdf-lib or jsPDF; ADR-0004), XLSX via SheetJS community edition or exceljs (ADR-0004), CSV plain. All take `ProjectResult`, never recompute.
 - **PWA**: Vite PWA plugin, precache everything, `registerType: 'prompt'` so updates show a banner and never force reload. No runtime fetch except the SW update check.
-- **Theme**: CSS variables, light default, dark first-class, `prefers-color-scheme` + manual toggle.
+- **Theme**: CSS variables in `src/styles/tokens.css`, light default (`<html data-theme>`), dark first-class; the preference (`light` | `dark` | `system`, where `system` follows `prefers-color-scheme`) is toggled in the top bar, persisted by `src/store/ui.ts` and applied before first paint by `public/theme-init.js`. Component styles are CSS Modules that use only the tokens.
 
 ## 6. Datasets at runtime
 
@@ -129,7 +129,7 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 
 ## 7. Security, privacy, offline
 
-- Content-Security-Policy: `default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'` (tighten once the UI framework's needs are known). No `connect-src` except `'self'`.
+- Content-Security-Policy (set in `apps/web/vite.config.ts`, injected into the built `index.html`; the dev server runs without it): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'`. No inline script or style anywhere. `frame-ancestors` cannot be set from a meta tag; the static host should send it as a header. The e2e suite fails on any CSP violation or request to another origin.
 - No analytics, no error reporting service, no fonts from CDNs (self-host a variable font, subset).
 - Service worker precaches the app shell and datasets; works with no network after first load.
 - Reference images embedded in packages are stored as blobs; the app never uploads anything anywhere.
@@ -147,7 +147,8 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | --- | --- |
 | 0001 | Pure TS kernel; no Pyodide |
 | 0002 | pnpm workspace with `packages/core` and `apps/web` |
-| 0003 | UI framework: implementer picks React + TypeScript unless a thread documents a stronger reason (Svelte/Vue acceptable) — decide once in M0, record here |
+| 0003 | UI framework: React 19 + TypeScript + Vite + TanStack Table + Zustand (decided in M0, benchmark in `docs/adr/0003-grid-bench/`) |
 | 0004 | PDF/XLSX libraries: decide in M3, record here |
 | 0005 | Schema validation with zod; UUID v7 ids; semver for parts and datasets |
 | 0006 | Expression language grammar is fixed in docs/KERNEL.md; changes need an ADR |
+| 0009 | M0 toolchain: pnpm 9 via `engines`, TypeScript 6.0, ESLint 10 + Prettier, Vitest 5, Playwright |

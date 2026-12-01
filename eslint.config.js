@@ -18,6 +18,7 @@ export default tseslint.config(
       'apps/web/screenshots/**',
       'apps/web/dev-dist/**',
       'datasets/**',
+      'docs/adr/**',
     ],
   },
   js.configs.recommended,

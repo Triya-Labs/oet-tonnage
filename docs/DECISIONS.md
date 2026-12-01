@@ -10,9 +10,22 @@ Context: the owner's habit is Python; Pyodide would allow Pint/handcalcs. Decisi
 
 Context: the kernel must run headless (CLI, CI) and in the browser. Decision: two packages in one repo; core publishes nothing externally for now but is importable by path. Consequences: strict import direction (web → core); CLI in core.
 
-## ADR-0003 — UI framework (pending, decide in M0)
+## ADR-0003 — UI framework: React 19 + TypeScript + Vite + TanStack Table + Zustand (2026-12-01, accepted)
 
-Context: PRD leaves it to the implementer. Default proposal: React 18 + TypeScript + Vite + a headless table primitive (TanStack Table) + Zustand store; alternative: SvelteKit (static adapter). Decision rule: pick the one with the strongest editable-grid story and record benchmarks for a 300-row grid. The M0 thread must fill in this ADR with the choice and reasons.
+Context: the PRD leaves the framework to the implementer (PRD §23, risk "Which UI framework": low). Default proposal was React + TypeScript + Vite + TanStack Table + Zustand; the alternative was Svelte. Decision rule: the strongest editable-grid story, with a 300-row grid benchmark recorded.
+
+Benchmark (`docs/adr/0003-grid-bench/`, 300 rows × 12 controlled inputs, headless Chromium, median ms): mount React+TanStack 129, React plain 134, Svelte 136; single-cell edit 8.8 / 6.2 / 1.7; paste of all 300 rows 73 / 76 / 65. Mount and paste are dominated by browser layout, so the frameworks tie. Svelte is faster on a single-cell edit, but every variant is more than ten times inside the 100 ms interaction budget, most of which belongs to the kernel's 50 ms `evaluateEquipment`. Svelte's runtime is about 50 kB gzip smaller, against a 2 MB budget of which the shell uses 151 kB. Neither difference is a stronger reason.
+
+Decision: **React 19 + TypeScript + Vite 8**, with:
+
+- **TanStack Table 9** (`@tanstack/react-table`) as the headless model under the one `EditableTable` (added with M3.1, not before). React is TanStack Table's primary adapter, and TanStack Virtual is available if a table outgrows plain rendering.
+- **Zustand 5** for stores: UI preferences now (`src/store/ui.ts`), the open `ProjectDoc` with undo/redo in M3.2. Small, framework-agnostic `getState()` for tests, no provider tree.
+- **CSS custom properties** for design tokens (`src/styles/tokens.css`, light default, designed dark under `[data-theme='dark']`) and **CSS Modules** per component. No CSS-in-JS runtime and no inline styles, so the CSP can keep `style-src 'self'`.
+- **lucide-react** for the single line-icon set (ISC, tree-shaken, 1.5 px stroke set in CSS).
+- **Inter** variable font (OFL-1.1) self-hosted from `@fontsource-variable/inter`, Latin and Greek subsets only (≈67 kB woff2).
+- **vite-plugin-pwa 2** with `registerType: 'prompt'` and `injectRegister: false` (registration from our bundle; the update banner lets the user choose when to reload).
+
+Consequences: one ecosystem for grid, testing (Testing Library, Playwright) and contributors; the strict CSP (`default-src 'self'`, no inline script or style) is injected at build time by a Vite plugin because the dev server needs inline scripts; the pre-paint theme script is a static file (`public/theme-init.js`) for the same reason. `EditableTable` should render cells as text and mount one editor on focus, and memoise rows; the benchmark's all-inputs grid is the worst case. React Compiler is not enabled; revisit if profiling in M3 shows avoidable re-renders.
 
 ## ADR-0004 — PDF and XLSX libraries (pending, decide in M3)
 
@@ -33,3 +46,16 @@ Consequences: corrections flow through the datasets repo; `datasets/VERSION` pin
 ## ADR-0008 — Autodrive merge policy (2026-11-01, accepted)
 
 Context: the owner wants minimal human involvement. Decision: PRs opened by threads auto-merge (squash) when CI is green and the PR touches no `needs-human` path (`datasets/**` transcribed rows, `docs/PRD.md`, `.github/workflows/**`, `LICENSE`); those need a maintainer approval. A weekly review thread summarises merged work and open risks. Consequences: branch protection enforces CI; `CODEOWNERS` routes the protected paths; threads must keep PRs small and reversible.
+
+## ADR-0009 — M0 toolchain and versions (2026-12-01, accepted)
+
+Context: M0 sets the toolchain every later thread inherits. Decision:
+
+- **pnpm 9** pinned through `engines.pnpm` (`^9.12.0`, `engine-strict` in `.npmrc`), not the `packageManager` field: the CI workflow's `pnpm/action-setup` also pins `version: 9`, and the action refuses to run when both are set. Changing the workflow is a protected path (ADR-0008); if the maintainer later drops `version:` from the workflow, `packageManager` can come back.
+- **TypeScript 6.0** (`~6.0.3`), not 7: `typescript-eslint` 8 supports TypeScript below 6.1. Revisit when typescript-eslint supports 7.
+- **ESLint 10** flat config at the root with `typescript-eslint` and the React Hooks rules; **Prettier 3** is part of `pnpm lint` (`prettier --check`), and `pnpm format` fixes. Markdown and protected paths are excluded from Prettier.
+- **Vitest 5** with one root config listing each package's project (`core` in Node, `web` in jsdom).
+- **Playwright 1.65** e2e against `vite preview` of the production build, Chromium only. `PLAYWRIGHT_CHROMIUM_EXECUTABLE` points it at a preinstalled browser. `pnpm screenshots` produces the four UI-PR screenshots.
+- Kernel purity is enforced by the compiler and linter: `packages/core/tsconfig.json` has `types: []` and `lib: ["ES2022"]` (no Node or DOM typings in `src/`), and ESLint bans `window`, `process`, `Date.now` and `Math.random` there. The CLI and tests type-check separately with Node typings.
+
+Consequences: dependency bumps that cross these lines (TypeScript 7, pnpm 10) need this ADR updated in the same PR.
