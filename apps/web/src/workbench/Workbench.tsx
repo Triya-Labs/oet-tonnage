@@ -1,6 +1,6 @@
-// The three-pane workbench (PRD §22, docs/UI-DESIGN.md §2): project tree · equipment editor · live
-// panel. M0 renders the empty shell only; content arrives with the M3 items.
+// The three-pane workbench (PRD §22, docs/UI-DESIGN.md §2): project tree · equipment editor · live panel.
 import { useEffect } from 'react';
+import { useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { EquipmentEditor } from './EquipmentEditor';
 import { LivePanel } from './LivePanel';
@@ -10,27 +10,68 @@ import styles from './Workbench.module.css';
 
 export const LIVE_PANEL_ID = 'live-panel';
 
-export function Workbench() {
-  const livePanelOpen = useUiStore((s) => s.livePanelOpen);
-  const setLivePanelOpen = useUiStore((s) => s.setLivePanelOpen);
+/** Fields that keep their own text undo (Ctrl+Z inside an input edits the text, not the project). */
+function isTextField(target: EventTarget | null): boolean {
+  if (!(target instanceof HTMLElement)) return false;
+  if (target.isContentEditable) return true;
+  if (target instanceof HTMLTextAreaElement) return true;
+  if (target instanceof HTMLInputElement) {
+    return !['checkbox', 'radio', 'button', 'submit', 'range', 'color'].includes(target.type);
+  }
+  return false;
+}
 
+/** Ctrl/⌘+Z undo; Ctrl/⌘+Shift+Z and Ctrl+Y redo (ARCHITECTURE §5). */
+function useUndoShortcuts() {
+  const undo = useProjectStore((s) => s.undo);
+  const redo = useProjectStore((s) => s.redo);
   useEffect(() => {
-    if (!livePanelOpen) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setLivePanelOpen(false);
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || isTextField(e.target)) return;
+      const key = e.key.toLowerCase();
+      if (key === 'z' && !e.shiftKey) undo();
+      else if ((key === 'z' && e.shiftKey) || (key === 'y' && !e.shiftKey)) redo();
+      else return;
+      e.preventDefault();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [livePanelOpen, setLivePanelOpen]);
+  }, [undo, redo]);
+}
+
+export function Workbench() {
+  const livePanelOpen = useUiStore((s) => s.livePanelOpen);
+  const setLivePanelOpen = useUiStore((s) => s.setLivePanelOpen);
+  const treeOpen = useUiStore((s) => s.treeOpen);
+  const setTreeOpen = useUiStore((s) => s.setTreeOpen);
+  useUndoShortcuts();
+
+  useEffect(() => {
+    if (!livePanelOpen && !treeOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setLivePanelOpen(false);
+      setTreeOpen(false);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [livePanelOpen, treeOpen, setLivePanelOpen, setTreeOpen]);
 
   return (
-    <div className={styles.workbench} data-live-open={livePanelOpen}>
+    <div className={styles.workbench} data-live-open={livePanelOpen} data-tree-open={treeOpen}>
       <TopBar className={styles.topbar} />
       <ProjectTree className={styles.tree} />
       <EquipmentEditor className={styles.editor} />
       <LivePanel id={LIVE_PANEL_ID} className={styles.live} />
-      {livePanelOpen && (
-        <div className={styles.scrim} aria-hidden="true" onClick={() => setLivePanelOpen(false)} />
+      {(livePanelOpen || treeOpen) && (
+        <div
+          className={styles.scrim}
+          aria-hidden="true"
+          onClick={() => {
+            setLivePanelOpen(false);
+            setTreeOpen(false);
+          }}
+        />
       )}
     </div>
   );

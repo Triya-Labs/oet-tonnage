@@ -62,9 +62,35 @@
 
 .weight dd {
   margin: 0;
+  color: var(--text-faint);
+}
+
+.value {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+}
+
+.total {
   font-size: var(--fs-20);
   font-weight: var(--fw-semibold);
-  color: var(--text-faint);
+}
+
+.value[data-live='true'] .total {
+  color: var(--accent);
+}
+
+.split {
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.subject {
+  text-transform: none;
+  letter-spacing: 0;
+  color: var(--text);
 }
 
 .unit {
@@ -76,4 +102,8 @@
 .hint {
   color: var(--text-faint);
   font-size: var(--fs-12);
+}
+
+.hint[data-status='error'] {
+  color: var(--warning);
 }

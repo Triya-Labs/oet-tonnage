@@ -106,14 +106,15 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
                                    └─ issue revision → Snapshot (immutable) stored with project
 ```
 
-- IndexedDB stores: `projects` (ProjectDoc by id), `snapshots`, `library` (user parts, templates, specs, overrides), `settings`, `backups` (rolling N per project), `packs`.
+- IndexedDB stores (ADR-0028, database `tonnage` v1): `projects` (ProjectDoc by id; snapshots stay inside it), `backups` (newest 20 per project, at most one per 5 min), `meta` (last open project, persist requested). `library`, `settings` and `packs` arrive with a version bump in the items that need them.
+- Autosave (`src/store/session.ts`): the first unsaved change is written ≤ 300 ms later, coalescing a burst of edits into one write; a document that fails `ProjectDocSchema` is never written. On start the last open project reopens.
 - Every stored document carries `schemaVersion`; `core/model/migrations` upgrades on read. Migrations are append-only and tested against archived fixtures (`reference-cases/fixtures/vN/`).
 - Package export composes a deterministic zip (KERNEL §18): `manifest.json`, `project.json` (an equipment package carries a trimmed project), `parts/*.json` (user-library parts used, pinned versions), `packs/*.json` (referenced packs), `datasets/overrides.json` (pack/library overrides of the rows used), `materials/specs.json` (library specs used), `assets/*` (reference images), optional `reports/*.pdf`.
 - Package import: validate manifest and hashes → migrate → land custom data as *project-scoped* (never into the global library) → preserve UUIDs → merge-as-revision or add-as-copy when equipment ids collide.
 
 ## 5. UI architecture (apps/web)
 
-- **State**: one in-memory `ProjectDoc` per open project in a Zustand store (`src/store/`, ADR-0003); the evaluated `ProjectResult` is derived state. Undo/redo is a history of `ProjectDoc` patches.
+- **State**: one in-memory `ProjectDoc` per open project in a Zustand store (`src/store/project.ts`, ADR-0003); the evaluated `ProjectResult` is derived state (`src/store/evaluation.ts`). Undo/redo is a history of `ProjectDoc` versions that share unchanged branches (ADR-0028): 200 steps, edits to one field within 1 s are one step.
 - **Workbench**: three panes with CSS grid; the right live panel is a container query driven component that becomes a drawer ≤1366 px. The centre tabs mount one editable table each.
 - **Editable table** (`tables/`): a single reusable grid used by Nozzles, Elements, Internals, Piping, Platforms, Custom parts, Rate card, Datasets. Features: Tab/Enter/arrow navigation, type-ahead selects (NPS, class, spec), TSV paste from Excel with column mapping, row duplicate/move, per-cell validation message, "basis" hover for computed cells. This component is the keystone of the "parity with Excel" principle; build and test it once.
 - **Sketch** (`sketch/`): consumes `ProjectResult.geometry` (element outlines, elevations, nozzle marks, supports, platforms, insulation extent) and renders SVG. The same SVG string is embedded in the PDF.
@@ -123,7 +124,7 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 
 ## 6. Datasets at runtime
 
-- Shipped datasets are imported as JSON modules, code-split per dataset so the flange table is only loaded when a nozzle exists. Large datasets (flanges by catalogue) are lazy chunks.
+- Shipped datasets are imported as JSON modules, code-split per dataset (`apps/web/src/datasets/environment.ts`, ADR-0028): each `datasets/*.json` and `datasets/parts/*.json` is a lazy `chunk-ds-*` chunk loaded after first paint through `createDatasetRegistry`, outside the initial-bundle budget and precached for offline use. Loading only the datasets an equipment uses is a later optimisation.
 - `core/datasets` exposes typed accessors (DATASETS §3, ADR-0016): `pipe(nps, sched)`, `tube(od, bwg)`, `flange(catalogue, nps, cls, type)`, `bolting(nps, cls)`, `fitting(kind, nps, sched)`, `section(designation)`, `preset(group, key)`, and `rows('materials')` for `materials/`, which owns spec, alias and density resolution. Accessors return dimensions or catalogue masses; material density is applied by geometry, so `pipe` takes no material.
 - Override layering: `builtin ← pack ← user library ← project-scoped ← item override`. Each resolved value carries its provenance (`{ layer, datasetVersion, rowId, source }`) which the BOM prints.
 - Dataset versions and the catalogue chosen are recorded in every snapshot and PDF footer.
@@ -171,4 +172,5 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0025 | Built-in parts live in oet-datasets `parts/` (generated, rule values from `rules.supports`), vendored to `datasets/parts/` by `pnpm sync:datasets`, ids `builtin.<name>`; the CLI loads them as `env.parts.builtin` |
 | 0026 | Material families and built-in specs from the vendored `materials` dataset when `env.materials` is omitted; head blank factors from `heads.blank` rows; `reference-cases/materials.json` removed |
 | 0027 | Trays, packing, demister and platform builders in `DEFAULT_BUILDERS`; sized on `elementId` or the first shell; defaults: tray row `GENERIC`, demister pad 150 mm, platform clearance 50 mm beyond insulation, handrail on the outer arc |
+| 0028 | Web store: Zustand `ProjectDoc` with a 200-step history of shared-structure documents (1 s per-field coalescing); IndexedDB via `idb` (`projects`, `backups`, `meta`), reads through `migrate()`, 300 ms coalesced autosave, invalid documents never written, backups ≥ 5 min apart × 20 per project, persist request on first save; datasets and built-in parts as lazy `chunk-ds-*` chunks; `evaluateProject` 50 ms after the last edit |
 | 0029 | `outputs/`: report models (BOM sections, nozzle schedule, insulation rows, MTO family × form and spec × form × size with scrap, equipment/project reports, doc numbers, working-state content hash); no shape change |

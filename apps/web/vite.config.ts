@@ -75,5 +75,15 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: true,
+    rollupOptions: {
+      output: {
+        // Vendored datasets and built-in parts are lazy chunks named `chunk-ds-*`: loaded after the shell
+        // paints, precached for offline use, and outside the initial-bundle budget (scripts/size-budget.mjs).
+        chunkFileNames: (chunk) =>
+          chunk.facadeModuleId?.includes('/datasets/')
+            ? 'assets/chunk-ds-[name]-[hash].js'
+            : 'assets/[name]-[hash].js',
+      },
+    },
   },
 });
