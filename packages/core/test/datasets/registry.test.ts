@@ -89,6 +89,7 @@ describe('DATASET_GROUPS', () => {
       'preset',
       'rules',
       'section',
+      'stress',
       'tube',
     ]);
     expect(DATASET_GROUPS.pipe.keys.map((k) => k.column)).toEqual(['nps', 'schedule']);

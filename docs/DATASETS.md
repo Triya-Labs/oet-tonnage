@@ -71,6 +71,7 @@ Transcription work is done by Claude Code threads following `oet-datasets/CONTRI
   | `preset` | `key` (label) | — | — (`preset.<group>`) |
   | `rules` | `key` (label) | — (read with `row('rules.supports', key)`; `odMaxMm`, `value`, `unit` pass through) | — (`rules.<group>`) |
   | `heads` | `type` (label: `head-hemi`, `head-ellip`, `head-tori`, `head-flat`) | — (`HeadBlankFactors` columns, read by the body builder; null = not used by that rule, ADR-0026) | `heads.blank` |
+  | `stress` | `spec` (label), `temp` (label as printed: `RT`, `100 C`, `200 F`) | `stressMPa` (`tempC`/`tempF` upper bounds, `uns`, `form` pass through; PRD §15 helper only) | `stress.sec2d-small` |
   | `materials` | `id` (exact text) | — (interpreted by `materialCatalogFromDataset`, ADR-0026) | `materials` |
 
   Fractions are multiples of 1/16 written `1/8`, `1-1/4`, `6` (from `1.25`, `"1 1/4"`, `6"`…); schedules drop a `Sch` prefix and upper-case (`sch 80s` → `80S`); integers drop `#`/`Class`; labels upper-case and collapse whitespace (`ismb  200` → `ISMB 200`). Keys are nominal labels; nothing is unit-converted. A new group needs an entry in `DATASET_GROUPS` (and this table).

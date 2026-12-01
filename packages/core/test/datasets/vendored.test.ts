@@ -65,5 +65,13 @@ describe('vendored datasets', () => {
     const ids = ['sa-516-70', 'sa-105', 'sa-106-b', 'sa-179', 'sa-234-wpb', 'sa-193-b7', 'is-2062', 'sa-216-wcb'];
     for (const id of ids) expect(specById(lib, id), id).toBeDefined();
   });
+
+  it('serves stress.sec2d-small by spec and temperature label (row as printed in the file: SA-240 S31803 at RT → 177 MPa)', () => {
+    const parsed = files.map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')) as unknown);
+    const r = createDatasetResolver(buildDatasetIndex(parsed).index);
+    const row = r.row('stress.sec2d-small', ['sa-240 s31803', 'rt']);
+    expect(row.ok).toBe(true);
+    if (row.ok) expect(row.value.values).toMatchObject({ stressMPa: 177, form: 'plate' });
+  });
 });
 
