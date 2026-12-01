@@ -159,3 +159,4 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0014 | `materials/`: families as dataset rows, specs layered builtin ← library ← project, alias/family/equivalent lookup, item → equipment → project form-default, unknown item spec warns and falls back |
 | 0015 | `buckets/` + `allowance/`: PRD §6 default matrix, site-fitted mask, liquids and test water as `volume` line items, caller-supplied compartments, level-aware displacement, exchanger test water both sides |
 | 0016 | `datasets/`: caller-supplied loaders, per-group natural keys with canonical labels, fixed layer order with sparse overrides, provenance + `used()` rows for snapshots |
+| 0017 | `parts/`: tables drive inputs (entered > table > binding > default), label params verbatim except an `nps` naming inputs, failed expressions keep their text, layers builtin ← pack ← library ← project, pack tables replace part tables by name, missing pinned version → highest with a warning |

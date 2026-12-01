@@ -259,3 +259,60 @@ density (kg/m³) = spec.density ?? family.density
 ### 14.4 Primitives
 
 `primitiveMaterialRequest(p)` asks for `p.materialSpecId` as `p.form ?? defaultFormForKind(p.kind, p.params)`: plate kinds, `cylinder`, `cone`, `sphere-zone`, `annulus` → plate; `pipe`, `torus` → pipe; `tube` → tube; `section` → section; `revolve`/`extrude` → forging when solid (no `t`), plate when thin-walled; `fixed`/`area`/`volume` → none (no density needed). `materialGeometryContext(material)` supplies `densityKgM3` and `specLabel` to `primitiveGeometry` (§1.1).
+
+## 15. Parts (`parts/`, PRD §12, ADR-0017)
+
+A part (DATA-MODEL §6) is a named list of primitives whose params are numbers, labels or expressions (§10) over the part's declared inputs. `parts/` compiles a part once, resolves its inputs for one use, and expands it to numeric primitives that `geometry/` evaluates (ARCHITECTURE §3 step 4). Nothing throws; problems are `Diagnostic`s.
+
+### 15.1 Compile and validate (save time)
+
+`compilePart(part, { tables? })` → `CompiledPart { part, tables, params, issues }`; `validatePart(part)` returns the issues as Diagnostics (`sourceId` = part id, part-relative `path`); `parsePart(unknown)` runs `PartSchema`, then `validatePart`, and refuses the part when any diagnostic is an error (`part.invalid` for schema problems).
+
+- **Input names** must not be reserved by the expression language (`EXPR_RESERVED_NAMES`: functions, `if`, `PI`) → `part.input-reserved`.
+- **Expression params** are parsed with `parseExpression(src, { names: inputs })`, so a typo is an `expr.unknown-identifier` at save time, path `primitives.<i>.params.<name>` (point coordinates `…params.profile.<point>.<axis>`).
+- **Label params** `basis`, `schedule`, `designation` are always verbatim (`LABEL_PARAMS`). `nps` is verbatim too unless its text parses as an expression that names at least one declared input (`NPS` bound to `nozzle.NPS`); `"1 1/2"`, `"6"` and a name that is not an input stay labels.
+- **Primitive ids** are unique within the part (derived ids must be) → `part.primitive-duplicate-id`.
+- **Lookup tables drive inputs.** A table's `keyInput` and every value name must be declared inputs (`part.table-key-unknown`, `part.table-value-unknown`); table names are unique (`part.table-duplicate-name`); two tables may not drive the same input (`part.table-conflict`, the later is ignored); tables whose key inputs depend on each other (including a table driving its own key) are a `part.table-cycle` and ignored. Chains are fine and are ordered by dependency, not by list order.
+- **Pack tables** passed in `tables` (name → `{ table, packId, packVersion }`) replace the part's table of the same name. A replacement keyed on something that is not an input of the part is refused (`part.pack-table-incompatible`, the part's own table stays); its value names that are not inputs are dropped with a `part.table-value-unknown` warning.
+
+### 15.2 Lookup
+
+`lookupTableRow(table, key)`: `step` → the row with the largest key ≤ key (above the last row, the last row; below the first row, the first row with `belowRange`); `exact` → the row whose key equals key. Keys compare with the expression tolerance (1e-9 relative, absolute near 0), so float noise never skips a row. A non-finite key never matches.
+
+### 15.3 Input resolution
+
+`resolvePartInputs(compiled, inputValues, bindings)` gives each input a value and a source, by precedence:
+
+```
+entered (PartInstance.inputValues)  >  table (a table driving it, keyed on another input)
+  >  binding (caller-supplied value of shell.ID/OD/t, element.*, nozzle.NPS, equipment.emptyKg/operatingKg)
+  >  default
+```
+
+- Tables run in dependency order after entered/binding/default values are set, so a key input may itself come from a table.
+- No row in an `exact` table → `part.table-no-match` error; a `step` key below the first row → `part.table-below-range` warning and the first row; a matched row without a value for a driven input → `part.table-value-missing` warning. In each case the input keeps its lower-precedence value.
+- A declared binding with no value in `bindings` falls back to the default with `part.binding-missing` (warning), unless a table supplied the value. Entered names that are not inputs → `part.input-unknown` (warning, ignored).
+- Values are in the input's own unit (mm, kg, count, deg, none); nothing is converted. Bindings to `equipment.*Kg` need the caller to evaluate the equipment first (a second pass in `evaluate/`).
+
+### 15.4 Expansion
+
+`expandPart(part | compiled, { qty, inputValues? }, { idPrefix, bindings? })` → `{ partId, partVersion, inputs, primitives, basis, provenance, diagnostics }`:
+
+- Every expression param (and point coordinate) is evaluated over the resolved inputs and replaced by its number; numbers and labels are copied. A failed expression is reported on the derived primitive (`sourceId` `<idPrefix>:<primitive id>`, `path` `params.<name>`) with its `expr.*` code, and the param keeps its text, so `geometry/` reports it `geometry.param-unresolved` and the primitive weighs 0. Compile issues are reported the same way (part-level ones on `idPrefix` with the part-relative path).
+- Primitive ids become `<idPrefix>:<id>`; `qty` = primitive qty × instance qty (a hole stays negative); material, form, note and image are carried over.
+- **Basis lines** (KERNEL §11), inputs first, then one per expression in primitive order: `D = 3000 mm (shell.OD)`, `h_web = 450 mm (table saddle_dims, D = 3000 → row 2800)`, `h_web = 600 mm (table saddle_dims from pack acme-supports v1.2.0, D = 3000 → row 0)`, `web.w = 0.3*D = 0.3*3000 = 900` (the §10 printer's steps, an unchanged step dropped).
+- **Provenance**: `{ source: 'part <id>', datasetVersion: <part version> }`, plus `{ source: 'pack <id>', datasetVersion, layer: 'pack', rowId: '<table>|<row key>' }` per pack table row used.
+- `partLineItem(part | compiled, instance, { id, source, sourceId, label?, flags?, bucketOverride?, bindings? })` wraps the expansion in a `LineItem` with the part's category, label `<name>` or `<name> × <qty>`, and returns the expansion beside it.
+
+### 15.5 Library and scopes
+
+`createPartLibrary({ builtin, packs, library, project })` layers parts `builtin ← pack ← library ← project` (ARCHITECTURE §6 order); the supplying layer decides precedence, `Part.scope` is informational.
+
+- The same id + version in a higher layer shadows the lower one (`replaces` lists them): a user edit of a built-in; reset = delete the copy. A duplicate inside one layer: the later one wins with `part.duplicate`.
+- Pack tables are collected by name; when two packs define one, the later pack wins with `pack.duplicate-table`.
+- `findPart(lib, partId, partVersion, { sourceId? })` returns the pinned version compiled with the pack tables (cached per library). A missing version uses the highest available version of that id with `part.version-substituted` (warning naming both); an unknown id is `part.not-found` (error). Issued revisions are unaffected because snapshots carry the parts they used (DATA-MODEL §7).
+- `compareSemver` orders versions by semver precedence (pre-release before release, build metadata ignored); `partVersions(lib, id)` ascending; `listParts(lib, { layer? })` the latest version of each id in first-appearance order; `promotePart(part, scope)` returns a copy with the new scope (project → library).
+
+### 15.6 Packs
+
+`loadPack(unknown)` validates `PackSchema`, then every part (`validatePart`, paths `parts.<i>.…`), then duplicate part id + version (`pack.duplicate-part`) and duplicate table names (`pack.duplicate-table`). Any error refuses the pack (`pack.invalid` for schema problems), so a broken pack never reaches the library; diagnostics carry the pack id. Projection table and pad rule are validated by the schema and used by the nozzle builder.

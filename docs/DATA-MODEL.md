@@ -337,6 +337,8 @@ interface Pack { id: string; name: string; version: string; parts: Part[]; table
 
 Input and table value names are expression identifiers (`[A-Za-z_][A-Za-z0-9_]*`), input names unique per part; lookup-table rows are non-empty and strictly ascending by `key`; `PartInstance.qty` is an integer ≥ 1.
 
+Behaviour (`parts/`, KERNEL §15, ADR-0017): input names must not be expression reserved words; a lookup table's `keyInput` and value names are inputs of the part (a table *drives* inputs), table names are unique per part, and a pack table replaces a part table of the same name. An input's value is the entered one, else a driving table's, else its binding's, else its default. Expanded primitives get ids `<lineId>:<primitive id>` and qty × `PartInstance.qty`. These rules are checked by `validatePart`/`loadPack`, not the schema, so no stored part becomes unreadable.
+
 ### 7. Snapshots
 
 ```ts
