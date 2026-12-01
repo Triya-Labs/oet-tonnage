@@ -511,11 +511,13 @@ export {
   type SoftItem,
 } from './evaluate/index';
 
-// ── exchanger/: TEMA type, default stack, outer tube limit (docs/KERNEL.md §6, ADR-0055) ────────────────
+// ── exchanger/: TEMA type, default stack, OTL, bundle hardware (docs/KERNEL.md §6, ADR-0055, ADR-0057) ──
 export {
   BAFFLE_LINE,
   BAFFLE_TYPE_NAMES,
   DEFAULT_BAFFLES,
+  BUNDLE_LINE,
+  BUNDLE_PARTS,
   DEFAULT_TEMA_STACK,
   DEFAULT_TUBE_LAYOUT,
   OTL_PRESET_KEY,
@@ -529,15 +531,22 @@ export {
   bafflePlates,
   circleSegmentArea,
   exchangerBaffles,
+  bundleHardwareDiagnostics,
+  bundleHardwareItems,
+  bundleLineId,
   exchangerOtl,
+  exchangerTubeDims,
   exchangerTubeCount,
   otlClearanceMm,
   parseTema,
   temaConfig,
+  temaDefaultBundleParts,
   temaDefaultStack,
   temaDefaultTubesheets,
   temaDiagnostics,
   temaTubesheetTypes,
+  type BundleLineKey,
+  type ExchangerTubeDims,
   tubeCountFormula,
   tubeLanes,
   tubeLayout,

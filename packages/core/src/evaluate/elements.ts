@@ -19,6 +19,7 @@ import {
 } from '../geometry/heads';
 import type { Element, ElementType, Equipment } from '../model/equipment';
 import type { DatasetResolver } from '../datasets/resolve';
+import { bundleHardwareItems } from '../exchanger/hardware';
 import { baffleItems } from '../exchanger/baffles';
 import { temaDiagnostics } from '../exchanger/tema';
 import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
@@ -207,8 +208,9 @@ function segmentOf(e: Element): StackSegment | undefined | 'unsupported' {
  * `pressure`; skirts `support`), in stack order; a vessel's liquid compartment from the elements inside the
  * envelope (heads first/last, KERNEL §2.1). A per-element query uses that element alone, levels from its own
  * bottom. Custom bodies: the lump lines of `customBodyBuilder`. An exchanger body is checked against its TEMA
- * type (`temaDiagnostics`, KERNEL §6) and gets its baffle line (`baffleItems`, KERNEL §6.4). Tank bodies and
- * the rest of the exchanger tube bundle are still reported `evaluate.builder-missing` (M5, M6).
+ * type (`temaDiagnostics`, KERNEL §6) and gets its bundle hardware lines (`bundleHardwareItems`, KERNEL §6.3)
+ * and its baffle line (`baffleItems`, KERNEL §6.4). Tank bodies and the exchanger tubes and tubesheets are still
+ * reported `evaluate.builder-missing` (M5, M6).
  */
 export const elementStackBodyBuilder: Builder = (ctx) => {
   const { equipment, settings } = ctx;
@@ -258,13 +260,16 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
 
   if (body.kind === 'exchanger') {
     diagnostics.push(...temaDiagnostics(body, equipment.id));
+    const hw = bundleHardwareItems(ctx);
+    items.push(...hw.items);
+    diagnostics.push(...hw.diagnostics);
     const baffles = baffleItems(ctx);
     items.push(...baffles.items);
     diagnostics.push(...baffles.diagnostics);
     diagnostics.push({
       severity: 'warning',
       code: 'evaluate.builder-missing',
-      message: 'The tube bundle is not fully evaluated yet (exchanger builder in progress).',
+      message: 'Tubes and tubesheets are not evaluated yet (exchanger builder in progress).',
       sourceId: equipment.id,
       path: 'body.tubes',
     });
