@@ -1,6 +1,22 @@
 // English strings for reports (PDF, XLSX, CSV). Merged into t() by src/app/i18n.ts; kept apart so report
 // work does not collide with UI string edits.
 export const reportStrings = {
+  'reports.button': 'Reports',
+  'reports.title': 'Download reports',
+  'reports.notReady': 'Reports are available once the project has been evaluated.',
+  'reports.forEquipment': 'Equipment {tag}',
+  'reports.noEquipment': 'Equipment (none selected)',
+  'reports.forProject': 'Project',
+  'reports.equipmentPdf': 'Weight report (PDF)',
+  'reports.equipmentXlsx': 'Workbook (XLSX)',
+  'reports.bomCsv': 'Flat BOM (CSV)',
+  'reports.projectPdf': 'Project summary (PDF)',
+  'reports.projectXlsx': 'Roll-up workbook (XLSX)',
+  'reports.mtoPdf': 'Material take-off (PDF)',
+  'reports.mtoXlsx': 'Material take-off (XLSX)',
+  'reports.preparing': 'Preparing…',
+  'reports.failed': 'The report could not be made: {reason}',
+  'reports.note': 'Made in this browser from the weights on screen. Nothing is uploaded.',
   'report.equipmentReport': 'Equipment weight report',
   'report.projectSummary': 'Project summary',
   'report.projectMto': 'Project material take-off',

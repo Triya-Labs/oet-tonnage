@@ -5,6 +5,7 @@ import react from '@vitejs/plugin-react';
 // imported from src/main.tsx, which unit tests never load.
 export default defineProject({
   plugins: [react()],
+  define: { __APP_VERSION__: JSON.stringify('0.0.0-test') },
   test: {
     name: 'web',
     environment: 'jsdom',
