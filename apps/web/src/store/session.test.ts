@@ -1,0 +1,134 @@
+import { IDBFactory } from 'fake-indexeddb';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { getMeta, listBackups, listProjects, loadProject, openTonnageDb, putRawProject } from './db';
+import { configureProjectStore, selectDoc, useProjectStore } from './project';
+import { startSession, useSessionStore, type Session } from './session';
+
+let clock: number;
+let session: Session | undefined;
+let persistCalls: number;
+const storage = {
+  persisted: async () => false,
+  persist: async () => {
+    persistCalls++;
+    return true;
+  },
+};
+const p = () => useProjectStore.getState();
+
+async function boot(opts: Partial<Parameters<typeof startSession>[0]> = {}) {
+  session = startSession({ delayMs: 0, storage, now: () => clock, ...opts });
+  await session.ready;
+  return session;
+}
+
+beforeEach(() => {
+  globalThis.indexedDB = new IDBFactory();
+  clock = Date.parse('2026-12-01T10:00:00Z');
+  persistCalls = 0;
+  let n = 0;
+  configureProjectStore({
+    now: () => clock,
+    newId: () => `0190a1b2-0000-7000-8000-${(++n).toString(16).padStart(12, '0')}`,
+  });
+  p().close();
+});
+afterEach(async () => {
+  await session?.stop();
+  session = undefined;
+});
+
+describe('session: boot, autosave, reopen (PRD §21)', () => {
+  it('boots with no project when the browser has none', async () => {
+    await boot();
+    expect(useSessionStore.getState().boot).toBe('ready');
+    expect(selectDoc(p())).toBeNull();
+    expect(useSessionStore.getState().saveStatus).toBe('idle');
+  });
+
+  it('saves a new project, remembers it as the last project and asks for persistent storage once', async () => {
+    const s = await boot();
+    const doc = p().newProject('Alpha');
+    await s.flush();
+    const db = await openTonnageDb();
+    expect(await loadProject(db, doc.id)).toMatchObject({ ok: true, doc });
+    expect(await getMeta(db, 'lastProjectId')).toBe(doc.id);
+    expect(await getMeta(db, 'persistRequested')).toBe(true);
+    expect(persistCalls).toBe(1);
+    p().newProject('Bravo');
+    await s.flush();
+    expect(persistCalls).toBe(1);
+    expect(useSessionStore.getState().saveStatus).toBe('saved');
+    db.close();
+  });
+
+  it('autosaves every edit and reopens the last project with its edits after a reload', async () => {
+    const s = await boot();
+    p().newProject('Alpha');
+    const id = p().addEquipment();
+    clock += 2000;
+    p().updateEquipment(id, { tag: 'V-101' });
+    await s.flush();
+    await s.stop();
+    p().close();
+
+    await boot();
+    const doc = selectDoc(p());
+    expect(doc?.name).toBe('Alpha');
+    expect(doc?.equipment.map((e) => e.tag)).toEqual(['V-101']);
+    expect(p().selectedEquipmentId).toBe(id);
+    // Opening a stored project does not rewrite it.
+    expect(useSessionStore.getState().saveStatus).toBe('idle');
+  });
+
+  it('an undo is saved like any other change', async () => {
+    const s = await boot();
+    p().newProject('Alpha');
+    p().addEquipment();
+    await s.flush();
+    p().undo();
+    await s.flush();
+    const db = await openTonnageDb();
+    const [summary] = await listProjects(db);
+    expect(summary!.equipmentCount).toBe(0);
+    db.close();
+  });
+
+  it('takes a backup on the first save', async () => {
+    const s = await boot();
+    const doc = p().newProject('Alpha');
+    await s.flush();
+    const db = await openTonnageDb();
+    expect(await listBackups(db, doc.id)).toHaveLength(1);
+    db.close();
+  });
+
+  it('falls back to the most recent readable project when the last one cannot be read, and says so', async () => {
+    const db = await openTonnageDb();
+    const s = await boot();
+    const good = p().newProject('Good');
+    await s.flush();
+    await s.stop();
+    p().close();
+    const badId = '0190a1b2-0000-7000-8000-00000000bad0';
+    await putRawProject(db, { schemaVersion: 2, id: badId, name: 'Broken', updatedAt: '2027-01-01T00:00:00Z' });
+    const { setMeta } = await import('./db');
+    await setMeta(db, 'lastProjectId', badId);
+    db.close();
+
+    await boot();
+    expect(selectDoc(p())?.id).toBe(good.id);
+    expect(useSessionStore.getState().loadError).toMatch(/Broken/);
+  });
+
+  it('keeps working in memory when IndexedDB cannot be opened', async () => {
+    const s = await boot({
+      openDb: () => Promise.reject(new Error('blocked by policy')),
+    });
+    expect(useSessionStore.getState().saveStatus).toBe('unavailable');
+    p().newProject('Alpha');
+    await s.flush();
+    expect(selectDoc(p())?.name).toBe('Alpha');
+    expect(useSessionStore.getState().saveStatus).toBe('unavailable');
+  });
+});
