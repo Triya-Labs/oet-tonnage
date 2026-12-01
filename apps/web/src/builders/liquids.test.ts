@@ -207,6 +207,16 @@ describe('result lookups', () => {
     expect(rows[0]).toMatchObject({ shopFitted: false, volumeM3: 0.03 }); // 0.01 + 0.02
     expect(rows[1]).toMatchObject({ shopFitted: true, volumeM3: undefined });
   });
+
+  it('the kernel’s displacedM3 wins (exchanger tubes displace their outside volume, KERNEL §6.6)', () => {
+    const withDisplaced = {
+      ...result,
+      lines: result.lines.map((l) => (l.id === 't2' ? { ...l, displacedM3: 0.168 } : l)),
+    } as EquipmentResult;
+    const rows = displacerRows(withDisplaced);
+    expect(rows[1]).toMatchObject({ id: 't2', volumeM3: 0.168 });
+    expect(rows[0]).toMatchObject({ volumeM3: 0.03 });
+  });
 });
 
 describe('hydrotest row', () => {

@@ -480,6 +480,11 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     }
   }
 
+  // Each displacing line carries the volume it takes out of the liquid (shown in the liquids panel).
+  for (const s of slots) {
+    const m3 = displacedM3(s);
+    if (m3 !== undefined && s.outcome) s.outcome.line.displacedM3 = m3;
+  }
   const outcomes = [...slots.flatMap((s) => (s.outcome ? [s.outcome] : [])), ...tail];
   const lines = outcomes.map((o) => o.line);
   const diagnostics: Diagnostic[] = [
@@ -508,19 +513,30 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
   };
 }
 
+/**
+ * Volume a slot's line displaces, m³ (KERNEL §8.1): only for a line flagged `installedDuringTest`; the builder's
+ * `displacementM3` (exchanger tubes, floating tubesheet, §6.6), else the material volume (`lineDisplacementM3`);
+ * `undefined` when neither is known. Floored at 0.
+ */
+function displacedM3(s: Slot): number | undefined {
+  const o = s.outcome;
+  if (!o || o.line.flags.installedDuringTest !== true) return undefined;
+  const m3 =
+    s.placement.displacementM3 ??
+    lineDisplacementM3({ finishedKg: o.line.finishedKg, solidVolumeM3: o.solidM3 }, o.densityKgM3);
+  return m3 === undefined ? undefined : Math.max(0, m3);
+}
+
 /** Items flagged `installedDuringTest` as displacers (KERNEL §8.1); items without a volume are left out. */
 function displacers(slots: readonly Slot[]): Displacer[] {
   const out: Displacer[] = [];
   for (const s of slots) {
     const o = s.outcome;
-    if (!o || o.line.flags.installedDuringTest !== true) continue;
-    const m3 =
-      s.placement.displacementM3 ??
-      lineDisplacementM3({ finishedKg: o.line.finishedKg, solidVolumeM3: o.solidM3 }, o.densityKgM3);
-    if (m3 === undefined) continue;
+    const m3 = displacedM3(s);
+    if (!o || m3 === undefined) continue;
     const d: Displacer = {
       lineId: o.line.id,
-      displacedM3: Math.max(0, m3),
+      displacedM3: m3,
       installedDuringTest: true,
       shopFitted: o.line.flags.shopFitted !== false,
     };

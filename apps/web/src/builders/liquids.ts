@@ -121,7 +121,10 @@ export interface DisplacerRow {
   label: string;
   source: string;
   shopFitted: boolean;
-  /** Material volume from the kernel's primitives, m³; undefined when the line has none. */
+  /**
+   * Displaced volume, m³: the kernel's `displacedM3` (exchanger tubes: outside volume, KERNEL §6.6), else (older
+   * results) the material volume of the line's primitives; undefined when the line has neither.
+   */
   volumeM3: number | undefined;
   basis: string;
 }
@@ -138,7 +141,7 @@ export function displacerRows(result: EquipmentResult | null): DisplacerRow[] {
       label: l.label,
       source: l.source,
       shopFitted: l.flags.shopFitted !== false,
-      volumeM3: solid.get(l.id),
+      volumeM3: l.displacedM3 ?? solid.get(l.id),
       basis: l.basis,
     }));
 }
