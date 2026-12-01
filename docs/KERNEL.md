@@ -371,3 +371,60 @@ Per `PartRef`: `findPart` (diagnostic paths `<path>.partId` / `.partVersion`); a
 - `EquipmentEvaluation.resolved` is what a snapshot freezes besides the inputs (DATA-MODEL §7): the project `settings`, the `parts` versions expanded (first-use order), `datasetRows` (`used()`) and `datasetVersions` (`usedVersions()`).
 - `ProjectResult`: `equipment` (one evaluation each, project order), `totals` (Σ weights × `qty`), `subCategories` (Σ × qty per sub-category in `order`; an unknown id follows with `evaluate.subcategory-unknown`), `softItems` (datasheet/preliminary equipment by fabrication total × qty, heaviest first, PRD §7) and the project `diagnostics`.
 - Performance (§12): libraries are built once per project, compiled parts and materials are memoised; a 300-line equipment of parts and loose weights evaluates in about 8 ms in Node (the M1.13 benchmark fixture is the gate).
+
+## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
+
+"Issue revision" freezes one equipment: its inputs, the resolved settings, part versions and dataset rows, and the full result. Pure: ids, timestamps and the engineer profile are passed in.
+
+### 17.1 Content hash
+
+- `canonicalJson(value)`: RFC 8785 style — object keys sorted by UTF-16 code units, no whitespace, numbers and strings as `JSON.stringify` writes them (shortest round-trip numbers, `-0` → `0`). Values JSON cannot hold behave as `JSON.stringify` treats them (`undefined` dropped from objects, `null` in arrays; non-finite numbers `null`), so a value and its JSON round trip give the same text. Cycles and bigints throw (no kernel document has them).
+- `sha256Hex(bytes)`: FIPS 180-4 SHA-256 in the kernel (no WebCrypto: its digest is async and a global). UTF-8 via `utf8()`. `contentHash(value)` = `"sha256-" + sha256Hex(utf8(canonicalJson(value)))`.
+- `snapshotContentHash({ inputs, resolved, result })`: each part is first normalised through its schema (so a snapshot and its stored JSON hash the same; unknown result keys from a newer app stay inside the hash), and `resolved.settings.rateCard` is left out: **cost is not hashed**, so a package exported with "strip cost data" still verifies. Metadata (id, rev, reason, issuedAt, preparedBy, appVersion, datasetVersions) is not hashed; the dataset rows themselves are.
+- `verifySnapshot(s)` → `{ ok, recorded, actual }`; an invalid snapshot is `actual: 'invalid'`, never a throw.
+
+### 17.2 Issuing
+
+- `buildSnapshot(equipment, evaluation, meta)`: deep copies of the equipment and `evaluation.resolved` / `.result`, `datasetVersions`, `schemaVersion` = current, then the hash. Validated against `SnapshotSchema`; bad metadata is `snapshot.invalid` (path = field).
+- `issueRevision(ctx, equipmentId, { id, issuedAt, preparedBy, appVersion, rev?, reason?, nextWorkingRev? })` evaluates the equipment as stored in `ctx.project` and returns a **new** project: snapshot appended, the equipment's `workingRev` = `nextWorkingRev ?? nextRevLabel(rev)`, `updatedAt` = `issuedAt`. `rev` defaults to the working rev. Refused: unknown equipment (`snapshot.equipment-unknown`), a rev label already issued for that equipment (`snapshot.rev-exists`; snapshots are immutable). A result with evaluation errors is issued with a `snapshot.has-errors` warning.
+- `nextRevLabel`: a trailing number increments keeping its width (`0` → `1`, `R09` → `R10`); trailing letters count like spreadsheet columns keeping case (`A` → `B`, `Z` → `AA`); otherwise `-1` is appended.
+
+## 18. Packages and diff (`package/`, PRD §18, DATA-MODEL §8, ADR-0019)
+
+### 18.1 Layout and integrity
+
+`.tonnage.zip`, plain pretty-printed JSON inside:
+
+| Path | Content |
+| --- | --- |
+| `manifest.json` | DATA-MODEL §8 manifest |
+| `project.json` | the `ProjectDoc` (an equipment package carries a trimmed one, §18.2) |
+| `parts/<id>@<version>.json` | user-library parts the evaluations expanded (ids URI-encoded) |
+| `packs/<id>@<version>.json` | installed packs the project references in `scoped.packs` |
+| `datasets/overrides.json` | `{ pack, library }`: the sender's pack- and library-layer overrides of rows the evaluations used |
+| `materials/specs.json` | user-library material specs the evaluations or form-defaults use |
+| `assets/<id>` | every `imageAssetId` referenced in the files above |
+| `reports/<name>` | optional generated reports (PDF) |
+
+- The zip is deterministic: entries sorted by path, fixed timestamp 1980-01-01 00:00 (built from local fields, so equal in every time zone), deflate level 6. Same inputs → same bytes.
+- `manifest.contents` lists every file but the manifest, sorted. `manifest.contentHash` = `contentHash({ files: { <path>: "sha256-<hex of the bytes>" } })` over those files (`packageContentHash`).
+- Built-in parts and the vendored datasets are not packaged (they ship with every app); `manifest.datasetVersions` records the versions the working state used, and issued revisions carry their own frozen rows.
+
+### 18.2 Export
+
+`buildPackage(project, env, opts)` / `exportPackage(...)` (`opts`: `kind`, `equipmentIds` for an equipment package, `exportedAt`, `appVersion`, `sender`, `stripCost`, `assets` id → bytes, `reports` name → bytes) evaluate the exported equipment with the sender's `env` to find what they use from outside the project. An **equipment package** keeps only the selected equipment, their snapshots, the sub-categories they use, and the project parts (by id + version), specs and dataset overrides their evaluations use; `scoped.packs` is kept. **Strip cost** removes `settings.rateCard` and every snapshot's `resolved.settings.rateCard` (hashes stay valid, §17.1). Diagnostics: `package.pack-missing` (referenced pack not installed), `package.asset-missing` (warning; still exported). Refused: `package.no-equipment`, `package.equipment-unknown`, `package.bad-path` (report names must be plain file names).
+
+### 18.3 Read
+
+`readPackage(bytes, { maxBytes? })` never throws. Refused (`ok: false`, `error.code`): `package.not-a-zip`, `package.too-large` (declared size over `maxBytes`, default 256 MiB, checked before inflating), `package.manifest-missing`, `package.manifest-invalid`, `package.bad-format`, `package.newer-format` (format version above this kernel's), `package.project-missing`, `package.project-invalid` (`migrate()` failed, including a newer schema). Survivable problems are diagnostics on an `ok` result: `package.hash-mismatch`, `package.file-missing`, `package.file-unlisted`, `snapshot.hash-mismatch` (errors), `package.bad-path` (unsafe entry skipped), `package.part-invalid` / `pack-invalid` / `overrides-invalid` / `specs-invalid` (side file skipped).
+
+### 18.4 Import (project-scoped)
+
+- `landPackage(pkg, { datasetVersions? })` makes the package project self-contained on the recipient's machine without touching any global library: packaged parts and specs become `scoped.parts` / `scoped.specs` with `scope: 'project'` (an existing same-identity entry wins; a different body is `package.part-conflict` / `package.spec-conflict`); pack and library overrides collapse into `scoped.datasetOverrides`, per row in the resolver's order pack ← library ← project, keeping the id and note of the highest source. Packs are returned for the caller to pass as `env.packs`, not installed. With the recipient's loaded `datasetVersions`: `package.dataset-version` / `package.dataset-missing` warnings. Working weights then equal the sender's; layer labels in provenance and `parts[].layer` read `project` (that is where the data now lives).
+- `importEquipment(target, source, { mode, importedAt, newId?, equipmentIds? })` returns a new target. No collision: added with ids and revisions. `merge` (same id → new revision): working state replaced, the source's snapshots the target lacks (by snapshot id) appended; same id with a different hash keeps the target's (`package.snapshot-conflict`); a new snapshot reusing an issued rev label is kept with `package.rev-duplicate`. `copy`: added under new ids (`remapEquipmentIds`: the equipment id first, then every UUID under an `id` key in sorted-key walk order; every string equal to a replaced id follows, e.g. `elementId`); revisions stay with the original (`package.copy-revisions-skipped`, info); without `newId` → `package.copy-needs-ids`. Missing sub-categories are added (same id, ordered last). Scoped data merges by identity with the target winning conflicts (`package.part-conflict`, `package.spec-conflict`, `package.override-conflict`, `package.pack-version`). Settings stay the target's; `package.settings-differ` (info) when the source's differ, rate card aside.
+
+### 18.5 Diff
+
+- `diffEquipmentResults(a, b)`: per-bucket `{ a, b, delta }` triples (delta = b − a, per unit) and line changes matched by line id — `changed` (any of `LINE_DIFF_FIELDS` differs exactly: label, category, finishedKg, orderedKg, areaM2, volumeM3, buckets, allowancePct, basis, primitives) and `added` in b's order, then `removed` in a's order; `deltaKg` = b − a of `finishedKg`; unchanged lines are counted only.
+- `diffSnapshots(a, b)`: the same plus `revA`, `revB`, `sameEquipment`, `sameInputs`.
+- `diffProjectResults({ project, result }, { project, result })`: equipment by id (`added`, `removed`, `changed`, `unchanged`) with weights × each side's qty (a qty change alone is `changed`), the per-unit line diff, and project totals. Cost deltas come with rate cards (M7).

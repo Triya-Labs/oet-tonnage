@@ -56,7 +56,7 @@ oet-tonnage/
 │  │  ├─ parts/               parametric parts, lookup tables, library scopes, packs
 │  │  ├─ evaluate/            the one entry point: evaluateEquipment(), evaluateProject()
 │  │  ├─ outputs/             BOM sections, MTO groupings, basis strings, cost
-│  │  ├─ snapshots/           issue revision, content hash
+│  │  ├─ snapshots/           issue revision, canonical JSON + SHA-256 content hash, verify
 │  │  ├─ package/             .tonnage.zip read/write (JSON + assets), self-containment, project-scoped import, diff
 │  │  └─ units/               SI storage, display conversion, rounding table
 │  ├─ bin/tonnage-cli.ts
@@ -108,8 +108,8 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 
 - IndexedDB stores: `projects` (ProjectDoc by id), `snapshots`, `library` (user parts, templates, specs, overrides), `settings`, `backups` (rolling N per project), `packs`.
 - Every stored document carries `schemaVersion`; `core/model/migrations` upgrades on read. Migrations are append-only and tested against archived fixtures (`reference-cases/fixtures/vN/`).
-- Package export composes a zip: `manifest.json`, `project.json` (or `equipment.json`), `datasets/*.json` (only referenced project-scoped overrides/packs), `parts/*.json` (pinned versions), `assets/*` (reference images), optional `reports/*.pdf`.
-- Package import: validate manifest → migrate → land custom data as *project-scoped* (never into the global library) → preserve UUIDs → offer merge-as-revision when equipment ids collide.
+- Package export composes a deterministic zip (KERNEL §18): `manifest.json`, `project.json` (an equipment package carries a trimmed project), `parts/*.json` (user-library parts used, pinned versions), `packs/*.json` (referenced packs), `datasets/overrides.json` (pack/library overrides of the rows used), `materials/specs.json` (library specs used), `assets/*` (reference images), optional `reports/*.pdf`.
+- Package import: validate manifest and hashes → migrate → land custom data as *project-scoped* (never into the global library) → preserve UUIDs → merge-as-revision or add-as-copy when equipment ids collide.
 
 ## 5. UI architecture (apps/web)
 
@@ -162,4 +162,5 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0016 | `datasets/`: caller-supplied loaders, per-group natural keys with canonical labels, fixed layer order with sparse overrides, provenance + `used()` rows for snapshots |
 | 0017 | `parts/`: tables drive inputs (entered > table > binding > default), label params verbatim except an `nps` naming inputs, failed expressions keep their text, layers builtin ← pack ← library ← project, pack tables replace part tables by name, missing pinned version → highest with a warning |
 | 0018 | `evaluate/`: context once per project, builder registry by section with `evaluate.builder-missing`, volumes from the body builder, custom lumps per bucket, second pass for equipment-weight bindings, `EquipmentResult` gains optional `primitives` and `parts` |
+| 0019 | `snapshots/` + `package/`: in-kernel SHA-256 over RFC 8785-style canonical JSON, cost excluded from snapshot hashes, deterministic zip with per-file hash manifest, library data travels and lands project-scoped, merge-as-revision / add-as-copy import, rev-label increment |
 | 0020 | `geometry/heads`: exact offset-surface finished volume, KERNEL §2 blank approximations as options (thinning 10 %), Gauss–Legendre horizontal torispherical fill, whole-vessel compartment; no schema change |
