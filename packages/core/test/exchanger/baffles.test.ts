@@ -23,6 +23,7 @@ import {
   type EvaluationEnvironment,
   type ExchangerBody,
   type BaffleOptions,
+  tubeBundleItems,
 } from '../../src/index';
 import { equipment, project, uid } from '../fixtures/evaluate';
 import { BUILTIN_SPECS, FAMILIES } from '../fixtures/materials';
@@ -397,5 +398,19 @@ describe('baffles in the evaluation', () => {
 
   it('is deterministic', () => {
     expect(run(body('BEM', { cutPct: 0.25, count: 3 }))).toEqual(r);
+  });
+
+  it('the bundle is complete: no evaluate.builder-missing; the tubes line is there too', () => {
+    expect(r.diagnostics.map((d) => d.code)).not.toContain('evaluate.builder-missing');
+    expect(r.lines.some((l) => l.id === `${EQ}:tubes`)).toBe(true);
+  });
+
+  it('tubeBundleItems hands its tube count to the baffles (one layout): same holes as computing it again', () => {
+    const b = body('BEM', { cutPct: 0.25, count: 3 });
+    const eq = equipment({ id: EQ, type: 'exchanger', body: b });
+    const tb = tubeBundleItems({ equipment: eq, datasets: resolver() });
+    expect(tb.tubeCount?.holesEstimated).toBe(13);
+    const shared = exchangerBaffles(resolver(), b, { tubes: tb.tubeCount! });
+    expect(shared).toEqual(exchangerBaffles(resolver(), b));
   });
 });

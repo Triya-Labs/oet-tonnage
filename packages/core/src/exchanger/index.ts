@@ -49,6 +49,14 @@ export {
 } from './layout';
 export { exchangerTubeCount, type ExchangerTubeCount, type TubeCountOptions } from './count';
 export {
+  DEFAULT_TUBESHEET,
+  tubeBundleItems,
+  tubeLineId,
+  tubesheetLineId,
+  uTubeMeanBendRadiusMm,
+  type TubeBundleOptions,
+} from './tubes';
+export {
   BAFFLE_LINE,
   BAFFLE_TYPE_NAMES,
   DEFAULT_BAFFLES,

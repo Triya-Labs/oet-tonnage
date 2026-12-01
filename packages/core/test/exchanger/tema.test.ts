@@ -2,6 +2,8 @@
 // default element stack and the body checks. Expected values are derived by hand in the comments.
 import { describe, expect, it } from 'vitest';
 import {
+  buildDatasetIndex,
+  createDatasetResolver,
   DEFAULT_TEMA_STACK,
   TEMA_FRONT,
   TEMA_NAMES,
@@ -395,14 +397,16 @@ describe('temaDiagnostics', () => {
       type: 'exchanger',
       body: body('BEU', { tubesheets: temaDefaultTubesheets(tema('AES'), 50) }),
     });
-    const out = elementStackBodyBuilder({ equipment: eq, settings: settings() } as Parameters<
+    // No datasets: the tube count has no OTL row (dataset.*), so the tubesheet holes are not deducted.
+    const datasets = createDatasetResolver(buildDatasetIndex([]).index);
+    const out = elementStackBodyBuilder({ equipment: eq, settings: settings(), datasets } as Parameters<
       typeof elementStackBodyBuilder
     >[0]);
-    // The fixture's baffles have neither count nor spacing, so the baffle builder (KERNEL §6.4) warns too.
-    expect(out.diagnostics.map((x) => x.code)).toEqual([
-      'tema.tubesheets-mismatch',
-      'exchanger.baffle-count-missing',
-      'evaluate.builder-missing',
-    ]);
+    const codes = out.diagnostics.map((x) => x.code);
+    expect(codes[0]).toBe('tema.tubesheets-mismatch');
+    expect(codes.filter((c) => c.startsWith('tema.'))).toEqual(['tema.tubesheets-mismatch']);
+    // The fixture's baffles have neither count nor spacing (KERNEL §6.4); the bundle is otherwise fully built.
+    expect(codes.at(-1)).toBe('exchanger.baffle-count-missing');
+    expect(codes).not.toContain('evaluate.builder-missing');
   });
 });

@@ -657,7 +657,6 @@ Rejected: a new `bundle` LineSource or builder section (persisted shape and pipe
 
 Consequences: no persisted shape change, no migration. Exchangers with hardware entered now weigh it; nothing in the reference cases or fixtures has any, so no expected value moves. `evaluate.builder-missing` on `body.tubes` now says tubes, tubesheets and baffles. Defaults with product impact (spacers = exchanger tube, materials, baffle deduction only with an entered count) are in a `needs-human` review issue. Tests: `packages/core/test/exchanger/hardware.test.ts`.
 
-
 ## ADR-0058 — Exchanger tab, tubesheet layout preview and exchanger quick-start (2026-12-01, accepted)
 
 Context: ROADMAP M5 item 8 ("Exchanger tab UI"), PRD §8.1, §9.1–9.2, §22, UI-DESIGN §4. The kernel can read a TEMA type (ADR-0055), lay out tubes (ADR-0056) and weigh bundle hardware (ADR-0057), but an exchanger could only be created blank and nothing edited its tubes, tubesheets or baffles. Decision:
@@ -675,6 +674,20 @@ Deferred: bundle weight on the live panel waits for ROADMAP item 7 (tubes, tubes
 
 Consequences: no persisted shape change, no migration, no kernel change. Tests: `builders/exchanger.test.ts`, `builders/tubesheetGeometry.test.ts`, e2e `exchanger.spec.ts` (quick-start to preview, hardware seeding, apply defaults with undo, AES parts, axe) and `exchanger-screenshots.spec.ts`.
 
+## ADR-0059 — Exchanger tubes and tubesheets with hole deduction (2026-12-01, accepted)
+
+Context: ROADMAP M5 item "tubesheets with hole deduction" (with the tubes, PRD §9.3–9.4), KERNEL §6. `ExchangerBody` already holds `tubes` and `tubesheets[]` (thickness, optional OD, type, material, cladding as a lining layer; DATA-MODEL §3); the count estimator (ADR-0056) and the tube wall lookup (ADR-0057) exist, but nothing weighed tubes or tubesheets. Decision:
+
+- **`exchanger/tubes.ts`** (`tubeBundleItems`, KERNEL §6.5), called from the exchanger branch of the element-stack body builder, emits `<eq>:tubes` and one `<eq>:tubesheet-<i>` line per entered tubesheet, category `pressure`, sourced `elements` from the equipment (no new LineSource, as ADR-0057). Tubesheets are separate lines (PRD §9.3: stationary and floating each a line item); the bundle-weight item picks them out by id.
+- **Hole deduction as negative primitives**: `plate-circle(OD, t)` + `plate-circle(tube OD + 0.4, t)` × −holes, so the MTO subtracts them and the basis shows the arithmetic. holes = N straight, 2·N U-tubes. The 0.4 mm clearance (KERNEL §6) is `DEFAULT_TUBESHEET.holeClearanceMm`, an option, not a persisted setting (a schema change for a rarely touched value).
+- **U-tubes**: legs 2·L × N plus bends π·R̄ × N with R̄ the layout's mean bend radius, so a datasheet count reuses the layout's bend geometry. When the formula replaces the layout (> 50 000 holes) R̄ comes from a closed form over the circle segment beyond the bend lane.
+- **Count failures degrade, not block**: a datasheet count still weighs tubes and holes when the estimate cannot run (the floating-head OTL keys are not in oet-datasets 1.0.0), and the failure becomes a warning; with no count at all the tubesheets are weighed solid with a warning and the count error stands, so the partial weight never looks complete.
+- **Defaults when OD is not entered** (PRD §9.3 says shell ID + gasket/bolting allowance by type, but no allowance table exists): fixed and stationary → shell OD, floating → shell ID, with an info diagnostic. **Cladding** covers the whole net face (OD minus holes), the same three rate forms as the lining builder; `thickness` is the base metal. Tie-rod holes are not deducted.
+
+Rejected: one tubesheets line (PRD wants each a line); a persisted hole-clearance setting (migration for little gain); an allowance-by-type OD table without a sourced dataset; deducting the holes from the cladding thickness only (same area either way).
+
+Consequences: no persisted shape change, no migration. Every exchanger now weighs its tubes and entered tubesheets; `evaluate.builder-missing` is now only for baffles (`body.baffles`). No reference case has an exchanger yet, so no expected value moves. The OD defaults, the 0.4 mm clearance and full-face cladding are product defaults in a `needs-human` review issue. Tests: `packages/core/test/exchanger/tubes.test.ts`.
+
 ## ADR-0060 — Exchanger baffles: four types, outlines by segment formula, holes from the layout (2026-12-01, accepted)
 
 Context: ROADMAP M5 item 5 ("baffles (4 types)"), PRD §9.5 ("weight = disc area clipped by the cut chord − tube holes − OTL clearance, × thickness"), KERNEL §6. The body already has `baffles: { type, cutPct?, count?, spacing?, thickness, materialSpecId? }`. Decision:
@@ -687,5 +700,5 @@ Context: ROADMAP M5 item 5 ("baffles (4 types)"), PRD §9.5 ("weight = disc area
 
 Rejected: the OTL as baffle diameter (above); a `plate-segment` primitive kind (schema change for one builder); a polygonal outline (approximate, not checkable by hand); counting partial holes on the chord by area (sub-percent effect, opaque basis).
 
-Consequences: no persisted shape change, no migration. Exchangers with a baffle count or spacing now get a `<eq>:baffles` line, and one with neither gets `exchanger.baffle-count-missing`; no reference case has an exchanger yet. `evaluate.builder-missing` on `body.tubes` stays for tubes and tubesheets. Tests: `packages/core/test/exchanger/baffles.test.ts` (hand-counted holes on the 13-hole fixture for every type, U-tubes, impingement, datasheet scaling, formula fallback, evaluation masses).
+Consequences: no persisted shape change, no migration. Exchangers with a baffle count or spacing now get a `<eq>:baffles` line, and one with neither gets `exchanger.baffle-count-missing`; no reference case has an exchanger yet. With the tubes and tubesheets (ADR-0059) the bundle is complete, so the body builder no longer reports `evaluate.builder-missing` for exchangers; the baffles reuse the tube count `tubeBundleItems` computed (one layout per exchanger). Tests: `packages/core/test/exchanger/baffles.test.ts` (hand-counted holes on the 13-hole fixture for every type, U-tubes, impingement, datasheet scaling, formula fallback, evaluation masses).
 

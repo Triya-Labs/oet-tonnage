@@ -375,11 +375,11 @@ describe('bundle hardware: plumbing', () => {
     expect(bwg.ok && bwg.value.provenance?.rowId).toBeDefined();
   });
 
-  it('no hardware entered: no bundle lines; the tubes are still reported not evaluated', () => {
+  it('no hardware entered: no bundle lines; nothing is reported not evaluated', () => {
     const r = run(body('BEU'));
     // The fixture's 9 baffles give the baffle line (KERNEL §6.4), which is not bundle hardware.
     expect(r.lines.map((l) => l.id)).toEqual([`${CHANNEL}:element`, `${SHELL}:element`, `${EQ}:baffles`]);
-    expect(diag(r, 'evaluate.builder-missing')).toMatchObject({ path: 'body.tubes' });
+    expect(diag(r, 'evaluate.builder-missing')).toBeUndefined();
   });
 
   it('is deterministic', () => {
