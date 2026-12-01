@@ -1,0 +1,252 @@
+/* Package dialogs (docs/UI-DESIGN.md §3: radius 10 for panels, shadows only for popovers). */
+.dialog {
+  width: min(560px, calc(100vw - 2 * var(--sp-16)));
+  max-height: calc(100dvh - 2 * var(--sp-32));
+  padding: 0;
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--fs-13);
+  line-height: var(--lh-normal);
+}
+
+.dialog[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.dialog::backdrop {
+  background: var(--scrim);
+}
+
+.title {
+  margin: 0;
+  padding: var(--sp-16) var(--sp-24) var(--sp-8);
+  font-size: var(--fs-16);
+  font-weight: var(--fw-semibold);
+}
+
+.body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+  padding: var(--sp-8) var(--sp-24) var(--sp-16);
+  overflow: auto;
+  min-height: 0;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-8);
+  padding: var(--sp-12) var(--sp-24);
+  border-top: var(--hairline) solid var(--border);
+}
+
+.footerNote {
+  margin-right: auto;
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.legend {
+  padding: 0;
+  margin-bottom: var(--sp-4);
+  font-weight: var(--fw-medium);
+}
+
+.choice {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-8);
+  cursor: pointer;
+}
+
+.choice input {
+  margin: 3px 0 0;
+  accent-color: var(--accent);
+}
+
+.nested {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin-left: var(--sp-24);
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  max-height: 168px;
+  overflow: auto;
+  margin: 0 0 0 var(--sp-24);
+  padding: var(--sp-8);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  list-style: none;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-12);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.field input[type='text'],
+.field input[type='file'] {
+  height: 32px;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.field input[type='file'] {
+  padding: var(--sp-4);
+  height: auto;
+}
+
+.field input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.hint {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.summary {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sp-4) var(--sp-16);
+  margin: 0;
+}
+
+.summary dt {
+  color: var(--text-muted);
+}
+
+.summary dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.tag {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--fw-medium);
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+.diagnostics {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--fs-12);
+}
+
+.diagnostics li {
+  padding-left: var(--sp-12);
+  border-left: 2px solid var(--border-strong);
+}
+
+.diagnostics li[data-severity='error'] {
+  border-left-color: var(--error);
+}
+
+.diagnostics li[data-severity='warning'] {
+  border-left-color: var(--warning);
+}
+
+.alert {
+  margin: 0;
+  padding: var(--sp-8) var(--sp-12);
+  border: var(--hairline) solid var(--error);
+  border-radius: var(--radius-control);
+  color: var(--error);
+}
+
+.primary,
+.secondary {
+  height: 32px;
+  padding: 0 var(--sp-16);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+/* Neutral primary: the accent is reserved for live values, focus and the active tab (UI-DESIGN §3). */
+.primary {
+  border: 0;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.primary:hover:not(:disabled) {
+  background: var(--text-muted);
+}
+
+.primary:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.secondary {
+  border: var(--hairline) solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.secondary:hover {
+  background: var(--surface-hover);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.choice input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+@media (max-width: 560px) {
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

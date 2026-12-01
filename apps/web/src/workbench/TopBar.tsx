@@ -5,6 +5,7 @@ import { useSystemPrefersDark } from '../app/useApplyTheme';
 import { selectDoc, useProjectStore } from '../store/project';
 import { useSessionStore } from '../store/session';
 import { resolveTheme, useUiStore } from '../store/ui';
+import { PackageMenu } from '../package/PackageMenu';
 import { IconButton } from './IconButton';
 import styles from './TopBar.module.css';
 
@@ -94,6 +95,7 @@ export function TopBar({ className }: { className?: string | undefined }) {
           </IconButton>
         </div>
       )}
+      <PackageMenu />
       <SaveStatus />
       <div className={styles.spacer} />
       <nav className={styles.links} aria-label={t('topbar.links')}>

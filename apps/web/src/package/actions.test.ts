@@ -39,7 +39,10 @@ const ids = (prefix: string) => {
   return () => `0190a1b2-0000-7000-8000-${prefix}${(++n).toString(16).padStart(12 - prefix.length, '0')}`;
 };
 
-async function exportDrum(doc: ProjectDoc = drum, extra: Partial<Parameters<typeof buildPackageFile>[1]> = {}) {
+async function exportDrum(
+  doc: ProjectDoc = drum,
+  extra: Partial<Parameters<typeof buildPackageFile>[1]> = {},
+) {
   const r = await buildPackageFile(
     doc,
     { kind: 'project', stripCost: false, sender, now: NOW, appVersion: '0.0.1', ...extra },

@@ -245,7 +245,10 @@ export interface ProjectFileRecord {
 export const PROJECT_FILE_SCHEMA_VERSION = 1;
 const projectFileKey = (projectId: string) => `projectFile:${projectId}`;
 
-export async function getProjectFile(db: TonnageDb, projectId: string): Promise<ProjectFileRecord | undefined> {
+export async function getProjectFile(
+  db: TonnageDb,
+  projectId: string,
+): Promise<ProjectFileRecord | undefined> {
   const r = await db.get('meta', projectFileKey(projectId));
   return r?.value as ProjectFileRecord | undefined;
 }

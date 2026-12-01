@@ -1,6 +1,9 @@
 // English UI strings. Every user-facing string goes through t() (see ./i18n.ts); add keys here.
 // Copy rules: plain engineering language, no exclamation marks (docs/UI-DESIGN.md §5).
+import { packageStrings } from './strings.package.en';
+
 export const en = {
+  ...packageStrings,
   'app.name': 'Tonnage',
   'app.tagline': 'Weights, BOM and MTO for static equipment',
   'topbar.noProject': 'No project open',
