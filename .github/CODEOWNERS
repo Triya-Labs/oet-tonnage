@@ -1,0 +1,6 @@
+# Paths that require maintainer approval before merge (autodrive exceptions — see docs/DECISIONS.md ADR-0008)
+/datasets/            @<owner>
+/docs/PRD.md          @<owner>
+/.github/workflows/   @<owner>
+/LICENSE              @<owner>
+/CODEOWNERS           @<owner>

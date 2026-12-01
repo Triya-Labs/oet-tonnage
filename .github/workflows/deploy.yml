@@ -1,0 +1,36 @@
+name: Deploy
+
+# Deploys apps/web to tonnage.openengtools.com on version tags.
+# Hosting target is a static host (Cloudflare Pages recommended). Set the secrets below in the repo
+# and uncomment the deploy step for the host you use. Until then this workflow only builds and uploads the artifact.
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 9
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm check
+      - run: pnpm build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tonnage-web-${{ github.ref_name }}
+          path: apps/web/dist
+      # Cloudflare Pages (needs CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID secrets):
+      # - uses: cloudflare/wrangler-action@v3
+      #   with:
+      #     apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      #     accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      #     command: pages deploy apps/web/dist --project-name=tonnage
