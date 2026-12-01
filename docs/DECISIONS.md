@@ -59,3 +59,25 @@ Context: M0 sets the toolchain every later thread inherits. Decision:
 - Kernel purity is enforced by the compiler and linter: `packages/core/tsconfig.json` has `types: []` and `lib: ["ES2022"]` (no Node or DOM typings in `src/`), and ESLint bans `window`, `process`, `Date.now` and `Math.random` there. The CLI and tests type-check separately with Node typings.
 
 Consequences: dependency bumps that cross these lines (TypeScript 7, pnpm 10) need this ADR updated in the same PR.
+
+## ADR-0010 — Schema v1: the model/ shapes and the gaps the data model left open (2026-12-01, accepted)
+
+Context: M1.1 turns `docs/DATA-MODEL.md` §1–7 into zod schemas (`packages/core/src/model/`). That document left several types undefined (`MaterialSpec`, `RateCard`, `RoundingTable`, `ThicknessHelperRecord`, `SectionArray`/`SectionGrid`, the kind-specific fields of internals, piping and platforms, `Diagnostic`, `EquipmentResult`) and a few shapes that cannot work as written. Everything persisted becomes v1 now, before any user data exists, so this is the cheapest moment to settle them. Decision rule: follow DATA-MODEL literally; where it is silent or contradicts KERNEL/PRD, pick the stricter shape that the PRD needs, because loosening a schema later is non-breaking and tightening is a migration.
+
+Decision:
+
+- **zod 4 API via `zod/v4`.** The installed `zod@3.25` ships the v4 API at that subpath, and `zod@4` keeps it, so Dependabot's zod 4 bump needs no code change. No new dependency.
+- **Ids vs refs.** App-created entities use canonical lowercase UUIDs (any RFC 9562 version accepted on read; v7 minted by `uuidV7(ms, 10 random bytes)` / `createIdFactory({ now, randomBytes })`, so the kernel never reads the clock). References to externally authored things (specs, families, dataset rows, presets, sections, packs, parts) and builder-derived ids (`<rowId>:flange`) are non-empty strings.
+- **Bodies carry `kind`** (`vessel` | `exchanger` | `tank` | `custom`). `ExchangerBody` extends `VesselBody`, so an untagged union would parse an exchanger as a vessel and drop its bundle fields. `BODY_KIND_BY_TYPE` fixes the kind per equipment type, and `vessel-vertical`/`-horizontal` also fix `orientation`.
+- **Rule matrix rows = categories + `tray-site`.** PRD §6 has an editable row for site-fitted trays and KERNEL §8 reads it, but `Category` has no such value.
+- **Ratios are fractions 0 … 1** everywhere (`*Pct` fields and matrix cells), matching KERNEL §9's allowance fractions; schemas cap them at 1 so a percentage typed as 18 is rejected.
+- **Primitive params accept point lists** (`[x, y]` / `[r, z]` pairs of numbers or expressions) for `plate-polygon`, `extrude` and `revolve`, which KERNEL §1 needs and `Record<string, number | string>` cannot express.
+- **`MaterialForm` adds `fitting`** (PRD §14 lists SA-234 WPB as a fitting form; the piping list needs a form default for it).
+- **Overrides are cell-level.** `allowanceOverride` is category → maturity → fraction, both partial (KERNEL §9 reads `[cat]?.[maturity]`); `settingsOverride` takes the rule matrix row by row and excludes the fields that have their own override (`allowanceMatrix`, `formDefaults`) or are project-only (`rateCard`, `rounding`).
+- **`RoundingTable` is partial** over named quantities, steps in each system's display unit; missing quantities use `units/` defaults, so adding a quantity later is non-breaking.
+- **Units for the thickness helper record:** MPa and °C.
+- **`EquipmentResult` is loose** (unknown keys kept) with `equipmentId`, `lines`, `weights` (modelled/allowance/total per bucket) and `diagnostics` fixed; `evaluate/` (M1.10) adds the rest and records it here.
+- **Structure, not completeness.** Schemas validate types, ranges and structural invariants; missing dimensions for an element type and dangling `elementId`s are builder diagnostics, so a half-entered row never stops a project loading.
+- **`migrate()` returns a result** instead of throwing, refuses documents from a newer schema, and validates after migrating. `reference-cases/fixtures/schema/v1/project.json` is the archived v1 document every future migration is tested against.
+
+Consequences: `docs/DATA-MODEL.md` is updated to these shapes. Changing any of them now needs a v2 migration, a fixture and an ADR. The defaults themselves (rule matrix, allowance matrix, rounding, scrap and lap fractions) are not part of the schema; `buckets/`, `allowance/` and `units/` own them.

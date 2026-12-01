@@ -1,0 +1,126 @@
+// Parametric parts, lookup tables, part instances and packs (docs/DATA-MODEL.md §6, PRD §12).
+import { z } from 'zod/v4';
+import { PrimitiveSchema } from './lines';
+import {
+  CategorySchema,
+  FiniteSchema,
+  IdSchema,
+  IdentifierSchema,
+  NonNegSchema,
+  PositiveCountSchema,
+  PositiveSchema,
+  RefSchema,
+  SemverSchema,
+  strictlyAscending,
+} from './scalars';
+
+/** Equipment properties a part input can bind to (DATA-MODEL §6). */
+export const BINDINGS = [
+  'shell.ID',
+  'shell.OD',
+  'shell.t',
+  'element.ID',
+  'element.OD',
+  'element.t',
+  'nozzle.NPS',
+  'equipment.emptyKg',
+  'equipment.operatingKg',
+] as const;
+export const BindingSchema = z.enum(BINDINGS);
+export type Binding = z.infer<typeof BindingSchema>;
+
+export const PartInputSchema = z.object({
+  name: IdentifierSchema,
+  unit: z.enum(['mm', 'kg', 'count', 'deg', 'none']),
+  default: FiniteSchema,
+  binding: BindingSchema.optional(),
+});
+export type PartInput = z.infer<typeof PartInputSchema>;
+
+/** A table keyed on one input: `exact` match or `step` (nearest lower key). Rows ascending by key. */
+export const LookupTableSchema = z.object({
+  name: IdentifierSchema,
+  keyInput: IdentifierSchema,
+  mode: z.enum(['exact', 'step']),
+  rows: z
+    .array(z.object({ key: FiniteSchema, values: z.record(IdentifierSchema, FiniteSchema) }))
+    .min(1)
+    .refine((rows) => strictlyAscending(rows.map((r) => r.key)), 'Rows must be strictly ascending by key'),
+});
+export type LookupTable = z.infer<typeof LookupTableSchema>;
+
+/** A named tree of primitives whose params may be expressions over `inputs` (PRD §12). */
+export const PartSchema = z.object({
+  id: RefSchema,
+  name: z.string().min(1),
+  version: SemverSchema,
+  scope: z.enum(['builtin', 'library', 'project']),
+  inputs: z
+    .array(PartInputSchema)
+    .refine(
+      (inputs) => new Set(inputs.map((i) => i.name)).size === inputs.length,
+      'Input names must be unique',
+    ),
+  tables: z.array(LookupTableSchema).optional(),
+  primitives: z.array(PrimitiveSchema),
+  category: CategorySchema,
+  tags: z.array(z.string()),
+  note: z.string().optional(),
+  imageAssetId: RefSchema.optional(),
+});
+export type Part = z.infer<typeof PartSchema>;
+
+/** A use of a part on an equipment, pinned to the part version (packages snapshot it, PRD §12.4). */
+export const PartInstanceSchema = z.object({
+  partId: RefSchema,
+  partVersion: SemverSchema,
+  inputValues: z.record(IdentifierSchema, FiniteSchema).optional(),
+  qty: PositiveCountSchema,
+  elementId: IdSchema.optional(),
+  /** mm from the bottom tangent line (vertical) or left tangent line (horizontal). */
+  elevation: FiniteSchema.optional(),
+});
+export type PartInstance = z.infer<typeof PartInstanceSchema>;
+
+/** Project projection table row: nozzles up to `maxNps` get `projectionMm` (DATA-MODEL §1). */
+export const ProjectionRowSchema = z.object({ maxNps: PositiveSchema, projectionMm: NonNegSchema });
+export type ProjectionRow = z.infer<typeof ProjectionRowSchema>;
+
+/** Ascending by `maxNps`; the last row is open-ended (applies to every larger NPS). */
+export const ProjectionTableSchema = z
+  .array(ProjectionRowSchema)
+  .min(1)
+  .refine(
+    (rows) => strictlyAscending(rows.map((r) => r.maxNps)),
+    'Rows must be strictly ascending by maxNps',
+  );
+
+/** Reinforcing-pad rule (KERNEL §3): pad OD = odFactor × neck OD; t = shell t or `fixedMm`. */
+export const PadRuleSchema = z
+  .object({
+    odFactor: PositiveSchema,
+    thicknessMode: z.enum(['shell', 'fixed']),
+    fixedMm: PositiveSchema.optional(),
+  })
+  .refine((r) => r.thicknessMode !== 'fixed' || r.fixedMm !== undefined, {
+    message: 'fixedMm is required when thicknessMode is "fixed"',
+    path: ['fixedMm'],
+  });
+export type PadRule = z.infer<typeof PadRuleSchema>;
+
+/** A standard pack: lookup tables plus parts and rules (PRD §12.5). */
+export const PackSchema = z.object({
+  id: RefSchema,
+  name: z.string().min(1),
+  version: SemverSchema,
+  parts: z.array(PartSchema),
+  tables: z.array(LookupTableSchema),
+  projectionTable: ProjectionTableSchema.optional(),
+  padRule: PadRuleSchema.optional(),
+  attribution: z.string(),
+});
+export type Pack = z.infer<typeof PackSchema>;
+
+/** A project's reference to an installed pack, pinned by version. */
+export const PackRefSchema = z.object({ packId: RefSchema, name: z.string().min(1), version: SemverSchema });
+export type PackRef = z.infer<typeof PackRefSchema>;

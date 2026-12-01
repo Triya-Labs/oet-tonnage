@@ -101,13 +101,13 @@ describe('EquipmentSchema', () => {
   it('rejects a body whose kind does not match the equipment type', () => {
     const e = drum();
     e.type = 'tank';
-    expect(paths(EquipmentSchema.safeParse(e))).toEqual(['body', 'kind']);
+    expect(paths(EquipmentSchema.safeParse(e))).toEqual(['body.kind']);
   });
 
   it('rejects a vessel-vertical whose body is horizontal', () => {
     const e = drum();
     e.type = 'vessel-vertical';
-    expect(paths(EquipmentSchema.safeParse(e))).toEqual(['body', 'orientation']);
+    expect(paths(EquipmentSchema.safeParse(e))).toEqual(['body.orientation']);
   });
 
   it('keeps exchanger-only fields (the body union is discriminated, not first-match)', () => {
@@ -123,13 +123,13 @@ describe('EquipmentSchema', () => {
   it('rejects negative dimensions on elements', () => {
     const e = drum();
     e.body.elements[1].thickness = -12;
-    expect(paths(EquipmentSchema.safeParse(e))).toEqual(['body', 'elements', '1', 'thickness']);
+    expect(paths(EquipmentSchema.safeParse(e))).toEqual(['body.elements.1.thickness']);
   });
 
   it('rejects an unknown element type', () => {
     const e = drum();
     e.body.elements[0].type = 'head-conical';
-    expect(paths(EquipmentSchema.safeParse(e))).toEqual(['body', 'elements', '0', 'type']);
+    expect(paths(EquipmentSchema.safeParse(e))).toEqual(['body.elements.0.type']);
   });
 
   it('accepts level fractions 0…1 and rejects percentages typed as whole numbers', () => {
@@ -137,13 +137,13 @@ describe('EquipmentSchema', () => {
     e.liquids = [{ levelPct: 1, density: 1000 }];
     expect(EquipmentSchema.safeParse(e).success).toBe(true);
     e.liquids = [{ levelPct: 50, density: 1000 }];
-    expect(paths(EquipmentSchema.safeParse(e))).toEqual(['liquids', '0', 'levelPct']);
+    expect(paths(EquipmentSchema.safeParse(e))).toEqual(['liquids.0.levelPct']);
   });
 
   it('rejects a liquid that gives both a level in mm and a level fraction', () => {
     const e = drum();
     e.liquids = [{ levelMm: 1000, levelPct: 0.5, density: 1000 }];
-    expect(paths(EquipmentSchema.safeParse(e))).toEqual(['liquids', '0']);
+    expect(paths(EquipmentSchema.safeParse(e))).toEqual(['liquids.0']);
   });
 
   it('accepts partial rule-matrix overrides per row', () => {
@@ -225,7 +225,7 @@ describe('ProjectSettingsSchema', () => {
   it('rejects allowance fractions outside 0…1', () => {
     const m = settings().allowanceMatrix;
     m.pressure.datasheet = 18; // 18 % typed as a whole number
-    expect(paths(AllowanceMatrixSchema.safeParse(m))).toEqual(['pressure', 'datasheet']);
+    expect(paths(AllowanceMatrixSchema.safeParse(m))).toEqual(['pressure.datasheet']);
   });
 
   it('requires the projection table to be non-empty and strictly ascending by maxNps', () => {
@@ -248,7 +248,7 @@ describe('ProjectSettingsSchema', () => {
   it('requires fixedMm when the pad rule thickness mode is fixed', () => {
     const s = settings();
     s.padRule = { odFactor: 2, thicknessMode: 'fixed' };
-    expect(paths(ProjectSettingsSchema.safeParse(s))).toEqual(['padRule', 'fixedMm']);
+    expect(paths(ProjectSettingsSchema.safeParse(s))).toEqual(['padRule.fixedMm']);
     s.padRule = { odFactor: 2, thicknessMode: 'fixed', fixedMm: 10 };
     expect(ProjectSettingsSchema.safeParse(s).success).toBe(true);
   });
@@ -257,7 +257,10 @@ describe('ProjectSettingsSchema', () => {
     const s = settings();
     delete s.formDefaults.casting;
     delete s.scrapPct.fitting;
-    expect(paths(ProjectSettingsSchema.safeParse(s)).sort()).toEqual(['formDefaults.casting', 'scrapPct.fitting']);
+    expect(paths(ProjectSettingsSchema.safeParse(s)).sort()).toEqual([
+      'formDefaults.casting',
+      'scrapPct.fitting',
+    ]);
   });
 });
 
@@ -266,7 +269,15 @@ describe('PrimitiveSchema', () => {
     const r = PrimitiveSchema.safeParse({
       id: 'p',
       kind: 'revolve',
-      params: { profile: [[0, 0], ['R', 'H/2']], sweepDeg: 360, t: 't', basis: 'ID' },
+      params: {
+        profile: [
+          [0, 0],
+          ['R', 'H/2'],
+        ],
+        sweepDeg: 360,
+        t: 't',
+        basis: 'ID',
+      },
       qty: 1,
     });
     expect(r.success).toBe(true);
@@ -277,8 +288,7 @@ describe('PrimitiveSchema', () => {
     expect(PrimitiveSchema.safeParse({ ...base, qty: -2 }).success).toBe(true);
     expect(paths(PrimitiveSchema.safeParse({ ...base, qty: Number.POSITIVE_INFINITY }))).toEqual(['qty']);
     expect(paths(PrimitiveSchema.safeParse({ ...base, qty: 1, params: { d: Number.NaN } }))).toEqual([
-      'params',
-      'd',
+      'params.d',
     ]);
   });
 
@@ -301,7 +311,7 @@ describe('PartSchema', () => {
   it('requires input names to be identifiers and unique', () => {
     const p = part();
     p.inputs[1].name = 'shell ID';
-    expect(paths(PartSchema.safeParse(p))).toEqual(['inputs', '1', 'name']);
+    expect(paths(PartSchema.safeParse(p))).toEqual(['inputs.1.name']);
     const q = part();
     q.inputs[1].name = 'NPS';
     expect(paths(PartSchema.safeParse(q))).toEqual(['inputs']);
@@ -310,7 +320,7 @@ describe('PartSchema', () => {
   it('rejects an unknown binding', () => {
     const p = part();
     p.inputs[0].binding = 'nozzle.OD';
-    expect(paths(PartSchema.safeParse(p))).toEqual(['inputs', '0', 'binding']);
+    expect(paths(PartSchema.safeParse(p))).toEqual(['inputs.0.binding']);
   });
 });
 

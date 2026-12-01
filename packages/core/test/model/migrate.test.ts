@@ -105,7 +105,10 @@ describe('runMigrations() (the scaffold, exercised with a fake v1 → v2 → v3 
   const accept = (doc: Record<string, unknown>) => ({ success: true as const, data: doc });
 
   it('applies each step in order and stamps the new schemaVersion after each', () => {
-    const r = runMigrations({ schemaVersion: 1, name: 'x' }, { migrations: chain, target: 3, validate: accept });
+    const r = runMigrations(
+      { schemaVersion: 1, name: 'x' },
+      { migrations: chain, target: 3, validate: accept },
+    );
     expect(r).toEqual({
       ok: true,
       fromVersion: 1,
