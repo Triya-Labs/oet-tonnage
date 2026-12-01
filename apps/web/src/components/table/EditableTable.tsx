@@ -1,0 +1,869 @@
+// EditableTable (docs/UI-DESIGN.md §4, ADR-0027): the one grid every tab uses. TanStack Table
+// (ADR-0003) is the headless row/column model; this component owns markup, keyboard, editing,
+// validation display, clipboard and row actions. Rows are controlled: every change is reported as
+// one `onChange(nextRows, change)`, so the workbench store records one undo step per user action.
+
+import {
+  memo,
+  useCallback,
+  useId,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type FocusEvent,
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
+import { tableFeatures, useTable, type ColumnDef, type RowData } from '@tanstack/react-table';
+import { ArrowDown, ArrowUp, Check, Copy, Keyboard, Plus, Trash2 } from 'lucide-react';
+import { t } from '../../app/i18n';
+import { CellEditor, type EditMode, type EditorExit } from './CellEditor';
+import {
+  columnAlign,
+  editText,
+  formatCell,
+  isEditable,
+  parseCell,
+  validateCell,
+  type Column,
+  type ParseResult,
+} from './columns';
+import { moveCell, navKey, type CellPos } from './nav';
+import { PasteDialog } from './PasteDialog';
+import { applyPaste, guessMapping, mappingKey, type PasteMapping, type PasteMode } from './paste';
+import { plural, tf } from './text';
+import { parseTsv } from './tsv';
+import styles from './EditableTable.module.css';
+
+/** What a change did, for the undo label and for callers that react to specific actions. */
+export type TableChange =
+  | { type: 'edit'; rowId: string; columnId: string }
+  | { type: 'paste'; rowIds: string[] }
+  | { type: 'insert'; rowId: string; index: number }
+  | { type: 'duplicate'; rowId: string; sourceId: string }
+  | { type: 'delete'; rowId: string }
+  | { type: 'move'; rowId: string; to: number };
+
+export interface EditableTableProps<R extends RowData> {
+  /** Accessible name of the grid, e.g. "Nozzles". */
+  label: string;
+  columns: readonly Column<R>[];
+  rows: readonly R[];
+  getRowId: (row: R) => string;
+  onChange: (rows: R[], change: TableChange) => void;
+  /** A new row with defaults and a fresh id. Absent → no adding rows and no pasting new rows. */
+  createRow?: () => R;
+  /** A copy of the row with a fresh id. Absent → no duplicate action. */
+  duplicateRow?: (row: R) => R;
+  /** Row height: dense 28 px (default) or comfortable 34 px. */
+  density?: 'dense' | 'comfortable';
+  /** One-line hint for the empty state. */
+  emptyHint?: string;
+  /** Row to highlight because the user hovers it elsewhere (the sketch). */
+  highlightRowId?: string | undefined;
+  /** Hover and focus report the row, so the sketch can highlight it. */
+  onRowHover?: (rowId: string | undefined) => void;
+  className?: string;
+}
+
+interface Active {
+  rowId: string;
+  /** Last known index, used when the row is gone (deleted) to land on its neighbour. */
+  row: number;
+  col: number;
+}
+
+interface Editing {
+  text: string;
+  mode: EditMode;
+  error?: string;
+}
+
+interface Status {
+  text: string;
+  details?: string[];
+  forgetKey?: string;
+}
+
+interface PendingPaste {
+  grid: string[][];
+  mapping: PasteMapping;
+  startColumnId: string | undefined;
+  overwriteFrom: number | undefined;
+}
+
+const features = tableFeatures({});
+const MAX_PROBLEMS_SHOWN = 5;
+
+function sameErrors(a: readonly (string | undefined)[], b: readonly (string | undefined)[]): boolean {
+  return a.length === b.length && a.every((x, i) => x === b[i]);
+}
+
+export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
+  const { label, columns, rows, getRowId, onChange, createRow, duplicateRow } = props;
+  const uid = useId();
+  const tableRef = useRef<HTMLTableElement>(null);
+  const [active, setActive] = useState<Active | null>(null);
+  const [editing, setEditing] = useState<Editing | null>(null);
+  const [status, setStatus] = useState<Status | null>(null);
+  const [pending, setPending] = useState<PendingPaste | null>(null);
+  const [mappings, setMappings] = useState<ReadonlyMap<string, PasteMapping>>(new Map());
+  const focusWanted = useRef(false);
+
+  // ── TanStack row model ────────────────────────────────────────────────────────────────────
+  const tsColumns = useMemo<ColumnDef<typeof features, R, unknown>[]>(
+    () => columns.map((c) => ({ id: c.id, header: c.header, accessorFn: (row: R) => c.get(row) })),
+    [columns],
+  );
+  const data = rows as R[];
+  const table = useTable({
+    features,
+    columns: tsColumns,
+    data,
+    getRowId: (row: R) => getRowId(row),
+  });
+  const modelRows = table.getRowModel().rows;
+  const indexById = useMemo(() => new Map(modelRows.map((r, i) => [r.id, i])), [modelRows]);
+
+  // ── validation (rows compare their messages by value, so unchanged rows skip re-rendering) ──
+  const errors = useMemo(() => {
+    const next = new Map<string, (string | undefined)[]>();
+    for (const r of modelRows)
+      next.set(
+        r.id,
+        columns.map((c) => validateCell(c, r.original, rows)),
+      );
+    return next;
+  }, [modelRows, columns, rows]);
+  const errorCount = useMemo(
+    () => [...errors.values()].reduce((n, list) => n + list.filter(Boolean).length, 0),
+    [errors],
+  );
+
+  // ── active cell ─────────────────────────────────────────────────────────────────────────────
+  const activeIndex =
+    active === null || modelRows.length === 0
+      ? -1
+      : (indexById.get(active.rowId) ?? Math.min(active.row, modelRows.length - 1));
+  const activePos: CellPos | null =
+    activeIndex < 0 ? null : { row: activeIndex, col: Math.min(active!.col, columns.length - 1) };
+  const activeRow = activePos ? modelRows[activePos.row] : undefined;
+  const activeColumn = activePos ? columns[activePos.col] : undefined;
+
+  const focusCell = useCallback(
+    (pos: CellPos | null) => {
+      if (!pos) return;
+      const row = modelRows[pos.row];
+      if (!row) return;
+      focusWanted.current = true;
+      setActive({ rowId: row.id, row: pos.row, col: pos.col });
+    },
+    [modelRows],
+  );
+
+  // Move DOM focus to the active cell after renders that asked for it.
+  useLayoutEffect(() => {
+    if (!focusWanted.current || editing) return;
+    focusWanted.current = false;
+    if (!activePos) return;
+    const cell = tableRef.current?.querySelector<HTMLElement>(
+      `[data-cell="${activePos.row}:${activePos.col}"]`,
+    );
+    cell?.focus({ preventScroll: true });
+    cell?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+  });
+
+  // ── changes ─────────────────────────────────────────────────────────────────────────────────
+  const setCell = (rowIndex: number, column: Column<R>, parsed: ParseResult): boolean => {
+    const row = modelRows[rowIndex];
+    if (!row || !column.set) return false;
+    if (!parsed.ok) {
+      setStatus({ text: `${column.header}: ${parsed.message}` });
+      return false;
+    }
+    if (Object.is(column.get(row.original), parsed.value)) return true;
+    const next = [...rows];
+    next[rowIndex] = column.set(row.original, parsed.value);
+    onChange(next, { type: 'edit', rowId: row.id, columnId: column.id });
+    return true;
+  };
+
+  const insertRow = (at: number) => {
+    if (!createRow) return;
+    const row = createRow();
+    const next = [...rows];
+    next.splice(at, 0, row);
+    const id = getRowId(row);
+    onChange(next, { type: 'insert', rowId: id, index: at });
+    focusWanted.current = true;
+    setActive({ rowId: id, row: at, col: Math.max(0, columns.findIndex(isEditable)) });
+    setStatus(null);
+  };
+
+  const duplicateAt = (index: number) => {
+    const source = modelRows[index];
+    if (!duplicateRow || !source) return;
+    const copy = duplicateRow(source.original);
+    const next = [...rows];
+    next.splice(index + 1, 0, copy);
+    const id = getRowId(copy);
+    onChange(next, { type: 'duplicate', rowId: id, sourceId: source.id });
+    focusWanted.current = true;
+    setActive({ rowId: id, row: index + 1, col: activePos?.col ?? 0 });
+  };
+
+  const deleteAt = (index: number) => {
+    const row = modelRows[index];
+    if (!row) return;
+    const next = rows.filter((_, i) => i !== index);
+    onChange(next, { type: 'delete', rowId: row.id });
+    const land = next[Math.min(index, next.length - 1)];
+    if (land) {
+      focusWanted.current = true;
+      setActive({ rowId: getRowId(land), row: Math.min(index, next.length - 1), col: activePos?.col ?? 0 });
+    } else setActive(null);
+    setStatus({ text: t('table.rowDeleted') });
+  };
+
+  const moveRow = (index: number, by: -1 | 1) => {
+    const to = index + by;
+    const row = modelRows[index];
+    if (!row || to < 0 || to >= rows.length) return;
+    const next = [...rows];
+    const [moved] = next.splice(index, 1);
+    next.splice(to, 0, moved!);
+    onChange(next, { type: 'move', rowId: row.id, to });
+    focusWanted.current = true;
+    setActive({ rowId: row.id, row: to, col: activePos?.col ?? 0 });
+  };
+
+  // ── editing ─────────────────────────────────────────────────────────────────────────────────
+  const startEdit = (mode: EditMode, text?: string) => {
+    if (!activePos || !activeRow || !activeColumn || !isEditable(activeColumn)) return;
+    if (activeColumn.kind === 'checkbox') {
+      toggleCheckbox();
+      return;
+    }
+    setEditing({ mode, text: text ?? editText(activeColumn, activeRow.original) });
+  };
+
+  const toggleCheckbox = () => {
+    if (!activePos || !activeRow || !activeColumn) return;
+    setCell(activePos.row, activeColumn, { ok: true, value: !activeColumn.get(activeRow.original) });
+  };
+
+  /** Commits editor text; false (and the editor stays open with a message) if it does not parse. */
+  const commitText = (text: string, option?: { value: string }): boolean => {
+    if (!activePos || !activeRow || !activeColumn) return true;
+    if (!option && text === editText(activeColumn, activeRow.original)) return true;
+    const parsed: ParseResult = option
+      ? { ok: true, value: option.value }
+      : parseCell(activeColumn, text, activeRow.original);
+    if (!parsed.ok) {
+      setEditing((e) => (e ? { ...e, text, error: parsed.message } : e));
+      return false;
+    }
+    return setCell(activePos.row, activeColumn, parsed);
+  };
+
+  const exitingRef = useRef(false);
+  const onEditorExit = (exit: EditorExit) => {
+    if (!activePos) return;
+    if (exit.kind === 'cancel') {
+      exitingRef.current = true;
+      setEditing(null);
+      focusWanted.current = true;
+      return;
+    }
+    if (!commitText(exit.text, exit.option)) return;
+    exitingRef.current = true;
+    setEditing(null);
+    setStatus(null);
+    focusWanted.current = true;
+    if (exit.move === 'none') return;
+    const to = moveCell(activePos, exit.move, { rows: modelRows.length, cols: columns.length });
+    if (to) focusCell(to);
+  };
+
+  const onEditorBlur = (text: string) => {
+    if (exitingRef.current) {
+      exitingRef.current = false;
+      return;
+    }
+    if (!editing) return;
+    const column = activeColumn;
+    const ok = commitText(text);
+    if (!ok && column && activeRow) {
+      const parsed = parseCell(column, text, activeRow.original);
+      if (!parsed.ok) setStatus({ text: `${column.header}: ${parsed.message}` });
+    }
+    setEditing(null);
+  };
+
+  // ── keyboard (cells; the editor handles its own keys) ──────────────────────────────────────
+  const onKeyDown = (e: KeyboardEvent<HTMLTableElement>) => {
+    if (editing || pending) return;
+    const mod = e.ctrlKey || e.metaKey;
+    const pos = activePos;
+
+    // Row operations.
+    if (mod && e.key === 'Enter') {
+      e.preventDefault();
+      insertRow(pos ? pos.row + 1 : rows.length);
+      return;
+    }
+    if (!pos) return;
+    if (mod && (e.key === 'd' || e.key === 'D')) {
+      e.preventDefault();
+      duplicateAt(pos.row);
+      return;
+    }
+    if (mod && e.key === 'Delete') {
+      e.preventDefault();
+      deleteAt(pos.row);
+      return;
+    }
+    if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+      e.preventDefault();
+      moveRow(pos.row, e.key === 'ArrowUp' ? -1 : 1);
+      return;
+    }
+
+    const move = navKey(e);
+    if (move) {
+      const to = moveCell(pos, move, { rows: modelRows.length, cols: columns.length });
+      if (to) {
+        e.preventDefault();
+        focusCell(to);
+      }
+      // Tab past the last cell leaves the grid: let the browser move focus on.
+      return;
+    }
+
+    const column = activeColumn;
+    if (!column || !isEditable(column)) return;
+    if (e.key === 'Enter' || e.key === 'F2') {
+      e.preventDefault();
+      startEdit('edit');
+    } else if (e.key === ' ' && column.kind === 'checkbox') {
+      e.preventDefault();
+      toggleCheckbox();
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      e.preventDefault();
+      if (activeRow) setCell(pos.row, column, parseCell(column, '', activeRow.original));
+    } else if (e.key.length === 1 && !mod && !e.altKey) {
+      e.preventDefault();
+      if (column.kind === 'checkbox') {
+        if (activeRow) setCell(pos.row, column, parseCell(column, e.key, activeRow.original));
+      } else startEdit('replace', e.key);
+    }
+  };
+
+  // ── clipboard ───────────────────────────────────────────────────────────────────────────────
+  const onCopy = (e: ClipboardEvent<HTMLTableElement>) => {
+    if (editing || !activeRow || !activeColumn) return;
+    e.preventDefault();
+    e.clipboardData.setData('text/plain', editText(activeColumn, activeRow.original));
+  };
+
+  const commitPaste = (grid: string[][], mapping: PasteMapping, mode: PasteMode, startRow: number) => {
+    const result = applyPaste({
+      columns,
+      rows,
+      getRowId,
+      createRow:
+        createRow ??
+        (() => {
+          throw new Error('EditableTable: paste past the end needs createRow');
+        }),
+      grid,
+      mapping,
+      mode,
+      startRow,
+    });
+    if (result.rowIds.length === 0) return;
+    onChange(result.rows, { type: 'paste', rowIds: result.rowIds });
+    const first = result.rowIds[0]!;
+    const firstIndex = mode === 'append' ? rows.length : startRow;
+    const col = columns.findIndex((c) => c.id === mapping.targets.find((x) => x !== null));
+    focusWanted.current = true;
+    setActive({ rowId: first, row: firstIndex, col: Math.max(0, col) });
+    const columnHeader = (id: string) => columns.find((c) => c.id === id)?.header ?? id;
+    const problems = result.problems.map((p) =>
+      tf('paste.problemLine', { line: p.line, column: columnHeader(p.columnId), message: p.message }),
+    );
+    const text = plural(result.rowIds.length, 'paste.done.one', 'paste.done.other');
+    setStatus({
+      text: problems.length > 0 ? `${text} ${tf('paste.problems', { n: problems.length })}` : text,
+      ...(problems.length > 0 && {
+        details: [
+          ...problems.slice(0, MAX_PROBLEMS_SHOWN),
+          ...(problems.length > MAX_PROBLEMS_SHOWN ? ['…'] : []),
+        ],
+      }),
+    });
+  };
+
+  const onPaste = (e: ClipboardEvent<HTMLTableElement>) => {
+    if (pending) return;
+    const text = e.clipboardData.getData('text/plain');
+    const isBlock = /[\t\r\n]/.test(text.replace(/\r?\n$/, ''));
+    // Inside an open editor, a single value pastes as plain text into the input.
+    if (editing && !isBlock) return;
+    e.preventDefault();
+    if (editing) {
+      exitingRef.current = true;
+      setEditing(null);
+    }
+    const grid = parseTsv(text);
+    if (grid.length === 0) return;
+
+    if (!isBlock) {
+      if (!activePos || !activeRow || !activeColumn) return;
+      if (isEditable(activeColumn)) {
+        setCell(activePos.row, activeColumn, parseCell(activeColumn, grid[0]![0]!, activeRow.original));
+      }
+      return;
+    }
+
+    const startColumnId = activeColumn && isEditable(activeColumn) ? activeColumn.id : undefined;
+    const guess = guessMapping(columns, grid, startColumnId);
+    const canOverwrite = activePos !== null && rows.length > 0;
+    const saved = mappings.get(mappingKey(grid, guess.hasHeader));
+    if (saved && createRow) {
+      const key = mappingKey(grid, guess.hasHeader);
+      commitPaste(grid, saved, canOverwrite ? 'overwrite' : 'append', activePos?.row ?? 0);
+      setStatus((s) => (s ? { ...s, text: `${s.text} ${t('paste.savedMapping')}`, forgetKey: key } : s));
+      return;
+    }
+    setPending({
+      grid,
+      mapping: guess,
+      startColumnId,
+      overwriteFrom: canOverwrite ? activePos!.row + 1 : undefined,
+    });
+  };
+
+  const onPasteApply = (mapping: PasteMapping, mode: PasteMode) => {
+    if (!pending) return;
+    const key = mappingKey(pending.grid, mapping.hasHeader);
+    setMappings((m) => new Map(m).set(key, mapping));
+    setPending(null);
+    commitPaste(pending.grid, mapping, mode, (pending.overwriteFrom ?? 1) - 1);
+  };
+
+  const onPasteCancel = () => {
+    setPending(null);
+    focusWanted.current = true;
+    setActive((a) => (a ? { ...a } : a));
+  };
+
+  // ── mouse and focus (delegated from cells) ───────────────────────────────────────────────────
+  const cellFrom = (target: EventTarget): CellPos | null => {
+    const el = (target as HTMLElement).closest?.('[data-cell]');
+    const ref = el?.getAttribute('data-cell');
+    if (!ref) return null;
+    const [r, c] = ref.split(':').map(Number);
+    return { row: r!, col: c! };
+  };
+
+  const onMouseDown = (e: MouseEvent<HTMLTableElement>) => {
+    if (e.button !== 0) return;
+    // Clicks inside the open editor (caret, option list) belong to the editor.
+    if ((e.target as HTMLElement).closest?.('[data-editing]')) return;
+    const pos = cellFrom(e.target);
+    if (!pos) return;
+    const already = activePos && activePos.row === pos.row && activePos.col === pos.col;
+    focusCell(pos);
+    const column = columns[pos.col];
+    const row = modelRows[pos.row];
+    // A click on the box of an already-focused checkbox cell toggles it.
+    if (already && column?.kind === 'checkbox' && isEditable(column) && row) {
+      setCell(pos.row, column, { ok: true, value: !column.get(row.original) });
+    }
+  };
+
+  const onDoubleClick = (e: MouseEvent<HTMLTableElement>) => {
+    const pos = cellFrom(e.target);
+    if (!pos || editing) return;
+    const column = columns[pos.col];
+    if (column?.kind === 'checkbox') return;
+    startEdit('edit');
+  };
+
+  const onFocus = (e: FocusEvent<HTMLTableElement>) => {
+    const pos = cellFrom(e.target);
+    if (!pos) return;
+    const row = modelRows[pos.row];
+    if (row && (activePos?.row !== pos.row || activePos.col !== pos.col)) {
+      setActive({ rowId: row.id, row: pos.row, col: pos.col });
+    }
+    props.onRowHover?.(row?.id);
+  };
+
+  // ── render ─────────────────────────────────────────────────────────────────────────────────
+  const activeError = activeRow ? errors.get(activeRow.id)?.[activePos!.col] : undefined;
+  const activeBasis =
+    activeRow && activeColumn?.kind === 'computed' ? activeColumn.basis?.(activeRow.original) : undefined;
+  const canDuplicate = duplicateRow !== undefined;
+  const rowActions = useMemo(() => ({ duplicate: canDuplicate }), [canDuplicate]);
+  // Row buttons call the latest handlers through refs, so memoised rows keep stable props.
+  const duplicateAtRef = useRef(duplicateAt);
+  const deleteAtRef = useRef(deleteAt);
+  const moveRowRef = useRef(moveRow);
+  const onRowHoverRef = useRef(props.onRowHover);
+  useLayoutEffect(() => {
+    duplicateAtRef.current = duplicateAt;
+    deleteAtRef.current = deleteAt;
+    moveRowRef.current = moveRow;
+    onRowHoverRef.current = props.onRowHover;
+  });
+  const handlers = useMemo<RowHandlers>(
+    () => ({
+      duplicate: (i) => duplicateAtRef.current(i),
+      remove: (i) => deleteAtRef.current(i),
+      move: (i, by) => moveRowRef.current(i, by),
+      hover: (id) => onRowHoverRef.current?.(id),
+    }),
+    [],
+  );
+
+  const totalWidth = columns.reduce((w, c) => w + (c.width ?? DEFAULT_WIDTH), 0) + ACTIONS_WIDTH;
+  const tabbable: CellPos = activePos ?? { row: 0, col: 0 };
+
+  return (
+    <div className={`${styles.root} ${props.className ?? ''}`} data-density={props.density ?? 'dense'}>
+      <div className={styles.scroller}>
+        <table
+          ref={tableRef}
+          role="grid"
+          aria-label={label}
+          aria-rowcount={rows.length + 1}
+          aria-colcount={columns.length + 1}
+          className={styles.grid}
+          // Widths are set through the CSSOM (React's style prop), which the strict CSP allows.
+          style={{ width: totalWidth }}
+          onKeyDown={onKeyDown}
+          onCopy={onCopy}
+          onPaste={onPaste}
+          onMouseDown={onMouseDown}
+          onDoubleClick={onDoubleClick}
+          onFocus={onFocus}
+        >
+          <colgroup>
+            {columns.map((c) => (
+              <col key={c.id} style={{ width: c.width ?? DEFAULT_WIDTH }} />
+            ))}
+            <col style={{ width: ACTIONS_WIDTH }} />
+          </colgroup>
+          <thead>
+            <tr aria-rowindex={1}>
+              {columns.map((c, i) => (
+                <th
+                  key={c.id}
+                  scope="col"
+                  aria-colindex={i + 1}
+                  className={styles.th}
+                  data-align={columnAlign(c)}
+                  title={c.description}
+                >
+                  <span className={styles.thLabel}>{c.header}</span>
+                  {c.unit && <span className={styles.thUnit}>{c.unit}</span>}
+                </th>
+              ))}
+              <th scope="col" aria-colindex={columns.length + 1} className={styles.th}>
+                <span className="visually-hidden">{t('table.rowActions')}</span>
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {modelRows.map((r, i) => {
+              const isActiveRow = activePos?.row === i;
+              return (
+                <Row<R>
+                  key={r.id}
+                  uid={uid}
+                  row={r.original}
+                  rowId={r.id}
+                  index={i}
+                  last={i === modelRows.length - 1}
+                  columns={columns}
+                  errors={errors.get(r.id) ?? NO_ERRORS}
+                  activeCol={isActiveRow ? activePos!.col : -1}
+                  tabbableCol={tabbable.row === i ? tabbable.col : -1}
+                  highlighted={props.highlightRowId === r.id}
+                  editor={
+                    isActiveRow && editing && activeColumn ? (
+                      <CellEditor
+                        label={activeColumn.header}
+                        initialText={editing.text}
+                        mode={editing.mode}
+                        options={activeColumn.kind === 'select' ? (activeColumn.options ?? []) : undefined}
+                        error={editing.error ?? activeError}
+                        errorId={`${uid}-msg`}
+                        align={columnAlign(activeColumn)}
+                        onExit={onEditorExit}
+                        onBlurCommit={onEditorBlur}
+                      />
+                    ) : null
+                  }
+                  actions={rowActions}
+                  handlers={handlers}
+                />
+              );
+            })}
+          </tbody>
+        </table>
+        {rows.length === 0 && (
+          <div className={styles.empty}>
+            <p>{props.emptyHint ?? t('table.empty')}</p>
+            {createRow && (
+              <button
+                type="button"
+                className={`${styles.button} ${styles.primary}`}
+                onClick={() => insertRow(0)}
+              >
+                <Plus aria-hidden="true" />
+                {t('table.addRow')}
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className={styles.status}>
+        <span className="num">
+          {plural(rows.length, 'table.rowCount.one', 'table.rowCount.other')}
+          {errorCount > 0 && (
+            <span className={styles.errorCount}>
+              {' · '}
+              {plural(errorCount, 'table.errorCount.one', 'table.errorCount.other')}
+            </span>
+          )}
+        </span>
+        <div className={styles.message} aria-live="polite" id={`${uid}-msg`}>
+          {editing?.error ??
+            activeError ??
+            (activeBasis ? `${t('table.basis')}: ${activeBasis}` : undefined) ??
+            status?.text}
+          {!editing && !activeError && !activeBasis && status?.forgetKey && (
+            <button
+              type="button"
+              className={styles.link}
+              onClick={() => {
+                const key = status.forgetKey!;
+                setMappings((m) => {
+                  const next = new Map(m);
+                  next.delete(key);
+                  return next;
+                });
+                setStatus(null);
+              }}
+            >
+              {t('paste.forgetMapping')}
+            </button>
+          )}
+          {!editing && !activeError && !activeBasis && status?.details && (
+            <ul className={styles.details}>
+              {status.details.map((d, i) => (
+                <li key={i}>{d}</li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <span
+          className={styles.shortcuts}
+          title={t('table.shortcuts')}
+          aria-label={t('table.shortcuts')}
+          role="note"
+        >
+          <Keyboard aria-hidden="true" />
+        </span>
+        {createRow && rows.length > 0 && (
+          <button
+            type="button"
+            className={styles.button}
+            title={t('table.addRowTitle')}
+            onClick={() => insertRow(activePos ? activePos.row + 1 : rows.length)}
+          >
+            <Plus aria-hidden="true" />
+            {t('table.addRow')}
+          </button>
+        )}
+      </div>
+
+      {pending && (
+        <PasteDialog
+          tableLabel={label}
+          columns={columns}
+          grid={pending.grid}
+          initial={pending.mapping}
+          startColumnId={pending.startColumnId}
+          overwriteFrom={pending.overwriteFrom}
+          onApply={onPasteApply}
+          onCancel={onPasteCancel}
+        />
+      )}
+    </div>
+  );
+}
+
+const ACTIONS_WIDTH = 168;
+const DEFAULT_WIDTH = 96;
+const NO_ERRORS: (string | undefined)[] = [];
+
+// ── one row ──────────────────────────────────────────────────────────────────────────────────
+
+interface RowHandlers {
+  duplicate: (index: number) => void;
+  remove: (index: number) => void;
+  move: (index: number, by: -1 | 1) => void;
+  hover: (rowId: string | undefined) => void;
+}
+
+interface RowProps<R> {
+  uid: string;
+  row: R;
+  rowId: string;
+  index: number;
+  last: boolean;
+  columns: readonly Column<R>[];
+  errors: readonly (string | undefined)[];
+  /** Column of the active cell when it is in this row, else -1. */
+  activeCol: number;
+  /** Column that takes Tab focus into the grid when it is in this row, else -1. */
+  tabbableCol: number;
+  highlighted: boolean;
+  editor: ReactNode;
+  actions: { duplicate: boolean };
+  handlers: RowHandlers;
+}
+
+function RowView<R>(p: RowProps<R>) {
+  const { row, index, columns, errors, activeCol } = p;
+  return (
+    <tr
+      aria-rowindex={index + 2}
+      className={styles.tr}
+      data-active={activeCol >= 0 || undefined}
+      data-highlighted={p.highlighted || undefined}
+      onMouseEnter={() => p.handlers.hover(p.rowId)}
+      onMouseLeave={() => p.handlers.hover(undefined)}
+    >
+      {columns.map((c, col) => {
+        const error = errors[col];
+        const isActive = col === activeCol;
+        const editing = isActive && p.editor !== null;
+        const computed = c.kind === 'computed';
+        const basis = computed ? c.basis?.(row) : undefined;
+        const tipId = `${p.uid}-tip-${index}-${col}`;
+        const tip = error ?? basis;
+        return (
+          <td
+            key={c.id}
+            role="gridcell"
+            aria-colindex={col + 1}
+            data-cell={`${index}:${col}`}
+            data-align={columnAlign(c)}
+            data-kind={c.kind}
+            data-active={isActive || undefined}
+            data-editing={editing || undefined}
+            data-flip={p.last && index > 0 ? true : undefined}
+            tabIndex={col === p.tabbableCol && !editing ? 0 : -1}
+            aria-invalid={error ? true : undefined}
+            aria-readonly={!isEditable(c) || undefined}
+            aria-describedby={tip && !editing ? tipId : undefined}
+            className={`${styles.td} ${error ? styles.invalid : ''} ${c.kind === 'number' || computed ? 'num' : ''}`}
+          >
+            {editing ? (
+              p.editor
+            ) : c.kind === 'checkbox' ? (
+              <span className={styles.check} data-checked={c.get(row) === true || undefined}>
+                {c.get(row) === true && <Check aria-hidden="true" />}
+                <span className="visually-hidden">{formatCell(c, row)}</span>
+              </span>
+            ) : (
+              <span className={styles.text}>{formatCell(c, row)}</span>
+            )}
+            {tip && !editing && (
+              <span id={tipId} role="tooltip" className={error ? styles.tipError : styles.tip}>
+                {error ?? `${t('table.basis')}: ${basis}`}
+              </span>
+            )}
+          </td>
+        );
+      })}
+      <td role="gridcell" aria-colindex={columns.length + 1} className={styles.actions}>
+        <span className={styles.actionBar}>
+          {p.actions.duplicate && (
+            <button
+              type="button"
+              tabIndex={-1}
+              className={styles.iconButton}
+              aria-label={t('table.duplicateRow')}
+              title={t('table.duplicateRow')}
+              onClick={() => p.handlers.duplicate(index)}
+            >
+              <Copy aria-hidden="true" />
+            </button>
+          )}
+          <button
+            type="button"
+            tabIndex={-1}
+            className={styles.iconButton}
+            aria-label={t('table.moveUp')}
+            title={t('table.moveUp')}
+            disabled={index === 0}
+            onClick={() => p.handlers.move(index, -1)}
+          >
+            <ArrowUp aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            tabIndex={-1}
+            className={styles.iconButton}
+            aria-label={t('table.moveDown')}
+            title={t('table.moveDown')}
+            disabled={p.last}
+            onClick={() => p.handlers.move(index, 1)}
+          >
+            <ArrowDown aria-hidden="true" />
+          </button>
+          {/* Destructive actions are never icon-only (UI-DESIGN §3). */}
+          <button
+            type="button"
+            tabIndex={-1}
+            className={styles.deleteButton}
+            title={t('table.deleteRowTitle')}
+            onClick={() => p.handlers.remove(index)}
+          >
+            <Trash2 aria-hidden="true" />
+            {t('table.deleteRow')}
+          </button>
+        </span>
+      </td>
+    </tr>
+  );
+}
+
+/** Re-render a row only when something it shows changed; messages compare by value. */
+function sameRowProps<R>(a: RowProps<R>, b: RowProps<R>): boolean {
+  return (
+    a.row === b.row &&
+    a.index === b.index &&
+    a.last === b.last &&
+    a.columns === b.columns &&
+    a.activeCol === b.activeCol &&
+    a.tabbableCol === b.tabbableCol &&
+    a.highlighted === b.highlighted &&
+    a.editor === b.editor &&
+    a.actions === b.actions &&
+    a.handlers === b.handlers &&
+    sameErrors(a.errors, b.errors)
+  );
+}
+
+const Row = memo(RowView, sameRowProps) as typeof RowView;

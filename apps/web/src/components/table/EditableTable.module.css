@@ -1,0 +1,553 @@
+/* EditableTable (docs/UI-DESIGN.md §3–4). Dense 28 px rows (comfortable 34 px), 13 px text,
+   tabular figures in numeric cells, hairline borders, the accent only on the focused cell. */
+
+.root {
+  --row-h: var(--row-dense);
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--surface);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-panel);
+  overflow: hidden;
+  font-size: var(--fs-13);
+}
+
+.root[data-density='comfortable'] {
+  --row-h: var(--row-comfortable);
+}
+
+/* Tables scroll inside their own box, never the page (UI-DESIGN §2). */
+.scroller {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  position: relative;
+}
+
+.grid {
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  height: 40px;
+  padding: var(--sp-4) var(--sp-8);
+  background: var(--surface-sunken);
+  border-bottom: var(--hairline) solid var(--border-strong);
+  color: var(--text-muted);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-12);
+  text-align: start;
+  vertical-align: bottom;
+  line-height: var(--lh-tight);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.th[data-align='end'] {
+  text-align: end;
+}
+
+.th[title] {
+  cursor: help;
+}
+
+.thLabel {
+  display: block;
+  color: var(--text);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.thUnit {
+  display: block;
+  color: var(--text-faint);
+  font-weight: var(--fw-regular);
+}
+
+.tr {
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.tr:hover,
+.tr[data-highlighted] {
+  background: var(--surface-hover);
+}
+
+.tr[data-active] {
+  background: var(--accent-soft);
+}
+
+.td {
+  position: relative;
+  height: var(--row-h);
+  padding: 0 var(--sp-8);
+  border-bottom: var(--hairline) solid var(--border);
+  white-space: nowrap;
+  overflow: visible;
+  cursor: cell;
+  outline: none;
+}
+
+.td[data-align='end'] {
+  text-align: end;
+}
+
+.td[data-kind='computed'] {
+  color: var(--text-muted);
+  cursor: default;
+}
+
+.text {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* The focused cell is the one accent-coloured thing in the table. */
+.td[data-active] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+.td:focus-visible {
+  box-shadow: inset 0 0 0 2px var(--focus-ring);
+}
+
+.td[data-editing] {
+  padding: 0;
+  z-index: 3;
+}
+
+.invalid {
+  box-shadow: inset 0 0 0 1px var(--error);
+}
+
+.invalid[data-active] {
+  box-shadow: inset 0 0 0 2px var(--error);
+}
+
+/* Messages next to the cell: the error (or basis) shows on hover and while the cell has focus. */
+.tip,
+.tipError {
+  position: absolute;
+  top: calc(100% + 4px);
+  inset-inline-start: 0;
+  z-index: 5;
+  display: none;
+  max-width: 360px;
+  width: max-content;
+  padding: var(--sp-4) var(--sp-8);
+  border-radius: var(--radius-control);
+  background: var(--surface-raised);
+  border: var(--hairline) solid var(--border-strong);
+  box-shadow: var(--shadow-popover);
+  color: var(--text);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+  white-space: normal;
+  text-align: start;
+  pointer-events: none;
+}
+
+.tipError {
+  border-color: var(--error);
+  color: var(--error);
+}
+
+.td[data-flip] .tip,
+.td[data-flip] .tipError {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.td:hover .tip,
+.td:hover .tipError,
+.td:focus .tip,
+.td:focus .tipError {
+  display: block;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  vertical-align: middle;
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+.check[data-checked] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.check svg {
+  width: 12px;
+  height: 12px;
+  stroke-width: 2.5;
+}
+
+/* Row actions appear on hover and on the active row. */
+.actions {
+  height: var(--row-h);
+  padding: 0 var(--sp-4);
+  border-bottom: var(--hairline) solid var(--border);
+}
+
+.actionBar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+.tr:hover .actionBar,
+.tr[data-active] .actionBar {
+  opacity: 1;
+}
+
+.iconButton,
+.deleteButton {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  height: 24px;
+  padding: 0 var(--sp-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.iconButton {
+  width: 24px;
+  justify-content: center;
+  padding: 0;
+}
+
+.iconButton:hover,
+.deleteButton:hover {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+
+.deleteButton:hover {
+  color: var(--error);
+}
+
+.iconButton:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.iconButton svg,
+.deleteButton svg {
+  width: 14px;
+  height: 14px;
+  stroke-width: var(--icon-stroke);
+}
+
+/* ── editor ─────────────────────────────────────────────────────────────────────────── */
+
+.editor {
+  position: relative;
+  height: var(--row-h);
+}
+
+.input {
+  width: 100%;
+  height: 100%;
+  padding: 0 var(--sp-8);
+  border: 0;
+  border-radius: 0;
+  outline: none;
+  box-shadow: inset 0 0 0 2px var(--accent);
+  background: var(--surface-raised);
+  color: var(--text);
+  font: inherit;
+}
+
+.input[data-align='end'] {
+  text-align: end;
+}
+
+.input[aria-invalid='true'] {
+  box-shadow: inset 0 0 0 2px var(--error);
+}
+
+.listbox {
+  position: absolute;
+  top: calc(100% + 2px);
+  inset-inline-start: 0;
+  z-index: 6;
+  min-width: 100%;
+  max-height: 240px;
+  overflow: auto;
+  margin: 0;
+  padding: var(--sp-4) 0;
+  list-style: none;
+  background: var(--surface-raised);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-popover);
+}
+
+.option,
+.noOptions {
+  padding: var(--sp-4) var(--sp-12);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.option {
+  cursor: pointer;
+}
+
+.option[aria-selected='true'] {
+  background: var(--accent-soft);
+  color: var(--text);
+}
+
+.noOptions {
+  color: var(--text-muted);
+}
+
+/* ── empty state and status strip ──────────────────────────────────────────────────── */
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-12);
+  padding: var(--sp-32) var(--sp-24);
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.status {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  min-height: 32px;
+  padding: var(--sp-4) var(--sp-8) var(--sp-4) var(--sp-12);
+  border-top: var(--hairline) solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.errorCount {
+  color: var(--error);
+}
+
+.message {
+  flex: 1;
+  min-width: 0;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.details {
+  margin: var(--sp-4) 0 0;
+  padding-inline-start: var(--sp-16);
+  color: var(--text-muted);
+}
+
+.link {
+  margin-inline-start: var(--sp-8);
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.shortcuts {
+  display: inline-flex;
+  color: var(--text-faint);
+  cursor: help;
+}
+
+.shortcuts svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  height: 28px;
+  padding: 0 var(--sp-12);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-size: var(--fs-13);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.button:hover {
+  background: var(--surface-hover);
+}
+
+.button svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: var(--icon-stroke);
+}
+
+.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.primary:hover {
+  background: var(--accent-strong);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* ── paste mapping dialog ──────────────────────────────────────────────────────────── */
+
+.scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-banner);
+  display: grid;
+  place-items: center;
+  padding: var(--sp-24);
+  background: var(--scrim);
+}
+
+.dialog {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  width: min(560px, 100%);
+  max-height: 100%;
+  padding: var(--sp-24);
+  border-radius: var(--radius-panel);
+  background: var(--surface-raised);
+  border: var(--hairline) solid var(--border);
+  box-shadow: var(--shadow-popover);
+  color: var(--text);
+  font-size: var(--fs-13);
+}
+
+.dialogTitle {
+  font-size: var(--fs-16);
+  font-weight: var(--fw-semibold);
+}
+
+.dialogText,
+.dialogHint {
+  color: var(--text-muted);
+}
+
+.dialogError {
+  color: var(--error);
+}
+
+.checkLabel {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.mappingScroll {
+  min-height: 0;
+  overflow: auto;
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-control);
+}
+
+.mapping {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.mapping th,
+.mapping td {
+  padding: var(--sp-4) var(--sp-8);
+  border-bottom: var(--hairline) solid var(--border);
+  text-align: start;
+  white-space: nowrap;
+}
+
+.mapping thead th {
+  position: sticky;
+  top: 0;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-weight: var(--fw-medium);
+  font-size: var(--fs-12);
+}
+
+.mapping tbody th {
+  font-weight: var(--fw-medium);
+}
+
+.mapping select {
+  height: 28px;
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.samples {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.modes {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.modes legend {
+  margin-bottom: var(--sp-4);
+  padding: 0;
+  font-weight: var(--fw-medium);
+}
+
+.dialogActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--sp-8);
+}
