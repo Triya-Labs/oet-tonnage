@@ -10,6 +10,7 @@ import {
   loadEnvironment,
   withLibrary,
 } from './environment';
+import { testPack } from '../packs/fixtures';
 
 describe('vendored datasets in the app', () => {
   it('registers one lazy loader per datasets/*.json, named as the file', () => {
@@ -62,7 +63,11 @@ describe('the user library layered on the base environment (ADR-0049)', () => {
   it('returns the base for an empty library and one stable object per library state', async () => {
     const base = await loadBaseEnvironment();
     expect(withLibrary(base, { parts: [], specs: [], overrides: [] })).toBe(base);
-    const lib = { parts: [testPart({ scope: 'library' })], specs: [testSpec({ scope: 'library' })], overrides: [] };
+    const lib = {
+      parts: [testPart({ scope: 'library' })],
+      specs: [testSpec({ scope: 'library' })],
+      overrides: [],
+    };
     const out = withLibrary(base, lib);
     expect(withLibrary(base, { ...lib })).toBe(out);
     expect(out.env.parts!.builtin).toBe(base.env.parts!.builtin);
@@ -72,5 +77,19 @@ describe('the user library layered on the base environment (ADR-0049)', () => {
     expect(out.env.materials!.families.length).toBeGreaterThan(0);
     expect(out.env.materials!.builtin!.length).toBeGreaterThan(0);
     expect(out.env.datasetOverrides).toBeUndefined();
+    expect(out.env.packs).toBeUndefined();
+  });
+
+  it('adds installed packs as env.packs (ADR-0053), stable for the same arrays', async () => {
+    const base = await loadBaseEnvironment();
+    const empty = { parts: [], specs: [], overrides: [] };
+    const packs = [testPack()];
+    const out = withLibrary(base, empty, packs);
+    expect(out).not.toBe(base);
+    expect(out.env.packs).toBe(packs);
+    expect(out.env.parts).toBe(base.env.parts);
+    expect(withLibrary(base, empty, packs)).toBe(out);
+    expect(withLibrary(base, empty, [testPack()])).not.toBe(out);
+    expect(withLibrary(base, empty, [])).toBe(base);
   });
 });

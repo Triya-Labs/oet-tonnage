@@ -98,7 +98,7 @@ export interface ImportPreview {
   manifest: PackageManifest;
   /** The landed project: the sender's library data as project-scoped copies (KERNEL §18.4). */
   project: ProjectDoc;
-  /** Packs the package carries (installed packs arrive with M4; see ADR-0031). */
+  /** Packs the package carries; on import those not installed here are installed (ADR-0053). */
   packs: Pack[];
   diagnostics: Diagnostic[];
   /** Ids of package equipment the open project already has (merge or copy applies to these). */
@@ -133,13 +133,6 @@ export async function previewImport(
   for (const [name, ds] of env.datasets?.datasets ?? []) datasetVersions[name] = ds.version;
   const landed = landPackage(read.package, { datasetVersions });
   const diagnostics = [...read.diagnostics, ...landed.diagnostics];
-  if (landed.packs.length > 0) {
-    diagnostics.push({
-      severity: 'info',
-      code: 'app.packs-not-installed',
-      message: `${landed.packs.length} standard pack(s) in the package are not installed; pack import arrives with custom parts and packs.`,
-    });
-  }
   const have = new Set(current?.equipment.map((e) => e.id) ?? []);
   return {
     ok: true,

@@ -89,6 +89,7 @@ type Notice = { tone: 'ok' | 'error'; text: string } | null;
 
 export function LibraryDialog() {
   const setLibraryOpen = useUiStore((s) => s.setLibraryOpen);
+  const setPacksOpen = useUiStore((s) => s.setPacksOpen);
   const close = () => setLibraryOpen(false);
   const env = useEvaluationStore((s) => s.env);
   const doc = useProjectStore(selectDoc);
@@ -236,6 +237,9 @@ export function LibraryDialog() {
                 overrides: lib.overrides.length,
               })}
             </span>
+            <button type="button" className={styles.secondary} onClick={() => setPacksOpen(true)}>
+              {t('packs.open')}
+            </button>
             <button type="button" className={styles.secondary} onClick={() => downloadLibrary()}>
               {t('library.export')}
             </button>

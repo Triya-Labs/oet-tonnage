@@ -34,7 +34,10 @@ export function SupportsTab({
   const orientation = body.kind === 'vessel' || body.kind === 'exchanger' ? body.orientation : undefined;
   const rows = equipment.supports;
 
-  const parts = useMemo<readonly Part[]>(() => partChoices(env, doc.scoped.parts), [env, doc.scoped.parts]);
+  const parts = useMemo<readonly Part[]>(
+    () => partChoices(env, doc.scoped.parts, doc.scoped.packs),
+    [env, doc.scoped.parts, doc.scoped.packs],
+  );
   const lines = useMemo(() => supportLines(result?.lines ?? []), [result]);
   const kernel = useMemo(() => supportDiagnostics(result?.diagnostics ?? [], rows), [result, rows]);
   const columns = useMemo(

@@ -126,6 +126,8 @@ export const PackSchema = z.object({
   projectionTable: ProjectionTableSchema.optional(),
   padRule: PadRuleSchema.optional(),
   attribution: z.string(),
+  /** The pack's licence as its owner states it (oet-datasets packs carry one, ADR-0053); shown, never enforced. */
+  license: z.string().optional(),
 });
 export type Pack = z.infer<typeof PackSchema>;
 

@@ -329,7 +329,7 @@ entered (PartInstance.inputValues)  >  table (a table driving it, keyed on anoth
 
 ### 15.6 Packs
 
-`loadPack(unknown)` validates `PackSchema`, then every part (`validatePart`, paths `parts.<i>.…`), then duplicate part id + version (`pack.duplicate-part`) and duplicate table names (`pack.duplicate-table`). Any error refuses the pack (`pack.invalid` for schema problems), so a broken pack never reaches the library; diagnostics carry the pack id. Projection table and pad rule are validated by the schema and used by the nozzle builder.
+`loadPack(unknown)` validates `PackSchema`, then every part (`validatePart`, paths `parts.<i>.…`), then duplicate part id + version (`pack.duplicate-part`) and duplicate table names (`pack.duplicate-table`). Any error refuses the pack (`pack.invalid` for schema problems), so a broken pack never reaches the library; diagnostics carry the pack id. Projection table and pad rule are validated by the schema and used by the nozzle builder. An optional `license` string is kept as given (ADR-0053). The web app installs packs in the browser (one version per id) and a project uses one by listing it in `scoped.packs`; see ADR-0053.
 
 ### 15.7 Lookup tables as CSV (ADR-0051)
 

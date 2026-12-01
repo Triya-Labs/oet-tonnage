@@ -353,7 +353,7 @@ type Binding = 'shell.ID' | 'shell.OD' | 'shell.t' | 'element.ID' | 'element.OD'
 interface PartPrimitive extends Omit<Primitive, 'qty'> { qty: number | string }   // schema v2 (ADR-0024): qty may be an expression (`n_chairs`)
 interface LookupTable { name: string; keyInput: string; mode: 'exact' | 'step'; rows: { key: number; values: Record<string, number> }[] }
 interface PartInstance { partId: string; partVersion: string; inputValues?: Record<string, number>; qty: number; elementId?: string; elevation?: number }
-interface Pack { id: string; name: string; version: string; parts: Part[]; tables: LookupTable[]; projectionTable?: ProjectionTable; padRule?: PadRule; attribution: string }
+interface Pack { id: string; name: string; version: string; parts: Part[]; tables: LookupTable[]; projectionTable?: ProjectionTable; padRule?: PadRule; attribution: string; license?: string }  // license: as the owner states it (ADR-0053)
 ```
 
 Input and table value names are expression identifiers (`[A-Za-z_][A-Za-z0-9_]*`), input names unique per part; lookup-table rows are non-empty and strictly ascending by `key`; `PartInstance.qty` is an integer ≥ 1.

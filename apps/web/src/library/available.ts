@@ -4,8 +4,10 @@ import {
   materialCatalogFromDataset,
   type EvaluationEnvironment,
   type MaterialSpec,
+  type PackRef,
   type Part,
 } from '@oet/tonnage-core';
+import { usedPackParts } from '../packs/model';
 
 /** The built-in specs: from `env.materials` when given, else from the `materials` dataset (ADR-0026). */
 export function builtinSpecs(env: EvaluationEnvironment | null): readonly MaterialSpec[] {
@@ -27,10 +29,19 @@ export function specChoices(
   return [...byId.values()];
 }
 
-/** Every part of every scope (built-in, library, project); the table pickers group versions themselves. */
+/**
+ * Every part of every scope (built-in, the installed packs the project uses, library, project); the table
+ * pickers group versions themselves.
+ */
 export function partChoices(
   env: EvaluationEnvironment | null,
   projectParts: readonly Part[] | undefined,
+  packRefs?: readonly PackRef[] | undefined,
 ): Part[] {
-  return [...(env?.parts?.builtin ?? []), ...(env?.parts?.library ?? []), ...(projectParts ?? [])];
+  return [
+    ...(env?.parts?.builtin ?? []),
+    ...usedPackParts(env?.packs, packRefs),
+    ...(env?.parts?.library ?? []),
+    ...(projectParts ?? []),
+  ];
 }
