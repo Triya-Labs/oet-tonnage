@@ -1,5 +1,5 @@
 // Internals tab model (ADR-0034): kind changes, optional cells, kernel cells and diagnostics by item.
-import type { Element, InternalItem } from '@oet/tonnage-core';
+import type { Element, InternalItem, Part } from '@oet/tonnage-core';
 import { describe, expect, it } from 'vitest';
 import { formatCell, parseCell, validateCell, type Column } from '../components/table/columns';
 import {
@@ -7,6 +7,7 @@ import {
   NEW_TRAY_SPACING_MM,
   internalColumns,
   internalDiagnostics,
+  internalParts,
   newInternal,
   withKind,
   type PresetLists,
@@ -33,12 +34,38 @@ const packing: InternalItem = {
   bedHeight: 3000,
 };
 
+const part = (over: Partial<Part>): Part => ({
+  id: 'builtin.internal-dome',
+  name: 'Internal dome with hole',
+  version: '1.0.0',
+  scope: 'builtin',
+  inputs: [
+    { name: 'D', unit: 'mm', default: 2000, binding: 'shell.ID' },
+    { name: 'd_hole', unit: 'mm', default: 300 },
+  ],
+  primitives: [],
+  category: 'welded-internal',
+  tags: ['internal'],
+  ...over,
+});
+const dome = part({});
+const lug = part({ id: 'builtin.lifting-lug', name: 'Lifting lug', tags: ['attachment'] });
+const own = part({ id: 'refcase-vortex-breaker', name: 'Vortex breaker', scope: 'project', tags: [] });
+const dome2 = part({ version: '1.1.0' });
+const PARTS = [dome, lug, dome2, own];
+const breaker: InternalItem = {
+  id: 'i3',
+  kind: 'part',
+  part: { partId: 'refcase-vortex-breaker', partVersion: '1.0.0', qty: 1 },
+};
+
 function cols(lines = new Map<string, { kg: number; labels: string[] }>()) {
   const c = internalColumns({
     unitSystem: 'metric',
     elements: [shell],
     presets,
     plateSpecs: [],
+    parts: PARTS,
     lines,
     kernel: new Map(),
   });
@@ -181,5 +208,91 @@ describe('internal columns', () => {
     expect(d.get('i1')?.get('topElevation')).toBe('top below bottom');
     expect(d.get('i2')?.get('gridKgPerM2')).toBe('grid rate');
     expect(d.size).toBe(2);
+  });
+});
+
+describe('part rows (ADR-0054)', () => {
+  it('offers parts tagged internal and every project part, one option per id', () => {
+    expect(internalParts(PARTS).map((p) => `${p.id}@${p.version}`)).toEqual([
+      'builtin.internal-dome@1.0.0',
+      'builtin.internal-dome@1.1.0',
+      'refcase-vortex-breaker@1.0.0',
+    ]);
+    const options = cols()('part').options!.map((o) => o.value);
+    expect(options).toEqual(['builtin.internal-dome', 'refcase-vortex-breaker']);
+  });
+
+  it('kind → Library part points the row at the first offered part, keeping id, flags and element', () => {
+    const t = { ...trays, installedDuringTest: true, elementId: 'e1' } as InternalItem;
+    expect(cols()('kind').set!(t, 'part')).toEqual({
+      id: 'i1',
+      kind: 'part',
+      installedDuringTest: true,
+      part: { partId: 'builtin.internal-dome', partVersion: '1.0.0', qty: 1, elementId: 'e1' },
+    });
+    // Without a part to point to the row is unchanged; back to trays keeps the element.
+    expect(withKind(trays, 'part', presets)).toBe(trays);
+    expect(withKind(cols()('kind').set!(t, 'part'), 'trays', presets)).toMatchObject({
+      kind: 'trays',
+      elementId: 'e1',
+      installedDuringTest: true,
+    });
+  });
+
+  it('Part picks the newest version, keeps inputs the new part has, and names a missing part', () => {
+    const c = cols()('part');
+    const withInputs: InternalItem = {
+      ...breaker,
+      part: { ...breaker.part, inputValues: { d_hole: 2000, NPS: 8 } },
+    };
+    expect(c.set!(withInputs, 'builtin.internal-dome')).toEqual({
+      ...breaker,
+      part: { partId: 'builtin.internal-dome', partVersion: '1.1.0', qty: 1, inputValues: { d_hole: 2000 } },
+    });
+    expect(formatCell(c, breaker)).toBe('Vortex breaker');
+    expect(validateCell(c, breaker, [])).toBeUndefined();
+    const gone: InternalItem = { ...breaker, part: { ...breaker.part, partId: 'acme.gone' } };
+    expect(validateCell(c, gone, [])).toBe('Part acme.gone is not in the library or the project.');
+    expect(validateCell(c, trays, [])).toBeUndefined();
+  });
+
+  it('Inputs: name=value text over the part inputs; unknown names are refused; not used by trays', () => {
+    const c = cols()('inputs');
+    const row: InternalItem = { ...breaker, part: { ...breaker.part, partId: 'builtin.internal-dome' } };
+    expect(parseCell(c, 'D_HOLE=2000', row)).toEqual({ ok: true, value: 'd_hole=2000' });
+    const set = c.set!(row, 'd_hole=2000');
+    expect(set).toEqual({ ...row, part: { ...row.part, inputValues: { d_hole: 2000 } } });
+    expect(formatCell(c, set)).toBe('d_hole=2000');
+    expect(c.set!(set, null)).toEqual(row);
+    expect(parseCell(c, 'R=8000', row)).toMatchObject({ ok: false });
+    expect(validateCell(c, trays, [])).toBeUndefined();
+  });
+
+  it('count is the instance qty (never below 1); element and EL live on the part instance', () => {
+    const count = cols()('count');
+    expect(count.get(breaker)).toBe(1);
+    expect(count.set!(breaker, 2)).toMatchObject({ part: { qty: 2 } });
+    expect(count.set!(breaker, null)).toMatchObject({ part: { qty: 1 } });
+    const el = cols()('elevation');
+    const placed = el.set!(breaker, -900);
+    expect(placed).toMatchObject({ part: { elevation: -900 } });
+    expect(el.get(placed)).toBe(-900);
+    expect(el.set!(placed, null)).toEqual(breaker);
+    expect(validateCell(el, placed, [])).toBeUndefined();
+    const on = cols()('elementId').set!(breaker, 'e1');
+    expect(on).toMatchObject({ part: { elementId: 'e1' } });
+    expect(cols()('elementId').set!(on, null)).toEqual(breaker);
+    // Trays still refuse an EL.
+    expect(validateCell(el, { ...trays, elevation: 5 } as unknown as InternalItem, [])).toBe(
+      'A trays has no el; clear it.',
+    );
+  });
+
+  it('kernel diagnostics of a part instance land on the Part cell', () => {
+    const d = internalDiagnostics(
+      [{ severity: 'error', code: 'part.not-found', message: 'no part', path: 'internals.0.part.partId' }],
+      [breaker],
+    );
+    expect(d.get('i3')?.get('part')).toBe('no part');
   });
 });

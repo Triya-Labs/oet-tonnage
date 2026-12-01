@@ -8,7 +8,7 @@ const columns = sampleColumns('metric');
 const col = (id: string) => columns.findIndex((c) => c.id === id);
 
 /** Controlled host, as the workbench store will be: records every change. */
-function setup(initial: SampleNozzle[] = sampleNozzles()) {
+function setup(initial: SampleNozzle[] = sampleNozzles(), opts: { inDialog?: boolean } = {}) {
   const changes: TableChange[] = [];
   let current = initial;
   const nextId = sampleIds('new');
@@ -30,7 +30,15 @@ function setup(initial: SampleNozzle[] = sampleNozzles()) {
       />
     );
   }
-  render(<Host />);
+  render(
+    opts.inDialog ? (
+      <dialog open aria-label="Part editor">
+        <Host />
+      </dialog>
+    ) : (
+      <Host />
+    ),
+  );
   const grid = screen.getByRole('grid', { name: 'Nozzles' });
   const cell = (row: number, column: string) =>
     grid.querySelector<HTMLElement>(`[data-cell="${row}:${col(column)}"]`)!;
@@ -242,6 +250,24 @@ describe('clipboard', () => {
     s.focus(2, 'nps');
     s.paste('8"\r\n');
     expect(s.rows()[2]!.nps).toBe('8');
+  });
+
+  it('mounts the mapping dialog inside a modal <dialog> that holds the table, so it can be clicked', () => {
+    const s = setup(sampleNozzles(), { inDialog: true });
+    s.focus(1, 'mark');
+    s.paste('Mark\tSize\r\nN7\t10\r\n');
+    const mapping = screen.getByRole('dialog', { name: 'Map pasted columns' });
+    expect(mapping.closest('dialog')).toBe(screen.getByRole('dialog', { name: 'Part editor' }));
+    fireEvent.click(within(mapping).getByRole('button', { name: 'Paste rows' }));
+    expect(s.rows()[1]!.mark).toBe('N7');
+    cleanup();
+    // Outside a dialog it stays on the page body.
+    const t = setup();
+    t.focus(1, 'mark');
+    t.paste('Mark\tSize\r\nN7\t10\r\n');
+    expect(screen.getByRole('dialog', { name: 'Map pasted columns' }).parentElement?.parentElement).toBe(
+      document.body,
+    );
   });
 
   it('asks for a column mapping on the first block paste, then reuses it', () => {

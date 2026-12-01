@@ -104,7 +104,7 @@ export const partStrings = {
   'parts.save.noLibrary': 'The user library is not available yet; save to the project instead.',
   'parts.save.noProject': 'Open a project to save a part into it.',
   'parts.save.failed': 'The part could not be saved.',
-  'parts.save.saved.project': 'Saved to this project. Use it from the Attachments tab.',
+  'parts.save.saved.project': 'Saved to this project. Use it from the Attachments or Internals tab.',
   'parts.save.saved.library': 'Saved to your library.',
   'parts.save.overwrites':
     'Saving replaces v{version}, which {n} row(s) of this project use; their weights change. Bump the version to keep them.',

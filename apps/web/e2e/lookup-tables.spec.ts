@@ -13,7 +13,9 @@ async function drum(page: Page) {
   await dialog.getByRole('textbox', { name: /Length TL–TL/ }).fill('4000');
   await dialog.getByRole('textbox', { name: /Shell thickness/ }).fill('12');
   await dialog.getByRole('textbox', { name: /Head thickness/ }).fill('12');
-  await page.keyboard.press('Enter');
+  // Create is enabled once the datasets have loaded; Enter before that does nothing.
+  await expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(dialog).toBeHidden();
 }
 

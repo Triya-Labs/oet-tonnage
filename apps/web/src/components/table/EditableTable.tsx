@@ -102,6 +102,8 @@ interface PendingPaste {
   mapping: PasteMapping;
   startColumnId: string | undefined;
   overwriteFrom: number | undefined;
+  /** The modal `<dialog>` holding the table, if any: the mapping dialog mounts inside it (ADR-0054). */
+  container: Element | null;
 }
 
 const features = tableFeatures({});
@@ -469,6 +471,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       mapping: guess,
       startColumnId,
       overwriteFrom: canOverwrite ? activePos!.row + 1 : undefined,
+      container: tableRef.current?.closest('dialog') ?? null,
     });
   };
 
@@ -742,6 +745,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
           canAppend={createRow !== undefined}
           onApply={onPasteApply}
           onCancel={onPasteCancel}
+          container={pending.container}
         />
       )}
     </div>

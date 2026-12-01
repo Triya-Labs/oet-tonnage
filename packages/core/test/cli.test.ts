@@ -428,6 +428,52 @@ describe('tonnage-cli ref', () => {
     expect(err).toMatch(/FAIL typo: expected\.json/);
   });
 
+  it('--package checks a package against one case instead of its case.json', () => {
+    const d = addCase('drum', caseProject(), expected());
+    const pack = (doc: ProjectDoc, name: string): string => {
+      const out = exportPackage(
+        doc,
+        {},
+        { kind: 'project', exportedAt: '2026-12-01T00:00:00Z', appVersion: '0.0.1', sender: { name: 'A' } },
+      );
+      if (!out.ok) throw new Error(out.diagnostics.map((x) => x.message).join('; '));
+      const file = join(dir, name);
+      writeFileSync(file, out.bytes);
+      return file;
+    };
+    const refPkg = (file: string, target = d) => {
+      const c = capture();
+      return { code: run(['ref', target, '--package', file, '--datasets', datasets], c.io), ...c };
+    };
+
+    // The same project, packaged: the case's expected weights hold (materials from the case's materials.json).
+    const same = refPkg(pack(caseProject(), 'same.tonnage.zip'));
+    expect(same.err).toEqual([]);
+    expect(same.code).toBe(0);
+    expect(same.out.join('\n')).toMatch(/PASS drum from same\.tonnage\.zip: fabrication/);
+    expect(same.out.join('\n')).toMatch(/1 of 1 case\(s\) passed/);
+
+    // A heavier lump: fabrication 5000 → 5100 kg modelled, (5100 + parts) × 1.1 is ≈ +2 % over expected → fails.
+    const heavy = refPkg(
+      pack(caseProject({}, { body: { kind: 'custom', lump: { ...LUMP, fabrication: 5100 } } }), 'heavy.zip'),
+    );
+    expect(heavy.code).toBe(1);
+    expect(heavy.err.join('\n')).toMatch(/FAIL drum from heavy\.zip: fabrication .* expected/);
+    expect(heavy.err.join('\n')).not.toMatch(/FAIL drum from heavy\.zip: empty/);
+
+    // Two equipment in the package: refused like a case.json with two.
+    const twoDoc = caseProject();
+    twoDoc.equipment.push({ ...twoDoc.equipment[0]!, id: uid('e2'), tag: 'V-2' });
+    const two = refPkg(pack(twoDoc, 'two.zip'));
+    expect(two.code).toBe(1);
+    expect(two.err.join('\n')).toMatch(/two\.zip must hold exactly one equipment, found 2/);
+
+    // Misuse: a directory of cases, a missing file, --package with eval.
+    expect(refPkg(join(dir, 'same.tonnage.zip'), cases).code).toBe(2);
+    expect(refPkg(join(dir, 'nope.zip')).code).toBe(2);
+    expect(run(['eval', join(d, 'case.json'), '--package', 'x.zip'], capture().io)).toBe(2);
+  });
+
   it('findCases discovers top-level and community cases in sorted order, skipping fixtures', () => {
     for (const p of ['b-case', 'a-case', 'community/c-case', 'fixtures/schema/v1']) {
       mkdirSync(join(dir, 'f', p), { recursive: true });

@@ -1,6 +1,12 @@
-// Internals tab (PRD §8.5, ADR-0034): trays, packing and demisters, one row per internal in the shared
-// EditableTable. Every table action is one store edit (one undo step); presets and weights are the kernel's.
-import { type Equipment, type EquipmentResult, type InternalItem, type ProjectDoc } from '@oet/tonnage-core';
+// Internals tab (PRD §8.5, ADR-0034, ADR-0054): trays, packing, demisters and part instances (an internal dome,
+// a vortex breaker), one row per internal in the shared EditableTable. Every table action is one store edit (one undo step); presets and weights are the kernel's.
+import {
+  type Equipment,
+  type EquipmentResult,
+  type InternalItem,
+  type Part,
+  type ProjectDoc,
+} from '@oet/tonnage-core';
 import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
@@ -10,7 +16,8 @@ import { useUiStore } from '../store/ui';
 import styles from './ElementsTab.module.css';
 import { internalColumns, internalDiagnostics, newInternal, presetKeys, type PresetLists } from './internals';
 import { linesBySource } from './itemDiagnostics';
-import { specChoices } from '../library/available';
+import { partChoices, specChoices } from '../library/available';
+import { PartsToolbar } from '../parts/PartsToolbar';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `${c.rowId}:${c.columnId}` : undefined;
@@ -43,6 +50,10 @@ export function InternalsTab({
   const plateSpecs = useMemo(() => {
     return specChoices(env, doc.scoped.specs).filter((s) => s.form === 'plate');
   }, [env, doc.scoped.specs]);
+  const parts = useMemo<readonly Part[]>(
+    () => partChoices(env, doc.scoped.parts, doc.scoped.packs),
+    [env, doc.scoped.parts, doc.scoped.packs],
+  );
   const lines = useMemo(
     () => linesBySource((result?.lines ?? []).filter((l) => l.source === 'internals')),
     [result],
@@ -56,25 +67,29 @@ export function InternalsTab({
         elements: elements ?? [],
         presets,
         plateSpecs,
+        parts,
         lines,
         kernel,
       }),
-    [doc.unitSystem, doc.settings.rounding, elements, presets, plateSpecs, lines, kernel],
+    [doc.unitSystem, doc.settings.rounding, elements, presets, plateSpecs, parts, lines, kernel],
   );
 
   if (!elements) return <p className={styles.hint}>{t('internals.notVessel')}</p>;
   return (
-    <EditableTable<InternalItem>
-      label={t('internals.label')}
-      columns={columns}
-      rows={items}
-      getRowId={(r) => r.id}
-      onChange={(rows, change) => setSectionRows(equipment.id, 'internals', rows, changeKey(change))}
-      createRow={() => newInternal(newId())}
-      duplicateRow={(r) => ({ ...r, id: newId() })}
-      emptyHint={t('internals.empty')}
-      highlightRowId={hovered}
-      onRowHover={setHovered}
-    />
+    <>
+      <PartsToolbar equipment={equipment} projectParts={doc.scoped.parts} />
+      <EditableTable<InternalItem>
+        label={t('internals.label')}
+        columns={columns}
+        rows={items}
+        getRowId={(r) => r.id}
+        onChange={(rows, change) => setSectionRows(equipment.id, 'internals', rows, changeKey(change))}
+        createRow={() => newInternal(newId())}
+        duplicateRow={(r) => ({ ...r, id: newId() })}
+        emptyHint={t('internals.empty')}
+        highlightRowId={hovered}
+        onRowHover={setHovered}
+      />
+    </>
   );
 }

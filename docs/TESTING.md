@@ -17,7 +17,7 @@ Every PR must keep `pnpm check` green: typecheck, lint, unit tests, reference ca
 
 ## 2. Reference cases
 
-`reference-cases/<slug>/case.json` = a complete `ProjectDoc` with one equipment; `expected.json` = the five weights (and bundle/CG where relevant) with a tolerance; `README.md` = where the expected numbers come from (hand calculation shown line by line, or a published worked example with citation). `tonnage-cli ref` compares each bucket total (modelled + allowance, per unit) and fails a case on any error diagnostic, any warning not listed in `expected.json` `allowWarnings`, non-deterministic results, or an `expected.json` it cannot check fully (format and rules: `reference-cases/README.md`, ADR-0021).
+`reference-cases/<slug>/case.json` = a complete `ProjectDoc` with one equipment; `expected.json` = the five weights (and bundle/CG where relevant) with a tolerance; `README.md` = where the expected numbers come from (hand calculation shown line by line, or a published worked example with citation). `tonnage-cli ref` compares each bucket total (modelled + allowance, per unit) and fails a case on any error diagnostic, any warning not listed in `expected.json` `allowWarnings`, non-deterministic results, or an `expected.json` it cannot check fully (format and rules: `reference-cases/README.md`, ADR-0021). `tonnage-cli ref <case> --package <zip>` checks a package exported from the app against a case instead of its `case.json` (ADR-0054).
 
 Required set (create as the builders land):
 

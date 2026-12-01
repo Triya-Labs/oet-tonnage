@@ -12,7 +12,9 @@ async function quickStartDrum(page: Page) {
   await dialog.getByRole('textbox', { name: /Length TL–TL/ }).fill('12000');
   await dialog.getByRole('textbox', { name: /Shell thickness/ }).fill('12');
   await dialog.getByRole('textbox', { name: /Head thickness/ }).fill('12');
-  await page.keyboard.press('Enter');
+  // Create is enabled once the datasets have loaded; Enter before that does nothing.
+  await expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(dialog).toBeHidden();
 }
 
@@ -23,17 +25,17 @@ test('add-trays-to-a-column', async ({ page }) => {
   await page.getByRole('tab', { name: 'Internals' }).click();
   const internals = page.getByRole('grid', { name: 'Internals' });
   await page.getByRole('button', { name: 'Add row' }).first().click();
-  const weight = internals.locator('[data-cell="0:19"]');
+  const weight = internals.locator('[data-cell="0:21"]');
   await expect(weight).not.toHaveText('—');
   const one = await weight.textContent();
   // Ten trays at 600 mm spacing (top 5400 mm): the count follows the range and the weight grows.
-  await internals.locator('[data-cell="0:5"]').click();
+  await internals.locator('[data-cell="0:7"]').click();
   await page.keyboard.type('5400');
   await page.keyboard.press('Enter');
   await expect(weight).not.toHaveText(one!);
   // A bed height on a tray row is refused on its cell.
-  await internals.locator('[data-cell="0:8"]').click();
+  await internals.locator('[data-cell="0:10"]').click();
   await page.keyboard.type('3000');
   await page.keyboard.press('Enter');
-  await expect(internals.locator('[data-cell="0:8"]')).toHaveAttribute('aria-invalid', 'true');
+  await expect(internals.locator('[data-cell="0:10"]')).toHaveAttribute('aria-invalid', 'true');
 });

@@ -3,7 +3,8 @@
 export const internalsStrings = {
   'internals.label': 'Internals',
   'internals.notVessel': 'This equipment has no shell, so it has no internals.',
-  'internals.empty': 'No internals yet. Add a row (Ctrl+Enter) for trays, packing or a demister.',
+  'internals.empty':
+    'No internals yet. Add a row (Ctrl+Enter) for trays, packing, a demister or a part such as an internal dome.',
   'internals.kind.trays': 'Trays',
   'internals.kind.packing': 'Packing',
   'internals.kind.demister': 'Demister',
@@ -28,12 +29,20 @@ export const internalsStrings = {
   'internals.col.spacingDescription':
     'Tray spacing. Count = floor((top − bottom) / spacing) + 1 unless entered.',
   'internals.col.count': 'Count',
-  'internals.col.countDescription': 'Number of trays; empty derives it from the range and spacing.',
+  'internals.col.countDescription':
+    'Number of trays (empty derives it from the range and spacing), or how many of the part.',
   'internals.countAuto': 'auto',
   'internals.col.bedHeight': 'Bed height',
   'internals.col.bedHeightDescription': 'Packed height; weight = cross-section × height × kg/m³.',
   'internals.col.elevation': 'EL',
-  'internals.col.elevationDescription': 'Elevation of the demister, for the sketch and the element position.',
+  'internals.col.elevationDescription':
+    'Elevation of the demister or part, for the sketch and the element position.',
+  'internals.col.part': 'Part',
+  'internals.col.partDescription':
+    "Part to place (Library part rows): built-in, library or pack parts tagged internal, and the project's own parts. Its dimensions come from the vessel through the part bindings.",
+  'internals.col.inputs': 'Inputs',
+  'internals.col.inputsDescription':
+    'Part inputs that differ from the part defaults, as name=value; separated by semicolons (R=8000; d_hole=2000).',
   'internals.col.area': 'Area',
   'internals.col.areaDescription': 'Pad area; empty uses the cross-section of the element.',
   'internals.col.kgPerM3': 'Bed density',
@@ -65,6 +74,7 @@ export const internalsStrings = {
   'internals.materialDefault': 'Form default',
   'internals.error.notUsed': 'A {kind} has no {field}; clear it.',
   'internals.error.preset': 'Not a {kind} preset.',
+  'internals.error.partMissing': 'Part {id} is not in the library or the project.',
 
   'platforms.label': 'Platforms',
   'platforms.notVessel': 'This equipment has no shell, so it has no platforms.',
