@@ -4,6 +4,7 @@ import { t } from '../app/i18n';
 import { useSystemPrefersDark } from '../app/useApplyTheme';
 import { selectDoc, useProjectStore } from '../store/project';
 import { useSessionStore } from '../store/session';
+import { ReportsMenu } from '../reports/ReportsMenu';
 import { resolveTheme, useUiStore } from '../store/ui';
 import { IconButton } from './IconButton';
 import styles from './TopBar.module.css';
@@ -96,6 +97,7 @@ export function TopBar({ className }: { className?: string | undefined }) {
       )}
       <SaveStatus />
       <div className={styles.spacer} />
+      <ReportsMenu />
       <nav className={styles.links} aria-label={t('topbar.links')}>
         <a href={HOME_URL} target="_blank" rel="noopener noreferrer" title={t('topbar.homeTitle')}>
           {t('topbar.home')}
