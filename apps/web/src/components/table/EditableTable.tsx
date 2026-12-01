@@ -545,7 +545,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
           aria-colcount={columns.length + 1}
           className={styles.grid}
           // Widths are set through the CSSOM (React's style prop), which the strict CSP allows.
-          style={{ width: totalWidth }}
+          style={{ width: '100%', minWidth: totalWidth }}
           onKeyDown={onKeyDown}
           onCopy={onCopy}
           onPaste={onPaste}
@@ -558,6 +558,8 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
               <col key={c.id} style={{ width: c.width ?? DEFAULT_WIDTH }} />
             ))}
             <col style={{ width: ACTIONS_WIDTH }} />
+            {/* Filler: takes the spare width so the header and row lines run to the edge. */}
+            <col />
           </colgroup>
           <thead>
             <tr aria-rowindex={1}>
@@ -577,6 +579,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
               <th scope="col" aria-colindex={columns.length + 1} className={styles.th}>
                 <span className="visually-hidden">{t('table.rowActions')}</span>
               </th>
+              <th role="presentation" className={styles.th} />
             </tr>
           </thead>
           <tbody>
@@ -845,6 +848,7 @@ function RowView<R>(p: RowProps<R>) {
           </button>
         </span>
       </td>
+      <td role="presentation" className={styles.filler} />
     </tr>
   );
 }

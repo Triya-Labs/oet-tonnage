@@ -1,0 +1,42 @@
+.page {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: var(--sp-16) var(--sp-24);
+  gap: var(--sp-16);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--sp-8) var(--sp-24);
+}
+
+.title {
+  font-size: var(--fs-16);
+  font-weight: var(--fw-semibold);
+}
+
+.hint {
+  flex: 1 1 420px;
+  color: var(--text-muted);
+  font-size: var(--fs-13);
+}
+
+.controls {
+  display: flex;
+  gap: var(--sp-16);
+  font-size: var(--fs-13);
+}
+
+.controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+
+.main {
+  flex: 1;
+  min-height: 0;
+}

@@ -75,5 +75,9 @@ export default defineConfig({
   build: {
     target: 'es2022',
     sourcemap: true,
+    rollupOptions: {
+      // lab.html: shared components in isolation for e2e and screenshots (ADR-0027).
+      input: { main: 'index.html', lab: 'lab.html' },
+    },
   },
 });

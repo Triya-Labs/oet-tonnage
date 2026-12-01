@@ -84,6 +84,8 @@ export const en = {
   'lab.hint':
     'A test page for the shared table component. It is not linked from the app and holds sample nozzle rows only; no weights are computed here.',
   'lab.theme': 'Dark theme',
+  'lab.imperial': 'Imperial units',
+  'lab.comfortable': 'Comfortable rows',
   'lab.tableLabel': 'Sample nozzles',
   'lab.col.mark': 'Mark',
   'lab.col.qty': 'Qty',

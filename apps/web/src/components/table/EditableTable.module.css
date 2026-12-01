@@ -199,6 +199,10 @@
   stroke-width: 2.5;
 }
 
+.filler {
+  border-bottom: var(--hairline) solid var(--border);
+}
+
 /* Row actions appear on hover and on the active row. */
 .actions {
   height: var(--row-h);
