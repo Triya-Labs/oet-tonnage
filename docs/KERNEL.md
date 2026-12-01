@@ -370,7 +370,7 @@ Per `PartRef`: `findPart` (diagnostic paths `<path>.partId` / `.partVersion`); a
 - `EquipmentResult` (DATA-MODEL §5): `equipmentId`, `lines` (builder order, then liquids and test water), `weights`, `diagnostics`, `primitives` (every primitive: signed measures × qty, the material `{ specId, specName, familyId, form }` for the MTO, basis) and `parts` (per expanded instance: version, layer, inputs `{ name, value, unit, source }`, basis lines).
 - `EquipmentEvaluation.resolved` is what a snapshot freezes besides the inputs (DATA-MODEL §7): the project `settings`, the `parts` versions expanded (first-use order), `datasetRows` (`used()`) and `datasetVersions` (`usedVersions()`).
 - `ProjectResult`: `equipment` (one evaluation each, project order), `totals` (Σ weights × `qty`), `subCategories` (Σ × qty per sub-category in `order`; an unknown id follows with `evaluate.subcategory-unknown`), `softItems` (datasheet/preliminary equipment by fabrication total × qty, heaviest first, PRD §7) and the project `diagnostics`.
-- Performance (§12): libraries are built once per project, compiled parts and materials are memoised; a 300-line equipment of parts and loose weights evaluates in about 8 ms in Node (the M1.13 benchmark fixture is the gate).
+- Performance (§12): libraries are built once per project, compiled parts and materials are memoised; a 300-line equipment of parts and loose weights evaluates in about 4–5 ms in Node (M1.13 fixture `test/fixtures/bench.ts`: 75 saddle-like parts, 75 plates, 75 dataset pipes, 75 loose weights; `test/bench/evaluate-budget.test.ts` fails `pnpm check` when the median of 15 runs reaches 50 ms; `pnpm bench` prints the timings).
 
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 
