@@ -12,11 +12,11 @@ All dimensions in mm; convert to m before multiplying by density (kg/m³). `ρ` 
 | `plate-circle` | d, t | A = π/4·d² | A·t·ρ |
 | `plate-polygon` | points[] (closed), t | A by shoelace | A·t·ρ |
 | `annulus` | od, id, t | A = π/4·(od²−id²) | A·t·ρ |
-| `cylinder` | d, basis(ID/OD), L, t | Dm = d ± t; A = π·Dm·L | A·t·ρ |
-| `cone` | d1, d2, h (or halfAngle), t, basis | slant s = √(h² + ((d1−d2)/2)²); Dm = (d1+d2)/2 ± t; A = π·Dm·s | A·t·ρ |
-| `sphere-zone` | R (mean radius), d_top, d_bot, t | zone height h from chords; A = 2πRh (cap: d_top = 0) | A·t·ρ |
-| `torus` (coil) | Dm (mean coil dia), pitch p, turns n (or height H → n = H/p), kgPerM or (pipe/half-pipe spec) | L = n·√((π·Dm)² + p²) | L·kgPerM (half-pipe: 0.5 × full pipe kg/m + 0, welds ignored) |
-| `revolve` | profile [(r,z)…], sweepDeg, t | Pappus: A = (sweep/360)·2π·Σ(r̄ᵢ·ℓᵢ) over segments | A·t·ρ |
+| `cylinder` | d, basis(ID/OD, default ID), L, t | Dm = d ± t; A = π·Dm·L | A·t·ρ |
+| `cone` | d1, d2, h (or halfAngle °, 0 < α < 90; h wins if both), t, basis (default ID) | slant s = √(h² + ((d1−d2)/2)²), h = \|d1−d2\|/2 / tan α; Dm = (d1+d2)/2 ± t; A = π·Dm·s | A·t·ρ |
+| `sphere-zone` | R (mean radius), d_top, d_bot (or z_top, z_bot), t | chords on one hemisphere: h = \|√(R²−(d_top/2)²) − √(R²−(d_bot/2)²)\|; across the equator give signed heights from the centre, h = \|z_top − z_bot\|; A = 2πRh (cap: d_top = 0) | A·t·ρ |
+| `torus` (coil) | Dm (mean coil dia), pitch p, turns n (or height H → n = H/p), then kgPerM, or od + wall, or nps + schedule (pipe row); halfPipe 0/1 | L = n·√((π·Dm)² + p²) | L·kgPerM (half-pipe: 0.5 × full pipe kg/m from od/wall or the row, welds ignored) |
+| `revolve` | profile [(r,z)…] (r ≥ 0), sweepDeg (default 360), t? | Pappus: A = (sweep/360)·2π·Σ(r̄ᵢ·ℓᵢ) over the open polyline; without t the profile is a closed polygon and V = (sweep/360)·2π·\|Σ(rᵢ+rᵢ₊₁)(rᵢzᵢ₊₁−rᵢ₊₁zᵢ)\|/6 | A·t·ρ, or V·ρ (solid) |
 | `extrude` | profile points (closed), L, t? | A = shoelace area; if `t` given: perimeter·L·t (thin-wall) else solid A·L | ·ρ |
 | `pipe` | nps, schedule, L | OD, wall from dataset; kg/m computed | L·kgPerM |
 | `tube` | od, wall, L | kg/m computed | L·kgPerM |
@@ -27,7 +27,16 @@ All dimensions in mm; convert to m before multiplying by density (kg/m³). `ρ` 
 
 Mass of a primitive = formula × qty (qty may be negative). A line item's finished mass = Σ primitives, floored at 0 with a diagnostic if negative.
 
-Pipe/tube kg/m (steel) = 0.02466·(OD − t)·t with OD, t in mm → kg/m at ρ = 7850; for other materials scale by ρ/7850. Dataset rows store OD and wall; mass is computed, never transcribed.
+Pipe/tube kg/m = π·ρ·(OD − t)·t·10⁻⁶ with OD, t in mm and ρ in kg/m³. At ρ = 7850 this is ASME B36.10M's plain-end mass 0.0246615·(OD − t)·t (formerly written here rounded as 0.02466); other materials scale by ρ/7850 automatically. Dataset rows store OD and wall; mass is computed, never transcribed.
+
+### 1.1 Evaluation contract (`geometry/`, ADR-0013)
+
+- `primitiveGeometry(primitive, ctx)` evaluates one primitive whose params are already numbers: expressions are resolved by `parts/` first, so a string left in a numeric param is an error (`geometry.param-unresolved`). Label params read verbatim: `basis`, `nps`, `schedule`, `designation`.
+- The context supplies what params cannot: `densityKgM3` (from `materials/`), `specLabel` for the basis, and resolver callbacks for pipe rows (`nps`, `schedule` → OD, wall, provenance) and section rows (`designation` → kg/m, provenance) from `datasets/`.
+- Output: `unitKg` (one) and `finishedKg = unitKg × qty` (signed), plus, where the kind defines them and also × qty, `areaM2` (the area the mass is computed from: plate area, mid-surface area, or the `area` param), `solidVolumeM3` (material volume, density kinds only), `lengthM` (pipe, tube, section, coil, extrusion), `kgPerM`, `provenance` and a basis string (§11).
+- Problems are `Diagnostic`s with severity `error`, `sourceId` = primitive id and `path` = `params.<name>` or `qty`: `geometry.param-missing`, `-unresolved`, `-negative`, `-invalid`, `geometry.invalid` (inconsistent values such as id > od, chord > 2R, wall > OD/2, fewer points than the kind needs), `geometry.density-missing`, `geometry.dataset-missing`. Every bad param is reported, not just the first; the primitive then weighs 0. Nothing throws.
+- `sumLineMass(lineId, kgs)` is the line rule above: Σ signed primitive masses; |Σ| within 10⁻⁹ of the gross mass counts as 0; a negative line is 0 kg with a `line.negative-mass` warning.
+- Ordered weight is not defined for primitives here; heads (§2) and tank plates (§7) define their own.
 
 ## 2. Heads: finished geometry, volume, blank
 
