@@ -152,3 +152,4 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0005 | Schema validation with zod; UUID v7 ids; semver for parts and datasets |
 | 0006 | Expression language grammar is fixed in docs/KERNEL.md; changes need an ADR |
 | 0009 | M0 toolchain: pnpm 9 via `engines`, TypeScript 6.0, ESLint 10 + Prettier, Vitest 5, Playwright |
+| 0010 | Schema v1: ids vs refs, `body.kind`, `tray-site` rule row, fractions, point-list params, `migrate()` result |

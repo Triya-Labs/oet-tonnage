@@ -4,6 +4,13 @@ Status: v0.1. All types live in `packages/core/src/model/` as zod schemas with i
 
 Conventions: ids are UUID v7 strings; all lengths mm, areas m², volumes m³, masses kg, densities kg/m³; `schemaVersion` is an integer; optional fields are omitted, never `null`.
 
+Schema v1 conventions (ADR-0010; the zod schemas in `packages/core/src/model/` are authoritative):
+
+- **Ids and refs.** An `id` of something the app creates (project, sub-category, equipment, element, row/item, layer, override, snapshot, rate-card extra) is a canonical lowercase UUID; the app mints v7 with `createIdFactory({ now, randomBytes })` (the kernel never reads the clock), and any RFC 9562 version is accepted on read. A *reference* to something authored outside the app or derived from another id (material spec, family, dataset row, preset, section, pack, part, and the derived ids of line items and primitives such as `<rowId>:flange`) is any non-empty string.
+- **Ratios are fractions.** Every `*Pct` field and every matrix cell stores a fraction 0 … 1 (`0.05` = 5 %), whatever the field name says; the UI shows percent. This includes `scrapPct`, `weldMetalPct`, `lapAllowancePct`, `extraPct`, `levelPct`, baffle `cutPct`, `allowancePct` and rate-card `percent` extras.
+- **Structure, not completeness.** Schemas check types, enums, ranges (dimensions ≥ 0, counts are integers, qty ≥ 1) and a few structural invariants (body kind matches equipment type; `levelMm` xor `levelPct`; attachment is part xor loose; ascending tables). Whether an element has the dimensions its type needs, or whether an `elementId` still exists, is checked by the builders and reported as `Diagnostic`s, so a half-entered row never stops a project from loading.
+- **Unknown keys are dropped** on parse, except in `EquipmentResult` (kept until `evaluate/` fixes its shape). A document from a newer schema version is refused by `migrate()` rather than parsed and stripped.
+
 ## 1. Project
 
 ```ts
@@ -45,7 +52,42 @@ interface ProjectSettings {
   rateCard?: RateCard;
   rounding: RoundingTable;
 }
+
+type MaterialForm = 'plate' | 'forging' | 'pipe' | 'tube' | 'fitting' | 'bolting' | 'section' | 'casting';
+type RuleRow = Category | 'tray-site';                 // PRD §6 has a separate row for site-fitted trays (KERNEL §8)
+type RuleMatrix = Record<RuleRow, BucketFlags>;         // every row required
+type AllowanceMatrix = Record<Category, Record<Maturity, number>>; // every cell required, fractions
+
+type RoundingQuantity = 'thickness' | 'length' | 'area' | 'volume' | 'density' | 'itemMass' | 'totalMass' | 'summaryMass';
+// Step in the display unit of each system (metric mm, m², m³, kg/m³, kg, t for summaries; imperial in, ft², ft³, lb/ft³, lb, short tons).
+// Missing quantities use the units/ defaults; applied at display/report time only.
+type RoundingTable = Partial<Record<RoundingQuantity, { metric: number; imperial: number }>>;
+
+interface RateCard {                                    // PRD §16; currency/kg; `percent` values are fractions
+  currency: string;
+  material: { familyId: string; form: MaterialForm; specId?: string; ratePerKg: number }[];
+  fabrication: { equipmentClass: string; familyId: string; ratePerKg: number }[];
+  extras: { id: string; label: string; kind: 'lump' | 'percent'; value: number; scope: 'equipment' | 'project' }[];
+}
+
+interface MaterialSpec {                                // PRD §14
+  id: string; name: string; familyId: string; form: MaterialForm;
+  density?: number;                                     // else the family density
+  aliases: string[];                                    // datasheet names that resolve here ("SS316L")
+  scope: 'builtin' | 'library' | 'project'; note?: string;
+}
+
+interface DatasetOverride {                             // sparse row override (DATASETS §3)
+  id: string; dataset: string;                          // e.g. "flange.texasflange"
+  key: string;                                          // natural key, e.g. "6|150|WN"
+  values: Record<string, number | string>; note?: string;
+}
+
+interface PackRef { packId: string; name: string; version: string }  // semver
+interface EngineerProfile { name: string; initials?: string; company?: string; role?: string; contact?: string }
 ```
+
+Settings tables are validated: `projectionTable` non-empty and strictly ascending by `maxNps`; `plateSeriesMm` strictly ascending; `padRule.fixedMm` required when `thicknessMode` is `fixed`.
 
 ## 2. Equipment
 
@@ -66,10 +108,10 @@ interface Equipment {
   workingRev: string;                  // e.g. "A", "0", "1" — free label
   docNumber?: string;                  // computed from pattern unless overridden
   notes?: string;
-  settingsOverride?: Partial<ProjectSettings>;   // equipment-level overrides
+  settingsOverride?: SettingsOverride;           // equipment-level overrides (below)
   formDefaultsOverride?: Partial<Record<MaterialForm, string>>;
-  allowanceOverride?: Partial<AllowanceMatrix>;
-  body: VesselBody | ExchangerBody | TankBody | CustomBody; // per type; see §3
+  allowanceOverride?: Partial<Record<Category, Partial<Record<Maturity, number>>>>; // per cell
+  body: VesselBody | ExchangerBody | TankBody | CustomBody; // discriminated by body.kind; see §3
   nozzles: NozzleRow[];
   supports: SupportItem[];
   internals: InternalItem[];
@@ -81,12 +123,22 @@ interface Equipment {
   liquids: LiquidSpec[];               // operating liquids (per element or whole; sides for exchangers)
   hydrotest: { shopFill: 'full' | 'none'; siteFill: 'full' | 'level'; levelMm?: number; densityOverride?: number; waterWeightOverride?: number };
 }
+
+// Any project setting except those with their own override field (allowanceMatrix → allowanceOverride,
+// formDefaults → formDefaultsOverride) and the project-only rateCard and rounding. Rule matrix overrides row by row.
+type SettingsOverride = Partial<Omit<ProjectSettings, 'allowanceMatrix' | 'formDefaults' | 'rateCard' | 'rounding' | 'ruleMatrix'>>
+  & { ruleMatrix?: Partial<RuleMatrix> };
+
+// Body kind per equipment type (BODY_KIND_BY_TYPE); vessel-vertical/-horizontal also fix body.orientation.
+// vessel-vertical, vessel-horizontal, sphere, silo, reactor → 'vessel'; exchanger, hairpin → 'exchanger';
+// tank → 'tank'; custom → 'custom'.
 ```
 
 ### 3. Bodies
 
 ```ts
 interface VesselBody {
+  kind: 'vessel';                      // discriminator (ADR-0010)
   orientation: 'vertical' | 'horizontal';
   elements: Element[];                 // ordered bottom→top or left→right
 }
@@ -108,9 +160,10 @@ interface Element {
   liquidOverride?: LiquidSpec;
 }
 
-interface ExchangerBody extends VesselBody {
+interface ExchangerBody extends Omit<VesselBody, 'kind'> {
+  kind: 'exchanger';
   tema: { front: string; shell: string; rear: string };
-  tubes: { od: number; wall: number; wallBasis: 'mm' | 'BWG'; length: number; count?: number; countEstimated?: number;
+  tubes: { od: number; wall: number; wallBasis: 'mm' | 'BWG';   // wall = gauge number when wallBasis is 'BWG' length: number; count?: number; countEstimated?: number;
            pitch: number; layoutDeg: 30 | 45 | 60 | 90; passes: number; uTube: boolean; materialSpecId?: string };
   tubesheets: { thickness: number; od?: number; type: 'fixed' | 'stationary' | 'floating'; materialSpecId?: string; cladding?: LiningLayer }[];
   baffles: { type: 'single' | 'double' | 'ntiw' | 'support'; cutPct?: number; count?: number; spacing?: number; thickness: number; materialSpecId?: string };
@@ -122,6 +175,7 @@ interface ExchangerBody extends VesselBody {
 }
 
 interface TankBody {
+  kind: 'tank';
   diameter: number;                                     // mm (ID)
   courses: { height: number; thickness: number; materialSpecId?: string }[];
   plateLength: number;                                  // standard plate length mm (6000/8000/10000)
@@ -135,7 +189,21 @@ interface TankBody {
   stairs?: { type: 'spiral' | 'ladder'; kgPerM: number; height: number; handrailKgPerM?: number; cageKgPerM?: number };
 }
 
-interface CustomBody { lump: Partial<Record<Bucket, number>>; description?: string }
+interface CustomBody { kind: 'custom'; lump: Partial<Record<Bucket, number>>; description?: string }
+
+interface SectionArray { sectionId: string; count: number; length?: number }   // length each, mm; omitted → from geometry
+interface SectionGrid  { sectionId: string; spacing: number }                   // grid at `spacing` mm both ways
+
+interface ThicknessHelperRecord {                       // PRD §15; pressure MPa (N/mm²), temperature °C, stress MPa, mm
+  component: 'cylinder' | 'head-hemi' | 'head-ellip' | 'head-tori' | 'cone';
+  method: string;                                       // code paragraph, e.g. "UG-27(c)(1)"
+  designPressureMPa: number; designTempC: number; allowableStressMPa: number;
+  jointEfficiency: number;                              // fraction
+  corrosionAllowance: number;
+  requiredThickness: number;                            // calculated incl. CA, before rounding to the plate series
+  selectedThickness: number;                            // written into the element
+  calcLine: string;                                     // printed in the BOM appendix
+}
 ```
 
 ### 4. Rows and items
@@ -152,13 +220,39 @@ interface NozzleRow {
 }
 
 interface SupportItem   { id: string; part: PartInstance }            // skirt/saddle/legs/lugs/ring girder from built-in parametric parts
-interface InternalItem  { id: string; kind: 'trays' | 'packing' | 'demister' | 'part'; /* kind-specific fields */ ... ; shopFitted?: boolean; installedDuringTest?: boolean }
-interface PipingItem    { id: string; kind: 'coil' | 'limpet' | 'run'; /* coil geometry or pipe run with fittings counts */ ...; location: 'internal' | 'external'; shopFitted: boolean }
-interface PlatformItem  { id: string; elevation: number; spanDeg: number; width: number; presetId: string; handrailKgPerM?: number; ladder?: {...}; clips?: PartInstance }
+type InternalItem = { id: string; shopFitted?: boolean; installedDuringTest?: boolean } & (
+  | { kind: 'trays'; trayType: 'sieve' | 'valve' | 'bubble-cap' | 'dual-flow' | 'chimney'; presetId?: string; elementId?: string;
+      bottomElevation: number; topElevation: number; spacing: number;
+      count?: number;                                   // omitted → floor((top − bottom)/spacing) + 1
+      materialSpecId?: string;
+      supportRing?: { width?: number; thickness?: number } | false }   // omitted → default ring; false → none
+  | { kind: 'packing'; presetId: string; bedHeight: number; bottomElevation?: number; elementId?: string;
+      kgPerM3?: number;                                 // overrides the preset
+      supportGrid?: { presetId?: string; kgPerM2?: number }; holdDown?: { presetId?: string; kgPerM2?: number };
+      distributors?: { label: string; kg: number }[] }
+  | { kind: 'demister'; presetId: string; area?: number /* m²; else element cross-section */; kgPerM2?: number;
+      welded?: boolean; elementId?: string; elevation?: number }
+  | { kind: 'part'; part: PartInstance });
+
+type FittingKind = 'elbow90' | 'elbow45' | 'tee' | 'reducer' | 'cap' | 'returnBend' | 'flangePair';
+type PipingItem = { id: string; location: 'internal' | 'external'; shopFitted: boolean; materialSpecId?: string } & (
+  | { kind: 'coil' | 'limpet';                          // limpet = half of the given pipe
+      nps: number; schedule: string; meanDiameter: number;
+      pitch?: number;                                   // omitted → pipe OD + 50 mm
+      turns?: number; height?: number;                  // turns, or covered height / pitch
+      elementId?: string; elevation?: number;
+      fluidDensity?: number }                           // coil fluid in operating weight, kg/m³
+  | { kind: 'run'; label?: string; nps: number; schedule: string; length: number;
+      fittings?: Partial<Record<FittingKind, number>> });
+
+interface PlatformItem  { id: string; elevation: number; spanDeg: number; width: number; presetId: string;
+                          clearance?: number; handrailKgPerM?: number;
+                          ladder?: { height: number; kgPerM: number; cageKgPerM?: number }; clips?: PartInstance }
 interface InsulationLayer { id: string; elementIds: string[]; kind: 'hot' | 'cold'; thickness: number; density: number; claddingKgPerM2: number; extraPct: number }
 interface LiningLayer     { id: string; elementIds: string[]; thickness?: number; density?: number; kgPerM2?: number; materialSpecId?: string }
-interface AttachmentItem  { id: string; part?: PartInstance; loose?: { description: string; kg: number; bucket: 'operating' | 'empty' } }
-interface LiquidSpec      { side?: 'shell' | 'tube'; levelMm?: number; levelPct?: number; density: number; elementId?: string }
+interface AttachmentItem  { id: string; part?: PartInstance; loose?: { description: string; kg: number; bucket: 'operating' | 'empty' } } // exactly one
+interface LiquidSpec      { side?: 'shell' | 'tube'; levelMm?: number; levelPct?: number; density: number; elementId?: string } // levelMm xor levelPct
+// NozzleRow.pad: omitted → pad by the project pad rule; false → no pad; object → pad with those overrides.
 ```
 
 ### 5. Line items and primitives (evaluation output and custom parts)
@@ -171,7 +265,7 @@ type Category =
 
 type Bucket = 'fabrication' | 'empty' | 'operating' | 'shopHydro' | 'siteHydro';
 type BucketFlags = Record<Bucket, boolean>;
-type RuleMatrix = Record<Category, BucketFlags>;
+type RuleMatrix = Record<RuleRow, BucketFlags>;   // RuleRow = Category | 'tray-site' (§1)
 
 type PrimitiveKind =
   | 'plate-rect' | 'plate-circle' | 'plate-polygon' | 'annulus' | 'cylinder' | 'cone'
@@ -180,14 +274,20 @@ type PrimitiveKind =
 
 interface Primitive {
   id: string; kind: PrimitiveKind;
-  params: Record<string, number | string>;  // string = expression (custom parts only; resolved before evaluation)
+  params: Record<string, ParamValue>;
   qty: number;                              // may be negative (hole)
   materialSpecId?: string; form?: MaterialForm;
   note?: string; imageAssetId?: string;
 }
 
+// A string is an expression over part inputs (custom parts; resolved before evaluation), except label params
+// that KERNEL §1 names as labels (basis, schedule, designation). Point lists carry polygon/extrude [x, y] or
+// revolve [r, z] profiles (ADR-0010).
+type ParamScalar = number | string;
+type ParamValue = ParamScalar | [ParamScalar, ParamScalar][];
+
 interface LineItem {                        // produced by builders and part expansion
-  id: string; source: 'elements' | 'nozzles' | 'supports' | 'internals' | 'piping' | 'platforms' | 'insulation' | 'lining' | 'attachments' | 'liquid' | 'custom';
+  id: string;                               // derived deterministically by the builder, e.g. "<rowId>:flange" (a ref, not a fresh UUID) source: 'elements' | 'nozzles' | 'supports' | 'internals' | 'piping' | 'platforms' | 'insulation' | 'lining' | 'attachments' | 'liquid' | 'custom';
   sourceId: string;                         // the row/item that produced it (stable)
   label: string; category: Category; primitives: Primitive[];
   flags: { shopFitted?: boolean; installedDuringTest?: boolean };
@@ -199,9 +299,22 @@ interface EvaluatedLine extends LineItem {
   basis: string;                            // "Ø3000 ID × 12 × 4500 L, SA-516-70, 7850 → 4,006 kg"
   provenance: { datasetVersion?: string; rowId?: string; layer?: string; source?: string }[];
   buckets: BucketFlags;
-  allowancePct: number;
+  allowancePct: number;                     // fraction
+}
+
+interface Diagnostic {                      // problems in user data; evaluation reports, never throws
+  severity: 'error' | 'warning' | 'info'; code: string; message: string; sourceId?: string; path?: string;
+}
+
+interface EquipmentResult {                 // stored in snapshots; evaluate/ (M1.10) adds outputs (liquids, CG, bundle, MTO…)
+  equipmentId: string;                      // unknown keys are kept until then
+  lines: EvaluatedLine[];
+  weights: Record<Bucket, { modelled: number; allowance: number; total: number }>; // kg
+  diagnostics: Diagnostic[];
 }
 ```
+
+`finishedKg`, `orderedKg`, `areaM2`, `volumeM3` and the weight triples are ≥ 0 (a negative line is floored at 0 with a diagnostic, KERNEL §1).
 
 ### 6. Parts, library, packs
 
@@ -217,8 +330,10 @@ interface Part {
 type Binding = 'shell.ID' | 'shell.OD' | 'shell.t' | 'element.ID' | 'element.OD' | 'element.t' | 'nozzle.NPS' | 'equipment.emptyKg' | 'equipment.operatingKg';
 interface LookupTable { name: string; keyInput: string; mode: 'exact' | 'step'; rows: { key: number; values: Record<string, number> }[] }
 interface PartInstance { partId: string; partVersion: string; inputValues?: Record<string, number>; qty: number; elementId?: string; elevation?: number }
-interface Pack { id: string; name: string; version: string; parts: Part[]; tables: LookupTable[]; projectionTable?: ...; padRule?: ...; attribution: string }
+interface Pack { id: string; name: string; version: string; parts: Part[]; tables: LookupTable[]; projectionTable?: ProjectionTable; padRule?: PadRule; attribution: string }
 ```
+
+Input and table value names are expression identifiers (`[A-Za-z_][A-Za-z0-9_]*`), input names unique per part; lookup-table rows are non-empty and strictly ascending by `key`; `PartInstance.qty` is an integer ≥ 1.
 
 ### 7. Snapshots
 
@@ -230,14 +345,14 @@ interface Snapshot {
   inputs: Equipment;                              // deep copy at issue time
   resolved: { settings: ProjectSettings; parts: Part[]; datasetRows: Record<string, unknown> };
   result: EquipmentResult;                        // full evaluation output
-  contentHash: string;                            // sha-256 of canonical JSON of {inputs, resolved, result}
+  contentHash: string;                            // "sha256-" + 64 lowercase hex of the canonical JSON of {inputs, resolved, result}
 }
 ```
 
 ### 8. Versioning and migrations
 
 - `schemaVersion` on `ProjectDoc`, `Snapshot`, library records, settings, and the package manifest.
-- `core/model/migrations/index.ts` exports `migrate(doc): doc` applying `v1→v2`, `v2→v3`… in order; each migration is a pure function with a test and an archived input fixture under `reference-cases/fixtures/schema/vN/`.
+- `core/model/migrations/index.ts` exports `migrate(input: unknown) → { ok: true; doc: ProjectDoc; fromVersion; applied } | { ok: false; error: { code, message, issues? } }`. It deep-copies the input, applies `v1→v2`, `v2→v3`… in order from the document's `schemaVersion` (registry `MIGRATIONS`, contiguous, append-only), then validates against the current `ProjectDocSchema`. It never throws on bad input; error codes: `not-an-object`, `bad-schema-version`, `newer-version` (written by a newer app: refused, never stripped), `no-migration-path`, `migration-failed`, `invalid` (with dotted issue paths). Each migration is a pure function with a test and an archived input fixture under `reference-cases/fixtures/schema/vN/`; a test migrates every archived fixture of every version on each run. v1 is the first schema, so `MIGRATIONS` is empty and `reference-cases/fixtures/schema/v1/project.json` is the archived v1 document.
 - Never change the meaning of an existing field; add a new one and migrate. Never remove a migration.
 - Package manifest:
 

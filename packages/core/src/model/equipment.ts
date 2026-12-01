@@ -1,0 +1,547 @@
+// Equipment, bodies, elements and builder rows (docs/DATA-MODEL.md §2–4).
+// All lengths mm, areas m², masses kg, densities kg/m³; ratios are fractions (0.05 = 5 %).
+import { z } from 'zod/v4';
+import { PrimitiveSchema } from './lines';
+import { PartInstanceSchema } from './parts';
+import { AllowanceOverrideSchema, FormDefaultsOverrideSchema, SettingsOverrideSchema } from './settings';
+import {
+  BucketOverrideSchema,
+  BucketSchema,
+  CategorySchema,
+  CountSchema,
+  DegreesSchema,
+  FiniteSchema,
+  FractionSchema,
+  IdSchema,
+  LabelSchema,
+  MaturitySchema,
+  NonNegSchema,
+  PositiveCountSchema,
+  PositiveSchema,
+  RefSchema,
+} from './scalars';
+
+// ── Shared pieces ───────────────────────────────────────────────────────────────────────────────
+
+/**
+ * Operating liquid (PRD §8.3). Level from the bottom tangent line in mm, or as a fraction of the
+ * inside height/diameter; at most one of the two. `side` is for exchangers.
+ */
+export const LiquidSpecSchema = z
+  .object({
+    side: z.enum(['shell', 'tube']).optional(),
+    levelMm: NonNegSchema.optional(),
+    levelPct: FractionSchema.optional(),
+    density: NonNegSchema,
+    elementId: IdSchema.optional(),
+  })
+  .refine((l) => l.levelMm === undefined || l.levelPct === undefined, 'Give levelMm or levelPct, not both');
+export type LiquidSpec = z.infer<typeof LiquidSpecSchema>;
+
+/**
+ * Record of a quick-thickness helper calculation (PRD §15). Pressure MPa (N/mm²), temperature °C,
+ * stress MPa, thickness and CA mm.
+ */
+export const ThicknessHelperRecordSchema = z.object({
+  component: z.enum(['cylinder', 'head-hemi', 'head-ellip', 'head-tori', 'cone']),
+  /** Code paragraph used, e.g. `UG-27(c)(1)`. */
+  method: LabelSchema,
+  designPressureMPa: FiniteSchema,
+  designTempC: FiniteSchema,
+  allowableStressMPa: PositiveSchema,
+  jointEfficiency: FractionSchema,
+  corrosionAllowance: NonNegSchema,
+  /** Calculated thickness incl. CA, before rounding up to the plate series. */
+  requiredThickness: NonNegSchema,
+  /** Thickness written into the element. */
+  selectedThickness: PositiveSchema,
+  /** Printed in the BOM appendix. */
+  calcLine: z.string(),
+});
+export type ThicknessHelperRecord = z.infer<typeof ThicknessHelperRecordSchema>;
+
+/** Lining, weld overlay or cladding on elements (PRD §8.9): t × ρ, or kg/m². */
+export const LiningLayerSchema = z.object({
+  id: IdSchema,
+  elementIds: z.array(IdSchema),
+  thickness: NonNegSchema.optional(),
+  density: NonNegSchema.optional(),
+  kgPerM2: NonNegSchema.optional(),
+  materialSpecId: RefSchema.optional(),
+});
+export type LiningLayer = z.infer<typeof LiningLayerSchema>;
+
+// ── Bodies (§3) ─────────────────────────────────────────────────────────────────────────────────
+
+export const ELEMENT_TYPES = [
+  'head-hemi',
+  'head-ellip',
+  'head-tori',
+  'head-flat',
+  'shell',
+  'cone',
+  'skirt',
+  'girth-flange',
+  'spool',
+  'sphere-shell',
+] as const;
+export const ElementTypeSchema = z.enum(ELEMENT_TYPES);
+export type ElementType = z.infer<typeof ElementTypeSchema>;
+
+/**
+ * One element of the stack. Which optional dimensions an element type needs is checked by the
+ * builders and reported as diagnostics, so a half-entered element never blocks loading a project.
+ */
+export const ElementSchema = z.object({
+  id: IdSchema,
+  type: ElementTypeSchema,
+  diameterBasis: z.enum(['ID', 'OD']),
+  diameter: NonNegSchema,
+  /** Cone/skirt small end, same basis. */
+  diameter2: NonNegSchema.optional(),
+  /** Nominal thickness incl. corrosion allowance. */
+  thickness: NonNegSchema,
+  /** Shell/cone/skirt/spool length or height. */
+  length: NonNegSchema.optional(),
+  straightFlange: NonNegSchema.optional(),
+  crownRadius: NonNegSchema.optional(),
+  knuckleRadius: NonNegSchema.optional(),
+  materialSpecId: RefSchema.optional(),
+  thicknessFromHelper: ThicknessHelperRecordSchema.optional(),
+  liquidOverride: LiquidSpecSchema.optional(),
+});
+export type Element = z.infer<typeof ElementSchema>;
+
+const vesselFields = {
+  orientation: z.enum(['vertical', 'horizontal']),
+  /** Ordered bottom→top (vertical) or left→right (horizontal). */
+  elements: z.array(ElementSchema),
+};
+
+export const VesselBodySchema = z.object({ kind: z.literal('vessel'), ...vesselFields });
+export type VesselBody = z.infer<typeof VesselBodySchema>;
+
+export const ExchangerBodySchema = z.object({
+  kind: z.literal('exchanger'),
+  ...vesselFields,
+  /** TEMA letters, e.g. { front: 'B', shell: 'E', rear: 'U' } (PRD §9.1). */
+  tema: z.object({ front: LabelSchema, shell: LabelSchema, rear: LabelSchema }),
+  tubes: z.object({
+    od: PositiveSchema,
+    /** mm when `wallBasis` is `mm`; the BWG gauge number when it is `BWG`. */
+    wall: PositiveSchema,
+    wallBasis: z.enum(['mm', 'BWG']),
+    length: PositiveSchema,
+    /** Datasheet count; wins over the estimate. */
+    count: CountSchema.optional(),
+    countEstimated: CountSchema.optional(),
+    pitch: PositiveSchema,
+    layoutDeg: z.union([z.literal(30), z.literal(45), z.literal(60), z.literal(90)]),
+    passes: PositiveCountSchema,
+    uTube: z.boolean(),
+    materialSpecId: RefSchema.optional(),
+  }),
+  tubesheets: z.array(
+    z.object({
+      thickness: PositiveSchema,
+      od: PositiveSchema.optional(),
+      type: z.enum(['fixed', 'stationary', 'floating']),
+      materialSpecId: RefSchema.optional(),
+      cladding: LiningLayerSchema.optional(),
+    }),
+  ),
+  baffles: z.object({
+    type: z.enum(['single', 'double', 'ntiw', 'support']),
+    /** Baffle cut as a fraction of the shell ID (0.25 = 25 % cut). */
+    cutPct: FractionSchema.optional(),
+    count: CountSchema.optional(),
+    spacing: PositiveSchema.optional(),
+    thickness: PositiveSchema,
+    materialSpecId: RefSchema.optional(),
+  }),
+  tieRods: z.object({ count: CountSchema, diameter: PositiveSchema, length: PositiveSchema }).optional(),
+  partitionPlates: z
+    .object({ count: CountSchema, height: PositiveSchema, length: PositiveSchema, thickness: PositiveSchema })
+    .optional(),
+  impingement: z
+    .object({ width: PositiveSchema, length: PositiveSchema, thickness: PositiveSchema })
+    .optional(),
+  longitudinalBaffle: z
+    .object({ length: PositiveSchema, height: PositiveSchema, thickness: PositiveSchema })
+    .optional(),
+  floatingHead: PartInstanceSchema.optional(),
+  backingRing: PartInstanceSchema.optional(),
+  expansionJoint: PartInstanceSchema.optional(),
+});
+export type ExchangerBody = z.infer<typeof ExchangerBodySchema>;
+
+/** `count` sections of one designation; `length` (mm each) omitted → from geometry (KERNEL §7). */
+export const SectionArraySchema = z.object({
+  sectionId: RefSchema,
+  count: CountSchema,
+  length: PositiveSchema.optional(),
+});
+export type SectionArray = z.infer<typeof SectionArraySchema>;
+
+/** A grid of one section at `spacing` mm both ways (bottom or flat-roof stiffeners). */
+export const SectionGridSchema = z.object({ sectionId: RefSchema, spacing: PositiveSchema });
+export type SectionGrid = z.infer<typeof SectionGridSchema>;
+
+export const TankBodySchema = z.object({
+  kind: z.literal('tank'),
+  /** Inside diameter, mm. */
+  diameter: PositiveSchema,
+  /** Bottom course first. */
+  courses: z
+    .array(
+      z.object({ height: PositiveSchema, thickness: PositiveSchema, materialSpecId: RefSchema.optional() }),
+    )
+    .min(1),
+  /** Standard plate length, mm (6000/8000/10000). */
+  plateLength: PositiveSchema,
+  bottom: z.object({
+    type: z.enum(['flat', 'double']),
+    annularWidth: PositiveSchema.optional(),
+    annularThickness: PositiveSchema.optional(),
+    sketchThickness: PositiveSchema,
+    stiffeners: SectionGridSchema.optional(),
+    lapPct: FractionSchema.optional(),
+  }),
+  roof: z.object({
+    type: z.enum(['cone-self', 'cone-supported', 'dome', 'flat']),
+    thickness: PositiveSchema,
+    /** Rise over run (1:16 → 0.0625). */
+    slope: PositiveSchema.optional(),
+    domeRadius: PositiveSchema.optional(),
+    lapPct: FractionSchema.optional(),
+    rafters: SectionArraySchema.optional(),
+    girders: SectionArraySchema.optional(),
+    columns: SectionArraySchema.optional(),
+    stiffeners: SectionGridSchema.optional(),
+  }),
+  curbAngle: z.object({ sectionId: RefSchema }).optional(),
+  windGirders: z.array(
+    z.object({
+      elevation: NonNegSchema,
+      sectionId: RefSchema.optional(),
+      builtUp: z.array(PrimitiveSchema).optional(),
+    }),
+  ),
+  stairs: z
+    .object({
+      type: z.enum(['spiral', 'ladder']),
+      kgPerM: NonNegSchema,
+      height: PositiveSchema,
+      handrailKgPerM: NonNegSchema.optional(),
+      cageKgPerM: NonNegSchema.optional(),
+    })
+    .optional(),
+});
+export type TankBody = z.infer<typeof TankBodySchema>;
+
+/** Lump weight per bucket, kg (air coolers, packaged items; PRD §11). */
+export const CustomBodySchema = z.object({
+  kind: z.literal('custom'),
+  lump: z.partialRecord(BucketSchema, NonNegSchema),
+  description: z.string().optional(),
+});
+export type CustomBody = z.infer<typeof CustomBodySchema>;
+
+export const BodySchema = z.discriminatedUnion('kind', [
+  VesselBodySchema,
+  ExchangerBodySchema,
+  TankBodySchema,
+  CustomBodySchema,
+]);
+export type Body = z.infer<typeof BodySchema>;
+export type BodyKind = Body['kind'];
+
+// ── Rows and items (§4) ─────────────────────────────────────────────────────────────────────────
+
+export const NozzleRowSchema = z.object({
+  id: IdSchema,
+  mark: LabelSchema,
+  qty: PositiveCountSchema,
+  /** Nominal pipe size label as a number (0.75, 6, 24); never converted. */
+  nps: PositiveSchema,
+  /** Pressure class (150, 300 …); never converted. */
+  cls: PositiveCountSchema,
+  flangeType: z.enum(['WN', 'SO', 'LWN', 'LJ', 'none']),
+  /** Pipe schedule label: "40", "80S", "STD", "XS". */
+  schedule: LabelSchema,
+  /** Outside projection from vessel OD; omitted → projection table. */
+  projection: NonNegSchema.optional(),
+  insideProjection: NonNegSchema.optional(),
+  blind: z.boolean(),
+  /** Omitted → pad by the project pad rule; `false` → no pad; object → pad with these overrides. */
+  pad: z
+    .union([
+      z.object({ od: PositiveSchema.optional(), thickness: PositiveSchema.optional() }),
+      z.literal(false),
+    ])
+    .optional(),
+  davit: z.boolean(),
+  elementId: IdSchema.optional(),
+  elevation: FiniteSchema.optional(),
+  orientationDeg: DegreesSchema.optional(),
+  materialOverride: z
+    .object({
+      neck: RefSchema.optional(),
+      flange: RefSchema.optional(),
+      bolting: RefSchema.optional(),
+      pad: RefSchema.optional(),
+    })
+    .optional(),
+  categoryOverride: CategorySchema.optional(),
+  bucketOverride: BucketOverrideSchema.optional(),
+});
+export type NozzleRow = z.infer<typeof NozzleRowSchema>;
+
+export const SupportItemSchema = z.object({ id: IdSchema, part: PartInstanceSchema });
+export type SupportItem = z.infer<typeof SupportItemSchema>;
+
+const internalFlags = {
+  id: IdSchema,
+  shopFitted: z.boolean().optional(),
+  installedDuringTest: z.boolean().optional(),
+};
+
+/** A rate-based sub-item: a preset id, or a kg/m² rate typed directly. */
+const RatedGridSchema = z.object({ presetId: RefSchema.optional(), kgPerM2: NonNegSchema.optional() });
+
+export const InternalItemSchema = z.discriminatedUnion('kind', [
+  z.object({
+    ...internalFlags,
+    kind: z.literal('trays'),
+    trayType: z.enum(['sieve', 'valve', 'bubble-cap', 'dual-flow', 'chimney']),
+    /** Tray kg/m² preset; omitted → by type and material. */
+    presetId: RefSchema.optional(),
+    elementId: IdSchema.optional(),
+    bottomElevation: FiniteSchema,
+    topElevation: FiniteSchema,
+    spacing: PositiveSchema,
+    /** Entered count; omitted → floor((top − bottom) / spacing) + 1 (KERNEL §5). */
+    count: CountSchema.optional(),
+    materialSpecId: RefSchema.optional(),
+    /** Omitted → default ring (w 60, t 10); `false` → none. */
+    supportRing: z
+      .union([
+        z.object({ width: PositiveSchema.optional(), thickness: PositiveSchema.optional() }),
+        z.literal(false),
+      ])
+      .optional(),
+  }),
+  z.object({
+    ...internalFlags,
+    kind: z.literal('packing'),
+    presetId: RefSchema,
+    bedHeight: PositiveSchema,
+    bottomElevation: FiniteSchema.optional(),
+    elementId: IdSchema.optional(),
+    /** Overrides the preset density, kg/m³. */
+    kgPerM3: NonNegSchema.optional(),
+    supportGrid: RatedGridSchema.optional(),
+    holdDown: RatedGridSchema.optional(),
+    distributors: z.array(z.object({ label: LabelSchema, kg: NonNegSchema })).optional(),
+  }),
+  z.object({
+    ...internalFlags,
+    kind: z.literal('demister'),
+    presetId: RefSchema,
+    /** m²; omitted → element cross-section. */
+    area: PositiveSchema.optional(),
+    kgPerM2: NonNegSchema.optional(),
+    /** Welded instead of loose (category `welded-internal` instead of `packing`). */
+    welded: z.boolean().optional(),
+    elementId: IdSchema.optional(),
+    elevation: FiniteSchema.optional(),
+  }),
+  z.object({ ...internalFlags, kind: z.literal('part'), part: PartInstanceSchema }),
+]);
+export type InternalItem = z.infer<typeof InternalItemSchema>;
+
+/** Fitting counts on a piping run (B16.9 and flange pairs; return bends for hairpins). */
+export const FITTING_KINDS = [
+  'elbow90',
+  'elbow45',
+  'tee',
+  'reducer',
+  'cap',
+  'returnBend',
+  'flangePair',
+] as const;
+export const FittingKindSchema = z.enum(FITTING_KINDS);
+export type FittingKind = z.infer<typeof FittingKindSchema>;
+
+const pipingCommon = {
+  id: IdSchema,
+  location: z.enum(['internal', 'external']),
+  shopFitted: z.boolean(),
+  materialSpecId: RefSchema.optional(),
+};
+
+/** Helical coil (full pipe) or limpet (half of the pipe NPS/schedule) — PRD §8.7, KERNEL §1 torus. */
+const coilFields = {
+  nps: PositiveSchema,
+  schedule: LabelSchema,
+  meanDiameter: PositiveSchema,
+  /** Omitted → pipe OD + 50 mm (PRD Q19). */
+  pitch: PositiveSchema.optional(),
+  turns: PositiveSchema.optional(),
+  /** Covered height; turns = height / pitch when turns is omitted. */
+  height: PositiveSchema.optional(),
+  elementId: IdSchema.optional(),
+  elevation: FiniteSchema.optional(),
+  /** Coil fluid in the operating weight, kg/m³; omitted → none. */
+  fluidDensity: NonNegSchema.optional(),
+};
+
+export const PipingItemSchema = z.discriminatedUnion('kind', [
+  z.object({ ...pipingCommon, kind: z.literal('coil'), ...coilFields }),
+  z.object({ ...pipingCommon, kind: z.literal('limpet'), ...coilFields }),
+  z.object({
+    ...pipingCommon,
+    kind: z.literal('run'),
+    label: z.string().optional(),
+    nps: PositiveSchema,
+    schedule: LabelSchema,
+    length: NonNegSchema,
+    fittings: z.partialRecord(FittingKindSchema, CountSchema).optional(),
+  }),
+]);
+export type PipingItem = z.infer<typeof PipingItemSchema>;
+
+export const PlatformItemSchema = z.object({
+  id: IdSchema,
+  elevation: FiniteSchema,
+  spanDeg: DegreesSchema,
+  width: PositiveSchema,
+  presetId: RefSchema,
+  /** Gap between shell OD (or insulation) and platform, mm. */
+  clearance: NonNegSchema.optional(),
+  handrailKgPerM: NonNegSchema.optional(),
+  ladder: z
+    .object({ height: PositiveSchema, kgPerM: NonNegSchema, cageKgPerM: NonNegSchema.optional() })
+    .optional(),
+  clips: PartInstanceSchema.optional(),
+});
+export type PlatformItem = z.infer<typeof PlatformItemSchema>;
+
+export const InsulationLayerSchema = z.object({
+  id: IdSchema,
+  elementIds: z.array(IdSchema),
+  kind: z.enum(['hot', 'cold']),
+  thickness: NonNegSchema,
+  density: NonNegSchema,
+  claddingKgPerM2: NonNegSchema,
+  /** Extra area for nozzles/attachments, fraction. */
+  extraPct: FractionSchema,
+});
+export type InsulationLayer = z.infer<typeof InsulationLayerSchema>;
+
+/** A library/custom part instance, or a loose fixed weight. Exactly one of the two. */
+export const AttachmentItemSchema = z
+  .object({
+    id: IdSchema,
+    part: PartInstanceSchema.optional(),
+    loose: z
+      .object({ description: LabelSchema, kg: NonNegSchema, bucket: z.enum(['operating', 'empty']) })
+      .optional(),
+  })
+  .refine((a) => (a.part === undefined) !== (a.loose === undefined), 'Give exactly one of part or loose');
+export type AttachmentItem = z.infer<typeof AttachmentItemSchema>;
+
+export const HydrotestSchema = z.object({
+  shopFill: z.enum(['full', 'none']),
+  siteFill: z.enum(['full', 'level']),
+  levelMm: NonNegSchema.optional(),
+  /** kg/m³; omitted → project testWaterDensity. */
+  densityOverride: PositiveSchema.optional(),
+  /** kg; replaces the computed test water. */
+  waterWeightOverride: NonNegSchema.optional(),
+});
+export type Hydrotest = z.infer<typeof HydrotestSchema>;
+
+// ── Equipment (§2) ──────────────────────────────────────────────────────────────────────────────
+
+export const EQUIPMENT_TYPES = [
+  'vessel-vertical',
+  'vessel-horizontal',
+  'exchanger',
+  'tank',
+  'sphere',
+  'silo',
+  'reactor',
+  'hairpin',
+  'custom',
+] as const;
+export const EquipmentTypeSchema = z.enum(EQUIPMENT_TYPES);
+export type EquipmentType = z.infer<typeof EquipmentTypeSchema>;
+
+/** Which body shape each equipment type carries. */
+export const BODY_KIND_BY_TYPE: Readonly<Record<EquipmentType, BodyKind>> = {
+  'vessel-vertical': 'vessel',
+  'vessel-horizontal': 'vessel',
+  sphere: 'vessel',
+  silo: 'vessel',
+  reactor: 'vessel',
+  exchanger: 'exchanger',
+  hairpin: 'exchanger',
+  tank: 'tank',
+  custom: 'custom',
+};
+
+export const EquipmentSchema = z
+  .object({
+    /** Stable across revisions and packages. */
+    id: IdSchema,
+    tag: LabelSchema,
+    service: z.string().optional(),
+    qty: PositiveCountSchema,
+    type: EquipmentTypeSchema,
+    subCategoryId: IdSchema,
+    unitArea: z.string().optional(),
+    pdsRef: z.string().optional(),
+    pidRef: z.string().optional(),
+    designCode: z.string().optional(),
+    maturity: MaturitySchema,
+    /** Free label: "A", "0", "1". */
+    workingRev: LabelSchema,
+    docNumber: z.string().optional(),
+    notes: z.string().optional(),
+    settingsOverride: SettingsOverrideSchema.optional(),
+    formDefaultsOverride: FormDefaultsOverrideSchema.optional(),
+    allowanceOverride: AllowanceOverrideSchema.optional(),
+    body: BodySchema,
+    nozzles: z.array(NozzleRowSchema),
+    supports: z.array(SupportItemSchema),
+    internals: z.array(InternalItemSchema),
+    piping: z.array(PipingItemSchema),
+    platforms: z.array(PlatformItemSchema),
+    insulation: z.array(InsulationLayerSchema),
+    lining: z.array(LiningLayerSchema),
+    attachments: z.array(AttachmentItemSchema),
+    liquids: z.array(LiquidSpecSchema),
+    hydrotest: HydrotestSchema,
+  })
+  .superRefine((e, ctx) => {
+    const kind = BODY_KIND_BY_TYPE[e.type];
+    if (e.body.kind !== kind) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['body', 'kind'],
+        message: `Equipment type "${e.type}" needs a "${kind}" body, got "${e.body.kind}"`,
+      });
+      return;
+    }
+    const orientation =
+      e.type === 'vessel-vertical' ? 'vertical' : e.type === 'vessel-horizontal' ? 'horizontal' : undefined;
+    if (orientation !== undefined && e.body.kind === 'vessel' && e.body.orientation !== orientation) {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['body', 'orientation'],
+        message: `Equipment type "${e.type}" needs orientation "${orientation}"`,
+      });
+    }
+  });
+export type Equipment = z.infer<typeof EquipmentSchema>;
