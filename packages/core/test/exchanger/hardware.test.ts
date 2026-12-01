@@ -377,8 +377,10 @@ describe('bundle hardware: plumbing', () => {
 
   it('no hardware entered: no bundle lines; nothing is reported not evaluated', () => {
     const r = run(body('BEU'));
-    // The fixture's 9 baffles give the baffle line (KERNEL §6.4), which is not bundle hardware.
-    expect(r.lines.map((l) => l.id)).toEqual([`${CHANNEL}:element`, `${SHELL}:element`, `${EQ}:baffles`]);
+    // The fixture's 9 baffles give the baffle line (KERNEL §6.4), which is not bundle hardware. Test water
+    // (KERNEL §6.6) follows the item lines.
+    const items = r.lines.filter((l) => l.category !== 'test-water');
+    expect(items.map((l) => l.id)).toEqual([`${CHANNEL}:element`, `${SHELL}:element`, `${EQ}:baffles`]);
     expect(diag(r, 'evaluate.builder-missing')).toBeUndefined();
   });
 

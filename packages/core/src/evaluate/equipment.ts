@@ -237,6 +237,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
   const items: BuiltItem[] = [];
   let compartments: ((q: CompartmentQuery) => Compartment | undefined) | undefined;
   let testSides: readonly LiquidSide[] | undefined;
+  let bundleLineIds: readonly string[] | undefined;
   for (const section of BUILDER_SECTIONS) {
     const builder = ctx.builders[section];
     if (!builder) {
@@ -252,6 +253,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       if (section === 'body') {
         compartments = out.compartments;
         testSides = out.testSides;
+        bundleLineIds = out.bundleLineIds;
       }
     } catch (e) {
       head.push({
@@ -385,6 +387,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     if (item.elementId !== undefined) placement.elementId = item.elementId;
     if (item.side !== undefined) placement.side = item.side;
     if (item.levelRangeMm !== undefined) placement.levelRangeMm = item.levelRangeMm;
+    if (item.displacementM3 !== undefined) placement.displacementM3 = item.displacementM3;
     const slot: Slot = { placement, diagnostics: [] };
     if ('line' in item) {
       slot.outcome = evaluateLine(item.line, [], item.provenance);
@@ -447,6 +450,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
         equipment.settingsOverride,
       ),
       testSides,
+      defaultSide: testSides?.[0],
     };
     const parts = [];
     if (compartments) parts.push(operatingLiquidLines(equipment.liquids, liquidCtx));
@@ -492,6 +496,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     primitives: outcomes.flatMap((o) => o.primitives),
     parts: slots.flatMap((s) => (s.use ? [s.use] : [])),
   };
+  if (bundleLineIds) result.bundle = bundleWeight(lines, bundleLineIds);
   return {
     result,
     resolved: {
@@ -509,7 +514,9 @@ function displacers(slots: readonly Slot[]): Displacer[] {
   for (const s of slots) {
     const o = s.outcome;
     if (!o || o.line.flags.installedDuringTest !== true) continue;
-    const m3 = lineDisplacementM3({ finishedKg: o.line.finishedKg, solidVolumeM3: o.solidM3 }, o.densityKgM3);
+    const m3 =
+      s.placement.displacementM3 ??
+      lineDisplacementM3({ finishedKg: o.line.finishedKg, solidVolumeM3: o.solidM3 }, o.densityKgM3);
     if (m3 === undefined) continue;
     const d: Displacer = {
       lineId: o.line.id,
@@ -523,6 +530,28 @@ function displacers(slots: readonly Slot[]): Displacer[] {
     out.push(d);
   }
   return out;
+}
+
+/**
+ * Bundle weight of an exchanger (KERNEL §6.6, PRD §9.6), per unit, kg: Σ finishedKg and Σ finishedKg ×
+ * allowancePct of the bundle lines (whatever their buckets), total = modelled + allowance; `lineIds` the bundle
+ * lines present, in line order.
+ */
+function bundleWeight(
+  lines: readonly EvaluatedLine[],
+  ids: readonly string[],
+): NonNullable<EquipmentResult['bundle']> {
+  const want = new Set(ids);
+  let modelled = 0;
+  let allowance = 0;
+  const lineIds: string[] = [];
+  for (const l of lines) {
+    if (!want.has(l.id)) continue;
+    lineIds.push(l.id);
+    modelled += l.finishedKg;
+    allowance += l.finishedKg * l.allowancePct;
+  }
+  return { modelled, allowance, total: modelled + allowance, lineIds };
 }
 
 function volumeMissing(equipmentId: string, path: string, what: string): Diagnostic {

@@ -137,6 +137,8 @@ export interface EquipmentReport {
   header: ReportHeader;
   /** Five weights per unit, kg (modelled, allowance, total). */
   weights: Record<Bucket, WeightTriple>;
+  /** Exchangers: bundle weight per unit, kg, and its lines (PRD §9.6, §19.3; KERNEL §6.6). */
+  bundle?: WeightTriple & { lineIds: string[] };
   /** Operating liquid and test water lines (PRD §19.3 liquid volumes). */
   liquids: LiquidRow[];
   sections: BomSection[];
@@ -286,6 +288,7 @@ export function equipmentReport(
   return {
     header: full,
     weights: result.weights,
+    ...(result.bundle ? { bundle: result.bundle } : {}),
     liquids: liquidRows(result.lines),
     sections: bomSections(result),
     nozzles: nozzleSchedule(equipment, result, settings),

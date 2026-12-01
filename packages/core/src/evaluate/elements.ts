@@ -6,6 +6,7 @@
 import type { Compartment, CompartmentQuery } from '../buckets/liquids';
 import { fmtDim, fmtSig } from '../geometry/format';
 import {
+  circleSegmentAreaMm2,
   HEAD_TYPES,
   headGeometry,
   headOffsetAreaMm2,
@@ -22,7 +23,8 @@ import type { DatasetResolver } from '../datasets/resolve';
 import { bundleHardwareItems } from '../exchanger/hardware';
 import { baffleItems } from '../exchanger/baffles';
 import { temaDiagnostics } from '../exchanger/tema';
-import { tubeBundleItems } from '../exchanger/tubes';
+import { exchangerSideElements, placeBundleItems, tubeBoreM3 } from '../exchanger/sides';
+import { tubeBundleItems, type ExchangerTubeGeometry } from '../exchanger/tubes';
 import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
 import type { ProjectSettings } from '../model/settings';
 import { type Builder, type BuiltItem, customBodyBuilder } from './builders';
@@ -270,7 +272,21 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
     const baffles = baffleItems(ctx, tb.tubeCount ? { tubes: tb.tubeCount } : {});
     items.push(...baffles.items);
     diagnostics.push(...baffles.diagnostics);
-    return { items, diagnostics };
+    const sides = exchangerSides(equipment, settings, tb.tubes, diagnostics);
+    const range = sides.shell
+      ? { from: sides.shell.levelRangeMm.min, to: sides.shell.levelRangeMm.max }
+      : undefined;
+    const placed = placeBundleItems(equipment.id, body, items, { tubes: tb.tubes, levelRangeMm: range });
+    const out = { items: placed.items, diagnostics, bundleLineIds: placed.bundleLineIds };
+    // No shell side (no shell, stack error): evaluate/ reports `evaluate.volume-missing` for liquids and tests.
+    if (!sides.shell) return out;
+    const resolver = compartmentResolver(body, settings, sides.shell);
+    return {
+      ...out,
+      compartments: (q: CompartmentQuery) =>
+        q.elementId !== undefined ? resolver(q) : q.side === 'tube' ? sides.tube : sides.shell,
+      testSides: ['shell', 'tube'] as const,
+    };
   }
 
   const whole = vesselStackCompartment(equipment, settings, diagnostics);
@@ -289,7 +305,7 @@ function compartmentResolver(
 ): (q: CompartmentQuery) => VesselCompartment | undefined {
   const perElement = new Map<string, VesselCompartment | undefined>();
   return (q) => {
-    if (q.side === 'tube') return undefined;
+    if (q.side === 'tube' && body.kind === 'vessel') return undefined;
     if (q.elementId === undefined) return whole;
     if (perElement.has(q.elementId)) return perElement.get(q.elementId);
     const e = body.elements.find((x) => x.id === q.elementId);
@@ -310,17 +326,153 @@ function compartmentResolver(
  * The liquid compartment a vessel body offers for a query (whole vessel, or one element), exactly what the
  * evaluation uses for operating liquids and test water (KERNEL §8.1), so the UI can show the valid level range
  * and the full volume without computing geometry itself. `undefined` for a body with no volume model
- * (exchangers until M5, tanks, custom, sphere shells, an invalid stack). `settings` are the effective settings.
+ * (tanks, custom, sphere shells, an invalid stack). `settings` are the effective settings. Exchangers (KERNEL §6.6):
+ * `side` `shell` (also when omitted) or `tube`, gross (the bundle displaces in the liquid lines, not here); the tube
+ * side needs `datasets` for the tube count, and is `undefined` without them.
  */
 export function bodyCompartment(
   equipment: Equipment,
   settings: ProjectSettings,
   query: CompartmentQuery = {},
+  datasets?: DatasetResolver,
 ): Compartment | undefined {
   const body = equipment.body;
+  if (body.kind === 'exchanger') {
+    const tubes = datasets ? tubeBundleItems({ equipment, datasets }).tubes : undefined;
+    const sides = exchangerSides(equipment, settings, tubes, []);
+    if (!sides.shell) return undefined;
+    if (query.elementId !== undefined) return compartmentResolver(body, settings, sides.shell)(query);
+    return query.side === 'tube' ? sides.tube : sides.shell;
+  }
   if (body.kind !== 'vessel') return undefined;
   const whole = vesselStackCompartment(equipment, settings, []);
   return whole ? compartmentResolver(body, settings, whole)(query) : undefined;
+}
+
+/** Stack diagnostics of a sub-stack (`segments.<k>` → `body.elements.<index[k]>`), only `geometry.stack-invalid`. */
+function pushStackDiagnostics(
+  ds: readonly Diagnostic[],
+  index: readonly number[],
+  equipment: Equipment,
+  out: Diagnostic[],
+): void {
+  const body = equipment.body;
+  if (body.kind === 'custom' || body.kind === 'tank') return;
+  for (const d of ds) {
+    if (d.code !== 'geometry.stack-invalid') continue;
+    const m = /^segments\.(\d+)(.*)$/.exec(d.path ?? '');
+    const at = m ? index[Number(m[1])] : undefined;
+    out.push({
+      ...d,
+      sourceId: at === undefined ? equipment.id : body.elements[at]!.id,
+      path: at === undefined ? 'body.elements' : `body.elements.${at}`,
+    });
+  }
+}
+
+/** Liquid fraction of a horizontal circle of diameter D filled to level h (0 … D). */
+function circleFillFraction(D: number, h: number): number {
+  const R = D / 2;
+  const y = Math.max(0, Math.min(D, h));
+  return D > 0 ? circleSegmentAreaMm2(R, y) / (Math.PI * R * R) : 0;
+}
+
+/**
+ * The shell-side and tube-side compartments of an exchanger (KERNEL §6.6, ADR-0063), gross (before the bundle
+ * displaces, which the liquid lines do):
+ * - shell side: the shell-side elements (`exchangerSideElements`: first to last `shell`, plus a rear S/T shell
+ *   cover or U head) as one stack, levels as for a vessel (horizontal: from the bottom of the shell ID). A
+ *   horizontal kettle (cone, two diameters) is not one horizontal stack: its full volume is taken from the stack
+ *   upright and a level fills it like a circle of the largest ID (info `exchanger.shell-level-approx`).
+ * - tube side: the front head stack + the rear head stack (rear channel heads) + the tube bores (`tubeBoreM3`).
+ *   Same level range as the shell side; at a level it holds the shell side's filled fraction of its full volume.
+ *   Needs the tubes (a tube count and dimensions); else `undefined`.
+ */
+function exchangerSides(
+  equipment: Equipment,
+  settings: ProjectSettings,
+  tubes: ExchangerTubeGeometry | undefined,
+  diagnostics: Diagnostic[],
+): { shell?: Compartment; tube?: Compartment } {
+  const body = equipment.body;
+  if (body.kind !== 'exchanger') return {};
+  const split = exchangerSideElements(body);
+  if (!split) return {};
+  const head = { plateSeriesMm: settings.plateSeriesMm };
+  const stack = (
+    index: readonly number[],
+    label: string,
+    orientation: 'vertical' | 'horizontal',
+    sink: Diagnostic[],
+  ): VesselCompartment | 'empty' | undefined => {
+    const segments: StackSegment[] = [];
+    const used: number[] = [];
+    for (const i of index) {
+      const seg = segmentOf(body.elements[i]!);
+      if (seg === 'unsupported') return undefined;
+      if (seg) {
+        segments.push(seg);
+        used.push(i);
+      }
+    }
+    if (segments.length === 0) return 'empty';
+    const r = vesselCompartment({ orientation, segments, label }, { sourceId: equipment.id, head });
+    pushStackDiagnostics(r.diagnostics, used, equipment, sink);
+    return r.compartment;
+  };
+
+  const shellIndex = split.rearSide === 'shell' ? [...split.shell, ...split.rear] : split.shell;
+  const tried: Diagnostic[] = [];
+  let shell: Compartment | undefined;
+  const c = stack(shellIndex, 'shell side', body.orientation, tried);
+  if (c && c !== 'empty') shell = c;
+  const cone = shellIndex.some((i) => body.elements[i]!.type === 'cone');
+  if (!shell && body.orientation === 'horizontal' && cone) {
+    const upright = stack(shellIndex, 'shell side', 'vertical', diagnostics);
+    if (upright && upright !== 'empty') {
+      const D = Math.max(
+        ...shellIndex.map((i) => {
+          const e = body.elements[i]!;
+          const { id, t } = elementDiameters(e);
+          const id2 =
+            e.diameter2 === undefined ? id : e.diameterBasis === 'OD' ? e.diameter2 - 2 * t : e.diameter2;
+          return Math.max(id, id2);
+        }),
+      );
+      const full = upright.fullVolumeM3;
+      shell = {
+        label: 'shell side',
+        fullVolumeM3: full,
+        levelRangeMm: { min: 0, max: D },
+        volumeAtLevelM3: (h) => full * circleFillFraction(D, h),
+      };
+      diagnostics.push({
+        severity: 'info',
+        code: 'exchanger.shell-level-approx',
+        message: `A horizontal shell side with a cone is filled like a circle of ID ${fmtDim(D)} mm at a level; its full volume is exact.`,
+        sourceId: equipment.id,
+        path: 'body.elements',
+      });
+    }
+  } else diagnostics.push(...tried);
+  if (!shell || !tubes) return shell ? { shell } : {};
+
+  const front = stack(split.front, 'front head', body.orientation, diagnostics);
+  const rear =
+    split.rearSide === 'tube' ? stack(split.rear, 'rear head', body.orientation, diagnostics) : 'empty';
+  if (!front || !rear) return { shell };
+  const vol = (x: VesselCompartment | 'empty') => (x === 'empty' ? 0 : x.fullVolumeM3);
+  const full = vol(front) + vol(rear) + tubeBoreM3(tubes);
+  const s = shell;
+  return {
+    shell,
+    tube: {
+      label: 'tube side',
+      fullVolumeM3: full,
+      levelRangeMm: s.levelRangeMm,
+      volumeAtLevelM3: (h) => (s.fullVolumeM3 > 0 ? (full * s.volumeAtLevelM3(h)) / s.fullVolumeM3 : 0),
+    },
+  };
 }
 
 /**

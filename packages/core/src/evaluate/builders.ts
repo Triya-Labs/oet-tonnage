@@ -33,6 +33,12 @@ export interface ItemPlacement {
   side?: LiquidSide | undefined;
   /** Levels the item spans, mm, same datum as liquid levels; omitted = fully submerged at any level. */
   levelRangeMm?: { from: number; to: number } | undefined;
+  /**
+   * Volume the item takes out of its side's liquid when that is not its material volume, m³ (exchanger tubes: their
+   * outside volume in the shell; a floating tubesheet: its whole disc, KERNEL §6.6). Only for items flagged
+   * `installedDuringTest`; omitted → the line's material volume (KERNEL §8.1).
+   */
+  displacementM3?: number | undefined;
 }
 
 /** A part instance for evaluate/ to expand (step 4), with what the line needs around it. */
@@ -71,8 +77,13 @@ export interface BuilderOutput {
    * Without it, liquids and computed test water are skipped with `evaluate.volume-missing`.
    */
   compartments?: ((query: CompartmentQuery) => Compartment | undefined) | undefined;
-  /** Exchangers: `['shell', 'tube']`, one test water line per side (`body` builder only). */
+  /**
+   * Exchangers: `['shell', 'tube']`, one test water line per side (`body` builder only); the first is the side of
+   * an operating liquid entered without one.
+   */
   testSides?: readonly LiquidSide[] | undefined;
+  /** Exchangers: the bundle's line ids (`body` builder only, KERNEL §6.6); evaluate/ sums them as `bundle`. */
+  bundleLineIds?: readonly string[] | undefined;
 }
 
 /** What every builder may read. Pure inputs; builders must not mutate them. */

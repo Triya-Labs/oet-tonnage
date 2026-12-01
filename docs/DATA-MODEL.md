@@ -317,6 +317,7 @@ interface EquipmentResult {                 // stored in snapshots; shape fixed 
   diagnostics: Diagnostic[];
   primitives?: PrimitiveResult[];           // optional: added in M1.10; older v1 results parse without them
   parts?: PartUseResult[];
+  bundle?: { modelled: number; allowance: number; total: number; lineIds: string[] }; // optional: exchangers only (M5, KERNEL §6.6), kg per unit
 }
 
 interface PrimitiveResult {                 // one evaluated primitive; measures signed × qty
