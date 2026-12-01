@@ -1,4 +1,7 @@
+import { bodyLayout } from '@oet/tonnage-core';
+import { useMemo } from 'react';
 import { t } from '../app/i18n';
+import { VesselSketch } from '../sketch/VesselSketch';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { selectDoc, selectEquipment, useProjectStore } from '../store/project';
 import { formatSummaryMass } from './format';
@@ -19,6 +22,14 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
   const unitSystem = doc?.unitSystem ?? 'metric';
   const rounding = doc?.settings.rounding;
   const fmt = (kg: number | undefined) => formatSummaryMass(kg, unitSystem, rounding);
+  const body = equipment?.body;
+  const stack = body && (body.kind === 'vessel' || body.kind === 'exchanger') ? body : undefined;
+  const plateSeriesMm = doc?.settings.plateSeriesMm;
+  const layout = useMemo(
+    () =>
+      stack && stack.elements.length > 0 ? bodyLayout(stack, { plateSeriesMm: plateSeriesMm ?? [] }) : null,
+    [stack, plateSeriesMm],
+  );
 
   const hint =
     envStatus === 'error'
@@ -35,9 +46,13 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
         <h2 id="live-sketch-h" className={styles.heading}>
           {t('live.sketch')}
         </h2>
-        <div className={styles.sketch}>
-          <p>{t('live.sketchHint')}</p>
-        </div>
+        {layout && equipment ? (
+          <VesselSketch layout={layout} tag={equipment.tag} unitSystem={unitSystem} />
+        ) : (
+          <div className={styles.sketch}>
+            <p>{stack ? t('sketch.empty') : t('live.sketchHint')}</p>
+          </div>
+        )}
       </section>
       <section className={styles.section} aria-labelledby="live-weights-h">
         <h2 id="live-weights-h" className={styles.heading}>
@@ -55,6 +70,14 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
                   <span className={styles.total} title={triple ? undefined : t('live.notComputed')}>
                     {total.text} <span className={styles.unit}>{total.unit}</span>
                   </span>
+                  {triple && triple.total > 0 && (
+                    <span className={styles.bar} aria-hidden="true">
+                      <span
+                        className={styles.barAllowance}
+                        style={{ width: `${(100 * triple.allowance) / triple.total}%` }}
+                      />
+                    </span>
+                  )}
                   {triple && (
                     <span className={styles.split}>
                       {t('live.modelled')} {fmt(triple.modelled).text} · {t('live.allowance')}{' '}

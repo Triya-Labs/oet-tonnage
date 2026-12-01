@@ -1,5 +1,6 @@
 import { ProjectDocSchema } from '@oet/tonnage-core';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { createEquipment } from './defaults';
 import { configureProjectStore, selectDoc, selectEquipment, useProjectStore } from './project';
 
 let clock: number;
@@ -46,6 +47,59 @@ describe('project store', () => {
     const sub = doc.subCategories[2]!.id;
     s().addEquipment(sub);
     expect(selectDoc(s())!.equipment[0]!.subCategoryId).toBe(sub);
+  });
+
+  it('inserts a quick-start equipment, selects it and opens its Elements tab', () => {
+    const doc = s().newProject('P');
+    s().setActiveTab('nozzles');
+    const eq = {
+      ...createEquipment({
+        newId: () => '0190a1b2-0000-7000-8000-00000000e001',
+        subCategoryId: doc.subCategories[1]!.id,
+        tag: 'V-1',
+      }),
+      type: 'vessel-vertical' as const,
+      body: { kind: 'vessel' as const, orientation: 'vertical' as const, elements: [] },
+    };
+    s().insertEquipment(eq);
+    expect(selectDoc(s())!.equipment).toEqual([eq]);
+    expect(s().selectedEquipmentId).toBe(eq.id);
+    expect(s().activeTab).toBe('elements');
+    s().undo();
+    expect(selectDoc(s())!.equipment).toEqual([]);
+  });
+
+  it('replaces a vessel element stack as one undo step; other bodies are left alone', () => {
+    const doc = s().newProject('P');
+    const vessel = {
+      ...createEquipment({
+        newId: () => '0190a1b2-0000-7000-8000-00000000e002',
+        subCategoryId: doc.subCategories[0]!.id,
+        tag: 'V-1',
+      }),
+      type: 'vessel-vertical' as const,
+      body: { kind: 'vessel' as const, orientation: 'vertical' as const, elements: [] },
+    };
+    s().insertEquipment(vessel);
+    const shell = {
+      id: '0190a1b2-0000-7000-8000-00000000e003',
+      type: 'shell' as const,
+      diameterBasis: 'ID' as const,
+      diameter: 1000,
+      thickness: 8,
+      length: 2000,
+    };
+    s().setElements(vessel.id, [shell]);
+    const eq = selectEquipment(s())!;
+    expect(eq.body.kind === 'vessel' && eq.body.elements).toEqual([shell]);
+    expect(ProjectDocSchema.safeParse(selectDoc(s())).success).toBe(true);
+    s().undo();
+    expect(selectEquipment(s())!.body).toEqual(vessel.body);
+
+    const blank = s().addEquipment();
+    const before = selectDoc(s());
+    s().setElements(blank, [shell]);
+    expect(selectDoc(s())).toBe(before);
   });
 
   it('stamps updatedAt on every edit with the injected clock', () => {

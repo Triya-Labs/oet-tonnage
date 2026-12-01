@@ -7,8 +7,10 @@ import { expect, test, type Page } from '@playwright/test';
 async function newProjectWithEquipment(page: Page) {
   await page.goto('/');
   await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
-  // The editor's empty state adds to the first sub-category; it is on screen at every width.
+  // The editor's empty state adds to the first sub-category; it is on screen at every width. The quick-start
+  // dialog opens; these tests want a blank custom equipment (quick-start.spec.ts covers the dialog).
   await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Blank custom equipment' }).click();
   await expect(page.getByRole('textbox', { name: 'Tag' })).toHaveValue('EQ-1');
 }
 
@@ -63,8 +65,9 @@ test('laptop-width-tree-drawer', async ({ page }) => {
   await expect(tree.getByRole('heading', { name: 'Vessels' })).toBeHidden();
   // Adding from the drawer selects the new equipment and closes the drawer.
   await page.getByRole('button', { name: 'Show project tree' }).click();
-  await tree.getByRole('button', { name: 'Add a blank equipment to Vessels' }).click();
+  await tree.getByRole('button', { name: 'Add an equipment to Vessels' }).click();
   await expect(tree.getByRole('heading', { name: 'Vessels' })).toBeHidden();
+  await page.getByRole('dialog').getByRole('button', { name: 'Blank custom equipment' }).click();
   await expect(page.getByRole('textbox', { name: 'Tag' })).toHaveValue('EQ-2');
   // The five totals stay on screen in the strip and come from the kernel.
   await expect(page.getByTestId('totals-strip').locator('dd[data-live="true"]')).toHaveCount(5);

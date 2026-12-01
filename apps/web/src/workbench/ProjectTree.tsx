@@ -28,7 +28,7 @@ export function ProjectTree({ className }: { className?: string | undefined }) {
   const doc = useProjectStore(selectDoc);
   const selectedId = useProjectStore((s) => s.selectedEquipmentId);
   const select = useProjectStore((s) => s.selectEquipment);
-  const addEquipment = useProjectStore((s) => s.addEquipment);
+  const openQuickStart = useUiStore((s) => s.openQuickStart);
   const result = useEvaluationStore((s) => (s.evaluated === doc ? s.result : null));
   const setTreeOpen = useUiStore((s) => s.setTreeOpen);
 
@@ -65,8 +65,7 @@ export function ProjectTree({ className }: { className?: string | undefined }) {
                     title={t('tree.addEquipmentTitle', { group: g.name })}
                     aria-label={t('tree.addEquipmentTitle', { group: g.name })}
                     onClick={() => {
-                      addEquipment(g.id);
-                      setTreeOpen(false);
+                      openQuickStart(g.id);
                     }}
                   >
                     <Plus aria-hidden="true" />

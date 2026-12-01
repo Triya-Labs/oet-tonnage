@@ -1,0 +1,60 @@
+.figure {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  margin: 0;
+}
+
+.svg {
+  display: block;
+  width: 100%;
+  height: clamp(220px, 36vh, 420px);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface-sunken);
+}
+
+.axis {
+  stroke: var(--text-faint);
+  stroke-width: 1;
+  stroke-dasharray: 8 3 2 3;
+  opacity: 0.6;
+}
+
+.tl {
+  stroke: var(--text-muted);
+  stroke-width: 1;
+  stroke-dasharray: 3 3;
+}
+
+.shape {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1.25;
+  stroke-linejoin: round;
+  transition:
+    fill var(--dur-fast) var(--ease-out),
+    stroke var(--dur-fast) var(--ease-out);
+}
+
+.shape[data-role='support'] {
+  fill: var(--surface-hover);
+  stroke: var(--text-muted);
+}
+
+.shape[data-valid='false'] {
+  stroke: var(--error);
+  stroke-dasharray: 4 3;
+}
+
+.shape[data-hovered='true'] {
+  fill: var(--accent-soft);
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.caption {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  text-align: center;
+}
