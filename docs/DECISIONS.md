@@ -494,3 +494,15 @@ Context: ROADMAP M3 item 5 (Attachments/custom tab). The model's `AttachmentItem
 - **Product defaults** (editable, visible): a new row is the built-in lifting lug on the first shell, one set; with no parts loaded it is a blank loose weight.
 
 Consequences: no persisted shape change. Tests in `builders/attachments.test.ts`, e2e `attachments.spec.ts`. Deferred: drawing attachments in the sketch, element-bound lug orientation.
+
+## ADR-0045 — Platforms tab (2026-12-01, accepted)
+
+Context: ROADMAP M3 item 5, Platforms tab (PRD §8.8); the builder is ADR-0027. Same conventions as the Internals tab (ADR-0034). Decision:
+
+- **One row per `PlatformItem`**, no view-model copy. Columns: elevation, span (°), width, grating (`preset.platform` row), clearance, handrail kg/m, ladder height, ladder kg/m, cage kg/m, clips, weight. Optional numbers cleared → key removed. Empty clearance means the kernel's 50 mm, empty handrail shows "preset" (kernel default 1-1/2" pipe railing), 0 means no handrail.
+- **Ladder** is an object that exists only while a height is entered; entering a height creates `{ height, kgPerM: 0 }` and the ladder rate cell is flagged "Enter the ladder kg/m" until set (no ladder rate dataset is vendored, issue oet-datasets #13). Clearing the height removes the ladder and cage. A rate on a row with no ladder is refused.
+- **Span** must be in (0, 360]. **Clips** (a library part) are shown read-only and preserved.
+- **Weight** = sum of the `<id>:platform` and `<id>:clips` lines (`sourceId` = platform id), line labels as basis; kernel diagnostics `platforms.<i>.<field>` land on the cell. Store: `setSectionRows(id, 'platforms', rows, key)`. A new row copies the previous platform (else 360°, 900 mm width, first grating).
+- The elevation places the platform only in the sketch/table; it does not change weight (ADR-0027). The host is still the first shell.
+
+Consequences: no persisted shape change. e2e flow `add-platform-to-a-column`. Deferred: drawing platform bands in the sketch, choosing the host element by elevation, editing clips.
