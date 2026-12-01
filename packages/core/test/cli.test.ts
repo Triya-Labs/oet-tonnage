@@ -670,4 +670,74 @@ describe('shipped reference cases', () => {
     writeFileSync(zipLibrary, asLibrary.bytes);
     expect(evalTotals(zipLibrary)).toEqual(expectedTotals);
   });
+
+  // Exchanger cases (M5 item 9, TESTING §2). Every expected weight is worked in the case's README.md and repeated
+  // by its hand_calc.py (plain Python from KERNEL §1, §2, §6; the tube layout re-written from §6.2 in
+  // exchanger-beu/tube_layout.py):
+  //   exchanger-beu (datasheet maturity, 18 %): steel 4568.571 kg → fabrication = empty = 5390.91 kg; bundle
+  //     3317.803 × 1.18 = 3915.01 kg; shell side 1.479606 m³ + tube side 0.779617 m³ of water → hydro 7650.14 kg.
+  //   exchanger-aes (preliminary, 10 %): steel 8291.840 kg → 9121.02 kg; bundle 5950.203 × 1.10 = 6545.22 kg;
+  //     shell side 3.084075 m³ + tube side 1.740082 m³ → hydro 13 945.18 kg.
+  const EXCHANGERS = ['exchanger-beu', 'exchanger-aes'];
+  type Evaluated = {
+    equipment: {
+      result: {
+        lines: { id: string; label?: string; finishedKg: number }[];
+        bundle?: { total: number; lineIds: string[] };
+        diagnostics: { severity: string; code: string }[];
+      };
+    }[];
+  };
+  const evaluated = (slug: string): Evaluated['equipment'][number]['result'] => {
+    const c = capture();
+    expect(run(['eval', join(ROOT, slug, 'case.json')], c.io), c.err.join('\n')).toBe(0);
+    return (JSON.parse(c.out.join('\n')) as Evaluated).equipment[0]!.result;
+  };
+  const tail = (id: string) => id.slice(id.indexOf(':') + 1);
+
+  it.each(EXCHANGERS)('%s passes ref: five weights and bundleKg within the tolerance', (slug) => {
+    const c = capture();
+    expect(run(['ref', join(ROOT, slug)], c.io), c.err.join('\n')).toBe(0);
+    const expectedJson = JSON.parse(readFileSync(join(ROOT, slug, 'expected.json'), 'utf8')) as Record<
+      string,
+      unknown
+    >;
+    expect(expectedJson.bundleKg).toBeTypeOf('number');
+    expect(expectedJson.tolerancePct).toBe(0.5);
+    expect(expectedJson.allowWarnings).toBeUndefined();
+  });
+
+  it('exchanger-beu: 272 U-tubes estimated from the layout (no datasheet count), one stationary tubesheet', () => {
+    const r = evaluated('exchanger-beu');
+    expect(r.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+    expect(r.lines.find((l) => tail(l.id) === 'tubes')?.label).toBe('U-tubes × 272 (estimated)');
+    expect(r.bundle?.lineIds.map(tail)).toEqual([
+      'tubes',
+      'tubesheet-0',
+      'tie-rods',
+      'partition-plates',
+      'baffles',
+    ]);
+  });
+
+  it('exchanger-aes: datasheet count 640 and OTL from a project override row, S floating-head parts in the bundle', () => {
+    const r = evaluated('exchanger-aes');
+    expect(r.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+    expect(r.lines.find((l) => tail(l.id) === 'tubes')?.label).toBe('Tubes × 640 (datasheet)');
+    expect(r.bundle?.lineIds.map(tail)).toEqual([
+      'tubes',
+      'tubesheet-0',
+      'tubesheet-1',
+      'tie-rods',
+      'partition-plates',
+      'impingement',
+      'floating-head-cover',
+      'backing-ring',
+      'baffles',
+    ]);
+    const doc = JSON.parse(readFileSync(join(ROOT, 'exchanger-aes', 'case.json'), 'utf8')) as ProjectDoc;
+    expect(doc.scoped.datasetOverrides.map((o) => `${o.dataset}|${o.key}`)).toEqual([
+      'preset.otl-clearance|SPLIT-RING',
+    ]);
+  });
 });

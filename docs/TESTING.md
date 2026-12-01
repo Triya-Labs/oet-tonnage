@@ -25,8 +25,8 @@ Required set (create as the builders land):
 | --- | --- | --- |
 | `drum-horizontal-cs` | 2000 ID × 12 × 6000 TL, 2:1 heads, 2 saddles, 8 nozzles, insulation | hand calculation in README |
 | `column-trays-ss` | 1800 ID × 10 × 24 000 TL, 40 valve trays, skirt, platforms, packing section | hand calculation |
-| `exchanger-beu` | 700 ID shell, 19.05 × 2.11 × 6000 U-tubes, 30° pitch 25.4, 4 passes | hand calculation + tube count vs published count table |
-| `exchanger-aes` | floating head with backing ring, segmental baffles 25 % cut | hand calculation |
+| `exchanger-beu` | 700 ID shell, 19.05 × 2.11 × 6000 U-tubes, 30° pitch 25.4, 4 passes, estimated tube count | hand calculation (the layout of KERNEL §6.2 re-written in `tube_layout.py`) + tube count vs published count table in its README (the ±2 % check itself is issue #102) |
+| `exchanger-aes` | floating head with backing ring, segmental baffles 25 % cut, datasheet tube count and OTL | hand calculation |
 | `tank-api650-cone` | 20 m D × 12 m H, 5 courses, supported cone roof, wind girder, spiral stair | hand calculation |
 | `reactor-internals` | 4000 ID with internal dome (R 8000, 2000 hole), packing support ring, vortex breaker — custom parts | hand calculation (exercises revolve + expressions + lookup tables) |
 | `sphere-storage` | 12 m sphere on 8 legs | hand calculation |

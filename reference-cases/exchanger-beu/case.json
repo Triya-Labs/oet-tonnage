@@ -1,0 +1,426 @@
+{
+  "schemaVersion": 2,
+  "id": "0190a1b2-0000-7000-8000-000000000400",
+  "name": "Reference case exchanger-beu",
+  "createdAt": "2026-12-01T00:00:00Z",
+  "updatedAt": "2026-12-01T00:00:00Z",
+  "unitSystem": "metric",
+  "subCategories": [
+    {
+      "id": "0190a1b2-0000-7000-8000-0000000004c2",
+      "name": "Exchangers",
+      "order": 0
+    }
+  ],
+  "settings": {
+    "ruleMatrix": {
+      "pressure": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "nozzle": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "bolting": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "support": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "welded-internal": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "welded-external": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "coil": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "piping": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "lining": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "tray": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "tray-site": {
+        "fabrication": false,
+        "empty": true,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "packing": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": false
+      },
+      "platform": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "insulation": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "fireproofing": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "loose": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": false
+      },
+      "liquid": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": false
+      },
+      "test-water": {
+        "fabrication": false,
+        "empty": false,
+        "operating": false,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "anchor-bolt": {
+        "fabrication": false,
+        "empty": false,
+        "operating": false,
+        "shopHydro": false,
+        "siteHydro": false
+      }
+    },
+    "allowanceMatrix": {
+      "pressure": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "nozzle": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "bolting": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "support": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "welded-internal": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "welded-external": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "coil": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "piping": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "lining": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "tray": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "packing": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "platform": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "insulation": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "fireproofing": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "loose": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "liquid": {
+        "datasheet": 0,
+        "preliminary": 0,
+        "detailed": 0,
+        "vendor-verified": 0
+      },
+      "test-water": {
+        "datasheet": 0,
+        "preliminary": 0,
+        "detailed": 0,
+        "vendor-verified": 0
+      },
+      "anchor-bolt": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      }
+    },
+    "projectionTable": [
+      {
+        "maxNps": 12,
+        "projectionMm": 200
+      },
+      {
+        "maxNps": 60,
+        "projectionMm": 250
+      }
+    ],
+    "padRule": {
+      "odFactor": 2,
+      "thicknessMode": "shell"
+    },
+    "cutoutDeduction": true,
+    "plateSeriesMm": [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30],
+    "scrapPct": {
+      "plate": 0,
+      "forging": 0,
+      "pipe": 0,
+      "tube": 0,
+      "fitting": 0,
+      "bolting": 0,
+      "section": 0,
+      "casting": 0
+    },
+    "weldMetalPct": 0,
+    "lapAllowancePct": {
+      "bottom": 0,
+      "roof": 0
+    },
+    "testWaterDensity": 1000,
+    "formDefaults": {
+      "plate": "sa-516-70",
+      "forging": "sa-105",
+      "pipe": "sa-106-b",
+      "tube": "sa-179",
+      "fitting": "sa-234-wpb",
+      "bolting": "sa-193-b7",
+      "section": "is-2062",
+      "casting": "sa-216-wcb"
+    },
+    "rounding": {}
+  },
+  "equipment": [
+    {
+      "id": "0190a1b2-0000-7000-8000-0000000004e0",
+      "tag": "E-101",
+      "service": "Feed/effluent U-tube exchanger",
+      "qty": 1,
+      "type": "exchanger",
+      "subCategoryId": "0190a1b2-0000-7000-8000-0000000004c2",
+      "maturity": "datasheet",
+      "workingRev": "A",
+      "body": {
+        "kind": "exchanger",
+        "orientation": "horizontal",
+        "elements": [
+          {
+            "id": "0190a1b2-0000-7000-8000-0000000004e1",
+            "type": "head-ellip",
+            "diameterBasis": "ID",
+            "diameter": 700,
+            "thickness": 10,
+            "straightFlange": 50
+          },
+          {
+            "id": "0190a1b2-0000-7000-8000-0000000004e2",
+            "type": "spool",
+            "diameterBasis": "ID",
+            "diameter": 700,
+            "thickness": 10,
+            "length": 350
+          },
+          {
+            "id": "0190a1b2-0000-7000-8000-0000000004e3",
+            "type": "shell",
+            "diameterBasis": "ID",
+            "diameter": 700,
+            "thickness": 10,
+            "length": 6200
+          },
+          {
+            "id": "0190a1b2-0000-7000-8000-0000000004e4",
+            "type": "head-ellip",
+            "diameterBasis": "ID",
+            "diameter": 700,
+            "thickness": 10,
+            "straightFlange": 50
+          }
+        ],
+        "tema": {
+          "front": "B",
+          "shell": "E",
+          "rear": "U"
+        },
+        "tubes": {
+          "od": 19.05,
+          "wall": 2.11,
+          "wallBasis": "mm",
+          "length": 6000,
+          "pitch": 25.4,
+          "layoutDeg": 30,
+          "passes": 4,
+          "uTube": true
+        },
+        "tubesheets": [
+          {
+            "type": "stationary",
+            "thickness": 60,
+            "od": 840
+          }
+        ],
+        "baffles": {
+          "type": "single",
+          "cutPct": 0.25,
+          "count": 9,
+          "thickness": 6
+        },
+        "tieRods": {
+          "count": 4,
+          "diameter": 10,
+          "length": 5600
+        },
+        "partitionPlates": {
+          "count": 2,
+          "height": 700,
+          "length": 350,
+          "thickness": 10
+        }
+      },
+      "nozzles": [],
+      "supports": [],
+      "internals": [],
+      "piping": [],
+      "platforms": [],
+      "insulation": [],
+      "lining": [],
+      "attachments": [],
+      "liquids": [
+        {
+          "side": "shell",
+          "levelPct": 1,
+          "density": 850
+        },
+        {
+          "side": "tube",
+          "levelPct": 1,
+          "density": 990
+        }
+      ],
+      "hydrotest": {
+        "shopFill": "full",
+        "siteFill": "full"
+      }
+    }
+  ],
+  "scoped": {
+    "parts": [],
+    "datasetOverrides": [],
+    "specs": [],
+    "packs": []
+  },
+  "snapshots": [],
+  "docNumberPattern": "{PROJ}-{TAG}-WT-{REV}"
+}
