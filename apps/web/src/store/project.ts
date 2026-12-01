@@ -42,6 +42,11 @@ export function configureProjectStore(next: ProjectStoreDeps): void {
   deps = next;
 }
 
+/** A new UUID v7 from the store's id source (DATA-MODEL §1: the app mints v7). */
+export function mintId(): string {
+  return deps.newId();
+}
+
 export interface ProjectState {
   history: History<ProjectDoc> | null;
   canUndo: boolean;

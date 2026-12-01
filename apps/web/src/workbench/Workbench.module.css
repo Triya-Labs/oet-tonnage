@@ -3,10 +3,11 @@
    (docs/UI-DESIGN.md §2). Tokens widen both side panes at ≥1920 px. */
 .workbench {
   display: grid;
-  grid-template-rows: var(--topbar-h) minmax(0, 1fr);
+  grid-template-rows: var(--topbar-h) auto minmax(0, 1fr);
   grid-template-columns: var(--tree-w) minmax(0, 1fr) var(--live-w);
   grid-template-areas:
     'top top top'
+    'tree notices live'
     'tree editor live';
   height: 100dvh;
   min-width: 0;
@@ -24,6 +25,11 @@
   grid-area: editor;
 }
 
+/* Export reminder, linked-file and multi-tab notices (ADR-0031); no height when there are none. */
+.notices {
+  grid-area: notices;
+}
+
 .live {
   grid-area: live;
 }
@@ -37,6 +43,7 @@
     grid-template-columns: var(--rail-w) minmax(0, 1fr);
     grid-template-areas:
       'top top'
+      'tree notices'
       'tree editor';
   }
 

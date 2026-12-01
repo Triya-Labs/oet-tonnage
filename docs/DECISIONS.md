@@ -27,9 +27,28 @@ Decision: **React 19 + TypeScript + Vite 8**, with:
 
 Consequences: one ecosystem for grid, testing (Testing Library, Playwright) and contributors; the strict CSP (`default-src 'self'`, no inline script or style) is injected at build time by a Vite plugin because the dev server needs inline scripts; the pre-paint theme script is a static file (`public/theme-init.js`) for the same reason. `EditableTable` should render cells as text and mount one editor on focus, and memoise rows; the benchmark's all-inputs grid is the worst case. React Compiler is not enabled; revisit if profiling in M3 shows avoidable re-renders.
 
-## ADR-0004 — PDF and XLSX libraries (pending, decide in M3)
+## ADR-0004 — PDF and XLSX libraries: jsPDF + jspdf-autotable + svg2pdf.js; XLSX written in-house over fflate (2026-12-01, accepted)
 
-Candidates: PDF — `pdf-lib` (programmatic, no DOM) or `jsPDF` + autotable; XLSX — `exceljs` (styles, widths) or SheetJS CE. Decision rule: client-side only, MIT/Apache license, bundle < 400 kB gz combined, supports embedded SVG→PDF (rasterise via canvas if needed). Record choice and measured sizes.
+Decision rule (M0): client-side only, MIT/Apache licence, < 400 kB gz combined, SVG → PDF possible. Measured on 2026-12-01 (esbuild, minified ESM, browser platform, `gzip -9`; jsPDF's optional `html2canvas`/`dompurify`/`canvg` external):
+
+| Candidate | Version | Licence | min | gz | Notes |
+| --- | --- | --- | --- | --- | --- |
+| jsPDF + jspdf-autotable + svg2pdf.js | 4.2.1 / 5.0.9 / 2.9.0 | MIT | 539 kB | **169 kB** | TTF embedding with glyph subsetting built in; vector SVG via svg2pdf.js; deterministic bytes with `setCreationDate` + `setFileId` |
+| jsPDF alone | 4.2.1 | MIT | 418 kB | 134 kB | |
+| pdf-lib | 1.17.1 | MIT | 432 kB | 179 kB | last release 2021; standard-14 fonts are WinAnsi only (no ρ, →, ⇒ in basis strings) |
+| pdf-lib + @pdf-lib/fontkit | 1.17.1 / 1.1.1 | MIT | 1,371 kB | 548 kB | needed for Unicode TTF; over budget alone |
+| exceljs | 4.4.0 | MIT | 947 kB | 270 kB | last release 2023; pulls `uuid` < 11 (npm audit: moderate) |
+| SheetJS CE (`xlsx` on npm) | 0.18.5 | Apache-2.0 | 287 kB | 95 kB | npm build frozen at 0.18.5 with high-severity advisories (fixed builds only from the vendor CDN, not the registry); CE writes no cell styles |
+| In-house XLSX writer over `fflate` | — | MIT | — | ≈ 4 kB | `fflate` is already in the kernel (packages, ADR-0019) |
+
+Decision:
+
+- **PDF: jsPDF + jspdf-autotable + svg2pdf.js** (169 kB gz). Text uses **Inter 4.001** (OFL-1.1, the UI font) regular and bold, subset by `scripts/fonts/subset-pdf-font.py` (fontTools) to Latin-1, Latin Extended-A, Greek, general punctuation, super/subscripts, currency, letterlike, arrows, math operators and geometric shapes (≈ 49 kB TTF each, ≈ 31 kB gz); jsPDF subsets again per document, so a one-page PDF is ≈ 15 kB. The sketch SVG (M3.3) is drawn as vectors by svg2pdf.js. Metadata dates and the file id are fixed from the report date, so the same report gives the same bytes.
+- **XLSX: written in-house** (`apps/web/src/reports/xlsx/`): SpreadsheetML parts (workbook, sheets, shared styles: bold header, number formats `0`, `0.0`, `0.00`, column widths, frozen header row) zipped with `fflate`, deterministic like packages. It covers PRD §19 (summary, BOM, nozzle schedule, MTO, roll-up sheets) without a 95–270 kB dependency, an unpatched registry build or a style-less writer.
+- **CSV**: plain, RFC 4180 quoting, UTF-8 with BOM (Excel opens it as UTF-8).
+- Generators are dynamic imports (`reports/*` lazy chunks) loaded when the user asks for a report; they are not in the initial bundle (`pnpm size`). Total for all three: ≈ 236 kB gz incl. fonts.
+
+Consequences: three new runtime dependencies of `apps/web` (none in the kernel), added with the renderers in the follow-up PRs of M3 item 7. jsPDF's optional dependencies (`html2canvas`, `dompurify`, `canvg`, `core-js`; used only by `html()` / `addSvgAsImage`) are not installed (`pnpm.ignoredOptionalDependencies`) and are aliased to a stub module in `vite.config.ts`, so they never ship. The fonts are separate `.ttf` assets precached by the service worker, so PDFs work offline. No `eval`/`new Function` in the chosen code (CSP stays `script-src 'self'`). Rejected: pdf-lib (Unicode needs fontkit, over budget; unmaintained), exceljs (size, stale dependency tree), SheetJS CE (registry build has open advisories; no styles), rasterising the sketch (vectors are sharper and smaller).
 
 ## ADR-0005 — Schema validation with zod, UUID v7 ids, semver for parts/datasets (2026-11-01, accepted)
 
@@ -327,6 +346,17 @@ Context: ROADMAP M3 item 2. ARCHITECTURE §4–6 sketch the store, persistence a
 
 Rejected: patch-based history (immer patches or JSON Patch) — another dependency for no gain over shared references; Dexie — larger, and the store needs only three object stores; saving on every keystroke without coalescing — many writes and backups during typing; loading datasets in the initial bundle — breaks the code-split rule and costs ~70 kB gz on first paint. No persisted kernel shape change.
 
+## ADR-0029 — Report models in `outputs/` (2026-12-01, accepted)
+
+Context: M3 item 7 (reports). ARCHITECTURE §3 step 8 puts BOM sections, nozzle schedule and MTO groupings in the kernel; the web renderers (PDF, XLSX, CSV) must never compute (rules/web.md). Decision (KERNEL §19):
+
+- `outputs/` regroups an evaluation into report models and only sums: `bomSections` (PRD §19.4 order by line category; anchor bolts with supports, trays and packing with internals, fireproofing with insulation; subtotals finished and ordered), `nozzleSchedule` (projection the builder used, pad as built, studs and bolting kg, weight = nozzle + bolting line), `insulationRows`, `equipmentMto` / `mergeMto`, `equipmentReport`, `projectReport`, `documentNumber`.
+- **MTO**: every primitive with a resolved material on a line not in `liquid`, `test-water`, `anchor-bolt`; manager view family × form, procurement view spec × form × size (plate `t`, a dished head the nominal thickness of its element, pipe NPS + schedule, tube OD + wall, section designation); ordered = `orderedKg ?? finishedKg` (as the line's), holes subtract; scrap = ordered × the resolved `scrapPct[form]`; procurement = ordered + scrap; material-less primitives sum to `unassignedKg` so nothing is hidden. Project MTO = Σ equipment MTO × qty.
+- **Header**: doc number from the project pattern (`{PROJ}` = job no. → enquiry no. → name; an empty `{AREA}` drops one separator), rev, dataset versions; the content hash is the snapshot's, or for the working state the hash a snapshot issued now would carry (`snapshotContentHash` of the evaluation), so a PDF can be matched with a package (PRD §17).
+- Not yet in the model: CG height (no kernel quantity yet), bundle weight and shell/tube-side split (M5), cost page (M7).
+
+Consequences: no persisted shape change; models are derived at report time, not stored in `ProjectResult`.
+
 ## ADR-0030 — EditableTable: controlled rows, column helpers, paste mapping, component lab (2026-12-01, accepted)
 
 Context: M3.1 builds the one grid every tab reuses (UI-DESIGN §4, ARCHITECTURE §5). ADR-0003 chose TanStack Table 9 as its headless model and asked for text cells with one mounted editor. Left open: who owns rows and undo, how columns parse and validate, the keyboard map, what "column-mapping dialog on first paste" remembers, and how a component is tested in a real browser before any tab uses it. (ADR-0027 is the M3 internals builders'; ADR-0028 and ADR-0029 are the parallel store and reports threads'.) Decision:
@@ -340,6 +370,22 @@ Context: M3.1 builds the one grid every tab reuses (UI-DESIGN §4, ARCHITECTURE 
 - **Component lab.** `apps/web/lab.html` is a second Vite entry that renders shared components in isolation with sample rows (no weights). It is not linked from the app, adds nothing to the app's entry chunk, and is where the e2e flows (`edit-nozzles-with-keyboard-only`, `paste-300-nozzles`) and the table screenshots run until tabs use the table.
 
 Consequences: no persisted shape changes; new dependency `@tanstack/react-table` 9 (ADR-0003). Deferred: range selection and multi-cell copy, column visibility for ≥1920 px, virtualised rows (revisit if a table outgrows ~1,000 rows), per-tab remembered mappings in project settings.
+
+## ADR-0031 — Package export/import UI, linked local file, export reminder, multi-tab warning (2026-12-01, accepted)
+
+Context: ROADMAP M3 item 8. PRD §18 fixes what a package carries and how an import lands; §21 asks for an optional link to a local file (File System Access API) with a download fallback, a non-nagging reminder after X days (default 7) without export, and a visible warning when the same project is open twice (last writer wins). The kernel API is ADR-0019; the store and IndexedDB layout are ADR-0028. Decision:
+
+- **Where it lives.** UI in `apps/web/src/package/` (Package menu in the top bar beside Reports, Export and Import dialogs on native `<dialog>`, a notices strip above the editor, "Import package" beside "New project" when nothing is open); kernel calls in `package/actions.ts` (pure, tested with the `drum-horizontal-cs` case); persistence in `src/store/projectFiles.ts` and `src/store/tabs.ts`.
+- **Export.** Whole project or a checklist of equipment (default: the selected one), "Strip cost data", sender "Prepared by" (required) and company, remembered as the engineer profile (`meta.profile`; Settings in M3.10 edits it). File name `<project>[ <tag> | <n> equipment].tonnage.zip` with characters no file system accepts replaced. Diagnostics other than info keep the dialog open to show them; an export never blocks on warnings (ADR-0019).
+- **Schema-order `project.json`.** The kernel hashes file bytes and writes `project.json` with `JSON.stringify`, so key order mattered: a project built in this session (keys in edit order) and the same project read back from a package (keys in schema order) gave different content hashes. The app passes the document through `ProjectDocSchema` before export, so an unchanged export → import → export reproduces the hash (unit test and e2e `package-round-trip` on a second browser profile). Moving this normalisation into the kernel's `buildPackage` would cover the CLI too; follow-up issue.
+- **Import.** A file input (works in every browser) → `readPackage` → `landPackage` with this machine's dataset versions → a preview: sender, export time, kind, app version, cost stripped, equipment (marked when the open project already has them), diagnostics, and a red notice when the package or an issued revision fails its hash ("changed after export, or damaged"; import is still allowed, the user decides). Destinations: *Open as a new project* (default for project packages) — when this browser already stores that project id, *Keep both* (default; the import gets a new project id and "(imported)" name, equipment and line ids are kept so diffs still pair) or *Replace* (the stored copy is force-backed-up first); *Add to the open project* (default for equipment packages) with *Merge* (default) or *Copy* when ids collide — one undo step. Packs carried by a package are reported as not installed until pack import (M4).
+- **Linked local file.** Chrome/Edge only (`showSaveFilePicker`); elsewhere the menu item is disabled with the reason and Export package is the fallback. The `FileSystemFileHandle` is stored in the per-project record `meta['projectFile:<id>']` (structured clone; no IndexedDB version bump, which would block on tabs still running the old version). A write happens on link and 1.5 s after the last change (export evaluates and zips the whole project, so it is debounced longer than the 300 ms autosave), always as a whole-project package with cost data (it is the user's system of record) and the profile as sender ("Unnamed engineer" until one is set); invalid documents are skipped like autosave. After a restart browsers return the handle with permission "prompt": a notice "Allow Tonnage to keep writing <file>" re-asks on click; a failed write shows the reason and retries on the next change.
+- **Export reminder.** Due when 7 days have passed since the latest of project creation, last export (download or linked write), opening from a package, and the last dismissal; checked when a project opens and on every edit. "Dismiss" snoozes for another 7 days.
+- **Multi-tab warning.** Each tab posts `hello`/`here`/`bye` with its open project and `saved` after each autosave on `BroadcastChannel('tonnage-tabs')`. While another tab has the same project: "also open in another tab; the tab that saves last wins". When the other tab saves it: "Another tab saved this project at hh:mm" with *Load their version* (re-reads IndexedDB without re-saving, `openStoredProject`) or Dismiss. A tab that crashes without `bye` can leave a stale warning until reload; acceptable for a warning.
+
+Product choices (keep-both default, reminder snooze semantics, cost in the linked file, 1.5 s link debounce, tampered packages importable) are listed for review in a `needs-human` issue; none blocks. No persisted kernel shape change; the new IndexedDB records carry `schemaVersion`.
+
+Rejected: Web Locks (`navigator.locks`) for the multi-tab warning — only the second tab learns of the first; an IndexedDB `files` store — needs a database version bump that blocks while an older tab is open; `showOpenFilePicker` for import — Chromium only, and the file input covers every browser (linking a file opened from a shared folder can follow if asked for).
 
 ## ADR-0032 — Quick-start, Elements tab, body layout datum and sketch (2026-12-01, accepted)
 

@@ -56,6 +56,23 @@ export interface Session {
   stop: () => Promise<void>;
 }
 
+let adoptStored: ((doc: ProjectDoc) => void) | undefined;
+let activeFlush: (() => Promise<void>) | undefined;
+
+/** Writes any pending change of the open project now (before another project replaces it). */
+export async function flushActiveSession(): Promise<void> {
+  await activeFlush?.();
+}
+
+/**
+ * Opens a document read from this browser's storage without saving it again (ADR-0031: reloading a project
+ * another tab saved must not announce a save of its own). Without a running session it just opens.
+ */
+export function openStoredProject(doc: ProjectDoc): void {
+  if (adoptStored) adoptStored(doc);
+  else useProjectStore.getState().open(doc);
+}
+
 const errorText = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 async function reopenLast(db: TonnageDb): Promise<{ doc?: ProjectDoc; error?: string }> {
@@ -160,6 +177,11 @@ export function startSession({
   };
   const onPageHide = () => void flush();
 
+  adoptStored = (doc) => {
+    saved = doc;
+    useProjectStore.getState().open(doc);
+  };
+
   const ready = (async () => {
     try {
       db = await openDb();
@@ -185,16 +207,20 @@ export function startSession({
     }
   })();
 
+  activeFlush = async () => {
+    await ready;
+    await flush();
+  };
+
   return {
     ready,
-    flush: async () => {
-      await ready;
-      await flush();
-    },
+    flush: activeFlush,
     stop: async () => {
       await ready;
       await flush();
       stopped = true;
+      adoptStored = undefined;
+      activeFlush = undefined;
       unsubscribe();
       if (typeof window !== 'undefined') {
         window.removeEventListener('pagehide', onPageHide);

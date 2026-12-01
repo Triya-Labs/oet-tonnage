@@ -3,6 +3,8 @@ import { useEffect } from 'react';
 import { QuickStartDialog } from '../builders/QuickStartDialog';
 import { useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
+import { Notices } from '../package/Notices';
+import { PackageDialogs } from '../package/PackageDialogs';
 import { EquipmentEditor } from './EquipmentEditor';
 import { LivePanel } from './LivePanel';
 import { ProjectTree } from './ProjectTree';
@@ -63,6 +65,7 @@ export function Workbench() {
     <div className={styles.workbench} data-live-open={livePanelOpen} data-tree-open={treeOpen}>
       <TopBar className={styles.topbar} />
       <ProjectTree className={styles.tree} />
+      <Notices className={styles.notices} />
       <EquipmentEditor className={styles.editor} />
       <LivePanel id={LIVE_PANEL_ID} className={styles.live} />
       {quickStart && <QuickStartDialog key={quickStart.subCategoryId ?? ''} />}
@@ -76,6 +79,7 @@ export function Workbench() {
           }}
         />
       )}
+      <PackageDialogs />
     </div>
   );
 }

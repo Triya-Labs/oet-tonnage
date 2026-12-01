@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
@@ -37,7 +39,13 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/** apps/web/package.json version, printed in report headers and footers (ARCHITECTURE §8). */
+export const APP_VERSION = (
+  JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
+).version;
+
 export default defineConfig({
+  define: { __APP_VERSION__: JSON.stringify(APP_VERSION) },
   plugins: [
     react(),
     contentSecurityPolicy(),
@@ -66,14 +74,26 @@ export default defineConfig({
       },
       workbox: {
         // Precache the whole app so it works with no network after the first load (PRD §21).
-        globPatterns: ['**/*.{js,css,html,svg,png,woff2,webmanifest,json}'],
+        // ttf: the subset report fonts, so PDFs can be generated offline (ADR-0004).
+        globPatterns: ['**/*.{js,css,html,svg,png,woff2,ttf,webmanifest,json}'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },
     }),
   ],
+  resolve: {
+    // jsPDF's optional dependencies serve html() / addSvgAsImage only; reports never call them (ADR-0004).
+    alias: Object.fromEntries(
+      ['html2canvas', 'dompurify', 'canvg'].map((m) => [
+        m,
+        fileURLToPath(new URL('./src/reports/optional-stub.ts', import.meta.url)),
+      ]),
+    ),
+  },
   build: {
     target: 'es2022',
+    // The report generator chunk (jsPDF + workbooks, ≈ 180 kB gz) is loaded on demand only (ADR-0004).
+    chunkSizeWarningLimit: 650,
     sourcemap: true,
     rollupOptions: {
       // lab.html: shared components in isolation for e2e and screenshots (ADR-0030).

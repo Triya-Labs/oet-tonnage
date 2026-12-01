@@ -76,3 +76,24 @@ for (const size of SIZES) {
     });
   }
 }
+
+// Reports menu (M3 item 7) open over the workbench, with an equipment selected.
+for (const size of SIZES) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`reports-menu ${size.width}x${size.height} ${theme}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+      await page.getByRole('textbox', { name: 'Project name' }).fill('Hydrocracker revamp');
+      await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
+      await page.getByRole('textbox', { name: 'Tag' }).fill('V-101');
+      await expect(page.getByTestId('totals-strip').locator('dd[data-live="true"]')).toHaveCount(5);
+      if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await page.getByRole('button', { name: 'Reports' }).click();
+      await expect(page.getByRole('menuitem', { name: 'Weight report (PDF)' })).toBeFocused();
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `screenshots/reports-menu-${size.width}x${size.height}-${theme}.png` });
+    });
+  }
+}
