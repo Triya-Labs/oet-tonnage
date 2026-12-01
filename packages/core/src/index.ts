@@ -511,6 +511,35 @@ export {
   type SoftItem,
 } from './evaluate/index';
 
+// ── exchanger/: TEMA type, default stack, outer tube limit (docs/KERNEL.md §6, ADR-0055) ────────────────
+export {
+  DEFAULT_TEMA_STACK,
+  OTL_PRESET_KEY,
+  TEMA_FRONT,
+  TEMA_NAMES,
+  TEMA_REAR,
+  TEMA_SHELL,
+  exchangerOtl,
+  otlClearanceMm,
+  parseTema,
+  temaConfig,
+  temaDefaultStack,
+  temaDefaultTubesheets,
+  temaDiagnostics,
+  temaTubesheetTypes,
+  type ExchangerOtl,
+  type OtlClearanceRow,
+  type TemaConfig,
+  type TemaFront,
+  type TemaLetters,
+  type TemaRear,
+  type TemaShell,
+  type TemaStack,
+  type TemaStackInput,
+  type TemaStackRole,
+  type TubesheetType,
+} from './exchanger/index';
+
 // ── snapshots/: issue revision, content hash, verification (docs/KERNEL.md §17, DATA-MODEL §7) ────────────
 export {
   buildSnapshot,

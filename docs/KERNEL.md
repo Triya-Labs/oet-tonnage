@@ -107,6 +107,27 @@ Shipped as `Part`s with inputs bound to `shell.OD`/`shell.t`/`equipment.operatin
 - Bundle weight = tubes + tubesheets(stationary + floating) + baffles + tie rods/spacers + partition plates + impingement + floating head cover + backing ring + longitudinal baffle.
 - Liquids: shell side volume = shell inside volume − tubes outer volume − baffle volume; tube side = N·π/4·ID_tube²·L + channel/bonnet volume.
 
+### 6.1 TEMA type, default stack and OTL (`exchanger/`, ADR-0055)
+
+- **Letters** (TEMA RCB Figure N-1.2): front `TEMA_FRONT` A, B, C, N, D; shell `TEMA_SHELL` E, F, G, H, J, K, X; rear `TEMA_REAR` L, M, N, P, S, T, U, W; names in `TEMA_NAMES` for the selector. `parseTema` trims and upper-cases; anything else is unknown.
+- **`temaConfig(tema)`** (`undefined` for an unknown shell or rear letter): rear L/M/N → bundle `fixed`, tubesheets `fixed` + `fixed`, expansion joint applicable (not fitted by default); U → `u-tube`, one `stationary`; P/S/T/W → `floating`, `stationary` + `floating`. Floating head cover for S and T, split backing ring for S only. Longitudinal baffle for F, G, H; kettle for K. `otlKey` = `OTL_PRESET_KEY[rear]`: L/M/N `FIXED`, U `U-TUBE`, S `SPLIT-RING`, T `PULL-THROUGH`, P `OUTSIDE-PACKED`, W `EXTERNALLY-SEALED`. `temaDefaultTubesheets(tema, t)` gives those tubesheets at thickness t.
+- **`temaDefaultStack(input, newId)`** seeds the element stack front → rear, ID basis, roles alongside. Channels and shell covers are `spool` elements, so the first `shell` stays the shell for bindings and hosts; tubesheets are not elements.
+
+  | Letter | Elements |
+  | --- | --- |
+  | front A, C, N, D | flat cover (`head-flat`, t = coverThickness) + channel (`spool`, channelLength) |
+  | front B | bonnet: 2:1 head (`head-ellip`, straightFlange) + channel |
+  | shell E, F, G, H, J, X | `shell` (shellId × shellLength) |
+  | shell K | port `shell` (channelLength) + `cone` (shellId → kettleId, (kettleId − shellId)/2 / tan 30°) + kettle `shell` (rest of shellLength; < 0 → 0 and `tema.stack-length`) |
+  | rear L, N, W | channel + flat cover |
+  | rear M, P | channel + 2:1 head |
+  | rear S, T | shell cover: `spool` (channelLength) + 2:1 head on the last shell's diameter |
+  | rear U | 2:1 head on the last shell's diameter |
+
+  Seeds when not entered (`DEFAULT_TEMA_STACK`, product choice): channel length max(300, 0.5 × shell ID); 2:1 heads at the shell thickness with a 50 mm straight flange; flat covers 3 × shell thickness; kettle ID 1.5 × shell ID. D is seeded like A. An unknown letter leaves its part out (`tema.letter-unknown`, path `tema.<pos>`).
+- **Body checks** (`temaDiagnostics`, run by the element-stack body builder on every exchanger, warnings): `tema.letter-unknown` (`body.tema.<pos>`); `tema.tubesheets-mismatch` (`body.tubesheets`) when entered tubesheet types, in order, differ from the rear head's (an empty list is not yet entered, not a mismatch); `tema.u-tube-mismatch` (`body.tubes.uTube`) when U-tubes and rear head U disagree.
+- **OTL** (`exchangerOtl(datasets, body)`): shell ID of the first `shell` element (OD basis: d − 2t) − clearance, clearance = `otlClearanceMm(row, ID)` = ID ≤ `idBreakMm` ? `clearanceSmallMm` : `clearanceLargeMm` (diametral, mm) from `preset('otl-clearance', otlKey)`, so pack, library and project overrides apply and the row is recorded as used. oet-datasets 1.0.0 has only `FIXED` and `U-TUBE` (600, 16, 24); the floating-head keys need an override row until the dataset supplies them. Errors, no OTL: `tema.letter-unknown`, `exchanger.shell-missing`, the resolver's `dataset.*`, `dataset.value-missing`, `exchanger.otl-invalid` (clearance ≥ ID). Note `OTL = 1000 − 24 = 976 mm (shell ID > 600)`. The tube-count estimator (M5 item 2) is its first caller; the body builder does not look it up yet, so snapshots of existing exchangers are unchanged.
+
 ## 7. Tanks
 
 - Course mass = π·(D + t)·h·t·ρ; plate count = ceil(π·(D + t)/plateLength); ordered = count × plateLength × h × t × ρ.
@@ -416,7 +437,7 @@ The vessel path of `drum-horizontal-cs` (TESTING §2). Builders emit primitives 
 | `sphere-shell` | `sphere-zone` (`:sphere`) | R = (ID + t)/2, z from −R to R (A = 4πR²); no liquid volume yet (`element.volume-unsupported`, info) |
 | `girth-flange` | none | `element.unsupported` warning (no geometry rule; use a custom part) |
 
-Elements are additive along the axis: a head's straight flange is its own cylinder, so a shell between tangent lines whose heads have straight flanges is entered as TL–TL − 2·sf. Compartments (vessels only): the elements inside the envelope (all but skirts and girth flanges) as a `vesselCompartment` stack (§2.1); `geometry.stack-invalid` is reported on the element. A query with `elementId` uses that element alone (levels from its own bottom); `side: 'tube'` has none. Without a whole-vessel compartment (no elements, sphere shell, stack error) the builder supplies none and evaluate/ reports `evaluate.volume-missing`. Exchanger bodies get their element lines, no compartment, and the tube bundle stays `evaluate.builder-missing` (M5); tanks are unchanged; custom bodies give the lump lines.
+Elements are additive along the axis: a head's straight flange is its own cylinder, so a shell between tangent lines whose heads have straight flanges is entered as TL–TL − 2·sf. Compartments (vessels only): the elements inside the envelope (all but skirts and girth flanges) as a `vesselCompartment` stack (§2.1); `geometry.stack-invalid` is reported on the element. A query with `elementId` uses that element alone (levels from its own bottom); `side: 'tube'` has none. Without a whole-vessel compartment (no elements, sphere shell, stack error) the builder supplies none and evaluate/ reports `evaluate.volume-missing`. Exchanger bodies get their element lines, the TEMA checks of §6.1 (`temaDiagnostics`), no compartment, and the tube bundle stays `evaluate.builder-missing` (M5); tanks are unchanged; custom bodies give the lump lines.
 
 **Head blanks.** Each head element's blank factors come from `heads.blank` row `<head type>` (`headBlankFromDatasets`: numeric `thinningPct`, `ellipFactor`, `toriDivisor`, `toriKnuckleFactor`, `extraMm`; an empty cell keeps the default), and the row's provenance is appended to the head primitive's basis. No dataset or row → `DEFAULT_HEAD_BLANK`, without a diagnostic (§2.1, ADR-0026). Insulation areas do not depend on the blank.
 
