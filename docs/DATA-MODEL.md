@@ -370,6 +370,8 @@ interface Snapshot {
 }
 ```
 
+The hash is computed by `snapshotContentHash` (KERNEL §17.1, ADR-0020): RFC 8785-style canonical JSON of the three parts after schema normalisation, with `resolved.settings.rateCard` left out so stripping cost data keeps revisions verifiable. Snapshots are created only by `issueRevision` / `buildSnapshot` and never edited; a rev label is issued once per equipment.
+
 ### 8. Versioning and migrations
 
 - `schemaVersion` on `ProjectDoc`, `Snapshot`, library records, settings, and the package manifest.
@@ -384,6 +386,8 @@ interface Snapshot {
   "contents": ["project.json", "parts/…", "datasets/…", "assets/…", "reports/…"],
   "stripped": { "cost": true }, "contentHash": "sha256-…" }
 ```
+
+- Manifest `contentHash` = canonical-JSON hash of `{ files: { <path>: "sha256-<hex of bytes>" } }` over every file in `contents` (all files but the manifest, sorted). File layout, export, read and import rules: KERNEL §18 (ADR-0020). `formatVersion` changes only with the zip layout; a newer one is refused on read.
 
 ### 9. Units
 
