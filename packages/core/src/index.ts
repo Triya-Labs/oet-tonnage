@@ -270,3 +270,27 @@ export {
   type MaterialResolution,
   type ResolvedMaterial,
 } from './materials/index';
+
+// ── buckets/: rule matrix → five weights; liquids, test water, displacement (docs/KERNEL.md §8) ─────
+export {
+  DEFAULT_RULE_MATRIX,
+  bucketTotals,
+  lineDisplacementM3,
+  operatingLiquidLines,
+  resolveBuckets,
+  resolveTestWaterDensity,
+  ruleRowFor,
+  testWaterLines,
+  zeroBuckets,
+  type BucketedLineInput,
+  type Compartment,
+  type CompartmentQuery,
+  type Displacer,
+  type LiquidContext,
+  type LiquidLinesResult,
+  type LiquidSide,
+  type RuleMatrices,
+} from './buckets/index';
+
+// ── allowance/: maturity × category matrix → modelled / allowance / total (docs/KERNEL.md §9) ───────
+export { DEFAULT_ALLOWANCE_MATRIX, allowancePct, weightTriples } from './allowance/index';
