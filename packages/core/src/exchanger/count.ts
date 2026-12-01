@@ -14,6 +14,7 @@ import {
   type TubeLayoutInput,
 } from './layout';
 import { exchangerOtl, type ExchangerOtl } from './otl';
+import { DEFAULT_BAFFLES } from './baffle-defaults';
 
 /** Estimator settings not (yet) on the persisted body; omitted → `DEFAULT_TUBE_LAYOUT`. Lengths mm. */
 export interface TubeCountOptions {
@@ -38,6 +39,11 @@ export interface ExchangerTubeCount {
   /** Area-formula holes, unrounded (check value). */
   formulaHoles: number;
   otl: ExchangerOtl;
+  /**
+   * NTIW baffles: tube centres are kept only in the band |y| ≤ this, the window chord ID·(0.5 − cut) (KERNEL §6.2,
+   * ADR-0063); absent for the other baffle types.
+   */
+  ntiwBandMm?: number;
   /** Basis, e.g. `13 tubes estimated: 90° layout, pitch 25 mm, OD 19 mm, 1 pass inside OTL 120 mm (area check 12.8 holes)`. */
   note: string;
   /** Non-fatal notes (info). */
@@ -74,7 +80,8 @@ export function exchangerTubeCount(
       : {}),
   };
   const diagnostics: Diagnostic[] = [];
-  const formula = tubeCountFormula(input, options.calibration ?? 1);
+  const band = ntiwBandMm(body, otl.value.shellIdMm);
+  const formula = bandFormula(input, tubeCountFormula(input, options.calibration ?? 1), band);
   const max = options.maxLayoutHoles ?? DEFAULT_TUBE_LAYOUT.maxLayoutHoles;
 
   let countEstimated: number;
@@ -94,7 +101,7 @@ export function exchangerTubeCount(
   } else {
     const r = tubeLayout(input);
     if (!r.ok) return r;
-    layout = r.value;
+    layout = band === undefined ? r.value : layoutInBand(r.value, band);
     countEstimated = layout.tubeCount;
     holesEstimated = layout.holeCount;
   }
@@ -104,7 +111,9 @@ export function exchangerTubeCount(
   const how = layout ? `${t.layoutDeg}° layout` : `area formula, ${t.layoutDeg}°`;
   const estimate =
     `${countEstimated} ${what} estimated: ${how}, pitch ${fmtDim(t.pitch)} mm, OD ${fmtDim(t.od)} mm, ` +
-    `${passes} inside OTL ${fmtDim(otl.value.otlMm)} mm (area check ${fmtSig(formula.holes, 3)} holes)`;
+    `${passes} inside OTL ${fmtDim(otl.value.otlMm)} mm` +
+    (band === undefined ? '' : `, NTIW band |y| ≤ ${fmtDim(band)} mm`) +
+    ` (area check ${fmtSig(formula.holes, 3)} holes)`;
 
   const datasheet = t.count;
   if (
@@ -130,6 +139,7 @@ export function exchangerTubeCount(
       ...(layout ? { layout } : {}),
       formulaHoles: formula.holes,
       otl: otl.value,
+      ...(band === undefined ? {} : { ntiwBandMm: band }),
       note:
         datasheet === undefined
           ? estimate
@@ -137,4 +147,71 @@ export function exchangerTubeCount(
       diagnostics,
     },
   };
+}
+
+/**
+ * Half height of the NTIW tube band, mm (KERNEL §6.2, ADR-0063): with no-tubes-in-window baffles the windows hold
+ * no tubes, so tube centres stay in |y| ≤ d = ID·(0.5 − cut), the window chord of §6.4 (cut = `baffles.cutPct`,
+ * else `DEFAULT_BAFFLES.cutPct`). `undefined` for the other baffle types or a cut outside (0, 0.5) (the baffles
+ * report that).
+ */
+export function ntiwBandMm(body: ExchangerBody, shellIdMm: number): number | undefined {
+  if (body.baffles.type !== 'ntiw') return undefined;
+  const cut = body.baffles.cutPct ?? DEFAULT_BAFFLES.cutPct;
+  if (!(cut > 0 && cut < 0.5)) return undefined;
+  return shellIdMm * (0.5 - cut);
+}
+
+/** Circle segment area beyond a chord at distance d from the centre, radius r (mm²). */
+function segment(r: number, d: number): number {
+  if (d >= r) return 0;
+  if (d <= -r) return Math.PI * r * r;
+  return r * r * Math.acos(d / r) - d * Math.sqrt(r * r - d * d);
+}
+
+/**
+ * The area formula restricted to the NTIW band: holes × (1 − 2·seg(Rc, d)/(π·Rc²)), Rc = (OTL − OD)/2, rounded as
+ * `tubeCountFormula` rounds (straight: down to a multiple of passes; U-tubes ⌊holes/2⌋).
+ */
+function bandFormula(
+  input: TubeLayoutInput,
+  f: { holes: number; tubeCount: number },
+  band: number | undefined,
+): { holes: number; tubeCount: number } {
+  if (band === undefined) return f;
+  const rc = (input.otlMm - input.tubeOdMm) / 2;
+  const circle = Math.PI * rc * rc;
+  const share = circle > 0 ? Math.max(0, 1 - (2 * segment(rc, band)) / circle) : 0;
+  const holes = f.holes * share;
+  const n = Math.max(1, input.passes);
+  return { holes, tubeCount: input.uTube ? Math.floor(holes / 2) : Math.floor(holes / n) * n };
+}
+
+/**
+ * A layout with only the tube centres in |y| ≤ band (centres on the chord stay, as the baffle holes of §6.4
+ * count them). U-tube legs are mirrored across y = 0, so pairs stay whole; the bend statistics are recounted.
+ */
+function layoutInBand(layout: TubeLayout, band: number): TubeLayout {
+  const holes = layout.holes.filter((h) => Math.abs(h.y) <= band + 1e-9);
+  const compartmentHoles = layout.compartmentHoles.map(() => 0);
+  for (const h of holes) compartmentHoles[h.compartment]!++;
+  const out: TubeLayout = {
+    ...layout,
+    holes,
+    holeCount: holes.length,
+    tubeCount: layout.uTube ? holes.length / 2 : holes.length,
+    compartmentHoles,
+  };
+  if (layout.uTube) {
+    const radii = holes.filter((h) => h.y > 0).map((h) => h.y);
+    const sum = radii.reduce((a, r) => a + r, 0);
+    out.uTube = {
+      legHoles: radii.length,
+      minBendRadiusMm: radii.length ? Math.min(...radii) : 0,
+      maxBendRadiusMm: radii.length ? Math.max(...radii) : 0,
+      meanBendRadiusMm: radii.length ? sum / radii.length : 0,
+      bendLengthTotalMm: Math.PI * sum,
+    };
+  }
+  return out;
 }

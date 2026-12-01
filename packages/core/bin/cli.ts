@@ -202,13 +202,14 @@ const EXPECTED_KEYS: Record<`${Bucket}Kg`, Bucket> = {
 };
 
 /** Keys TESTING §2 reserves for results the kernel does not compute yet: a case using them fails. */
-const NOT_CHECKED_YET = ['bundleKg', 'cgMm'] as const;
+const NOT_CHECKED_YET = ['cgMm'] as const;
 
 const Kg = z.number().nonnegative();
 /**
- * `expected.json`: the five bucket totals (modelled + allowance, per unit, kg) of the case's one equipment, the
- * tolerance in % of each expected value, and the warning codes the case accepts. Unknown keys are refused so a
- * misspelt weight never goes unchecked.
+ * `expected.json`: the five bucket totals (modelled + allowance, per unit, kg) of the case's one equipment, for an
+ * exchanger optionally its bundle weight (`bundleKg`, the bundle total, KERNEL §6.6), the tolerance in % of each
+ * expected value, and the warning codes the case accepts. Unknown keys are refused so a misspelt weight never
+ * goes unchecked.
  */
 export const ExpectedSchema = z.strictObject({
   fabricationKg: Kg,
@@ -216,6 +217,7 @@ export const ExpectedSchema = z.strictObject({
   operatingKg: Kg,
   shopHydroKg: Kg,
   siteHydroKg: Kg,
+  bundleKg: Kg.optional(),
   tolerancePct: z.number().positive(),
   allowWarnings: z.array(z.string().min(1)).optional(),
 });
@@ -344,6 +346,19 @@ export function checkCase(
       problems.push(`${bucket} ${fmtKg(actual)} kg, expected ${fmtKg(exp)} kg ±${tol} % (${pct})`);
     }
   }
+  const bundle = result.equipment[0]!.result.bundle;
+  if (expected?.bundleKg !== undefined) {
+    if (!bundle) problems.push('expected.json bundleKg, but the equipment has no bundle (not an exchanger)');
+    else {
+      const exp = expected.bundleKg;
+      const pct = fmtPct(bundle.total, exp);
+      parts.push(`bundle ${fmtKg(bundle.total)} kg (${pct})`);
+      if (Math.abs(bundle.total - exp) > (expected.tolerancePct / 100) * Math.abs(exp) + 1e-9)
+        problems.push(
+          `bundle ${fmtKg(bundle.total)} kg, expected ${fmtKg(exp)} kg ±${expected.tolerancePct} % (${pct})`,
+        );
+    }
+  } else if (bundle) parts.push(`bundle ${fmtKg(bundle.total)} kg`);
   return { problems, summary: parts.join(', ') };
 }
 

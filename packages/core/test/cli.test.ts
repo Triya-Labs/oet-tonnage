@@ -23,6 +23,7 @@ import { findCases, run } from '../bin/cli';
 import { loadDatasetsDir, loadMaterialsFile, DEFAULT_DATASETS_DIR } from '../bin/env';
 import {
   CORE_VERSION,
+  evaluateProject,
   exportPackage,
   readPackage,
   type Bucket,
@@ -415,17 +416,97 @@ describe('tonnage-cli ref', () => {
     expect(err).toMatch(/FAIL invalid: case\.json/);
   });
 
-  it('fails an expected.json it cannot check fully: missing weights, unknown keys, bundle/CG not computed yet', () => {
+  it('fails an expected.json it cannot check fully: missing weights, unknown keys, CG not computed yet', () => {
     const { siteHydroKg: _omit, ...partial } = expected();
     addCase('partial', caseProject(), partial);
-    addCase('bundle', caseProject(), expected({ bundleKg: 1000 }));
+    addCase('cg', caseProject(), expected({ cgMm: 1000 }));
     addCase('typo', caseProject(), expected({ operatinKg: 1 }));
     const r = ref();
     expect(r.code).toBe(1);
     const err = r.err.join('\n');
     expect(err).toMatch(/FAIL partial: expected\.json siteHydroKg/);
-    expect(err).toMatch(/FAIL bundle: expected\.json bundleKg is not checked by this kernel yet/);
+    expect(err).toMatch(/FAIL cg: expected\.json cgMm is not checked by this kernel yet/);
     expect(err).toMatch(/FAIL typo: expected\.json/);
+  });
+
+  describe('bundleKg (exchangers, KERNEL §6.6, ADR-0063)', () => {
+    // The temporary datasets have no OTL preset, so the datasheet count is used (warning dataset.not-loaded).
+    // BEM, one open shell ID 300 × 6 × 1000 and 10 datasheet tubes 19.05 × 2.11 × 1000, nothing else in the
+    // bundle: tubes = 10 × π × 7850 × (19.05 − 2.11) × 2.11 × 10⁻⁶ × 1.0 = 2.8058569π kg; preliminary
+    // allowance 10 % → bundleKg = 3.08644259π = 9.6964 kg.
+    const BUNDLE_KG = 3.08644259 * PI;
+    const exchangerCase = (): ProjectDoc =>
+      caseProject(
+        {},
+        {
+          type: 'exchanger',
+          attachments: [],
+          body: {
+            kind: 'exchanger',
+            orientation: 'horizontal',
+            elements: [
+              {
+                id: uid('s1'),
+                type: 'shell',
+                diameterBasis: 'ID',
+                diameter: 300,
+                thickness: 6,
+                length: 1000,
+              },
+            ],
+            tema: { front: 'B', shell: 'E', rear: 'M' },
+            tubes: {
+              od: 19.05,
+              wall: 2.11,
+              wallBasis: 'mm',
+              length: 1000,
+              count: 10,
+              pitch: 25.4,
+              layoutDeg: 30,
+              passes: 1,
+              uTube: false,
+            },
+            tubesheets: [],
+            baffles: { type: 'single', count: 0, thickness: 6 },
+          },
+        },
+      );
+    // The five bucket totals are the harness's business here, not the formula's: taken from the kernel.
+    function exchangerExpected(patch: Record<string, unknown> = {}) {
+      const doc = exchangerCase();
+      const w = evaluateProject(doc, {
+        materials: { families: FAMILIES, builtin: BUILTIN_SPECS, datasetVersion: '0' },
+        datasets: loadDatasetsDir(datasets).index,
+      }).equipment[0]!.result.weights;
+      return {
+        fabricationKg: w.fabrication.total,
+        emptyKg: w.empty.total,
+        operatingKg: w.operating.total,
+        shopHydroKg: w.shopHydro.total,
+        siteHydroKg: w.siteHydro.total,
+        tolerancePct: 0.5,
+        allowWarnings: ['dataset.not-loaded'],
+        ...patch,
+      };
+    }
+
+    it('passes when the bundle weight is within tolerance and prints it', () => {
+      addCase('bem', exchangerCase(), exchangerExpected({ bundleKg: BUNDLE_KG }));
+      const r = ref();
+      expect(r.err).toEqual([]);
+      expect(r.code).toBe(0);
+      expect(r.out.join('\n')).toMatch(/PASS .*bundle 9\.70 kg \([+−]0\.00 %\)/);
+    });
+
+    it('fails a bundle weight out of tolerance, and a bundleKg on equipment without a bundle', () => {
+      addCase('heavy', exchangerCase(), exchangerExpected({ bundleKg: BUNDLE_KG * 1.01 }));
+      addCase('drum', caseProject(), expected({ bundleKg: 10 }));
+      const r = ref();
+      expect(r.code).toBe(1);
+      const err = r.err.join('\n');
+      expect(err).toMatch(/FAIL heavy: bundle 9\.70 kg, expected 9\.79 kg ±0\.5 %/);
+      expect(err).toMatch(/FAIL drum: expected\.json bundleKg, but the equipment has no bundle/);
+    });
   });
 
   it('--package checks a package against one case instead of its case.json', () => {
@@ -588,5 +669,75 @@ describe('shipped reference cases', () => {
     const zipLibrary = join(dir, 'reactor-library.tonnage.zip');
     writeFileSync(zipLibrary, asLibrary.bytes);
     expect(evalTotals(zipLibrary)).toEqual(expectedTotals);
+  });
+
+  // Exchanger cases (M5 item 9, TESTING §2). Every expected weight is worked in the case's README.md and repeated
+  // by its hand_calc.py (plain Python from KERNEL §1, §2, §6; the tube layout re-written from §6.2 in
+  // exchanger-beu/tube_layout.py):
+  //   exchanger-beu (datasheet maturity, 18 %): steel 4568.571 kg → fabrication = empty = 5390.91 kg; bundle
+  //     3317.803 × 1.18 = 3915.01 kg; shell side 1.479606 m³ + tube side 0.779617 m³ of water → hydro 7650.14 kg.
+  //   exchanger-aes (preliminary, 10 %): steel 8291.840 kg → 9121.02 kg; bundle 5950.203 × 1.10 = 6545.22 kg;
+  //     shell side 3.084075 m³ + tube side 1.740082 m³ → hydro 13 945.18 kg.
+  const EXCHANGERS = ['exchanger-beu', 'exchanger-aes'];
+  type Evaluated = {
+    equipment: {
+      result: {
+        lines: { id: string; label?: string; finishedKg: number }[];
+        bundle?: { total: number; lineIds: string[] };
+        diagnostics: { severity: string; code: string }[];
+      };
+    }[];
+  };
+  const evaluated = (slug: string): Evaluated['equipment'][number]['result'] => {
+    const c = capture();
+    expect(run(['eval', join(ROOT, slug, 'case.json')], c.io), c.err.join('\n')).toBe(0);
+    return (JSON.parse(c.out.join('\n')) as Evaluated).equipment[0]!.result;
+  };
+  const tail = (id: string) => id.slice(id.indexOf(':') + 1);
+
+  it.each(EXCHANGERS)('%s passes ref: five weights and bundleKg within the tolerance', (slug) => {
+    const c = capture();
+    expect(run(['ref', join(ROOT, slug)], c.io), c.err.join('\n')).toBe(0);
+    const expectedJson = JSON.parse(readFileSync(join(ROOT, slug, 'expected.json'), 'utf8')) as Record<
+      string,
+      unknown
+    >;
+    expect(expectedJson.bundleKg).toBeTypeOf('number');
+    expect(expectedJson.tolerancePct).toBe(0.5);
+    expect(expectedJson.allowWarnings).toBeUndefined();
+  });
+
+  it('exchanger-beu: 272 U-tubes estimated from the layout (no datasheet count), one stationary tubesheet', () => {
+    const r = evaluated('exchanger-beu');
+    expect(r.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+    expect(r.lines.find((l) => tail(l.id) === 'tubes')?.label).toBe('U-tubes × 272 (estimated)');
+    expect(r.bundle?.lineIds.map(tail)).toEqual([
+      'tubes',
+      'tubesheet-0',
+      'tie-rods',
+      'partition-plates',
+      'baffles',
+    ]);
+  });
+
+  it('exchanger-aes: datasheet count 640 and OTL from a project override row, S floating-head parts in the bundle', () => {
+    const r = evaluated('exchanger-aes');
+    expect(r.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+    expect(r.lines.find((l) => tail(l.id) === 'tubes')?.label).toBe('Tubes × 640 (datasheet)');
+    expect(r.bundle?.lineIds.map(tail)).toEqual([
+      'tubes',
+      'tubesheet-0',
+      'tubesheet-1',
+      'tie-rods',
+      'partition-plates',
+      'impingement',
+      'floating-head-cover',
+      'backing-ring',
+      'baffles',
+    ]);
+    const doc = JSON.parse(readFileSync(join(ROOT, 'exchanger-aes', 'case.json'), 'utf8')) as ProjectDoc;
+    expect(doc.scoped.datasetOverrides.map((o) => `${o.dataset}|${o.key}`)).toEqual([
+      'preset.otl-clearance|SPLIT-RING',
+    ]);
   });
 });

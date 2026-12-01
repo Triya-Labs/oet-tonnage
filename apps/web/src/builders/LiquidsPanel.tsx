@@ -13,7 +13,9 @@ import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
 import { tf } from '../components/table/text';
+import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
+import { datasetResolverFor } from './exchanger';
 import {
   HYDROTEST_ID,
   WHOLE,
@@ -62,9 +64,22 @@ export function LiquidsPanel({
     () => resolveSettings(doc.settings, equipment.settingsOverride),
     [doc.settings, equipment.settingsOverride],
   );
-  const compartment = (scope: string) =>
-    bodyCompartment(equipment, settings, scope === WHOLE ? {} : { elementId: scope });
+  // The tube side of an exchanger needs the tube count, so the kernel gets the dataset resolver (null while loading).
+  const env = useEvaluationStore((s) => s.env);
+  const datasets = useMemo(() => datasetResolverFor(env, doc), [env, doc]);
+  const isExchanger = equipment.body.kind === 'exchanger';
+  const compartment = (scope: string, side?: 'shell' | 'tube') =>
+    bodyCompartment(
+      equipment,
+      settings,
+      isExchanger && side === 'tube' ? { side } : scope === WHOLE ? {} : { elementId: scope },
+      datasets,
+    );
   const whole = useMemo(() => bodyCompartment(equipment, settings), [equipment, settings]);
+  const tubeSide = useMemo(
+    () => (isExchanger ? bodyCompartment(equipment, settings, { side: 'tube' }, datasets) : undefined),
+    [isExchanger, equipment, settings, datasets],
+  );
 
   const lines = useMemo(() => {
     const byIndex = liquidLines(result, equipment.id);
@@ -102,7 +117,7 @@ export function LiquidsPanel({
       }),
     // `compartment` closes over equipment and settings.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [unitSystem, rounding, scopes, equipment, settings, lines, kernel],
+    [unitSystem, rounding, scopes, equipment, settings, lines, kernel, datasets],
   );
 
   const water = useMemo(() => testWaterLines(result, equipment.id), [result, equipment.id]);
@@ -148,11 +163,22 @@ export function LiquidsPanel({
       <h2 className={styles.title}>{t('liquids.title')}</h2>
       {whole && (
         <p className={styles.summary} data-testid="liquids-full-volume">
-          {t('liquids.fullVolume')}:{' '}
+          {t(isExchanger ? 'liquids.fullVolumeShell' : 'liquids.fullVolume')}:{' '}
           <span className="num">
             {display(whole.fullVolumeM3, 'volume', unitSystem, { rounding }).text}{' '}
             {unitLabel('volume', unitSystem)}
           </span>
+          {isExchanger && (
+            <>
+              {' · '}
+              {t('liquids.fullVolumeTube')}:{' '}
+              <span className="num" data-testid="liquids-full-volume-tube">
+                {tubeSide
+                  ? `${display(tubeSide.fullVolumeM3, 'volume', unitSystem, { rounding }).text} ${unitLabel('volume', unitSystem)}`
+                  : '—'}
+              </span>
+            </>
+          )}
         </p>
       )}
       <div className={styles.block}>

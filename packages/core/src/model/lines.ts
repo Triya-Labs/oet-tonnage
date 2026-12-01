@@ -109,6 +109,11 @@ export const EvaluatedLineSchema = LineItemSchema.extend({
   orderedKg: NonNegSchema.optional(),
   areaM2: NonNegSchema.optional(),
   volumeM3: NonNegSchema.optional(),
+  /**
+   * Lines flagged `installedDuringTest`: the volume the line takes out of the liquid and test water of its side,
+   * m³ (KERNEL §8.1; exchanger tubes their outside volume, §6.6). Added in M5; absent on older results.
+   */
+  displacedM3: NonNegSchema.optional(),
   basis: z.string(),
   provenance: z.array(ProvenanceSchema),
   buckets: BucketFlagsSchema,
@@ -202,5 +207,10 @@ export const EquipmentResultSchema = z.looseObject({
   primitives: z.array(PrimitiveResultSchema).optional(),
   /** Every part instance expanded, in line order. */
   parts: z.array(PartUseResultSchema).optional(),
+  /**
+   * Exchangers: the bundle weight per unit (KERNEL §6.6, PRD §9.6), Σ of the bundle lines' finished kg and
+   * allowance (added in M5; absent for other bodies and older results).
+   */
+  bundle: WeightTripleSchema.extend({ lineIds: z.array(z.string()) }).optional(),
 });
 export type EquipmentResult = z.infer<typeof EquipmentResultSchema>;

@@ -23,6 +23,8 @@ import {
   type QuickStartInput,
   type QuickStartSupport,
 } from './quickstart';
+import { ExchangerQuickStart } from './ExchangerQuickStart';
+import { QuickStartKindSwitch, type QuickStartKind } from './QuickStartKind';
 import styles from './QuickStartDialog.module.css';
 
 const LENGTH_FIELDS = [
@@ -74,7 +76,21 @@ function Field({
   );
 }
 
+/** The quick-start dialog: a vessel form, or an exchanger form (opened for a group named like exchangers). */
 export function QuickStartDialog() {
+  const target = useUiStore((s) => s.quickStart);
+  const doc = useProjectStore(selectDoc);
+  const group = doc?.subCategories.find((g) => g.id === (target?.subCategoryId ?? ''))?.name ?? '';
+  const [kind, setKind] = useState<QuickStartKind>(/exchanger/i.test(group) ? 'exchanger' : 'vessel');
+  const kindSwitch = <QuickStartKindSwitch kind={kind} onChange={setKind} />;
+  return kind === 'exchanger' ? (
+    <ExchangerQuickStart kindSwitch={kindSwitch} />
+  ) : (
+    <VesselQuickStart kindSwitch={kindSwitch} />
+  );
+}
+
+function VesselQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
   const target = useUiStore((s) => s.quickStart);
   const close = useUiStore((s) => s.closeQuickStart);
   const doc = useProjectStore(selectDoc);
@@ -110,7 +126,7 @@ export function QuickStartDialog() {
   const hintId = useId();
 
   useEffect(() => {
-    dialogRef.current?.querySelector<HTMLElement>('input')?.focus();
+    dialogRef.current?.querySelector<HTMLElement>('input[name="tag"]')?.focus();
   }, []);
 
   const errors: QuickStartErrors = { ...validateQuickStart(input), ...parseErrors };
@@ -224,6 +240,7 @@ export function QuickStartDialog() {
           <p id={hintId} className={styles.hint}>
             {t('quickstart.hint')}
           </p>
+          {kindSwitch}
         </div>
         <form
           className={styles.grid}

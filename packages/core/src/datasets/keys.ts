@@ -32,7 +32,7 @@ export interface DatasetGroup {
  * Registered dataset groups (docs/DATASETS.md §2). `pipe` and `tube` follow the oet-datasets 1.0.0 files;
  * the value columns of `flange` (massKg), `fitting` (massKg) and `section` (kgPerM) are the contract the M2
  * dataset threads build to; `bolting`, `preset`, `rules`, `heads` and `materials` rows pass through; `stress` rows need `stressMPa` for their consumers; `tubecount` rows (published tube counts, a test fixture for the
- * tube-count estimator, ADR-0058) need `count` and the mm dimensions.
+ * tube-count estimator, ADR-0061) need `count` and the mm dimensions.
  */
 export const DATASET_GROUPS = {
   pipe: {
