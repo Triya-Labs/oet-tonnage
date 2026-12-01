@@ -528,3 +528,13 @@ Context: ROADMAP M3 item 10, PRD §22 "First run": a sample project with one of 
 - **Home** gains "Open sample project" and "Take the tour", and the empty state points at the sample (no empty-screen start).
 
 Consequences: no persisted document shape change. Tests: `sample/sample.test.ts`, `sample/openSample.test.ts`, `tour/TourCard.test.tsx`, `store/ui.test.ts`, e2e `sample-tour.spec.ts`. Deferred: per-tab annotations in the sample (the tour covers the tabs; notes in the model would need a shape change), a Home "from sample" template picker beyond the button.
+
+## ADR-0048 — Package JSON files with sorted keys (2026-12-01, accepted)
+
+Context: issue #58. The package `contentHash` covers file bytes and `buildPackage` wrote each JSON file with `JSON.stringify`, so the hash depended on key order: a project edited in the app (keys in edit order) and the same project read back from a package (keys in schema order) hashed differently. ADR-0031 worked around it in the app by passing the document through `ProjectDocSchema` before export; the CLI and other callers were not covered, and a schema parse keeps insertion order inside records (e.g. `formDefaults`). Decision:
+
+- `buildPackage` writes `project.json`, `parts/*.json`, `packs/*.json`, `datasets/overrides.json` and `materials/specs.json` pretty-printed with every object's keys sorted (the order of `canonicalJson`, KERNEL §17.1, §18.1). Same content → same bytes → same `contentHash`, whatever the caller's key order.
+- `manifest.json` keeps its declared field order for readability; it is not covered by the content hash.
+- The app's schema-order pass (ADR-0031) is removed: the kernel now does it for every caller.
+
+Consequences: no persisted document shape change, no migration, `formatVersion` unchanged. Packages written before this still read and verify (the hash is recomputed over the stored bytes); re-exporting one gives a different `contentHash` once, as its key order changes. Tests: `packages/core/test/package/package.test.ts` (reversed key order gives identical files and hash; `project.json` keys sorted), `apps/web/src/package/actions.test.ts` (edit-order round trip, now without the app workaround).
