@@ -83,6 +83,7 @@ describe('DATASET_GROUPS', () => {
       'bolting',
       'fitting',
       'flange',
+      'heads',
       'materials',
       'pipe',
       'preset',

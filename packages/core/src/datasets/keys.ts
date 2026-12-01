@@ -31,7 +31,7 @@ export interface DatasetGroup {
 /**
  * Registered dataset groups (docs/DATASETS.md §2). `pipe` and `tube` follow the oet-datasets 1.0.0 files;
  * the value columns of `flange` (massKg), `fitting` (massKg) and `section` (kgPerM) are the contract the M2
- * dataset threads build to; `bolting`, `preset`, `rules` and `materials` rows pass through for their consumers.
+ * dataset threads build to; `bolting`, `preset`, `rules`, `heads` and `materials` rows pass through for their consumers.
  */
 export const DATASET_GROUPS = {
   pipe: {
@@ -78,6 +78,7 @@ export const DATASET_GROUPS = {
   section: { keys: [{ column: 'designation', kind: 'label' }], values: ['kgPerM'] },
   preset: { keys: [{ column: 'key', kind: 'label' }], values: [] },
   rules: { keys: [{ column: 'key', kind: 'label' }], values: [] },
+  heads: { keys: [{ column: 'type', kind: 'label' }], values: [], defaultDataset: 'heads.blank' },
   materials: { keys: [{ column: 'id', kind: 'text' }], values: [], defaultDataset: 'materials' },
 } as const satisfies Record<string, DatasetGroup>;
 
