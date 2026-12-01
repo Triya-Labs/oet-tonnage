@@ -7,6 +7,7 @@ import {
   EquipmentResultSchema,
   buildDatasetIndex,
   createEvaluationContext,
+  bodyCompartment,
   elementStackBodyBuilder,
   evaluateEquipment,
   headGeometry,
@@ -495,5 +496,38 @@ describe('element-stack body builder: head blank factors from heads.blank', () =
 
   it('the finished head mass is the same either way', () => {
     close(withData.result.lines[0]!.finishedKg, without.lines[0]!.finishedKg);
+  });
+});
+
+describe('bodyCompartment (UI-facing compartment of a vessel body, M3.6)', () => {
+  const cyl = (orientation: 'vertical' | 'horizontal', elements: Element[]): Equipment =>
+    equipment({
+      id: EQ,
+      type: orientation === 'vertical' ? 'vessel-vertical' : 'vessel-horizontal',
+      body: { kind: 'vessel', orientation, elements },
+    });
+
+  it('a horizontal 1000 ID × 2000 cylinder: full π/4·1²·2 m³, level range 0…1000, half level = half volume', () => {
+    // V = π/4 · D² · L = π/4 · 1² · 2 = π/2 = 1.5707963 m³; the segment at the mid height is exactly half.
+    const c = bodyCompartment(cyl('horizontal', [el(E1, { type: 'shell', length: 2000 })]), settings());
+    close(c?.fullVolumeM3, PI / 2);
+    expect(c?.levelRangeMm).toEqual({ min: 0, max: 1000 });
+    close(c?.volumeAtLevelM3(500), PI / 4);
+  });
+
+  it('one element alone, by id; an unknown id, a tube side and a body without volume model have none', () => {
+    const eq = cyl('vertical', [
+      el(E1, { type: 'shell', length: 2000 }),
+      el(E2, { type: 'shell', length: 1000 }),
+    ]);
+    // Element E2 alone: π/4 · 1² · 1 = 0.7853982 m³ over levels 0…1000 from its own bottom.
+    const c = bodyCompartment(eq, settings(), { elementId: E2 });
+    close(c?.fullVolumeM3, PI / 4);
+    expect(c?.levelRangeMm).toEqual({ min: 0, max: 1000 });
+    expect(bodyCompartment(eq, settings(), { elementId: uid('nope') })).toBeUndefined();
+    expect(bodyCompartment(eq, settings(), { side: 'tube' })).toBeUndefined();
+    expect(
+      bodyCompartment(equipment({ id: EQ, type: 'custom', body: { kind: 'custom', lump: {} } }), settings()),
+    ).toBeUndefined();
   });
 });
