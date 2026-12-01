@@ -121,7 +121,10 @@ export interface DisplacerRow {
   label: string;
   source: string;
   shopFitted: boolean;
-  /** Material volume from the kernel's primitives, m³; undefined when the line has none. */
+  /**
+   * Displaced volume, m³: the kernel's `displacedM3` (exchanger tubes: outside volume, KERNEL §6.6), else (older
+   * results) the material volume of the line's primitives; undefined when the line has neither.
+   */
   volumeM3: number | undefined;
   basis: string;
 }
@@ -138,7 +141,7 @@ export function displacerRows(result: EquipmentResult | null): DisplacerRow[] {
       label: l.label,
       source: l.source,
       shopFitted: l.flags.shopFitted !== false,
-      volumeM3: solid.get(l.id),
+      volumeM3: l.displacedM3 ?? solid.get(l.id),
       basis: l.basis,
     }));
 }
@@ -159,7 +162,7 @@ export interface LiquidColumnsOptions {
   scopes: readonly SelectOption[];
   exchanger: boolean;
   /** Kernel compartment per scope value (`WHOLE` or element id), for range hints and the % column. */
-  compartment: (scope: string) => Compartment | undefined;
+  compartment: (scope: string, side?: 'shell' | 'tube') => Compartment | undefined;
   /** Evaluated liquid line and kernel diagnostics by row id (the panel maps row index → id). */
   lines: ReadonlyMap<string, EvaluatedLine>;
   kernel: ReadonlyMap<string, ReadonlyMap<string, string>>;
@@ -178,7 +181,7 @@ export function liquidColumns(o: LiquidColumnsOptions): Column<LiquidRow>[] {
     o.kernel.get(row.id)?.get(field);
   const scopeOf = (row: LiquidRow) => row.elementId ?? WHOLE;
   const rangeText = (row: LiquidRow): string => {
-    const c = o.compartment(scopeOf(row));
+    const c = o.compartment(scopeOf(row), row.side);
     return c
       ? tf('liquids.levelRange', {
           min: display(c.levelRangeMm.min, 'length', unitSystem, opts).text,

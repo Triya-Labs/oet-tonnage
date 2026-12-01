@@ -136,6 +136,8 @@ export const en = {
     'Items flagged "installed during test" reduce the test water and the operating liquid by their material volume. Set the flag on the item in its tab (trays on, packing and demisters off by default).',
   'liquids.displacementEmpty': 'No item is flagged installed during test, so nothing displaces water.',
   'liquids.fullVolume': 'Full inside volume',
+  'liquids.fullVolumeShell': 'Full shell-side volume',
+  'liquids.fullVolumeTube': 'Tube side',
   'liquids.scopeWhole': 'Whole vessel',
   'liquids.scopeElement': 'Element {n}: {type}',
   'liquids.levelRange':
@@ -243,6 +245,7 @@ export const en = {
   'live.weights': 'Weights',
   'live.weightsHint': 'Weights update on every keystroke once an equipment is modelled.',
   'live.notComputed': 'not computed',
+  'weight.bundle': 'Tube bundle',
   'weight.fabrication': 'Fabrication',
   'weight.empty': 'Empty',
   'weight.operating': 'Operating',

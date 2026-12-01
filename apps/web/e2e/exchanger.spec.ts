@@ -155,3 +155,19 @@ test('quick-start-kettle-to-operating-liquid', async ({ page }) => {
   await page.getByRole('tab', { name: 'Exchanger' }).click();
   await expect(page.getByTestId('tema-designation')).toHaveText('Type BKU');
 });
+
+test('live-panel-shows-bundle-weight-and-tube-side-volume', async ({ page }) => {
+  await quickStartExchanger(page);
+  // The kernel's bundle weight appears under the five weights (exchangers only).
+  const bundle = page.getByTestId('weight-bundle');
+  await expect(bundle).toBeVisible();
+  await expect(bundle.locator('[data-live="true"]')).toBeVisible();
+  await expect(bundle).toContainText(/[1-9]/);
+  // The liquids panel (Elements tab) lists the tube-side volume next to the shell side.
+  await page.getByRole('tab', { name: 'Elements' }).click();
+  await expect(page.getByTestId('liquids-full-volume')).toContainText('Full shell-side volume');
+  await expect(page.getByTestId('liquids-full-volume-tube')).toHaveText(/^\d/);
+  // Test water: one line per side, summed in the hydrotest row; the bundle items show as displacers.
+  const displacers = page.getByRole('grid', { name: 'Items displacing liquid' });
+  await expect(displacers).toContainText('U-tubes');
+});

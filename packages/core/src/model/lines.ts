@@ -109,6 +109,11 @@ export const EvaluatedLineSchema = LineItemSchema.extend({
   orderedKg: NonNegSchema.optional(),
   areaM2: NonNegSchema.optional(),
   volumeM3: NonNegSchema.optional(),
+  /**
+   * Lines flagged `installedDuringTest`: the volume the line takes out of the liquid and test water of its side,
+   * m³ (KERNEL §8.1; exchanger tubes their outside volume, §6.6). Added in M5; absent on older results.
+   */
+  displacedM3: NonNegSchema.optional(),
   basis: z.string(),
   provenance: z.array(ProvenanceSchema),
   buckets: BucketFlagsSchema,

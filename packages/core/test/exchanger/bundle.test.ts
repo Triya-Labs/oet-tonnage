@@ -201,6 +201,28 @@ describe('side-wise hydrotest (AEL, horizontal, full)', () => {
   });
 });
 
+describe('displacedM3 on the result lines (what the liquids panel lists, ADR-0063)', () => {
+  const r = run(ael());
+  it('tubes: their outside volume in the shell, 0.05352811875π m³ (not their metal volume)', () => {
+    close(line(r, tubeLineId(EQ))?.displacedM3, TUBES_OUT);
+  });
+  it('tie rods + spacers: their material volume, 0.0008496π + 0.00084354424π m³', () => {
+    close(line(r, `${EQ}:tie-rods`)?.displacedM3, RODS + SPACERS);
+  });
+  it('partition plate: 0.006 m³; lines that do not displace carry none', () => {
+    close(line(r, `${EQ}:partition-plates`)?.displacedM3, PARTITION);
+    expect(line(r, tubesheetLineId(EQ, 0))?.displacedM3).toBeUndefined();
+    expect(line(r, `${SHELL.id}:element`)?.displacedM3).toBeUndefined();
+  });
+  it('the shell-side water deducts exactly the shell-side lines’ displacedM3', () => {
+    const shellSide = [tubeLineId(EQ), `${EQ}:tie-rods`].map((id) => line(r, id)!.displacedM3!);
+    close(
+      prim(r, `${EQ}:test-water:site:shell:displaced`)?.finishedKg,
+      -shellSide.reduce((a, v) => a + v, 0) * 1000,
+    );
+  });
+});
+
 describe('side-wise operating liquids', () => {
   it('shell side at 50 %: half the gross, half of each bundle displacer (linear over the shell ID)', () => {
     // Horizontal: levels 0 … 1000 (bottom of shell ID). 50 % → 500 mm → gross 0.75π; bundle items span
