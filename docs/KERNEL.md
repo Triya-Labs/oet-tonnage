@@ -316,3 +316,49 @@ entered (PartInstance.inputValues)  >  table (a table driving it, keyed on anoth
 ### 15.6 Packs
 
 `loadPack(unknown)` validates `PackSchema`, then every part (`validatePart`, paths `parts.<i>.…`), then duplicate part id + version (`pack.duplicate-part`) and duplicate table names (`pack.duplicate-table`). Any error refuses the pack (`pack.invalid` for schema problems), so a broken pack never reaches the library; diagnostics carry the pack id. Projection table and pad rule are validated by the schema and used by the nozzle builder.
+
+## 16. Evaluation pipeline (`evaluate/`, ARCHITECTURE §3, ADR-0018)
+
+`createEvaluationContext(project, env)` builds the per-project libraries once; `evaluateEquipment(ctx, equipment)` runs the pipeline for one equipment (the UI passes the edited copy of the open equipment); `evaluateProject(project, env)` does both for every equipment and rolls up. Pure, deterministic (two runs are deep-equal), never throws: every problem is a `Diagnostic` on the result.
+
+### 16.1 Inputs and settings
+
+- `env` (all optional): `datasets` (a loaded `DatasetIndex`), `datasetOverrides.pack` / `.library`, `materials` (families + built-in and library specs, KERNEL §14), `parts.builtin` / `.library`, installed `packs`, and `builders` that replace or add to `DEFAULT_BUILDERS`. The project supplies its own layer of each: `scoped.specs`, `scoped.parts`, `scoped.datasetOverrides`; of the installed packs only those `scoped.packs` references are used (`evaluate.pack-missing` when one is not installed, `evaluate.pack-version-mismatch` when another version is).
+- `resolveSettings(project.settings, equipment.settingsOverride)`: each set field replaces the project's; the rule matrix is overridden row by row. Allowance cells and form-defaults have their own override fields and are applied where they are read (§9, §14).
+- Context diagnostics (material and part catalogue, packs, rejected dataset overrides) belong to the project and are reported once, in `ProjectResult.diagnostics`, not on each equipment.
+
+### 16.2 Builders
+
+Sections in pipeline and BOM order: `body`, `nozzles`, `supports`, `internals`, `piping`, `platforms`, `insulation`, `lining`, `attachments`. A `Builder(ctx: { equipment, settings, datasets })` returns `{ items, diagnostics, compartments?, testSides? }`; an item is a finished `LineItem` or a `PartRef` (part instance + line id, source, sourceId, equipment-relative path, label, flags, bucket override, extra bindings) that evaluate/ expands (step 4), plus where it sits (`elementId`, `side`, `levelRangeMm`) for displacement. Only the body builder supplies `compartments` (inside volumes, §8.1) and `testSides`. A builder that throws is an `evaluate.builder-failed` error and its rows are skipped.
+
+`DEFAULT_BUILDERS` (M1.10):
+
+| Section | Builds | Line id |
+| --- | --- | --- |
+| `body` | custom body: one `fixed` line per bucket given in `lump`, category `loose`, bucket override = only that bucket (lump weights are per-bucket totals, not additive) | `<equipmentId>:lump:<bucket>` |
+| `supports` | each item's part instance | `<itemId>:part` |
+| `internals` | items of kind `part`, with the item's `shopFitted` / `installedDuringTest` flags | `<itemId>:part` |
+| `attachments` | part instance, or loose weight: `fixed` line, category `loose`; `bucket: 'empty'` adds `bucketOverride { empty: true }`, `operating` follows the `loose` row | `<itemId>:part`, `<itemId>:loose` |
+
+Everything else waits for its builder (element stack and nozzles M3, trays/packing/demisters, piping, platforms, insulation, lining M3, exchanger M5, tank M6): rows of a section without a builder, vessel/exchanger elements, the tube bundle and the tank body are reported once per section as `evaluate.builder-missing` (warning, path = section) with a count, so a partial weight never looks complete.
+
+### 16.3 Part expansion and bindings
+
+Per `PartRef`: `findPart` (diagnostic paths `<path>.partId` / `.partVersion`); an unknown part gives no line. Bindings: `shell.ID/OD/t` from the first `shell` element of a vessel or exchanger (ID basis: OD = d + 2t; OD basis: ID = d − 2t) or, for tanks, the tank diameter and the first course thickness; `element.ID/OD/t` from the instance's `elementId` (unknown element → `evaluate.element-unknown`, defaults used); then the builder's own (`nozzle.NPS`). A part with an input bound to `equipment.emptyKg` / `equipment.operatingKg` and no entered value is expanded in a **second pass** with the first pass's totals (modelled + allowance) of the empty and operating buckets, all other lines and the liquids included; its line keeps its position in the list.
+
+### 16.4 Lines, buckets, liquids, allowance
+
+- Each primitive: material by `primitiveMaterialRequest` (skipped for rate kinds with no spec), geometry with the material density and the dataset resolvers (§1.1, §14.4). Line mass by `sumLineMass` (§1).
+- `EvaluatedLine`: `finishedKg`; `areaM2` = Σ signed primitive areas, `volumeM3` = Σ material volume of density primitives + Σ `volumeM3 × qty` of `volume` primitives (a liquid line's net liquid volume), both floored at 0 and omitted when no primitive has one; `orderedKg` is not set until heads and tank plates define it. `provenance`: the part (and pack rows), then each dataset row once. `buckets` by `resolveBuckets` (§8.1) with the project matrix and the equipment's row overrides; `allowancePct` by `allowancePct` (§9) with the equipment maturity and cell overrides.
+- **Basis** (§11): a one-primitive line is the primitive's basis; otherwise `<local id>: <primitive basis>; … ⇒ <line kg> kg`, where the local id is the primitive id without the `<lineId>:` prefix. A primitive whose value came from a dataset row appends `[<describeProvenance>]`, e.g. `[pipe.b36 v1.0.0 row 6|40 (project override)]`. The part's input and expression lines go to `EquipmentResult.parts[].basis` (the PDF appendix, PRD §19.7).
+- **Liquids and test water** (§8): only when the body builder supplied `compartments`. Displacers are the evaluated item lines flagged `installedDuringTest` (material volume from geometry, else `finishedKg / ρ` of the first resolved material), with the builder's placement. A custom body has none (its lump carries them); liquids entered on it, or on a body without a volume model, give `evaluate.volume-missing` (path `liquids`), and so does the hydrotest of a body without a volume model (path `hydrotest`) unless `waterWeightOverride` is set. Test water density: `resolveTestWaterDensity` with the equipment override.
+- `weights = weightTriples(lines)` (§9), per unit.
+- **Maturity warnings** (PRD §7, `maturity.mismatch`): at `detailed` or `vendor-verified`, a vessel, exchanger or tank with no nozzles, and a vessel or exchanger with no supports.
+- Diagnostic order: builder and maturity diagnostics, then per line in line order (part lookup, expansion, material, geometry, line mass), then liquids.
+
+### 16.5 Results
+
+- `EquipmentResult` (DATA-MODEL §5): `equipmentId`, `lines` (builder order, then liquids and test water), `weights`, `diagnostics`, `primitives` (every primitive: signed measures × qty, the material `{ specId, specName, familyId, form }` for the MTO, basis) and `parts` (per expanded instance: version, layer, inputs `{ name, value, unit, source }`, basis lines).
+- `EquipmentEvaluation.resolved` is what a snapshot freezes besides the inputs (DATA-MODEL §7): the project `settings`, the `parts` versions expanded (first-use order), `datasetRows` (`used()`) and `datasetVersions` (`usedVersions()`).
+- `ProjectResult`: `equipment` (one evaluation each, project order), `totals` (Σ weights × `qty`), `subCategories` (Σ × qty per sub-category in `order`; an unknown id follows with `evaluate.subcategory-unknown`), `softItems` (datasheet/preliminary equipment by fabrication total × qty, heaviest first, PRD §7) and the project `diagnostics`.
+- Performance (§12): libraries are built once per project, compiled parts and materials are memoised; a 300-line equipment of parts and loose weights evaluates in about 8 ms in Node (the M1.13 benchmark fixture is the gate).

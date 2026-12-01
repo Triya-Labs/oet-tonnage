@@ -91,6 +91,7 @@ evaluateProject(project, { datasets, library, profile }) → ProjectResult
 ```
 
 - Every step is a pure function of its inputs. No step reads IndexedDB or the DOM.
+- Contract: `docs/KERNEL.md` §16 (ADR-0018). Builders are registered by section (`DEFAULT_BUILDERS`); a section with rows and no builder yet is reported, never silently skipped.
 - `ProjectResult` is fully serialisable; snapshots store it alongside resolved inputs.
 - The UI debounces edits (≈50 ms) and re-runs `evaluateEquipment` for the open equipment, and `evaluateProject` lazily for tree totals. Budget: 300-line equipment < 50 ms.
 - Builders are *templates over primitives*: a builder never computes a weight; it emits primitives with dimensions (or expressions) and category tags. A custom part can produce the identical primitive tree by hand.
@@ -160,3 +161,4 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0015 | `buckets/` + `allowance/`: PRD §6 default matrix, site-fitted mask, liquids and test water as `volume` line items, caller-supplied compartments, level-aware displacement, exchanger test water both sides |
 | 0016 | `datasets/`: caller-supplied loaders, per-group natural keys with canonical labels, fixed layer order with sparse overrides, provenance + `used()` rows for snapshots |
 | 0017 | `parts/`: tables drive inputs (entered > table > binding > default), label params verbatim except an `nps` naming inputs, failed expressions keep their text, layers builtin ← pack ← library ← project, pack tables replace part tables by name, missing pinned version → highest with a warning |
+| 0018 | `evaluate/`: context once per project, builder registry by section with `evaluate.builder-missing`, volumes from the body builder, custom lumps per bucket, second pass for equipment-weight bindings, `EquipmentResult` gains optional `primitives` and `parts` |

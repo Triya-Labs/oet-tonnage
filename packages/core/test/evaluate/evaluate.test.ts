@@ -260,6 +260,13 @@ describe('evaluateEquipment: custom lump body', () => {
     );
   });
 
+  it('a v1 result written before primitives/parts still parses, and unknown keys are kept', () => {
+    const old = { equipmentId: EQ, lines: [], weights: run(eq).result.weights, diagnostics: [], cgMm: 1200 };
+    const parsed = EquipmentResultSchema.safeParse(old);
+    expect(parsed.success).toBe(true);
+    expect(parsed.data).toMatchObject({ cgMm: 1200 });
+  });
+
   it('the result validates against EquipmentResultSchema', () => {
     const { result } = run(eq);
     expect(EquipmentResultSchema.safeParse(result).success).toBe(true);
