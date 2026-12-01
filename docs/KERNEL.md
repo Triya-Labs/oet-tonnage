@@ -499,7 +499,7 @@ Placement: `elementId` and `levelRangeMm = [elevation, elevation + height]` for 
 
 ### 18.1 Layout and integrity
 
-`.tonnage.zip`, plain pretty-printed JSON inside:
+`.tonnage.zip`, plain pretty-printed JSON inside. Every JSON file but the manifest is written with object keys sorted (the order of `canonicalJson`), so its bytes, and the content hash over them, depend on content only, not on the key order of the document in memory (ADR-0048):
 
 | Path | Content |
 | --- | --- |
