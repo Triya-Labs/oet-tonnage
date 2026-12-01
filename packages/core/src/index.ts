@@ -171,3 +171,19 @@ export {
   type MigrateIssue,
   type MigrateResult,
 } from './model/migrations/index';
+
+// ── units/: SI storage, display conversion, rounding table, parsing (docs/KERNEL.md §13) ────────
+export {
+  QUANTITIES,
+  UNIT_FACTORS,
+  dimensionOf,
+  fromDisplay,
+  storageUnit,
+  toDisplay,
+  unitLabel,
+  type Dimension,
+  type Quantity,
+} from './units/quantities';
+export { DEFAULT_ROUNDING, roundToStep, roundingStep } from './units/rounding';
+export { NOT_A_NUMBER_TEXT, display, type DisplayOptions, type Displayed } from './units/display';
+export { parse, type ParseErrorCode, type ParseResult } from './units/parse';
