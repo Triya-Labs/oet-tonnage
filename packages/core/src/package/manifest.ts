@@ -1,4 +1,4 @@
-// The `.tonnage.zip` package manifest and file layout (docs/DATA-MODEL.md §8, KERNEL §18, ADR-0020).
+// The `.tonnage.zip` package manifest and file layout (docs/DATA-MODEL.md §8, KERNEL §18, ADR-0019).
 import { z } from 'zod/v4';
 import { ContentHashSchema } from '../model/project';
 import { DatasetOverrideSchema, EngineerProfileSchema } from '../model/settings';

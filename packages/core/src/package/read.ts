@@ -1,4 +1,4 @@
-// Package reading and validation (docs/KERNEL.md §18.3, PRD §18, ADR-0020): unzip → manifest → migrate the
+// Package reading and validation (docs/KERNEL.md §18.3, PRD §18, ADR-0019): unzip → manifest → migrate the
 // project → integrity (package and snapshot hashes) → typed contents. Never throws.
 import { strFromU8 } from 'fflate';
 import { migrate } from '../model/migrations/index';

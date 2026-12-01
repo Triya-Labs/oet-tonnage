@@ -1,4 +1,4 @@
-// Project-scoped import (docs/KERNEL.md §18.4, PRD §18, ADR-0020): custom data from a package lands as
+// Project-scoped import (docs/KERNEL.md §18.4, PRD §18, ADR-0019): custom data from a package lands as
 // project-scoped copies, never in the recipient's global library; equipment and line ids are preserved; an
 // equipment that already exists is merged as a new revision or added as a copy. Pure; never throws.
 import { datasetKey } from '../datasets/keys';

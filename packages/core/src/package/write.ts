@@ -1,4 +1,4 @@
-// Package export (docs/KERNEL.md §18.2, PRD §18, ADR-0020): a self-contained `.tonnage.zip` with the project (or
+// Package export (docs/KERNEL.md §18.2, PRD §18, ADR-0019): a self-contained `.tonnage.zip` with the project (or
 // selected equipment), the custom data it references from outside the project, assets and optional reports.
 import { datasetKey } from '../datasets/keys';
 import {

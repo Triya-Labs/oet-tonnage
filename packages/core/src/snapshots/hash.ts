@@ -1,4 +1,4 @@
-// Content hashing for snapshots and packages (docs/KERNEL.md §17.1, DATA-MODEL §7, ADR-0020): canonical JSON
+// Content hashing for snapshots and packages (docs/KERNEL.md §17.1, DATA-MODEL §7, ADR-0019): canonical JSON
 // (RFC 8785 style) and a dependency-free SHA-256 (FIPS 180-4). Pure and synchronous, so the kernel can hash in
 // Node, a worker or the browser without WebCrypto (whose digest is async and a global).
 import { strToU8 } from 'fflate';

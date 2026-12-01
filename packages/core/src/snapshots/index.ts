@@ -1,4 +1,4 @@
-// snapshots/: issue revision, content hash, verification (docs/KERNEL.md §17, DATA-MODEL §7, PRD §17, ADR-0020).
+// snapshots/: issue revision, content hash, verification (docs/KERNEL.md §17, DATA-MODEL §7, PRD §17, ADR-0019).
 // A snapshot freezes one equipment's inputs, the resolved settings, part versions and dataset rows, and the full
 // result. Pure: ids, timestamps and the engineer profile are passed in.
 import { evaluateEquipment, type EquipmentEvaluation, type EvaluationContext } from '../evaluate/equipment';

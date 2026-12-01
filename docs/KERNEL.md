@@ -363,7 +363,7 @@ Per `PartRef`: `findPart` (diagnostic paths `<path>.partId` / `.partVersion`); a
 - `ProjectResult`: `equipment` (one evaluation each, project order), `totals` (Σ weights × `qty`), `subCategories` (Σ × qty per sub-category in `order`; an unknown id follows with `evaluate.subcategory-unknown`), `softItems` (datasheet/preliminary equipment by fabrication total × qty, heaviest first, PRD §7) and the project `diagnostics`.
 - Performance (§12): libraries are built once per project, compiled parts and materials are memoised; a 300-line equipment of parts and loose weights evaluates in about 8 ms in Node (the M1.13 benchmark fixture is the gate).
 
-## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0020)
+## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 
 "Issue revision" freezes one equipment: its inputs, the resolved settings, part versions and dataset rows, and the full result. Pure: ids, timestamps and the engineer profile are passed in.
 
@@ -380,7 +380,7 @@ Per `PartRef`: `findPart` (diagnostic paths `<path>.partId` / `.partVersion`); a
 - `issueRevision(ctx, equipmentId, { id, issuedAt, preparedBy, appVersion, rev?, reason?, nextWorkingRev? })` evaluates the equipment as stored in `ctx.project` and returns a **new** project: snapshot appended, the equipment's `workingRev` = `nextWorkingRev ?? nextRevLabel(rev)`, `updatedAt` = `issuedAt`. `rev` defaults to the working rev. Refused: unknown equipment (`snapshot.equipment-unknown`), a rev label already issued for that equipment (`snapshot.rev-exists`; snapshots are immutable). A result with evaluation errors is issued with a `snapshot.has-errors` warning.
 - `nextRevLabel`: a trailing number increments keeping its width (`0` → `1`, `R09` → `R10`); trailing letters count like spreadsheet columns keeping case (`A` → `B`, `Z` → `AA`); otherwise `-1` is appended.
 
-## 18. Packages and diff (`package/`, PRD §18, DATA-MODEL §8, ADR-0020)
+## 18. Packages and diff (`package/`, PRD §18, DATA-MODEL §8, ADR-0019)
 
 ### 18.1 Layout and integrity
 

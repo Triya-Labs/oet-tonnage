@@ -1,4 +1,4 @@
-// Deterministic zip read/write for `.tonnage.zip` packages (docs/KERNEL.md §18.1, ADR-0020), over fflate.
+// Deterministic zip read/write for `.tonnage.zip` packages (docs/KERNEL.md §18.1, ADR-0019), over fflate.
 import { unzipSync, zipSync, type Zippable } from 'fflate';
 
 /** Package files: path inside the zip → bytes. */
