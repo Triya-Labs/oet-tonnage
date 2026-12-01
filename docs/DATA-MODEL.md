@@ -76,6 +76,8 @@ interface MaterialSpec {                                // PRD §14
   aliases: string[];                                    // datasheet names that resolve here ("SS316L")
   scope: 'builtin' | 'library' | 'project'; note?: string;
 }
+// Families (familyId → name, default density, aliases) are rows of the `materials` dataset, not persisted here;
+// specs layer builtin ← library ← project by id; resolution and name matching: KERNEL §14 (ADR-0014).
 
 interface DatasetOverride {                             // sparse row override (DATASETS §3)
   id: string; dataset: string;                          // e.g. "flange.texasflange"

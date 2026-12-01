@@ -124,6 +124,21 @@ Context: M1.2 implements every KERNEL §1 primitive. The table fixes the formula
 
 Consequences: no persisted shape changes. `evaluate/` (M1.10) composes line basis strings from the primitive ones and attaches the material label. Ordered weight for cone blanks and pipe/tube stock lengths is not specified in KERNEL §1 and is tracked as a follow-up.
 
+## ADR-0014 — `materials/`: library layering, name lookup and resolution order (2026-12-01, accepted)
+
+Context: M1.6 builds `core/materials` (PRD §14, Q16). The PRD fixes family → spec × form, density per family with per-spec override, form-defaults project → equipment → item, and that datasheet names such as "SS316L" or "CS" resolve to the project's chosen spec. It leaves open where families live, how user specs combine with built-ins, how names are matched, what an ambiguous or wrong-form name does, and what happens when a spec is missing. Decision (spec in `docs/KERNEL.md` §14):
+
+- **Families are dataset rows, not persisted shapes.** `MaterialFamily` (`id`, `name`, `density?`, `aliases?`, `provenance?`) is a runtime type with a zod schema in `materials/`; `datasets/` hands over the override-layered `materials` rows and M2 item 5 maps them onto it. No schema version change. A family may lack a density (nickel alloys); its specs then carry one.
+- **Specs layer builtin ← library ← project by id.** A same-id spec in a higher layer replaces the lower one, which is how a user overrides a built-in's density without editing it (reset = delete the copy), and keeps the built-in's place in lists. Packs carry no specs (DATA-MODEL §6 `Pack` has none).
+- **Normalised matching, deliberately modest.** Case, whitespace, hyphens/dashes, underscores and dots are ignored; nothing else (no "Gr" stripping, no fuzzy matching) because a wrong silent match changes density and cost. Users add aliases for anything else.
+- **Equivalents are same-family specs of the requested form.** "Equivalent/alias names" (PRD §14) are the `aliases` field; when a spec name matches only other forms and its family has a spec of the requested form, that one is used with an info diagnostic. Family names ("CS") resolve the same way. Cross-family equivalence (SA-516-70 ≡ IS 2062 grade) is not modelled; list it as an alias.
+- **Ties prefer the effective form-default**, then the highest layer, then listing order with a warning. This is what "resolves to the project's chosen spec" means.
+- **An explicit spec id is never substituted.** Used with a different form, it warns (`material.form-mismatch`) but keeps the user's pick.
+- **Unknown item spec warns and falls back to the form-default** rather than weighing 0, because a real density is far closer than nothing and the BOM basis names the spec actually used. An unknown project default is an error and leaves the primitive without density, so geometry reports it and the line weighs 0. Diagnostics about a default appear only when the default is used, so one broken default does not flood unrelated lines.
+- **Default form per primitive kind** when neither primitive nor builder sets one: plate for plate/shell kinds, pipe for pipe and coils, tube, section, forging for solid revolve/extrude, none for rate kinds.
+
+Consequences: builders and `evaluate/` call `createMaterialResolver` once per equipment and `materialGeometryContext` per primitive; the rate card and MTO key on `familyId`/`form`/`specId` from `ResolvedMaterial`. The defaults above (separator set, kind → form) have product impact and are revisitable via a "Review:" issue.
+
 ## ADR-0015 — `buckets/` + `allowance/`: what KERNEL §8–9 left open (2026-12-01, accepted)
 
 Context: M1.8 implements the rule matrix, liquids, test water, displacement and the allowance matrix. KERNEL §8 gives the formulas but not where volumes come from, how shop and site test water (which differ) fit lines that land in buckets, what "site-fitted" means outside trays, or how displacement relates to a liquid level. Decision (spec now in KERNEL §8.1 and §9):
