@@ -96,6 +96,8 @@ export default defineConfig({
     chunkSizeWarningLimit: 650,
     sourcemap: true,
     rollupOptions: {
+      // lab.html: shared components in isolation for e2e and screenshots (ADR-0030).
+      input: { main: 'index.html', lab: 'lab.html' },
       output: {
         // Vendored datasets and built-in parts are lazy chunks named `chunk-ds-*`: loaded after the shell
         // paints, precached for offline use, and outside the initial-bundle budget (scripts/size-budget.mjs).

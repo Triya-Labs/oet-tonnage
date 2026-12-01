@@ -1,0 +1,148 @@
+// Pasting a spreadsheet block into an EditableTable (UI-DESIGN §4, ADR-0030): which pasted column
+// goes to which table column, whether the first pasted row is a header, and the rows that result.
+// Pure: the component asks for a plan, shows it in the mapping dialog, then commits it in one change.
+
+import { isEditable, parseCell, type Column } from './columns';
+
+/** For each pasted column, the id of the table column it fills, or null to skip it. */
+export interface PasteMapping {
+  hasHeader: boolean;
+  targets: (string | null)[];
+}
+
+/** `overwrite`: fill from the focused row down, adding rows past the end. `append`: add new rows. */
+export type PasteMode = 'overwrite' | 'append';
+
+export interface PasteProblem {
+  /** 1-based row of the pasted block, counting a header row, as the user sees it in Excel. */
+  line: number;
+  columnId: string;
+  text: string;
+  message: string;
+}
+
+export interface PasteResult<R> {
+  rows: R[];
+  /** Ids of the rows written, in order. */
+  rowIds: string[];
+  /** Cells that did not parse; they keep the row's previous (or default) value. */
+  problems: PasteProblem[];
+}
+
+function normaliseHeader(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/\(.*?\)|\[.*?\]/g, ' ')
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim();
+}
+
+function headerNames<R>(column: Column<R>): string[] {
+  return [column.header, column.id, ...(column.aliases ?? [])].map(normaliseHeader);
+}
+
+/** The table column a pasted header names, if any. */
+export function matchHeader<R>(columns: readonly Column<R>[], text: string): Column<R> | undefined {
+  const key = normaliseHeader(text);
+  if (key === '') return undefined;
+  return columns.find((c) => isEditable(c) && headerNames(c).includes(key));
+}
+
+/** A first row is a header when at least half of its non-empty cells name a table column. */
+export function detectHeader<R>(columns: readonly Column<R>[], firstRow: readonly string[]): boolean {
+  const filled = firstRow.filter((c) => c.trim() !== '');
+  if (filled.length === 0) return false;
+  const named = filled.filter((c) => matchHeader(columns, c) !== undefined).length;
+  return named * 2 >= filled.length;
+}
+
+/**
+ * The first guess shown in the mapping dialog: by header name when the block has a header row,
+ * otherwise left to right over the editable columns, starting at `startColumnId`.
+ */
+export function guessMapping<R>(
+  columns: readonly Column<R>[],
+  grid: readonly (readonly string[])[],
+  startColumnId?: string,
+): PasteMapping {
+  const width = grid[0]?.length ?? 0;
+  const first = grid[0] ?? [];
+  if (detectHeader(columns, first)) {
+    const used = new Set<string>();
+    const targets = first.map((cell) => {
+      const hit = matchHeader(columns, cell);
+      if (!hit || used.has(hit.id)) return null;
+      used.add(hit.id);
+      return hit.id;
+    });
+    return { hasHeader: true, targets };
+  }
+  return { hasHeader: false, targets: positionalTargets(columns, width, startColumnId) };
+}
+
+export function positionalTargets<R>(
+  columns: readonly Column<R>[],
+  width: number,
+  startColumnId?: string,
+): (string | null)[] {
+  const editable = columns.filter(isEditable);
+  const start = Math.max(
+    0,
+    editable.findIndex((c) => c.id === startColumnId),
+  );
+  return Array.from({ length: width }, (_, i) => editable[start + i]?.id ?? null);
+}
+
+/** Key under which a confirmed mapping is remembered for later pastes of the same shape. */
+export function mappingKey(grid: readonly (readonly string[])[], hasHeader: boolean): string {
+  const width = grid[0]?.length ?? 0;
+  return hasHeader ? `${width}|${(grid[0] ?? []).map(normaliseHeader).join('|')}` : `${width}`;
+}
+
+/** Rows of the block that carry data: the header (if any) and blank lines are dropped. */
+export function dataLines(
+  grid: readonly (readonly string[])[],
+  hasHeader: boolean,
+): { line: number; cells: readonly string[] }[] {
+  return grid
+    .map((cells, i) => ({ line: i + 1, cells }))
+    .slice(hasHeader ? 1 : 0)
+    .filter(({ cells }) => cells.some((c) => c.trim() !== ''));
+}
+
+/** Applies a pasted block to the rows. Never throws; cells that do not parse become problems. */
+export function applyPaste<R>(args: {
+  columns: readonly Column<R>[];
+  rows: readonly R[];
+  getRowId: (row: R) => string;
+  createRow: () => R;
+  grid: readonly (readonly string[])[];
+  mapping: PasteMapping;
+  mode: PasteMode;
+  /** First row to overwrite (overwrite mode). */
+  startRow: number;
+}): PasteResult<R> {
+  const { columns, getRowId, createRow, grid, mapping, mode } = args;
+  const byId = new Map(columns.filter(isEditable).map((c) => [c.id, c]));
+  const out = [...args.rows];
+  const rowIds: string[] = [];
+  const problems: PasteProblem[] = [];
+  let target = mode === 'append' ? out.length : Math.max(0, Math.min(args.startRow, out.length));
+
+  for (const { line, cells } of dataLines(grid, mapping.hasHeader)) {
+    let row = target < out.length ? out[target]! : createRow();
+    cells.forEach((text, i) => {
+      const id = mapping.targets[i];
+      const column = id ? byId.get(id) : undefined;
+      if (!column?.set) return;
+      const parsed = parseCell(column, text, row);
+      if (parsed.ok) row = column.set(row, parsed.value);
+      else problems.push({ line, columnId: column.id, text, message: parsed.message });
+    });
+    if (target < out.length) out[target] = row;
+    else out.push(row);
+    rowIds.push(getRowId(row));
+    target += 1;
+  }
+  return { rows: out, rowIds, problems };
+}
