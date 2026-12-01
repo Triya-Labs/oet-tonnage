@@ -25,6 +25,7 @@ export {
   headInput,
 } from './elements';
 export { insulationBuilder } from './insulation';
+export * from './tank/index';
 export { liningBuilder } from './lining';
 export { DEFAULT_COIL_PITCH_ADD_MM, FITTING_KINDS_WITH_DATA, pipingBuilder } from './piping';
 export {
