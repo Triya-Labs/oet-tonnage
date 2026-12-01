@@ -49,9 +49,7 @@ export function evaluatePrimitive(
   const g = primitiveGeometry(p, { ...materialGeometryContext(m), ...deps.resolvers });
   diagnostics.push(...g.diagnostics);
   const provenance = [...g.provenance, ...extraProvenance];
-  const basis = provenance.length
-    ? `${g.basis} [${provenance.map(describeProvenance).join('; ')}]`
-    : g.basis;
+  const basis = provenance.length ? `${g.basis} [${provenance.map(describeProvenance).join('; ')}]` : g.basis;
   const result: PrimitiveResult = {
     lineId,
     id: p.id,

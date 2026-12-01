@@ -58,7 +58,10 @@ export function evaluatePart(
     diagnostics.push(...o.diagnostics);
     primitives.push(o.result);
   }
-  const sum = sumLineMass(id, primitives.map((p) => p.finishedKg));
+  const sum = sumLineMass(
+    id,
+    primitives.map((p) => p.finishedKg),
+  );
   diagnostics.push(...sum.diagnostics);
   let basis: string;
   if (primitives.length === 0) basis = 'no primitives → 0 kg';

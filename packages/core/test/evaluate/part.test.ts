@@ -114,7 +114,10 @@ describe('evaluatePart (part authoring test harness, KERNEL §16.11)', () => {
   it('a draft with a typo weighs that primitive 0 and says where; the rest still weigh', () => {
     const draft: Part = {
       ...SADDLE,
-      primitives: [{ ...SADDLE.primitives[0]!, params: { w: '0.3*DD', h: 'h_web', t: 10 } }, SADDLE.primitives[2]!],
+      primitives: [
+        { ...SADDLE.primitives[0]!, params: { w: '0.3*DD', h: 'h_web', t: 10 } },
+        SADDLE.primitives[2]!,
+      ],
     };
     const ev = evaluatePart(ctx(), draft, { qty: 1 }, { bindings: BINDINGS });
     expect(ev.primitives[0]!.finishedKg).toBe(0);
