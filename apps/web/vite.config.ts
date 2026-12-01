@@ -39,6 +39,42 @@ function contentSecurityPolicy(): Plugin {
   };
 }
 
+/**
+ * Static-host headers (Cloudflare Pages / Netlify `_headers` format), emitted next to index.html so the policy
+ * has one source (CSP above). The header adds what a meta tag cannot: `frame-ancestors`. The service worker and
+ * HTML revalidate on every load so a deploy is seen at once (the update banner then offers it); hashed assets
+ * are immutable.
+ */
+export const HEADERS = `/*
+  Content-Security-Policy: ${CSP}; frame-ancestors 'none'
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
+  Cross-Origin-Opener-Policy: same-origin
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/sw.js
+  Cache-Control: no-cache
+
+/index.html
+  Cache-Control: no-cache
+
+/manifest.webmanifest
+  Cache-Control: no-cache
+`;
+
+function staticHostHeaders(): Plugin {
+  return {
+    name: 'tonnage:headers',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: '_headers', source: HEADERS });
+    },
+  };
+}
+
 /** apps/web/package.json version, printed in report headers and footers (ARCHITECTURE §8). */
 export const APP_VERSION = (
   JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }
@@ -49,6 +85,7 @@ export default defineConfig({
   plugins: [
     react(),
     contentSecurityPolicy(),
+    staticHostHeaders(),
     VitePWA({
       // Updates never force a reload mid-edit: the app shows a banner and the user chooses (PRD §21).
       registerType: 'prompt',
@@ -76,6 +113,8 @@ export default defineConfig({
         // Precache the whole app so it works with no network after the first load (PRD §21).
         // ttf: the subset report fonts, so PDFs can be generated offline (ADR-0004).
         globPatterns: ['**/*.{js,css,html,svg,png,woff2,ttf,webmanifest,json}'],
+        // lab.html is the component lab for e2e and screenshots; it is not part of the offline app.
+        globIgnores: ['lab.html', 'assets/lab-*'],
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },

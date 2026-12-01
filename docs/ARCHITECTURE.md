@@ -136,7 +136,7 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 
 ## 7. Security, privacy, offline
 
-- Content-Security-Policy (set in `apps/web/vite.config.ts`, injected into the built `index.html`; the dev server runs without it): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'`. No inline script or style anywhere. `frame-ancestors` cannot be set from a meta tag; the static host should send it as a header. The e2e suite fails on any CSP violation or request to another origin.
+- Content-Security-Policy (set in `apps/web/vite.config.ts`, injected into the built `index.html`; the dev server runs without it): `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' blob: data:; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'`. No inline script or style anywhere. `frame-ancestors` cannot be set from a meta tag; the build emits `dist/_headers` with the same policy plus `frame-ancestors 'none'`, caching and hardening headers (ADR-0044). The e2e suite fails on any CSP violation or request to another origin.
 - No analytics, no error reporting service, no fonts from CDNs (self-host a variable font, subset).
 - Service worker precaches the app shell and datasets; works with no network after first load.
 - Reference images embedded in packages are stored as blobs; the app never uploads anything anywhere.
@@ -145,7 +145,7 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 
 - Tooling: pnpm workspaces, TypeScript strict, Vite, vitest (core + web unit), Playwright (web e2e), eslint + prettier, changesets for versioning.
 - CI (`.github/workflows/ci.yml`): install → typecheck → lint → unit tests → reference cases → build → e2e (Chromium) → size budget check. All must pass before merge.
-- Deploy: static build of `apps/web` to `tonnage.openengtools.com` (Cloudflare Pages or equivalent static host; configured outside this repo, triggered on tag). Version string from `package.json` is shown in Settings → About and in PDF footers.
+- Deploy: static build of `apps/web` to `tonnage.openengtools.com` (Cloudflare Pages or equivalent static host; `.github/workflows/deploy.yml` on `v*` tags; the Pages project, DNS and secrets are configured outside this repo, ADR-0044). Version string from `package.json` is shown in Settings → About and in PDF footers.
 - Datasets: `datasets/` is synchronised from `oet-datasets` releases by a script (`scripts/sync-datasets.mjs`) that records the upstream commit in `datasets/VERSION`.
 
 ## 9. Key decisions (see docs/DECISIONS.md for ADRs)

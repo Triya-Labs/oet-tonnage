@@ -20,6 +20,9 @@ export const EDITOR_TABS = [
 ] as const;
 export type EditorTab = (typeof EDITOR_TABS)[number];
 
+/** List sections of an equipment that the section tabs edit as whole row arrays. */
+export type SectionKey = 'piping' | 'insulation' | 'lining' | 'attachments';
+
 export interface ProjectStoreDeps {
   /** Clock, ms since the epoch. */
   now: () => number;
@@ -88,6 +91,11 @@ export interface ProjectState {
    * Ignored for other bodies.
    */
   setElements: (id: string, elements: Element[], key?: string) => void;
+  /**
+   * Replaces the rows of one list section of an equipment (piping, insulation, lining, attachments: the
+   * section tabs, one call per table action, ADR-0040). Unknown equipment is ignored.
+   */
+  setSectionRows: <K extends SectionKey>(id: string, section: K, rows: Equipment[K], key?: string) => void;
   removeEquipment: (id: string) => void;
   selectEquipment: (id: string | null) => void;
   setActiveTab: (tab: EditorTab) => void;
@@ -193,6 +201,19 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
           return { ...doc, equipment };
         },
         key && `equipment:${id}:elements:${key}`,
+      );
+    },
+    setSectionRows: (id, section, rows, key) => {
+      edit(
+        (doc) => {
+          const i = doc.equipment.findIndex((e) => e.id === id);
+          const current = doc.equipment[i];
+          if (!current || current[section] === rows) return doc;
+          const equipment = doc.equipment.slice();
+          equipment[i] = { ...current, [section]: rows };
+          return { ...doc, equipment };
+        },
+        key && `equipment:${id}:${section}:${key}`,
       );
     },
     updateEquipment: (id, patch, key) => {
