@@ -122,6 +122,10 @@ comparison inside if(): if(a > b, x, y) with operators > >= < <= == !=
 - Evaluation is pure, no side effects, max depth 32, division by zero → diagnostic + NaN → line flagged.
 - `printer` renders the expression with substituted values for the basis string: `w = D_shell/2 + 50 = 1550`.
 - Unicode `×`, `÷`, `−` are accepted as aliases of `*`, `/`, `-` on input and normalised.
+- Semantics fixed by ADR-0011: unary minus binds tighter than `^` (`-2^2 = 4`); `a^b^c` needs parentheses; one comparison, only as `if()`'s first argument; comparisons tolerate 1e-9 relative (absolute near 0); `if` evaluates only the taken branch; `round` is half away from zero; `min`/`max` take ≥ 2 arguments, the others 1 (`if` 3); depth counts parentheses, calls and unary minus.
+- Errors are `Diagnostic`s, never exceptions: `expr.empty`, `expr.syntax`, `expr.depth`, `expr.unknown-function`, `expr.arity`, `expr.comparison-outside-if`, `expr.if-needs-comparison`, `expr.unknown-identifier` (parse-time when declared names are given, otherwise at evaluation, even in an untaken branch), `expr.non-finite-input`, `expr.division-by-zero`, `expr.domain`, `expr.overflow`. A diagnosed evaluation returns `NaN`; NaN propagates without repeat reports.
+- Basis line: `printBasis(name, expr, inputs)` → `w = D_shell/2 + 50 = 3000/2 + 50 = 1550` (expression, substituted, value at 10 significant figures; a step equal to the one before is dropped; negatives substituted in parentheses).
+- API (`packages/core/src/expr/`): `tokenize`, `parseExpression(src, { names? })`, `evaluateExpression(src | parsed, inputs)`, `printExpression(expr, { values? })`, `printBasis`, `formatExprNumber`, `EXPR_RESERVED_NAMES`.
 
 ## 11. Basis strings
 
