@@ -644,3 +644,17 @@ Rejected: a calibrated formula as the only estimator (no preview, no U-bend leng
 
 Consequences: no persisted shape change, no migration. Not called by the body builder yet, so results and snapshots are unchanged; the bundle items (tubes, tubesheets, baffles) call `exchangerTubeCount`. Tests: `packages/core/test/exchanger/layout.test.ts` (hand-counted layouts for every angle, 1–4 passes, U-tubes, impingement; formula hand values; generator vs formula on full-size bundles) and `count.test.ts`. The ROADMAP acceptance "within ±2 % of published table rows" is an `it.todo` until the oet-datasets tube-count fixture syncs (issue #90).
 
+## ADR-0058 — Exchanger baffles: four types, outlines by segment formula, holes from the layout (2026-12-01, accepted)
+
+Context: ROADMAP M5 item 5 ("baffles (4 types)"), PRD §9.5 ("weight = disc area clipped by the cut chord − tube holes − OTL clearance, × thickness"), KERNEL §6. The body already has `baffles: { type, cutPct?, count?, spacing?, thickness, materialSpecId? }`. Decision:
+
+- **Disc diameter** = shell ID − a baffle-to-shell diametral clearance, not the OTL: the baffle reaches the shell wall (less a small fit clearance), while the OTL is where tubes stop; on floating-head bundles the OTL is 60–110 mm inside the shell and using it would under-weigh every baffle. The PRD's "− OTL clearance" is read as this fit clearance.
+- **Cut** is a fraction of the shell ID (as the schema already says). Double-segmental: c is each outer window of the centre plate; the wing plates' central window has the same total height (|y| < c·ID), a simple convention a checker can redo; overlap needs c < 0.25 and is warned otherwise.
+- **Holes from the layout**: hole centres on the plate side of a chord, so alternating windows and an impingement cut give different counts per orientation; a datasheet count scales the layout's share. Formula fallback: area share of the centre-limit circle.
+- **Primitives**: a solid `volume` (ADR-0022) per plate outline with the segment arithmetic in its note, plus one negative `plate-circle` for all holes, so the basis shows outline and holes separately and no new primitive kind (a schema change) is needed.
+- **Product defaults** (`DEFAULT_BAFFLES`, options, not persisted): clearance 5 mm, hole clearance 0.8 mm, cut 25 % / 20 % (double). Estimating values, not transcribed from a standard; under review in a `needs-human` issue. Whether they become persisted inputs is the Exchanger tab item's call (additive optional fields, own ADR).
+
+Rejected: the OTL as baffle diameter (above); a `plate-segment` primitive kind (schema change for one builder); a polygonal outline (approximate, not checkable by hand); counting partial holes on the chord by area (sub-percent effect, opaque basis).
+
+Consequences: no persisted shape change, no migration. Exchangers with a baffle count or spacing now get a `<eq>:baffles` line, and one with neither gets `exchanger.baffle-count-missing`; no reference case has an exchanger yet. `evaluate.builder-missing` on `body.tubes` stays for tubes and tubesheets. Tests: `packages/core/test/exchanger/baffles.test.ts` (hand-counted holes on the 13-hole fixture for every type, U-tubes, impingement, datasheet scaling, formula fallback, evaluation masses).
+

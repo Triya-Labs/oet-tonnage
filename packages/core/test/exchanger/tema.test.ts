@@ -398,8 +398,10 @@ describe('temaDiagnostics', () => {
     const out = elementStackBodyBuilder({ equipment: eq, settings: settings() } as Parameters<
       typeof elementStackBodyBuilder
     >[0]);
+    // The fixture's baffles have neither count nor spacing, so the baffle builder (KERNEL §6.4) warns too.
     expect(out.diagnostics.map((x) => x.code)).toEqual([
       'tema.tubesheets-mismatch',
+      'exchanger.baffle-count-missing',
       'evaluate.builder-missing',
     ]);
   });

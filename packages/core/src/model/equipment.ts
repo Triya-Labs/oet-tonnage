@@ -152,7 +152,7 @@ export const ExchangerBodySchema = z.object({
   ),
   baffles: z.object({
     type: z.enum(['single', 'double', 'ntiw', 'support']),
-    /** Baffle cut as a fraction of the shell ID (0.25 = 25 % cut). */
+    /** Baffle cut as a fraction of the shell ID (0.25 = 25 % cut); double-segmental: each outer window (KERNEL §6.4). */
     cutPct: FractionSchema.optional(),
     count: CountSchema.optional(),
     spacing: PositiveSchema.optional(),
