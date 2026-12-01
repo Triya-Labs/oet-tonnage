@@ -15,6 +15,7 @@ import {
 import { useUiStore } from '../store/ui';
 import { NewProjectButton } from '../workbench/NewProjectButton';
 import { ImportPackageButton } from '../package/ImportPackageButton';
+import { openSampleProject, takeTour } from '../sample/openSample';
 import { age, filterProjects, recentProjects } from './projects';
 import styles from './HomeScreen.module.css';
 
@@ -151,6 +152,17 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
           <div className={styles.actions}>
             <NewProjectButton />
             <ImportPackageButton />
+            <button
+              type="button"
+              className={styles.secondary}
+              title={t('home.sampleTitle')}
+              onClick={openSampleProject}
+            >
+              {t('home.sample')}
+            </button>
+            <button type="button" className={styles.secondary} title={t('home.tourTitle')} onClick={takeTour}>
+              {t('home.tour')}
+            </button>
           </div>
         </div>
 
@@ -184,7 +196,9 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
         {projects === null ? (
           <p className={styles.muted}>{t('home.loading')}</p>
         ) : projects.length === 0 ? (
-          <p className={styles.muted}>{t('home.none')}</p>
+          <p className={styles.muted}>
+            {t('home.none')} {t('home.firstRun')}
+          </p>
         ) : filtered.length === 0 ? (
           <p className={styles.muted}>{t('home.noMatch', { query: query.trim() })}</p>
         ) : (

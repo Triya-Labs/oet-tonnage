@@ -517,3 +517,14 @@ Context: ROADMAP M3 item 5, Platforms tab (PRD §8.8); the builder is ADR-0027. 
 - The elevation places the platform only in the sketch/table; it does not change weight (ADR-0027). The host is still the first shell.
 
 Consequences: no persisted shape change. e2e flow `add-platform-to-a-column`. Deferred: drawing platform bands in the sketch, choosing the host element by elevation, editing clips.
+
+## ADR-0047 — Sample project and guided tour (2026-12-01, accepted)
+
+Context: ROADMAP M3 item 10, PRD §22 "First run": a sample project with one of each equipment type, a 60-second dismissible tour, and a sample that can be duplicated as a template. Decision:
+
+- **Sample** (`sample/sample.ts`). The project is built at run time from the two reference cases (`drum-horizontal-cs`, `column-trays-ss`): a horizontal drum V-101 and a tray column C-101 in sub-categories Vessels and Columns. The app therefore carries no numbers of its own: every dimension and weight was derived by hand in the cases' READMEs and is checked on every build (the unit test evaluates the sample and compares the five weights with each case's `expected.json`, ±0.5 %). Project settings are the drum's (carbon steel); the column keeps its stainless defaults as an equipment `formDefaultsOverride`, which is what its case weighs. Every UUID is remapped per case on each call, so each opened sample is a new project (the cases reuse the same equipment ids). Exchangers and tanks join when M5/M6 give them reference cases.
+- **Editable copy, not read-only.** PRD says "read-only … can be duplicated as a template". "Open sample project" on Home always opens a fresh editable copy; there is no shared read-only instance to protect and no duplicate step to learn. Reversible: a read-only flag would be a UI-only addition.
+- **Tour** (`tour/`). Six steps (project tree, tabs, weights, reports/package, settings/profile, Home) as a non-modal card bottom-left that outlines its target (`data-tour-active`); targets are found by selector, with the totals strip standing in for the docked live panel at laptop widths. Next, Back, Skip, Esc. `ui.tourDone` persists in `tonnage.ui` (additive, defaulted); opening the sample starts the tour only while it has not been seen, and Home's "Take the tour" starts it on request over the open project (or a sample copy).
+- **Home** gains "Open sample project" and "Take the tour", and the empty state points at the sample (no empty-screen start).
+
+Consequences: no persisted document shape change. Tests: `sample/sample.test.ts`, `sample/openSample.test.ts`, `tour/TourCard.test.tsx`, `store/ui.test.ts`, e2e `sample-tour.spec.ts`. Deferred: per-tab annotations in the sample (the tour covers the tabs; notes in the model would need a shape change), a Home "from sample" template picker beyond the button.
