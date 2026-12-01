@@ -21,7 +21,14 @@ import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { findCases, run } from '../bin/cli';
 import { loadDatasetsDir, loadMaterialsFile, DEFAULT_DATASETS_DIR } from '../bin/env';
-import { CORE_VERSION, exportPackage, type Bucket, type Part, type ProjectDoc } from '../src/index';
+import {
+  CORE_VERSION,
+  exportPackage,
+  readPackage,
+  type Bucket,
+  type Part,
+  type ProjectDoc,
+} from '../src/index';
 import { PIPE } from './datasets/fixtures';
 import { equipment, project, uid } from './fixtures/evaluate';
 import { BUILTIN_SPECS, FAMILIES } from './fixtures/materials';
@@ -467,5 +474,73 @@ describe('shipped reference cases', () => {
     expect(run(['eval', join(DRUM, 'case.json'), ...opts], a.io)).toBe(0);
     expect(run(['eval', zip, ...opts], b.io)).toBe(0);
     expect(JSON.parse(b.out.join('\n')).totals).toEqual(JSON.parse(a.out.join('\n')).totals);
+  });
+
+  // reactor-internals (TESTING §2): three custom parts exercising revolve, expressions (profile points, qty) and
+  // step/exact lookup tables. Expected weights are hand-derived in its README.md / hand_calc.py:
+  // fabrication = empty = 37 293.06 × 1.10 = 41 022.36 kg; operating + liquid 81 890.85 = 122 913.21 kg;
+  // shop = site hydro + water 167 551.61 = 208 573.97 kg.
+  const REACTOR = join(ROOT, 'reactor-internals');
+  const reactorDoc = (): ProjectDoc =>
+    JSON.parse(readFileSync(join(REACTOR, 'case.json'), 'utf8')) as ProjectDoc;
+  const exportReactor = (doc: ProjectDoc, library: Part[] = []) =>
+    exportPackage(
+      doc,
+      { datasets: loadDatasetsDir(DEFAULT_DATASETS_DIR).index, parts: { library } },
+      {
+        kind: 'project',
+        exportedAt: '2026-12-01T00:00:00Z',
+        appVersion: '0.0.1',
+        sender: { name: 'A. Engineer' },
+      },
+    );
+  const evalTotals = (target: string): unknown => {
+    const c = capture();
+    expect(run(['eval', target, '--summary'], c.io), c.err.join('\n')).toBe(0);
+    const out = JSON.parse(c.out.join('\n')) as { totals: unknown; diagnostics: unknown[] };
+    expect(out.diagnostics).toEqual([]);
+    return out.totals;
+  };
+
+  it('reactor-internals passes ref with its three project-scoped custom parts', () => {
+    const c = capture();
+    expect(run(['ref', REACTOR], c.io), c.err.join('\n')).toBe(0);
+    const parts = reactorDoc().scoped.parts;
+    expect(parts.map((p) => p.id)).toEqual([
+      'refcase-internal-dome',
+      'refcase-packing-support',
+      'refcase-vortex-breaker',
+    ]);
+    expect(parts[0]!.primitives.map((p) => p.kind)).toContain('revolve');
+    expect(parts[1]!.tables?.[0]?.mode).toBe('step');
+    expect(parts[2]!.tables?.[0]?.mode).toBe('exact');
+  });
+
+  it('reactor-internals evaluates to the same weights from a package with project parts and with library parts', () => {
+    const doc = reactorDoc();
+    const expectedTotals = evalTotals(join(REACTOR, 'case.json'));
+
+    // 1. Parts in the project: they travel inside project.json.
+    const asProject = exportReactor(doc);
+    expect(asProject.ok).toBe(true);
+    if (!asProject.ok) return;
+    const zipProject = join(dir, 'reactor-project.tonnage.zip');
+    writeFileSync(zipProject, asProject.bytes);
+    expect(evalTotals(zipProject)).toEqual(expectedTotals);
+
+    // 2. Parts in the sender's user library (how a UI-authored part is usually kept): the package carries them
+    //    under parts/ and landing makes them project parts again.
+    const library = doc.scoped.parts.map((p): Part => ({ ...p, scope: 'library' }));
+    const asLibrary = exportReactor({ ...doc, scoped: { ...doc.scoped, parts: [] } }, library);
+    expect(asLibrary.ok).toBe(true);
+    if (!asLibrary.ok) return;
+    const read = readPackage(asLibrary.bytes);
+    expect(read.ok).toBe(true);
+    if (!read.ok) return;
+    expect(read.package.parts.map((p) => p.id).sort()).toEqual(library.map((p) => p.id).sort());
+    expect(read.package.project.scoped.parts).toEqual([]);
+    const zipLibrary = join(dir, 'reactor-library.tonnage.zip');
+    writeFileSync(zipLibrary, asLibrary.bytes);
+    expect(evalTotals(zipLibrary)).toEqual(expectedTotals);
   });
 });
