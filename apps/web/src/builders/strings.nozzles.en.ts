@@ -1,0 +1,191 @@
+// English strings of the Nozzles, Supports and Settings tabs (M3.4, ADR-0033). Merged in app/i18n.ts.
+export const nozzleTabStrings = {
+  // Nozzles
+  'nozzles.label': 'Nozzles',
+  'nozzles.empty': 'No nozzles yet. Add a row (Ctrl+Enter), or paste the nozzle list from Excel.',
+  'nozzles.flange.WN': 'Weld neck',
+  'nozzles.flange.SO': 'Slip-on',
+  'nozzles.flange.LWN': 'Long weld neck',
+  'nozzles.flange.LJ': 'Lap joint',
+  'nozzles.flange.none': 'No flange',
+  'nozzles.pad.rule': 'Rule',
+  'nozzles.pad.none': 'None',
+  'nozzles.col.mark': 'Mark',
+  'nozzles.col.markDescription':
+    'Nozzle mark from the datasheet (N1, M1, …). Marks are unique in the equipment.',
+  'nozzles.col.qty': 'Qty',
+  'nozzles.col.qtyDescription': 'Number of identical nozzles of this mark.',
+  'nozzles.col.nps': 'NPS',
+  'nozzles.col.npsDescription': 'Nominal pipe size in inches, as on the datasheet: 6, 0.75, 1-1/2.',
+  'nozzles.col.cls': 'Class',
+  'nozzles.col.clsDescription': 'Pressure class: 150, 300, 600, 900, 1500, 2500.',
+  'nozzles.col.flangeType': 'Flange',
+  'nozzles.col.flangeTypeDescription':
+    'WN weld neck, SO slip-on, LWN long weld neck (the catalogue weight includes the neck), LJ lap joint, none for a plain nozzle.',
+  'nozzles.col.schedule': 'Sch.',
+  'nozzles.col.scheduleDescription': 'Pipe schedule of the neck: 40, 80S, STD, XS.',
+  'nozzles.col.projection': 'Projection',
+  'nozzles.col.projectionDescription':
+    'Outside projection from the vessel OD. Empty uses the project projection table for this NPS.',
+  'nozzles.col.insideProjection': 'Inside proj.',
+  'nozzles.col.insideProjectionDescription': 'Neck length inside the vessel (set-in or internal extension).',
+  'nozzles.col.blind': 'Blind',
+  'nozzles.col.blindDescription':
+    'A blind flange and its bolting are supplied with the vessel (manways, spare nozzles).',
+  'nozzles.col.pad': 'Pad',
+  'nozzles.col.padDescription':
+    'Reinforcing pad: "Rule" uses the project pad rule (edit its OD or thickness to override), "None" has no pad.',
+  'nozzles.col.padOd': 'Pad OD',
+  'nozzles.col.padOdDescription': 'Pad outside diameter. Empty uses the pad rule.',
+  'nozzles.col.padThickness': 'Pad t',
+  'nozzles.col.padThicknessDescription':
+    'Pad thickness. Empty uses the pad rule (shell thickness or a fixed value).',
+  'nozzles.col.davit': 'Davit',
+  'nozzles.col.davitDescription': 'A davit for the blind flange (manways), from the davit preset by NPS.',
+  'nozzles.col.element': 'On element',
+  'nozzles.col.elementDescription': 'The element the nozzle sits on. Empty means the first shell.',
+  'nozzles.col.elevation': 'Elevation',
+  'nozzles.col.elevationDescription':
+    'Position along the vessel axis from the first tangent line, for the sketch. Empty places it mid-element.',
+  'nozzles.col.orientation': 'Orient. °',
+  'nozzles.col.orientationDescription':
+    'Angle in degrees for the sketch: 0 is up (north), 90 to the right, clockwise. Empty alternates sides.',
+  'nozzles.col.weight': 'Weight',
+  'nozzles.col.weightDescription':
+    'Finished weight of the nozzle (neck, flange, pad, blind, davit, bolting, minus the shell cut-out) from the kernel; hover for the basis.',
+  'nozzles.col.neckMaterial': 'Neck material',
+  'nozzles.col.flangeMaterial': 'Flange material',
+  'nozzles.col.boltingMaterial': 'Bolting material',
+  'nozzles.col.padMaterial': 'Pad material',
+  'nozzles.col.materialDescription':
+    'A {form} spec for this part of the nozzle. Empty uses the form-default.',
+  'nozzles.materialDefault': 'Form default',
+  'nozzles.elementUnknown': 'Unknown element',
+  'nozzles.elementFirstShell': 'First shell',
+  'nozzles.error.negative': 'Must not be negative.',
+  'nozzles.error.lwnProjection':
+    'A long weld neck has its neck in the catalogue weight; clear the inside projection.',
+  'nozzles.error.padOff': 'This nozzle has no pad; set the pad to Rule or clear the cell.',
+  'nozzles.error.duplicateMark': 'Another nozzle has this mark.',
+  'nozzles.error.nps': '"{text}" is not a pipe size. Use 6, 0.75, 3/4 or 1-1/2.',
+  'nozzles.error.degrees': '"{text}" is not an angle in degrees.',
+  'nozzles.error.degreesRange': 'Use 0 to 360 degrees.',
+
+  // Supports
+  'supports.label': 'Supports',
+  'supports.empty':
+    'No supports yet. Add a row (Ctrl+Enter) and pick a part: skirt base ring, anchor chairs, saddles, legs or lugs.',
+  'supports.col.part': 'Support',
+  'supports.col.partDescription':
+    'A built-in parametric support part. Its dimensions come from the vessel; override them in Inputs.',
+  'supports.col.qty': 'Sets',
+  'supports.col.qtyDescription':
+    'Number of complete sets of this part (a saddle set already has its saddles).',
+  'supports.col.inputs': 'Inputs',
+  'supports.col.inputsDescription':
+    'Only the values that differ from the part defaults, as name=value pairs separated by semicolons, in mm, count or degrees: n_saddles=2; arc=150. Hover the weight for the part inputs.',
+  'supports.col.element': 'On element',
+  'supports.col.elementDescription':
+    'The element whose diameter and thickness the part reads. Empty uses the first shell.',
+  'supports.col.elevation': 'Elevation',
+  'supports.col.elevationDescription':
+    'Position along the vessel axis from the first tangent line, for the sketch. Empty places the part by its type.',
+  'supports.col.weight': 'Weight',
+  'supports.col.weightDescription':
+    'Finished weight of the part from the kernel; hover for the basis and the part inputs.',
+  'supports.elementBody': 'First shell',
+  'supports.elementUnknown': 'Unknown element',
+  'supports.partMissing': 'This part is not loaded.',
+  'supports.inputsHeading': 'Part inputs (defaults):',
+  'supports.error.partMissing': 'Part "{id}" is not available. Pick another support.',
+  'supports.error.inputSyntax': '"{text}" is not name=value, for example n_saddles=2.',
+  'supports.error.inputUnknown': '{part} has no input "{name}". Its inputs: {names}.',
+
+  // Settings
+  'settings.label.forms': 'Material form-defaults',
+  'settings.label.allowance': 'Allowance overrides',
+  'settings.label.rules': 'Weight-bucket rules',
+  'settings.label.nozzles': 'Nozzle rules',
+  'settings.intro':
+    'Overrides of the project settings for this equipment only. Empty cells use the project values; press Ctrl+Delete on a row to reset it.',
+  'settings.hint.forms':
+    'The spec used when an element or part has no material of its own, per product form.',
+  'settings.hint.allowance':
+    'Allowance as a percentage of the modelled weight, per category and maturity. Empty cells use the project matrix.',
+  'settings.hint.rules':
+    'Which of the five weights each category counts in. Ticking Override, or changing a flag, gives this equipment its own row.',
+  'settings.hint.nozzles':
+    'Whether a nozzle removes the shell plate it cuts out, and how the reinforcing pad is sized.',
+  'settings.inherit': 'Project default',
+  'settings.inheritShort': '—',
+  'settings.col.form': 'Form',
+  'settings.col.projectDefault': 'Project default',
+  'settings.col.projectDefaultDescription': 'The form-default of the project settings.',
+  'settings.col.override': 'This equipment',
+  'settings.col.formOverrideDescription':
+    'A spec of this form for this equipment. Empty uses the project default.',
+  'settings.basis.projectForm': 'Project form-default for {form}',
+  'settings.col.category': 'Category',
+  'settings.col.allowanceDescription': 'Allowance for {maturity} equipment. Empty uses the project matrix.',
+  'settings.col.projectValues': 'Project values',
+  'settings.col.projectValuesDescription':
+    'The project allowance of the category by maturity, in the order of the columns.',
+  'settings.col.overridden': 'Override',
+  'settings.col.overriddenDescription':
+    'This equipment has its own flags for the category; untick to use the project row.',
+  'settings.col.flagDescription': 'Whether the category counts in the {bucket} weight.',
+  'settings.col.cutout': 'Shell cut-out',
+  'settings.col.cutoutDescription': 'Deduct the shell plate removed for each nozzle opening.',
+  'settings.col.padOverridden': 'Own pad rule',
+  'settings.col.padOverriddenDescription':
+    'This equipment sizes pads by its own rule instead of the project rule.',
+  'settings.col.padOdFactor': 'Pad OD ×',
+  'settings.col.padOdFactorDescription': 'Pad outside diameter as a multiple of the neck outside diameter.',
+  'settings.col.padMode': 'Pad thickness',
+  'settings.col.padModeDescription': 'Pad thickness equals the shell thickness, or a fixed value.',
+  'settings.col.padFixed': 'Fixed pad t',
+  'settings.col.padFixedDescription': 'Pad thickness when the pad thickness is fixed.',
+  'settings.padMode.shell': 'Shell thickness',
+  'settings.padMode.fixed': 'Fixed',
+  'settings.cutout.project': 'Project ({state})',
+  'settings.cutout.deduct': 'Deduct',
+  'settings.cutout.keep': 'Do not deduct',
+  'settings.error.specUnknown': 'Spec "{id}" is not in the material library.',
+  'settings.error.specForm': '{name} is a {form} spec; the {want} default needs a {want} spec.',
+  'settings.error.percent': '"{text}" is not a percentage.',
+  'settings.error.percentRange': 'Use 0 to 100 %.',
+  'settings.error.number': '"{text}" is not a number.',
+  'settings.error.padFixedNeeded': 'A fixed pad thickness needs a value.',
+  'settings.error.padFixedUnused': 'The pad thickness follows the shell; clear this or choose Fixed.',
+  'settings.form.plate': 'Plate',
+  'settings.form.forging': 'Forging',
+  'settings.form.pipe': 'Pipe',
+  'settings.form.tube': 'Tube',
+  'settings.form.fitting': 'Fitting',
+  'settings.form.bolting': 'Bolting',
+  'settings.form.section': 'Section',
+  'settings.form.casting': 'Casting',
+  'settings.category.pressure': 'Pressure parts',
+  'settings.category.nozzle': 'Nozzles',
+  'settings.category.bolting': 'Bolting',
+  'settings.category.support': 'Supports',
+  'settings.category.welded-internal': 'Welded internals',
+  'settings.category.welded-external': 'Welded externals',
+  'settings.category.coil': 'Coils',
+  'settings.category.piping': 'Piping',
+  'settings.category.lining': 'Lining',
+  'settings.category.tray': 'Trays',
+  'settings.category.packing': 'Packing',
+  'settings.category.platform': 'Platforms',
+  'settings.category.insulation': 'Insulation',
+  'settings.category.fireproofing': 'Fireproofing',
+  'settings.category.loose': 'Loose items',
+  'settings.category.liquid': 'Operating liquid',
+  'settings.category.test-water': 'Test water',
+  'settings.category.anchor-bolt': 'Anchor bolts',
+  'settings.category.tray-site': 'Trays, site-fitted',
+
+  // Sketch
+  'sketch.nozzle': 'Nozzle {mark} {size}"',
+  'sketch.support': '{name}',
+} as const;

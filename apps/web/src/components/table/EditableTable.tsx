@@ -369,7 +369,10 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     e.clipboardData.setData('text/plain', editText(activeColumn, activeRow.original));
   };
 
-  const commitPaste = (grid: string[][], mapping: PasteMapping, mode: PasteMode, startRow: number) => {
+  const commitPaste = (fullGrid: string[][], mapping: PasteMapping, mode: PasteMode, startRow: number) => {
+    // A table without `createRow` has a fixed set of rows: a paste fills them and ignores the rest.
+    if (!createRow && mode === 'append') return;
+    const grid = createRow ? fullGrid : fullGrid.slice(0, Math.max(0, rows.length - startRow));
     const result = applyPaste({
       columns,
       rows,

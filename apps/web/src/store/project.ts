@@ -73,6 +73,11 @@ export interface ProjectState {
   insertEquipment: (equipment: Equipment) => void;
   updateEquipment: (id: string, patch: Partial<Omit<Equipment, 'id'>>, key?: string) => void;
   /**
+   * Replaces one equipment with `recipe(equipment)` as one undo step (the Nozzles, Supports and Settings
+   * tabs, which also remove optional keys). A recipe that returns its input changes nothing.
+   */
+  editEquipment: (id: string, recipe: (equipment: Equipment) => Equipment, key?: string) => void;
+  /**
    * Replaces the element stack of a vessel or exchanger body (the Elements tab, one call per table action).
    * Ignored for other bodies.
    */
@@ -183,6 +188,21 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
           if (!changed) return doc;
           const equipment = doc.equipment.slice();
           equipment[i] = { ...current, ...patch } as Equipment;
+          return { ...doc, equipment };
+        },
+        key && `equipment:${id}:${key}`,
+      );
+    },
+    editEquipment: (id, recipe, key) => {
+      edit(
+        (doc) => {
+          const i = doc.equipment.findIndex((e) => e.id === id);
+          const current = doc.equipment[i];
+          if (!current) return doc;
+          const next = recipe(current);
+          if (next === current) return doc;
+          const equipment = doc.equipment.slice();
+          equipment[i] = next;
           return { ...doc, equipment };
         },
         key && `equipment:${id}:${key}`,

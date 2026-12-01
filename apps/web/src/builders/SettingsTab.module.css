@@ -1,0 +1,33 @@
+.root {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-24);
+  min-width: 0;
+}
+
+.intro,
+.hint {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--fs-13);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--fs-14);
+  font-weight: var(--fw-medium);
+  color: var(--text);
+}
+
+.table {
+  min-width: 0;
+}
