@@ -123,7 +123,7 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 ## 6. Datasets at runtime
 
 - Shipped datasets are imported as JSON modules, code-split per dataset so the flange table is only loaded when a nozzle exists. Large datasets (flanges by catalogue) are lazy chunks.
-- `core/datasets` exposes typed accessors: `pipe(nps, sched, material)`, `flange(catalogue, nps, cls, type)`, `bolting(nps, cls)`, `fitting(kind, nps, sched)`, `section(designation)`, `preset(group, key)`, `material(spec)`.
+- `core/datasets` exposes typed accessors (DATASETS §3, ADR-0016): `pipe(nps, sched)`, `tube(od, bwg)`, `flange(catalogue, nps, cls, type)`, `bolting(nps, cls)`, `fitting(kind, nps, sched)`, `section(designation)`, `preset(group, key)`, and `rows('materials')` for `materials/`, which owns spec, alias and density resolution. Accessors return dimensions or catalogue masses; material density is applied by geometry, so `pipe` takes no material.
 - Override layering: `builtin ← pack ← user library ← project-scoped ← item override`. Each resolved value carries its provenance (`{ layer, datasetVersion, rowId, source }`) which the BOM prints.
 - Dataset versions and the catalogue chosen are recorded in every snapshot and PDF footer.
 
@@ -156,3 +156,4 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0011 | Expression semantics: `-2^2 = 4`, comparisons only in `if()` with 1e-9 tolerance, round half away from zero, depth 32, diagnostics + NaN, basis printer |
 | 0012 | `units/`: exact conversion factors, default rounding steps PRD §20 leaves open, half-away rounding, locale-free display, strict input parsing |
 | 0013 | `geometry/`: primitives take resolved numbers + density/dataset resolvers; exact B36.10M pipe kg/m; per-unit and × qty results |
+| 0016 | `datasets/`: caller-supplied loaders, per-group natural keys with canonical labels, fixed layer order with sparse overrides, provenance + `used()` rows for snapshots |
