@@ -404,3 +404,38 @@ describe('tonnage-cli ref', () => {
     ]);
   });
 });
+
+describe('shipped reference cases', () => {
+  const ROOT = join(DEFAULT_DATASETS_DIR, '..', 'reference-cases');
+  const DRUM = join(ROOT, 'drum-horizontal-cs');
+
+  it('drum-horizontal-cs passes ref, and evaluates to the same weights from an exported package', () => {
+    const c = capture();
+    expect(run(['ref', DRUM], c.io), c.err.join('\n')).toBe(0);
+
+    const materials = loadMaterialsFile(join(ROOT, 'materials.json'));
+    expect(materials.ok).toBe(true);
+    if (!materials.ok) return;
+    const doc = JSON.parse(readFileSync(join(DRUM, 'case.json'), 'utf8')) as ProjectDoc;
+    const exported = exportPackage(
+      doc,
+      { materials: materials.catalog },
+      {
+        kind: 'project',
+        exportedAt: '2026-12-01T00:00:00Z',
+        appVersion: '0.0.1',
+        sender: { name: 'A. Engineer' },
+      },
+    );
+    expect(exported.ok).toBe(true);
+    if (!exported.ok) return;
+    const zip = join(dir, 'drum.tonnage.zip');
+    writeFileSync(zip, exported.bytes);
+    const a = capture();
+    const b = capture();
+    const opts = ['--summary', '--materials', join(ROOT, 'materials.json')];
+    expect(run(['eval', join(DRUM, 'case.json'), ...opts], a.io)).toBe(0);
+    expect(run(['eval', zip, ...opts], b.io)).toBe(0);
+    expect(JSON.parse(b.out.join('\n')).totals).toEqual(JSON.parse(a.out.join('\n')).totals);
+  });
+});
