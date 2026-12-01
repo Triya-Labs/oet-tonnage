@@ -29,3 +29,39 @@ for (const size of SIZES) {
     });
   }
 }
+
+// EditableTable in the component lab (M3.1): an invalid cell with its message, the type-ahead list
+// open on another cell, and the paste column-mapping dialog.
+for (const size of SIZES) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`editable-table ${size.width}x${size.height} ${theme}`, async ({ page, context }) => {
+      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+      await page.setViewportSize(size);
+      await page.goto('/lab.html');
+      if (theme === 'dark') await page.getByRole('checkbox', { name: 'Dark theme' }).check();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      const cell = (r: number, c: number) => page.locator(`[data-cell="${r}:${c}"]`);
+      await cell(1, 0).dblclick();
+      await page.keyboard.press('ControlOrMeta+A');
+      await page.keyboard.type('N1');
+      await page.keyboard.press('Enter');
+      await cell(2, 2).click();
+      await page.keyboard.type('1');
+      await expect(page.getByRole('listbox')).toBeVisible();
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `screenshots/editable-table-${size.width}x${size.height}-${theme}.png` });
+
+      await page.keyboard.press('Escape');
+      await page.evaluate(() =>
+        navigator.clipboard.writeText(
+          'Nozzle\tSize\tRating\tProjection (mm)\r\nN20\t6\t300\t200\r\nN21\t4\t300\t200\r\n',
+        ),
+      );
+      await page.keyboard.press('ControlOrMeta+V');
+      await expect(page.getByRole('dialog')).toBeVisible();
+      await page.screenshot({
+        path: `screenshots/editable-table-paste-${size.width}x${size.height}-${theme}.png`,
+      });
+    });
+  }
+}

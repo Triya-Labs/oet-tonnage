@@ -16,6 +16,7 @@
   "dependencies": {
     "@fontsource-variable/inter": "^5.3.0",
     "@oet/tonnage-core": "workspace:^",
+    "@tanstack/react-table": "^9.3.1",
     "idb": "^8.0.3",
     "lucide-react": "^1.85.0",
     "react": "^19.3.1",

@@ -43,6 +43,7 @@ Tonnage should feel like a precision instrument, not a SaaS dashboard: calm surf
 ## 4. Components
 
 - **EditableTable**: header with units; type-ahead selects; inline validation (cell border + message on focus); paste from Excel with a column-mapping dialog on first paste; row actions on hover (duplicate, move, delete); "basis" tooltip on computed cells; keyboard: Tab/Shift-Tab, Enter (edit/commit), Esc, arrows, Ctrl+D duplicate row, Ctrl+Enter new row.
+  Built in M3.1 (ADR-0030, `src/components/table/`): Enter or F2 edits; typing over a cell replaces it and arrows then commit and move; Enter commits and moves down, Tab commits and moves right; Space toggles a checkbox; Delete clears; Alt+Up/Down moves a row; Ctrl+Delete deletes it; Ctrl+C copies the focused cell. The paste mapping is remembered per table for the session. Try it at `/lab.html`.
 - **MaturityChip**: Datasheet / Preliminary / Detailed / Vendor-verified with distinct, non-traffic-light colours (grey, blue, teal, green).
 - **WeightCard**: label, modelled, allowance, total; total large; a thin bar shows allowance share.
 - **Sketch**: SVG elevation; nozzles as ticks with marks; supports; platform bands; insulation hatch; hover highlights the table row and vice versa.
