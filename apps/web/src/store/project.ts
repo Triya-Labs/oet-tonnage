@@ -9,6 +9,7 @@ import { canRedo, canUndo, commit, createHistory, redo, undo, type History } fro
 /** Equipment editor tabs (PRD §22), in display order. */
 export const EDITOR_TABS = [
   'elements',
+  'exchanger',
   'nozzles',
   'supports',
   'internals',
@@ -19,6 +20,10 @@ export const EDITOR_TABS = [
   'settings',
 ] as const;
 export type EditorTab = (typeof EDITOR_TABS)[number];
+
+/** The tabs an equipment shows: the Exchanger tab only for an exchanger body (ADR-0058). */
+export const tabsFor = (equipment: Equipment | null | undefined): readonly EditorTab[] =>
+  equipment?.body.kind === 'exchanger' ? EDITOR_TABS : EDITOR_TABS.filter((tab) => tab !== 'exchanger');
 
 /** List sections of an equipment that the section tabs edit as whole row arrays. */
 export type SectionKey = 'internals' | 'platforms' | 'piping' | 'insulation' | 'lining' | 'attachments';
