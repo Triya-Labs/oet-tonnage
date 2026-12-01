@@ -23,17 +23,17 @@ test('add-trays-to-a-column', async ({ page }) => {
   await page.getByRole('tab', { name: 'Internals' }).click();
   const internals = page.getByRole('grid', { name: 'Internals' });
   await page.getByRole('button', { name: 'Add row' }).first().click();
-  const weight = internals.locator('[data-cell="0:19"]');
+  const weight = internals.locator('[data-cell="0:21"]');
   await expect(weight).not.toHaveText('—');
   const one = await weight.textContent();
   // Ten trays at 600 mm spacing (top 5400 mm): the count follows the range and the weight grows.
-  await internals.locator('[data-cell="0:5"]').click();
+  await internals.locator('[data-cell="0:7"]').click();
   await page.keyboard.type('5400');
   await page.keyboard.press('Enter');
   await expect(weight).not.toHaveText(one!);
   // A bed height on a tray row is refused on its cell.
-  await internals.locator('[data-cell="0:8"]').click();
+  await internals.locator('[data-cell="0:10"]').click();
   await page.keyboard.type('3000');
   await page.keyboard.press('Enter');
-  await expect(internals.locator('[data-cell="0:8"]')).toHaveAttribute('aria-invalid', 'true');
+  await expect(internals.locator('[data-cell="0:10"]')).toHaveAttribute('aria-invalid', 'true');
 });

@@ -742,6 +742,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
           canAppend={createRow !== undefined}
           onApply={onPasteApply}
           onCancel={onPasteCancel}
+          container={tableRef.current?.closest('dialog')}
         />
       )}
     </div>

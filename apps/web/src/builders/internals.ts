@@ -1,8 +1,9 @@
 // Internals tab model (PRD §8.5, ADR-0034): trays, packing and demisters in one EditableTable. Rows ARE the
 // model's `InternalItem`s: a cleared optional cell removes the key, a field the row's kind does not use is a
 // cell error, and changing the kind drops fields the new kind does not have. Weights are the kernel's lines
-// (`<itemId>:trays`, `:rings`, `:packing`, …); nothing here computes a weight. `part` items (library parts)
-// are listed and their flags editable, but they are created in the Attachments flow, not here.
+// (`<itemId>:trays`, `:rings`, `:packing`, …); nothing here computes a weight. `part` items (an internal dome,
+// a vortex breaker, a packing support: built-in, library or project parts) are created here too (ADR-0054):
+// Part and Inputs cells as on the Attachments tab, the count is the instance qty.
 import {
   display,
   unitLabel,
@@ -11,7 +12,9 @@ import {
   type IndexedDataset,
   type InternalItem,
   type MaterialSpec,
+  type Part,
   type RoundingTable,
+  type SupportItem,
   type UnitSystem,
 } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
@@ -27,6 +30,7 @@ import {
 } from '../components/table';
 import { tf } from '../components/table/text';
 import { itemDiagnostics } from './itemDiagnostics';
+import { formatInputs, parseInputs, partOf, unknownInputs, withPart } from './supports';
 
 export type InternalKind = InternalItem['kind'];
 export const INTERNAL_KINDS = ['trays', 'packing', 'demister'] as const;
@@ -37,6 +41,8 @@ export type TrayType = (typeof TRAY_TYPES)[number];
 export const INTERNAL_FIELDS = [
   'trayType',
   'presetId',
+  'part',
+  'inputs',
   'elementId',
   'bottomElevation',
   'topElevation',
@@ -58,16 +64,18 @@ export type InternalField = (typeof INTERNAL_FIELDS)[number];
 export const FIELD_USE: Readonly<Record<InternalField, readonly InternalKind[]>> = {
   trayType: ['trays'],
   presetId: ['trays', 'packing', 'demister'],
-  elementId: ['trays', 'packing', 'demister'],
+  part: ['part'],
+  inputs: ['part'],
+  elementId: ['trays', 'packing', 'demister', 'part'],
   bottomElevation: ['trays', 'packing'],
   topElevation: ['trays'],
   spacing: ['trays'],
-  count: ['trays'],
+  count: ['trays', 'part'],
   bedHeight: ['packing'],
   area: ['demister'],
   kgPerM3: ['packing'],
   kgPerM2: ['demister'],
-  elevation: ['demister'],
+  elevation: ['demister', 'part'],
   welded: ['demister'],
   supportRing: ['trays'],
   gridKgPerM2: ['packing'],
@@ -101,14 +109,41 @@ export function presetKeys(
 
 const FLAGS = ['shopFitted', 'installedDuringTest'] as const;
 
-/** Keeps `id` and flags; everything else comes from the new kind's defaults. */
-export function withKind(item: InternalItem, kind: InternalKind, presets: PresetLists): InternalItem {
-  if (item.kind === kind || kind === 'part') return item;
+/** Tag that offers a built-in or library part on this tab (the built-in dome, vortex breaker and rings carry it). */
+export const INTERNAL_TAG = 'internal';
+
+/**
+ * Parts offered in the Part column: built-in, pack and library parts tagged `internal`, and every project-scoped
+ * part (a part authored for this project may be an internal). Newest version of each id last.
+ */
+export function internalParts(parts: readonly Part[]): Part[] {
+  return parts.filter((p) => p.scope === 'project' || p.tags.includes(INTERNAL_TAG));
+}
+
+/** The row as a support-like item, to reuse the Supports tab's part helpers. */
+const asItem = (row: InternalItem): SupportItem | undefined =>
+  row.kind === 'part' ? { id: row.id, part: row.part } : undefined;
+
+/**
+ * Keeps `id`, flags and element; everything else comes from the new kind's defaults. A `part` row needs a part
+ * to point to (`part`, normally the first offered internal part); without one the row is unchanged.
+ */
+export function withKind(
+  item: InternalItem,
+  kind: InternalKind,
+  presets: PresetLists,
+  part?: Part,
+): InternalItem {
+  if (item.kind === kind) return item;
   const keep: { shopFitted?: boolean; installedDuringTest?: boolean } = {};
   for (const f of FLAGS) if (item[f] !== undefined) keep[f] = item[f];
   const base = { id: item.id, ...keep };
-  const elementId = 'elementId' in item ? item.elementId : undefined;
+  const elementId = item.kind === 'part' ? item.part.elementId : item.elementId;
   const el = elementId === undefined ? {} : { elementId };
+  if (kind === 'part') {
+    if (!part) return item;
+    return { ...base, kind, part: { partId: part.id, partVersion: part.version, qty: 1, ...el } };
+  }
   const preset = presets[kind][0];
   switch (kind) {
     case 'trays':
@@ -158,7 +193,6 @@ export function internalDiagnostics(
   return itemDiagnostics(diagnostics, 'internals', items, INTERNAL_FIELDS, 'kind', {
     supportGrid: 'gridKgPerM2',
     holdDown: 'holdDownKgPerM2',
-    part: 'kind',
   });
 }
 
@@ -169,6 +203,8 @@ export interface InternalColumnsOptions {
   elements: readonly Element[];
   presets: PresetLists;
   plateSpecs: readonly MaterialSpec[];
+  /** Every part of every scope (`partChoices`); the Part column offers `internalParts` of them. */
+  parts?: readonly Part[];
   /** Evaluated lines by source item id. */
   lines: ReadonlyMap<string, { kg: number; labels: readonly string[] }>;
   kernel: ReadonlyMap<string, ReadonlyMap<string, string>>;
@@ -195,6 +231,8 @@ export const COLUMN_ORDER = [
   'kind',
   'trayType',
   'presetId',
+  'part',
+  'inputs',
   'elementId',
   'bottomElevation',
   'topElevation',
@@ -306,6 +344,15 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
     label: s.name,
     aliases: [...s.aliases],
   }));
+  const offered = internalParts(o.parts ?? []);
+  // One option per part id (the newest version, listed last); a part row pins the version it was given.
+  const latest = new Map(offered.map((p) => [p.id, p]));
+  const partOptions: SelectOption[] = [...latest.values()].map((p) => ({
+    value: p.id,
+    label: p.name,
+    aliases: [p.id, p.id.replace(/^builtin\./, '')],
+  }));
+  const labelOf = (id: string) => (o.parts ?? []).filter((p) => p.id === id).at(-1)?.name ?? id;
   const fmtMass = (v: number) => display(v, 'itemMass', unitSystem, rounding ? { rounding } : {}).text;
 
   const flagColumn = (flag: 'shopFitted' | 'installedDuringTest'): Column<Row> => {
@@ -338,15 +385,15 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
         width: 108,
         options: [
           ...INTERNAL_KINDS.map((k) => ({ value: k, label: kindName(k), aliases: [k] })),
-          { value: 'part', label: kindName('part') },
+          { value: 'part', label: kindName('part'), aliases: ['part', 'library part', 'custom'] },
         ],
         required: true,
         aliases: ['type', 'internal', 'item'],
         validate: (_v, row) => kernel(row, 'kind'),
       }),
       set: (row, value) =>
-        typeof value === 'string' && (INTERNAL_KINDS as readonly string[]).includes(value)
-          ? withKind(row, value as InternalKind, o.presets)
+        typeof value === 'string' && [...INTERNAL_KINDS, 'part'].includes(value)
+          ? withKind(row, value as InternalKind, o.presets, offered[0])
           : row,
     },
     {
@@ -384,13 +431,7 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
       }),
       get: (row) => (row.kind === 'part' ? null : (row.presetId ?? null)),
       format: (value, row) =>
-        typeof value === 'string'
-          ? value
-          : row.kind === 'trays'
-            ? t('internals.presetDefault')
-            : row.kind === 'part'
-              ? row.part.partId
-              : '—',
+        typeof value === 'string' ? value : row.kind === 'trays' ? t('internals.presetDefault') : '—',
       set: (row, value) => {
         if (row.kind === 'part') return row;
         if (typeof value === 'string' && value !== '') return { ...row, presetId: value } as Row;
@@ -399,6 +440,77 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
           return rest;
         }
         return { ...row, presetId: '' } as Row;
+      },
+    },
+    {
+      ...selectColumn<Row>({
+        id: 'part',
+        field: 'kind',
+        header: t('internals.col.part'),
+        description: t('internals.col.partDescription'),
+        width: 180,
+        options: partOptions,
+        aliases: ['part', 'library part'],
+        validate: (value, row) => {
+          if (row.kind !== 'part')
+            return value !== null ? notUsed(row, 'part', 'internals.col.part') : undefined;
+          return partOf(asItem(row)!, o.parts ?? [])
+            ? kernel(row, 'part')
+            : tf('internals.error.partMissing', { id: row.part.partId || '—' });
+        },
+      }),
+      get: (row) => (row.kind === 'part' ? row.part.partId : null),
+      format: (value) => (typeof value === 'string' ? labelOf(value) : '—'),
+      set: (row, value) => {
+        if (row.kind !== 'part' || typeof value !== 'string' || value === '') return row;
+        const part = (o.parts ?? []).filter((p) => p.id === value).at(-1);
+        return part ? { ...row, part: withPart(asItem(row)!, part).part } : row;
+      },
+    },
+    {
+      id: 'inputs',
+      kind: 'text',
+      header: t('internals.col.inputs'),
+      description: t('internals.col.inputsDescription'),
+      width: 170,
+      aliases: ['inputs', 'dimensions', 'parameters', 'params'],
+      get: (row) =>
+        row.kind === 'part'
+          ? formatInputs(row.part.inputValues, partOf(asItem(row)!, o.parts ?? [])) || null
+          : null,
+      format: (value) => (typeof value === 'string' ? value : ''),
+      parse: (text, row) => {
+        const part = row.kind === 'part' ? partOf(asItem(row)!, o.parts ?? []) : undefined;
+        const parsed = parseInputs(text, part);
+        if (!parsed.ok) return { ok: false, message: parsed.message };
+        return { ok: true, value: formatInputs(parsed.values, part) || null };
+      },
+      set: (row, value) => {
+        if (row.kind !== 'part') return row;
+        const parsed =
+          typeof value === 'string'
+            ? parseInputs(value, partOf(asItem(row)!, o.parts ?? []))
+            : { ok: true as const, values: {} };
+        if (!parsed.ok) return row;
+        const { inputValues: _drop, ...rest } = row.part;
+        return {
+          ...row,
+          part: Object.keys(parsed.values).length > 0 ? { ...rest, inputValues: parsed.values } : rest,
+        };
+      },
+      validate: (value, row) => {
+        if (row.kind !== 'part')
+          return value !== null && value !== '' ? notUsed(row, 'inputs', 'internals.col.inputs') : undefined;
+        const part = partOf(asItem(row)!, o.parts ?? []);
+        const extra = unknownInputs(asItem(row)!, part);
+        if (extra.length > 0) {
+          return tf('supports.error.inputUnknown', {
+            name: extra[0]!,
+            part: part?.name ?? '',
+            names: part?.inputs.map((i) => i.name).join(', ') ?? '',
+          });
+        }
+        return kernel(row, 'inputs');
       },
     },
     {
@@ -423,7 +535,13 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
           ? (elementOptions.find((e) => e.value === value)?.label ?? value)
           : t('internals.elementDefault'),
       set: (row, value) => {
-        if (row.kind === 'part') return row;
+        if (row.kind === 'part') {
+          const { elementId: _drop, ...rest } = row.part;
+          return {
+            ...row,
+            part: typeof value === 'string' && value !== '' ? { ...rest, elementId: value } : rest,
+          };
+        }
         if (typeof value === 'string' && value !== '') return { ...row, elementId: value } as Row;
         const { elementId: _drop, ...rest } = row;
         return rest as Row;
@@ -471,10 +589,14 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
           return kernel(row, 'count');
         },
       }),
-      get: (row) => (row.kind === 'trays' ? (row.count ?? null) : null),
+      get: (row) => (row.kind === 'trays' ? (row.count ?? null) : row.kind === 'part' ? row.part.qty : null),
       format: (value, row) =>
         typeof value === 'number' ? String(value) : row.kind === 'trays' ? t('internals.countAuto') : '—',
-      set: setNumber('count', []),
+      // A part row always has a qty (≥ 1): clearing it keeps 1.
+      set: (row, value) =>
+        row.kind === 'part'
+          ? { ...row, part: { ...row.part, qty: typeof value === 'number' && value >= 1 ? value : 1 } }
+          : setNumber('count', [])(row, value),
     },
     num('bedHeight', {
       header: 'internals.col.bedHeight',
@@ -491,6 +613,14 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
       width: 88,
       quantity: 'length',
       aliases: ['el', 'elev'],
+      // A part row keeps its EL on the instance; other kinds as any optional number.
+      read: (row) =>
+        row.kind === 'part' ? row.part.elevation : ((get(row, 'elevation') as number | null) ?? undefined),
+      write: (row, value) => {
+        if (row.kind !== 'part') return setNumber('elevation', [])(row, value);
+        const { elevation: _drop, ...rest } = row.part;
+        return { ...row, part: value === null ? rest : { ...rest, elevation: value } };
+      },
     }),
     num('area', {
       header: 'internals.col.area',

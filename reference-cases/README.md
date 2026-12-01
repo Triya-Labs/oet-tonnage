@@ -42,3 +42,9 @@ pnpm test:ref
 pnpm --filter @oet/tonnage-core exec tsx bin/tonnage-cli.ts ref ../../reference-cases/<slug>
 pnpm --filter @oet/tonnage-core exec tsx bin/tonnage-cli.ts eval ../../reference-cases/<slug>/case.json --summary
 ```
+
+A package exported from the app (one equipment) is checked against a case's `expected.json` and README in place of its `case.json` with `--package` (ADR-0054); the `reactor-internals` e2e does this with the package it authors in the UI:
+
+```
+pnpm --filter @oet/tonnage-core exec tsx bin/tonnage-cli.ts ref ../../reference-cases/<slug> --package <file.tonnage.zip>
+```

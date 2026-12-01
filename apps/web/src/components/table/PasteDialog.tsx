@@ -23,6 +23,11 @@ interface Props<R> {
   canAppend?: boolean;
   onApply: (mapping: PasteMapping, mode: PasteMode) => void;
   onCancel: () => void;
+  /**
+   * Where the dialog is mounted. A table inside a modal `<dialog>` (the part editor) passes that dialog: the
+   * page body sits under the modal's top layer, so a dialog portalled there could not be clicked.
+   */
+  container?: Element | null | undefined;
 }
 
 const SAMPLES = 3;
@@ -203,6 +208,6 @@ export function PasteDialog<R>(props: Props<R>) {
         </div>
       </div>
     </div>,
-    document.body,
+    props.container ?? document.body,
   );
 }

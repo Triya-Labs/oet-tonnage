@@ -2,7 +2,7 @@
 // docs/TESTING.md §2, ARCHITECTURE §2). `eval` evaluates a case.json or a .tonnage.zip and prints JSON; `ref`
 // runs every reference case against its expected.json and never passes a case it could not check fully.
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+import { basename, dirname, join, relative, resolve } from 'node:path';
 import { z } from 'zod/v4';
 import {
   CORE_VERSION,
@@ -35,6 +35,8 @@ export const USAGE = [
   '  eval <case.json|package.zip>   evaluate every equipment and print the ProjectResult as JSON',
   '       [--summary]               print only the five weights per equipment, totals and diagnostics',
   '  ref <reference-cases dir>      check every case against its expected.json; exit 1 on any failure',
+  '      [--package <file.zip>]      with one case directory: check the project in a .tonnage.zip (one',
+  '                                 equipment, e.g. exported from the app) against that case instead',
   '  --version                      print the kernel version',
   '  help                           print this message',
   '',
@@ -79,6 +81,8 @@ interface Args {
   target: string;
   datasets: string;
   materials?: string;
+  /** `ref` only: a package checked in place of the case's `case.json`. */
+  package?: string;
   summary: boolean;
 }
 
@@ -90,10 +94,15 @@ function parseArgs(
   const out: Omit<Args, 'target'> = { datasets: DEFAULT_DATASETS_DIR, summary: false };
   for (let i = 0; i < args.length; i++) {
     const a = args[i]!;
-    if (a === '--datasets' || (a === '--materials' && command === 'eval')) {
+    if (
+      a === '--datasets' ||
+      (a === '--materials' && command === 'eval') ||
+      (a === '--package' && command === 'ref')
+    ) {
       const v = args[++i];
       if (v === undefined) return { ok: false, message: `${a} needs a value` };
       if (a === '--datasets') out.datasets = v;
+      else if (a === '--package') out.package = v;
       else out.materials = v;
     } else if (a === '--summary' && command === 'eval') out.summary = true;
     else if (a.startsWith('-')) return { ok: false, message: `unknown option "${a}"` };
@@ -244,11 +253,16 @@ export function materialsCandidates(caseDir: string, root: string): string[] {
   return out;
 }
 
-/** Check one case directory. Returns the problems (empty = pass) and a one-line summary of the weights. */
+/**
+ * Check one case directory. Returns the problems (empty = pass) and a one-line summary of the weights. With
+ * `opts.input` (a `case.json` or a `.tonnage.zip`), that project is checked against the case's `expected.json`
+ * and README instead of the case's own `case.json`: a package exported from the app must give the same weights.
+ */
 export function checkCase(
   dir: string,
   root: string,
   data: Pick<LoadedDatasets, 'index' | 'parts'>,
+  opts: { input?: string } = {},
 ): { problems: string[]; summary: string } {
   const problems: string[] = [];
   if (!existsSync(join(dir, 'README.md')))
@@ -284,14 +298,16 @@ export function checkCase(
     else problems.push(`${relative(root, materialsPath)}: ${m.message}`);
   }
 
-  const input = loadInput(join(dir, 'case.json'), data.index);
+  const inputPath = opts.input ?? join(dir, 'case.json');
+  const inputName = opts.input === undefined ? 'case.json' : basename(opts.input);
+  const input = loadInput(inputPath, data.index);
   if (!input.ok) {
-    problems.push(`case.json: ${input.message}`);
+    problems.push(`${inputName}: ${input.message}`);
     return { problems, summary: '' };
   }
   const count = input.value.project.equipment.length;
   if (count !== 1) {
-    problems.push(`case.json must hold exactly one equipment, found ${count}`);
+    problems.push(`${inputName} must hold exactly one equipment, found ${count}`);
     return { problems, summary: '' };
   }
 
@@ -337,7 +353,17 @@ function refCommand(args: Args, io: CliIo): number {
     io.err(`tonnage-cli ref: not a directory: ${dir}`);
     return 2;
   }
-  const cases = findCases(dir);
+  if (args.package !== undefined) {
+    if (!existsSync(join(dir, 'case.json'))) {
+      io.err(`tonnage-cli ref: --package needs one case directory (with case.json), got ${dir}`);
+      return 2;
+    }
+    if (!existsSync(args.package) || !statSync(args.package).isFile()) {
+      io.err(`tonnage-cli ref: ${args.package}: no such file`);
+      return 2;
+    }
+  }
+  const cases = args.package !== undefined ? [dir] : findCases(dir);
   if (cases.length === 0) {
     io.out(`tonnage-cli ref: 0 reference cases in ${dir}`);
     return 0;
@@ -350,8 +376,16 @@ function refCommand(args: Args, io: CliIo): number {
   }
   let passed = 0;
   for (const c of cases) {
-    const name = relative(dir, c) || '.';
-    const { problems, summary } = checkCase(c, dir, datasets);
+    const name =
+      args.package !== undefined
+        ? `${basename(resolve(c))} from ${basename(args.package)}`
+        : relative(dir, c) || '.';
+    const { problems, summary } = checkCase(
+      c,
+      dir,
+      datasets,
+      args.package !== undefined ? { input: args.package } : {},
+    );
     if (problems.length === 0) {
       passed++;
       io.out(`PASS ${name}: ${summary}`);

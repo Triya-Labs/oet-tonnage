@@ -88,7 +88,9 @@ Tolerance ±0.5 % (deterministic formulas, TESTING §2).
 
 ## Package path
 
-`packages/core/test/cli.test.ts` also exports this case with the kernel's `exportPackage` twice — parts in the project, and parts in the sender's user library (carried under `parts/` and landed back as project parts) — and checks that `tonnage-cli eval` of each `.tonnage.zip` gives the same totals as `case.json`. ROADMAP M4 acceptance asks for the same from a package **authored in the UI** (part editor + library store); that check is tracked in #77.
+`packages/core/test/cli.test.ts` exports this case with the kernel's `exportPackage` twice — parts in the project, and parts in the sender's user library (carried under `parts/` and landed back as project parts) — and checks that `tonnage-cli eval` of each `.tonnage.zip` gives the same totals as `case.json`.
+
+M4 acceptance, **from a package authored in the UI** (`apps/web/e2e/reactor-internals.spec.ts`, ADR-0054): the bare vessel is opened from a package; the three parts are authored in the part editor (inputs pasted, the dome profile as text, `ring_dims` and `vb_dims` imported from CSV), the dome and the packing support saved to the project and the vortex breaker to the user library; they are placed on the Internals tab with the entered inputs above; the package exported from the app is then checked by `tonnage-cli ref reference-cases/reactor-internals --package <zip>` against this `expected.json`.
 
 ## Not covered yet
 
