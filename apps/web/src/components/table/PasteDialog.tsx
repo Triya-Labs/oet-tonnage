@@ -19,6 +19,8 @@ interface Props<R> {
   startColumnId: string | undefined;
   /** 1-based row the overwrite starts at, or undefined when the table has no rows to overwrite. */
   overwriteFrom: number | undefined;
+  /** False for a table with a fixed set of rows: only "overwrite" is offered. */
+  canAppend?: boolean;
   onApply: (mapping: PasteMapping, mode: PasteMode) => void;
   onCancel: () => void;
 }
@@ -38,6 +40,7 @@ function columnLetter(i: number): string {
 
 export function PasteDialog<R>(props: Props<R>) {
   const { columns, grid, initial, startColumnId, overwriteFrom, onApply, onCancel } = props;
+  const canAppend = props.canAppend !== false;
   const [mapping, setMapping] = useState<PasteMapping>(initial);
   const [mode, setMode] = useState<PasteMode>(overwriteFrom === undefined ? 'append' : 'overwrite');
   const dialogRef = useRef<HTMLDivElement>(null);
@@ -167,15 +170,17 @@ export function PasteDialog<R>(props: Props<R>) {
               {tf('paste.overwrite', { n: overwriteFrom })}
             </label>
           )}
-          <label className={styles.checkLabel}>
-            <input
-              type="radio"
-              name={`${titleId}-mode`}
-              checked={mode === 'append'}
-              onChange={() => setMode('append')}
-            />
-            {t('paste.append')}
-          </label>
+          {canAppend && (
+            <label className={styles.checkLabel}>
+              <input
+                type="radio"
+                name={`${titleId}-mode`}
+                checked={mode === 'append'}
+                onChange={() => setMode('append')}
+              />
+              {t('paste.append')}
+            </label>
+          )}
         </fieldset>
         <p className={styles.dialogHint}>{t('paste.remember')}</p>
         {problem && (

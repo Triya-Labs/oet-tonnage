@@ -71,6 +71,11 @@ export interface EditableTableProps<R extends RowData> {
   /** Hover and focus report the row, so the sketch can highlight it. */
   onRowHover?: (rowId: string | undefined) => void;
   className?: string;
+  /**
+   * The table lists a fixed set of rows (the Settings overrides): no moving rows, no pasting past the last
+   * row, and the delete action reads "Reset" (the caller turns it into "back to the project value").
+   */
+  fixedRows?: boolean;
 }
 
 interface Active {
@@ -226,6 +231,13 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     if (!row) return;
     const next = rows.filter((_, i) => i !== index);
     onChange(next, { type: 'delete', rowId: row.id });
+    if (props.fixedRows) {
+      // The row stays (it is reset, not removed): keep the focus on it.
+      focusWanted.current = true;
+      setActive({ rowId: row.id, row: index, col: activePos?.col ?? 0 });
+      setStatus({ text: t('table.rowReset') });
+      return;
+    }
     const land = next[Math.min(index, next.length - 1)];
     if (land) {
       focusWanted.current = true;
@@ -336,7 +348,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       deleteAt(pos.row);
       return;
     }
-    if (!readOnly && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    if (!readOnly && !props.fixedRows && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
       moveRow(pos.row, e.key === 'ArrowUp' ? -1 : 1);
       return;
@@ -379,7 +391,10 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     e.clipboardData.setData('text/plain', editText(activeColumn, activeRow.original));
   };
 
-  const commitPaste = (grid: string[][], mapping: PasteMapping, mode: PasteMode, startRow: number) => {
+  const commitPaste = (fullGrid: string[][], mapping: PasteMapping, mode: PasteMode, startRow: number) => {
+    // A table without `createRow` has a fixed set of rows: a paste fills them and ignores the rest.
+    if (!createRow && mode === 'append') return;
+    const grid = createRow ? fullGrid : fullGrid.slice(0, Math.max(0, rows.length - startRow));
     const result = applyPaste({
       columns,
       rows,
@@ -519,7 +534,11 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   const activeBasis =
     activeRow && activeColumn?.kind === 'computed' ? activeColumn.basis?.(activeRow.original) : undefined;
   const canDuplicate = duplicateRow !== undefined;
-  const rowActions = useMemo(() => (readOnly ? null : { duplicate: canDuplicate }), [readOnly, canDuplicate]);
+  const fixed = props.fixedRows === true;
+  const rowActions = useMemo(
+    () => (readOnly ? null : { duplicate: canDuplicate, fixed }),
+    [readOnly, canDuplicate, fixed],
+  );
   // Row buttons call the latest handlers through refs, so memoised rows keep stable props.
   const duplicateAtRef = useRef(duplicateAt);
   const deleteAtRef = useRef(deleteAt);
@@ -720,6 +739,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
           initial={pending.mapping}
           startColumnId={pending.startColumnId}
           overwriteFrom={pending.overwriteFrom}
+          canAppend={createRow !== undefined}
           onApply={onPasteApply}
           onCancel={onPasteCancel}
         />
@@ -757,7 +777,7 @@ interface RowProps<R> {
   highlighted: boolean;
   editor: ReactNode;
   /** Null in a read-only grid: no actions cell. */
-  actions: { duplicate: boolean } | null;
+  actions: { duplicate: boolean; fixed: boolean } | null;
   handlers: RowHandlers;
 }
 
@@ -830,38 +850,42 @@ function RowView<R>(p: RowProps<R>) {
                 <Copy aria-hidden="true" />
               </button>
             )}
-            <button
-              type="button"
-              tabIndex={-1}
-              className={styles.iconButton}
-              aria-label={t('table.moveUp')}
-              title={t('table.moveUp')}
-              disabled={index === 0}
-              onClick={() => p.handlers.move(index, -1)}
-            >
-              <ArrowUp aria-hidden="true" />
-            </button>
-            <button
-              type="button"
-              tabIndex={-1}
-              className={styles.iconButton}
-              aria-label={t('table.moveDown')}
-              title={t('table.moveDown')}
-              disabled={p.last}
-              onClick={() => p.handlers.move(index, 1)}
-            >
-              <ArrowDown aria-hidden="true" />
-            </button>
+            {!p.actions.fixed && (
+              <>
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  className={styles.iconButton}
+                  aria-label={t('table.moveUp')}
+                  title={t('table.moveUp')}
+                  disabled={index === 0}
+                  onClick={() => p.handlers.move(index, -1)}
+                >
+                  <ArrowUp aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  tabIndex={-1}
+                  className={styles.iconButton}
+                  aria-label={t('table.moveDown')}
+                  title={t('table.moveDown')}
+                  disabled={p.last}
+                  onClick={() => p.handlers.move(index, 1)}
+                >
+                  <ArrowDown aria-hidden="true" />
+                </button>
+              </>
+            )}
             {/* Destructive actions are never icon-only (UI-DESIGN §3). */}
             <button
               type="button"
               tabIndex={-1}
               className={styles.deleteButton}
-              title={t('table.deleteRowTitle')}
+              title={t(p.actions.fixed ? 'table.resetRowTitle' : 'table.deleteRowTitle')}
               onClick={() => p.handlers.remove(index)}
             >
               <Trash2 aria-hidden="true" />
-              {t('table.deleteRow')}
+              {t(p.actions.fixed ? 'table.resetRow' : 'table.deleteRow')}
             </button>
           </span>
         </td>

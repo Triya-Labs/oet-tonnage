@@ -57,7 +57,15 @@ export const SKETCH_MARGIN = 0.06;
 /** Tangent lines reach this far beyond the largest radius, as a fraction of it. */
 export const TL_OVERHANG = 0.25;
 
-export function sketchGeometry(layout: BodyLayout): SketchGeometry {
+/** Extent of marks drawn outside the body (nozzles, supports): the view grows to hold them. */
+export interface ExtraBounds {
+  minX: number;
+  minY: number;
+  maxX: number;
+  maxY: number;
+}
+
+export function sketchGeometry(layout: BodyLayout, extra?: ExtraBounds): SketchGeometry {
   const vertical = layout.orientation === 'vertical';
   const R = layout.maxRadius;
   const shapes: SketchShape[] = layout.elements.map((l) => ({
@@ -78,9 +86,19 @@ export function sketchGeometry(layout: BodyLayout): SketchGeometry {
   const length = layout.max - layout.min;
   const width = 2 * tlHalf;
   const m = SKETCH_MARGIN * Math.max(length, width, 1);
-  const viewBox = vertical
-    ? [-tlHalf - m, -layout.max - m, width + 2 * m, length + 2 * m]
-    : [layout.min - m, -tlHalf - m, length + 2 * m, width + 2 * m];
+  const base = vertical
+    ? { minX: -tlHalf - m, minY: -layout.max - m, maxX: tlHalf + m, maxY: -layout.min + m }
+    : { minX: layout.min - m, minY: -tlHalf - m, maxX: layout.max + m, maxY: tlHalf + m };
+  // Marks outside the body grow the view (never shrink it); the margin keeps them off the border.
+  const box = extra
+    ? {
+        minX: Math.min(base.minX, extra.minX - m),
+        minY: Math.min(base.minY, extra.minY - m),
+        maxX: Math.max(base.maxX, extra.maxX + m),
+        maxY: Math.max(base.maxY, extra.maxY + m),
+      }
+    : base;
+  const viewBox = [box.minX, box.minY, box.maxX - box.minX, box.maxY - box.minY];
   const tls = layout.tangentLines;
   return {
     viewBox: viewBox.map(r1).join(' '),
