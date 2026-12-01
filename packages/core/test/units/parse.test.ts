@@ -5,11 +5,11 @@ import {
   display,
   parse,
   toDisplay,
-  type ParseResult,
+  type UnitParseResult,
   type Quantity,
 } from '../../src/index';
 
-function value(r: ParseResult): number {
+function value(r: UnitParseResult): number {
   if (!r.ok) throw new Error(`expected ok, got ${r.code}: ${r.message}`);
   return r.value;
 }

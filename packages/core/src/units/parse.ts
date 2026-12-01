@@ -4,9 +4,10 @@
 import type { UnitSystem } from '../model/scalars';
 import { UNIT_FACTORS, dimensionOf, fromDisplay, type Dimension, type Quantity } from './quantities';
 
-export type ParseErrorCode = 'empty' | 'syntax' | 'unit' | 'ambiguous-unit';
+export type UnitParseErrorCode = 'empty' | 'syntax' | 'unit' | 'ambiguous-unit';
 
-export type ParseResult = { ok: true; value: number } | { ok: false; code: ParseErrorCode; message: string };
+export type UnitParseResult =
+  { ok: true; value: number } | { ok: false; code: UnitParseErrorCode; message: string };
 
 const F = UNIT_FACTORS;
 
@@ -150,14 +151,14 @@ function wholeNumber(token: string): number {
   return Number(token.replace(/[, \u00a0\u2009\u202f]/g, ''));
 }
 
-function syntaxError(text: string): ParseResult {
+function syntaxError(text: string): UnitParseResult {
   const message = /^\s*[-+]?\d+,\d{1,2}(?!\d)/.test(text)
     ? `"${text}" is not a number: use a decimal point (12.5), commas only group thousands (1,500)`
     : `"${text}" is not a number`;
   return { ok: false, code: 'syntax', message };
 }
 
-function finite(value: number, text: string): ParseResult {
+function finite(value: number, text: string): UnitParseResult {
   return Number.isFinite(value) ? { ok: true, value } : syntaxError(text);
 }
 
@@ -174,7 +175,7 @@ function finite(value: number, text: string): ParseResult {
  * @returns `{ ok: true, value }` with value in mm, m², m³, kg/m³, kg/m, kg/m² or kg; otherwise an
  *   error code (`empty`, `syntax`, `unit`, `ambiguous-unit`) and a message for the user.
  */
-export function parse(text: string, quantity: Quantity, unitSystem: UnitSystem): ParseResult {
+export function parse(text: string, quantity: Quantity, unitSystem: UnitSystem): UnitParseResult {
   const s = normalise(text);
   if (s === '') return { ok: false, code: 'empty', message: 'Enter a value' };
   const dimension = dimensionOf(quantity);
