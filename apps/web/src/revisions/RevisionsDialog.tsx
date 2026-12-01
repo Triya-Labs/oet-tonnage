@@ -97,6 +97,7 @@ function TextField({
   onChange: (v: string) => void;
   error?: string | undefined;
   hint?: string;
+  title?: string;
   placeholder?: string;
   size: 's' | 'm' | 'l';
   ref?: React.Ref<HTMLInputElement>;
@@ -114,6 +115,7 @@ function TextField({
         className={styles.input}
         value={props.value}
         placeholder={props.placeholder}
+        title={props.title}
         aria-invalid={props.error ? true : undefined}
         aria-describedby={describedBy}
         onChange={(e) => props.onChange(e.target.value)}
@@ -215,7 +217,7 @@ function IssueSection({
           value={form.rev}
           onChange={setRev}
           error={shown('rev', form.rev.trim())}
-          hint={t('rev.issue.revHint')}
+          title={t('rev.issue.revHint')}
         />
         <TextField
           label={t('rev.issue.next')}
@@ -223,14 +225,7 @@ function IssueSection({
           value={form.nextWorkingRev}
           onChange={(v) => setForm((f) => ({ ...f, nextWorkingRev: v }))}
           error={shown('nextWorkingRev', form.nextWorkingRev.trim())}
-          hint={t('rev.issue.nextHint')}
-        />
-        <TextField
-          label={t('rev.issue.reason')}
-          size="l"
-          value={form.reason}
-          placeholder={t('rev.issue.reasonPlaceholder')}
-          onChange={(v) => setForm((f) => ({ ...f, reason: v }))}
+          title={t('rev.issue.nextHint')}
         />
         <TextField
           label={t('rev.issue.name')}
@@ -250,6 +245,13 @@ function IssueSection({
           size="m"
           value={form.preparedBy.company ?? ''}
           onChange={(company) => setPerson({ company })}
+        />
+        <TextField
+          label={t('rev.issue.reason')}
+          size="l"
+          value={form.reason}
+          placeholder={t('rev.issue.reasonPlaceholder')}
+          onChange={(v) => setForm((f) => ({ ...f, reason: v }))}
         />
         <div className={styles.formActions}>
           <button
@@ -324,9 +326,9 @@ function listColumns(f: Fmt): Column<RevisionRow>[] {
   ];
 }
 
-/** Box height for a read-only grid of `n` rows: header + rows (≤ max) + status strip, or the empty state. */
+/** Box height for a read-only grid of `n` ≥ 1 rows: header (two lines) + dense rows (≤ max) + status strip. */
 function gridHeight(n: number, max: number): number {
-  return n === 0 ? 132 : 30 * (Math.min(n, max) + 1) + 34;
+  return 46 + 28 * Math.min(n, max) + 36;
 }
 
 function PrintControls({ rows, equipmentId }: { rows: RevisionRow[]; equipmentId: string }) {
@@ -387,9 +389,12 @@ function PrintControls({ rows, equipmentId }: { rows: RevisionRow[]; equipmentId
           key={kind}
           type="button"
           className={styles.button}
-          disabled={busy !== null}
+          // Not `disabled`: a disabled button drops focus out of the dialog while the report is prepared.
+          aria-disabled={busy !== null || undefined}
           aria-busy={busy === kind}
-          onClick={() => void run(kind)}
+          onClick={() => {
+            if (busy === null) void run(kind);
+          }}
         >
           {busy === kind
             ? t('rev.print.busy')
@@ -605,15 +610,18 @@ function CompareSection({ equipment, rows, f }: { equipment: Equipment; rows: Re
               getRowId={(r) => r.id}
             />
           </div>
-          <div className={styles.gridBox} style={{ height: gridHeight(lineRows.length, 8) }}>
-            <EditableTable<LineRow>
-              label={t('rev.compare.changes', { from, to })}
-              columns={lCols}
-              rows={lineRows}
-              getRowId={(r) => r.id}
-              emptyHint={t('rev.compare.noChanges')}
-            />
-          </div>
+          {lineRows.length > 0 ? (
+            <div className={styles.gridBox} style={{ height: gridHeight(lineRows.length, 8) }}>
+              <EditableTable<LineRow>
+                label={t('rev.compare.changes', { from, to })}
+                columns={lCols}
+                rows={lineRows}
+                getRowId={(r) => r.id}
+              />
+            </div>
+          ) : (
+            <p className={styles.empty}>{t('rev.compare.noChanges')}</p>
+          )}
         </div>
       </>
     );
@@ -682,6 +690,14 @@ export function RevisionsDialog({
   useEffect(() => {
     firstRef.current?.focus();
   }, []);
+  // Escape closes even when focus has left the dialog (keys inside are handled by onKeyDown).
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.key === 'Escape' && !dialogRef.current?.contains(e.target as Node)) onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [onClose]);
   // The equipment can disappear (undo of its creation, another project opened): close.
   useEffect(() => {
     if (!equipment) onClose();
@@ -807,15 +823,18 @@ export function RevisionsDialog({
             <h3 id="rev-list-h" className={styles.sectionTitle}>
               {t('rev.list.heading')}
             </h3>
-            <div className={styles.gridBox} style={{ height: gridHeight(rows.length, 6) }}>
-              <EditableTable<RevisionRow>
-                label={t('rev.list.label', { tag: equipment.tag })}
-                columns={cols}
-                rows={rows}
-                getRowId={(r) => r.id}
-                emptyHint={t('rev.list.empty')}
-              />
-            </div>
+            {rows.length > 0 ? (
+              <div className={styles.gridBox} style={{ height: gridHeight(rows.length, 6) }}>
+                <EditableTable<RevisionRow>
+                  label={t('rev.list.label', { tag: equipment.tag })}
+                  columns={cols}
+                  rows={rows}
+                  getRowId={(r) => r.id}
+                />
+              </div>
+            ) : (
+              <p className={styles.empty}>{t('rev.list.empty')}</p>
+            )}
             <PrintControls rows={rows} equipmentId={equipmentId} />
           </section>
           <CompareSection equipment={equipment} rows={rows} f={f} />

@@ -192,9 +192,7 @@
 
 .formActions {
   display: flex;
-  align-items: flex-end;
-  align-self: stretch;
-  padding-bottom: calc(var(--fs-12) * var(--lh-normal) + var(--sp-4));
+  margin-top: calc(var(--fs-12) * var(--lh-normal) + var(--sp-4));
 }
 
 .button {
@@ -218,7 +216,8 @@
   background: var(--surface-hover);
 }
 
-.button:disabled {
+.button:disabled,
+.button[aria-disabled='true'] {
   opacity: 0.5;
   cursor: default;
 }
@@ -257,6 +256,13 @@
 }
 
 .inline {
+  color: var(--text-muted);
+}
+
+.empty {
+  padding: var(--sp-12) var(--sp-16);
+  border: var(--hairline) dashed var(--border-strong);
+  border-radius: var(--radius-panel);
   color: var(--text-muted);
 }
 
