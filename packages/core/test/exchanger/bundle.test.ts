@@ -382,6 +382,59 @@ describe('floating head (AES): the floating tubesheet displaces its whole disc o
   });
 });
 
+describe('horizontal kettle (AKL): flat-bottom shell side, bundle in the port shell band', () => {
+  // A | port shell Ø1000 × 1000, cone Ø1000 → Ø2000 over 1000, kettle shell Ø2000 × 4000 | L channel + cover.
+  // The shell side stands on one bottom line (eccentric kettle, KERNEL §6.6): levels 0 … 2000. The tubes,
+  // tie rods and spacers are the AEL's (shell side 6000 long), so the displacers are TUBES_OUT + RODS + SPACERS;
+  // they lie in the port shell band 0 … 1000.
+  const port = el('k1', { type: 'shell', thickness: 10, length: 1000 });
+  const cone = el('k2', { type: 'cone', thickness: 10, length: 1000, diameter2: 2000 });
+  const kettle = el('k3', { type: 'shell', thickness: 12, length: 4000 }, 2000);
+  const b = ael({
+    elements: [FRONT_COVER, FRONT_CHANNEL, port, cone, kettle, REAR_CHANNEL, REAR_COVER],
+    tema: { front: 'A', shell: 'K', rear: 'L' },
+  });
+  const DISPLACERS = TUBES_OUT + RODS + SPACERS;
+  // Full: π × 0.25 × 1 + π × 1 × (0.25 + 0.5 + 1)/3 + π × 1 × 4 = (0.25 + 0.5833333 + 4)π = 4.8333333π m³.
+  const FULL = (0.25 + 1.75 / 3 + 4) * PI;
+
+  it('full shell side: gross = the upright stack, every displacer in', () => {
+    const r = run(b);
+    const l = line(r, `${EQ}:test-water:site:shell`)!;
+    close(prim(r, `${l.id}:volume`)?.finishedKg, FULL * 1000);
+    close(l.volumeM3, FULL - DISPLACERS);
+    expect(diag(r, 'exchanger.shell-flat-bottom')).toMatchObject({ severity: 'info', path: 'body.elements' });
+    expect(diag(r, 'geometry.stack-invalid')).toBeUndefined();
+  });
+
+  it('level 1000 (top of the port shell): port full, cone 0.25π + 4/9, kettle half; bundle fully covered', () => {
+    // port π × 0.5² × 1.0 = 0.25π; cone (heads.test.ts) 0.25π + 4/9; kettle shell half of π × 1² × 4 = 2π.
+    // gross = 2.5π + 4/9 = 8.2984260 m³; net = gross − displacers (all below the level).
+    const r = run(b, { liquids: [{ side: 'shell', levelMm: 1000, density: 1000 }] });
+    const l = line(r, `${EQ}:liquid:0`)!;
+    close(l.finishedKg, (2.5 * PI + 4 / 9 - DISPLACERS) * 1000);
+  });
+
+  it('level 500: port half, cone 13π/72 − 1/18, kettle segment × 4; half of each displacer', () => {
+    // port 0.125π; cone r 500 → 1000, y 500: G(1000) = F = (1e9/3)·acos(0.5) + 0 = π·1e9/9 (w = 7.5e5 = 3y²,
+    //   the w terms cancel), G(500) = F = (1.25e8/3)(π/2) − 1.0416667e7 + 2.7777778e7 + 1.0416667e7
+    //   = π·1.25e8/6 + 2.5e8/9 → V = 2 × (π/9 − π/48 − 0.25/9)·1e9 mm³ = (13/72)π − 1/18 m³;
+    // kettle: segment r 1000 at 500 = 0.6141848493 m² × 4 m. Displacers: band 0 … 1000 → half.
+    const gross = 0.125 * PI + (13 / 72) * PI - 1 / 18 + 0.6141848493 * 4;
+    const r = run(b, { liquids: [{ side: 'shell', levelMm: 500, density: 1000 }] });
+    close(line(r, `${EQ}:liquid:0`)?.finishedKg, (gross - 0.5 * DISPLACERS) * 1000, 1e-8);
+  });
+
+  it('bodyCompartment serves the same flat-bottom shell side', () => {
+    const eq = equipment({ id: EQ, type: 'exchanger', body: b });
+    const s = resolveSettings(project([eq]).settings, undefined);
+    const c = bodyCompartment(eq, s, { side: 'shell' }, createDatasetResolver(ENV.datasets!))!;
+    expect(c.levelRangeMm).toEqual({ min: 0, max: 2000 });
+    close(c.fullVolumeM3, FULL);
+    close(c.volumeAtLevelM3(1000), 2.5 * PI + 4 / 9);
+  });
+});
+
 describe('vertical exchanger', () => {
   it('full volumes do not depend on the orientation', () => {
     const r = run(ael({ orientation: 'vertical' }));

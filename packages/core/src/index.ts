@@ -258,6 +258,7 @@ export {
   DEFAULT_HEAD_BLANK,
   HEAD_TYPES,
   circleSegmentAreaMm2,
+  horizontalFrustumVolumeM3,
   headGeometry,
   headHorizontalVolumeM3,
   headVolumeFromApexM3,

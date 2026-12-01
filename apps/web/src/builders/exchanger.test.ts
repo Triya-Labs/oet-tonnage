@@ -1,9 +1,18 @@
 // Exchanger tab model (PRD §9, ADR-0058): applying TEMA defaults, the single-object tables written back into the
 // body, cell parsing and the "has no …" refusals, and the exchanger quick-start. Expected values are hand-derived
 // in comments; the kernel's own formulas are tested in packages/core.
-import { EquipmentSchema, type ExchangerBody } from '@oet/tonnage-core';
+import {
+  EquipmentSchema,
+  createEvaluationContext,
+  evaluateEquipment,
+  type ExchangerBody,
+  type ProjectDoc,
+} from '@oet/tonnage-core';
 import { describe, expect, it } from 'vitest';
 import { formatCell, parseCell, validateCell } from '../components/table/columns';
+import { loadEnvironment } from '../datasets/environment';
+import { createProject } from '../store/defaults';
+import { quickStartDefaultsFromEnv } from './quickstart';
 import {
   DEFAULT_TUBESHEET_THICKNESS_MM,
   HARDWARE_SEEDS,
@@ -27,8 +36,11 @@ import {
 } from './exchanger';
 import {
   defaultExchangerQuickStart,
+  defaultKettleQuickStart,
   exchangerQuickStartEquipment,
+  kettleQuickStartEquipment,
   validateExchangerQuickStart,
+  validateKettleQuickStart,
 } from './exchangerQuickstart';
 
 function ids() {
@@ -147,6 +159,50 @@ describe('apply TEMA defaults', () => {
     );
     if (!kept.ok) throw new Error('expected ok');
     expect(kept.body.longitudinalBaffle).toEqual({ length: 1, height: 2, thickness: 3 });
+  });
+
+  it('a kettle keeps its kettle ID and its whole shell-side length (port + cone + kettle shell)', () => {
+    // Port shell Ø600 × 300, cone 600 → 900 over (900 − 600)/2 / tan 30° = 259.808, kettle shell Ø900 × 6040.192:
+    // shell-side length 300 + 259.808 + 6040.192 = 6600.
+    const kettle = body({
+      tema: { front: 'B', shell: 'K', rear: 'U' },
+      elements: [
+        { id: 'p', type: 'shell', diameterBasis: 'ID', diameter: 600, thickness: 10, length: 300 },
+        {
+          id: 'c',
+          type: 'cone',
+          diameterBasis: 'ID',
+          diameter: 600,
+          diameter2: 900,
+          thickness: 10,
+          length: 259.8076211353316,
+        },
+        {
+          id: 'k',
+          type: 'shell',
+          diameterBasis: 'ID',
+          diameter: 900,
+          thickness: 10,
+          length: 6040.192378864668,
+        },
+      ],
+    });
+    const r = applyTemaDefaults(kettle, ids());
+    if (!r.ok) throw new Error('expected ok');
+    expect(r.diagnostics).toEqual([]);
+    const shells = r.body.elements.filter((e) => e.type === 'shell' || e.type === 'cone');
+    expect(shells.map((e) => [e.type, e.diameter, e.diameter2 ?? null])).toEqual([
+      ['shell', 600, null],
+      ['cone', 600, 900],
+      ['shell', 900, null],
+    ]);
+    const len = shells.reduce((a, e) => a + (e.length ?? 0), 0);
+    expect(len).toBeCloseTo(6600, 6);
+    // Back to E: one shell Ø600 over the whole 6600.
+    const e = applyTemaDefaults({ ...r.body, tema: { front: 'B', shell: 'E', rear: 'U' } }, ids());
+    if (!e.ok) throw new Error('expected ok');
+    expect(firstShell(e.body.elements)?.length).toBeCloseTo(6600, 6);
+    expect(e.body.elements.some((x) => x.type === 'cone')).toBe(false);
   });
 
   it('refuses unknown letters and a body without a sized shell', () => {
@@ -481,5 +537,108 @@ describe('exchanger quick-start', () => {
     expect(validateExchangerQuickStart({ ...input, rear: 'S', passes: 3 }).passes).toBeUndefined();
     expect(validateExchangerQuickStart({ ...input, passes: 0 }).passes).toBeDefined();
     expect(validateExchangerQuickStart({ ...input, tubeLength: 80 }).tubeLength).toBeDefined();
+  });
+});
+
+describe('kettle reboiler quick-start', () => {
+  const ctx = () => ({
+    newId: ids(),
+    subCategoryId: '0190a1b2-0000-7000-8000-00000000aaaa',
+    partVersion: (id: string) => (id === 'builtin.floating-head-cover' ? '1.0.0' : undefined),
+  });
+  const input = defaultKettleQuickStart('E-201');
+
+  it('opens as a valid BKU kettle: port Ø600, kettle Ø900, shell side 6600, level 650', () => {
+    expect(input).toMatchObject({
+      front: 'B',
+      shell: 'K',
+      rear: 'U',
+      shellId: 600,
+      kettleId: 900,
+      shellLength: 6600,
+      liquidLevel: 650,
+    });
+    expect(validateKettleQuickStart(input)).toEqual({});
+  });
+
+  it('builds port shell + 30° cone + kettle shell + rear head, and a shell-side liquid at the level', () => {
+    const eq = kettleQuickStartEquipment(input, ctx());
+    expect(EquipmentSchema.safeParse(eq).success).toBe(true);
+    if (eq.body.kind !== 'exchanger') throw new Error('expected an exchanger');
+    expect(eq.service).toBe('Kettle reboiler');
+    expect(eq.body.tema).toEqual({ front: 'B', shell: 'K', rear: 'U' });
+    // B bonnet: head + channel; K: port shell (channel length max(300, 0.5 × 600) = 300), cone, kettle shell;
+    // U: 2:1 head on the kettle diameter.
+    expect(eq.body.elements.map((e) => e.type)).toEqual([
+      'head-ellip',
+      'spool',
+      'shell',
+      'cone',
+      'shell',
+      'head-ellip',
+    ]);
+    const [, , port, cone, kettle, head] = eq.body.elements;
+    expect(port).toMatchObject({ diameter: 600, length: 300 });
+    // Cone (900 − 600)/2 / tan 30° = 150 × √3 = 259.808 mm; kettle shell 6600 − 300 − 259.808 = 6040.192.
+    expect(cone).toMatchObject({ diameter: 600, diameter2: 900 });
+    expect(cone!.length).toBeCloseTo(259.808, 3);
+    expect(kettle!.diameter).toBe(900);
+    expect(kettle!.length).toBeCloseTo(6040.192, 3);
+    expect(head!.diameter).toBe(900);
+    expect(eq.body.tubes).toMatchObject({ length: 6000, uTube: true, passes: 2 });
+    expect(eq.body.tubesheets).toEqual([{ type: 'stationary', thickness: DEFAULT_TUBESHEET_THICKNESS_MM }]);
+    expect(eq.liquids).toEqual([{ side: 'shell', levelMm: 650, density: 800 }]);
+  });
+
+  it('AKT brings the floating head cover; the shell letter stays K', () => {
+    const eq = kettleQuickStartEquipment({ ...input, front: 'A', rear: 'T', shell: 'E' }, ctx());
+    if (eq.body.kind !== 'exchanger') throw new Error('expected an exchanger');
+    expect(eq.body.tema).toEqual({ front: 'A', shell: 'K', rear: 'T' });
+    expect(eq.body.floatingHead).toMatchObject({ partId: 'builtin.floating-head-cover' });
+    expect(eq.body.tubesheets.map((s) => s.type)).toEqual(['stationary', 'floating']);
+  });
+
+  it('names what cannot be built', () => {
+    expect(validateKettleQuickStart({ ...input, kettleId: 600 }).kettleId).toBe(
+      'The kettle ID must exceed the shell ID',
+    );
+    expect(validateKettleQuickStart({ ...input, shellLength: 5900 }).shellLength).toBe(
+      'The shell must be at least as long as the tubes',
+    );
+    // Port 300 + cone 259.8 > 500: no room for the kettle shell (tubes shortened so only this rule fails).
+    expect(validateKettleQuickStart({ ...input, tubeLength: 400, shellLength: 500 }).shellLength).toBe(
+      'The shell is shorter than the port shell and the cone',
+    );
+    expect(validateKettleQuickStart({ ...input, liquidLevel: 950 }).liquidLevel).toBe(
+      'The level must be within the kettle ID',
+    );
+    expect(validateKettleQuickStart({ ...input, liquidLevel: 0 }).liquidLevel).toBeDefined();
+    expect(validateKettleQuickStart({ ...input, liquidDensity: 0 }).liquidDensity).toBeDefined();
+    expect(validateKettleQuickStart({ ...input, passes: 3 }).passes).toBeDefined();
+  });
+});
+
+describe('kettle reboiler quick-start through the kernel', () => {
+  it('evaluates with no errors: flat-bottom shell side, shell-side liquid at the weir, bundle weight', async () => {
+    const { env } = await loadEnvironment();
+    const d = quickStartDefaultsFromEnv(env);
+    const newId = ids();
+    const doc: ProjectDoc = createProject({ newId, now: '2026-12-01T10:00:00.000Z', name: 'P' });
+    const eq = kettleQuickStartEquipment(defaultKettleQuickStart('E-201'), {
+      newId,
+      subCategoryId: doc.subCategories[0]!.id,
+      partVersion: d.partVersion,
+    });
+    const { result } = evaluateEquipment(createEvaluationContext({ ...doc, equipment: [eq] }, env), eq);
+    expect(result.diagnostics.filter((x) => x.severity === 'error')).toEqual([]);
+    expect(result.diagnostics.find((x) => x.code === 'exchanger.shell-flat-bottom')?.severity).toBe('info');
+    const liquid = result.lines.find((l) => l.id === `${eq.id}:liquid:0`);
+    expect(liquid?.label).toContain('shell side');
+    expect(liquid!.finishedKg).toBeGreaterThan(0);
+    expect(result.weights.operating.modelled).toBeCloseTo(
+      result.weights.empty.modelled + liquid!.finishedKg,
+      6,
+    );
+    expect(result.bundle?.modelled).toBeGreaterThan(0);
   });
 });

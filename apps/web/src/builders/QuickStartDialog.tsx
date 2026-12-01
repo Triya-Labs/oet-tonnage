@@ -76,17 +76,23 @@ function Field({
   );
 }
 
-/** The quick-start dialog: a vessel form, or an exchanger form (opened for a group named like exchangers). */
+/**
+ * The quick-start dialog: a vessel, exchanger or kettle reboiler form (opened on the exchanger form for a group
+ * named like exchangers, on the kettle form for one named like kettles or reboilers).
+ */
 export function QuickStartDialog() {
   const target = useUiStore((s) => s.quickStart);
   const doc = useProjectStore(selectDoc);
   const group = doc?.subCategories.find((g) => g.id === (target?.subCategoryId ?? ''))?.name ?? '';
-  const [kind, setKind] = useState<QuickStartKind>(/exchanger/i.test(group) ? 'exchanger' : 'vessel');
+  const [kind, setKind] = useState<QuickStartKind>(
+    /kettle|reboiler/i.test(group) ? 'kettle' : /exchanger/i.test(group) ? 'exchanger' : 'vessel',
+  );
   const kindSwitch = <QuickStartKindSwitch kind={kind} onChange={setKind} />;
-  return kind === 'exchanger' ? (
-    <ExchangerQuickStart kindSwitch={kindSwitch} />
-  ) : (
+  // `key`: switching between the exchanger and kettle forms starts the new form from its own defaults.
+  return kind === 'vessel' ? (
     <VesselQuickStart kindSwitch={kindSwitch} />
+  ) : (
+    <ExchangerQuickStart key={kind} kindSwitch={kindSwitch} template={kind} />
   );
 }
 

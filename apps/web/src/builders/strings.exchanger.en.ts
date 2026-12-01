@@ -164,6 +164,7 @@ export const exchangerStrings = {
   'quickstart.kind': 'Equipment',
   'quickstart.kind.vessel': 'Vessel',
   'quickstart.kind.exchanger': 'Exchanger',
+  'quickstart.kind.kettle': 'Kettle reboiler',
   'quickstart.exchanger.title': 'New exchanger',
   'quickstart.exchanger.hint':
     'The shell-and-tube basics: TEMA type, shell and tubes. The stack, tubesheets and baffles are seeded and editable on the tabs.',
@@ -184,4 +185,16 @@ export const exchangerStrings = {
   'quickstart.exchanger.errorPasses':
     'Passes must be a whole number of 1 or more; U-tubes need an even number',
   'quickstart.exchanger.errorLength': 'Tubes cannot be shorter than the two tubesheets',
+  'quickstart.kettle.hint':
+    'TEMA K shell: the bundle in a port shell, a 30° cone up to the kettle shell, and the boiling liquid held at the weir. Every value stays editable on the Elements, Exchanger and Liquids tabs.',
+  'quickstart.kettle.service': 'Kettle reboiler',
+  'quickstart.kettle.shellId': 'Port shell ID',
+  'quickstart.kettle.kettleId': 'Kettle ID',
+  'quickstart.kettle.shellLength': 'Shell length',
+  'quickstart.kettle.liquidLevel': 'Liquid level (weir)',
+  'quickstart.kettle.liquidDensity': 'Liquid density',
+  'quickstart.kettle.errorKettleId': 'The kettle ID must exceed the shell ID',
+  'quickstart.kettle.errorLevel': 'The level must be within the kettle ID',
+  'quickstart.kettle.errorShellTubes': 'The shell must be at least as long as the tubes',
+  'quickstart.kettle.errorShellPort': 'The shell is shorter than the port shell and the cone',
 } as const;

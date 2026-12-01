@@ -115,6 +115,47 @@ test('quick-start-aes-seeds-the-floating-head-parts', async ({ page }) => {
   await expect(hardware.locator('[data-cell="6:1"]')).toHaveText('No');
 });
 
+// M5 item 10 (ADR-0064): the kettle reboiler template → a BKU kettle stack (port shell, cone, kettle shell) and a
+// shell-side operating liquid at the weir level.
+test('quick-start-kettle-to-operating-liquid', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New equipment' });
+  await dialog.getByRole('radio', { name: 'Kettle reboiler' }).check({ force: true });
+  await expect(dialog.getByRole('combobox', { name: 'Shell' })).toHaveCount(0);
+  await expect(dialog.getByRole('textbox', { name: 'Kettle ID' })).toHaveValue('900');
+  await dialog.getByRole('textbox', { name: 'Tag' }).fill('E-201');
+  // A kettle no wider than its port shell is refused.
+  await dialog.getByRole('textbox', { name: 'Kettle ID' }).fill('600');
+  await expect(dialog.getByText('The kettle ID must exceed the shell ID')).toBeVisible();
+  await dialog.getByRole('textbox', { name: 'Kettle ID' }).fill('1000');
+  await dialog.getByRole('textbox', { name: /Liquid level/ }).fill('700');
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('textbox', { name: 'Service' })).toHaveValue('Kettle reboiler');
+
+  // Elements: port shell, cone and kettle shell; the liquid sits on the shell side at 700 mm.
+  const elements = page.getByRole('grid', { name: 'Elements' });
+  await expect(elements.getByRole('row')).toHaveCount(7); // header + bonnet, channel, port, cone, kettle, head
+  await expect(elements.getByText('Cone', { exact: true })).toBeVisible();
+  const liquids = page.getByTestId('liquids-panel').getByRole('grid', { name: 'Operating liquids' });
+  await expect(liquids.getByRole('row')).toHaveCount(2);
+  // Columns: where, side, level mm, level %, density, volume, mass.
+  await expect(liquids.locator('[data-cell="0:1"]')).toHaveText('Shell');
+  await expect(liquids.locator('[data-cell="0:2"]')).toHaveText('700');
+  await expect(liquids.locator('[data-cell="0:6"]')).toHaveText(/^\d/);
+  // "7.44 tmodelled …": the headline number.
+  const kg = async (id: string) =>
+    Number(/^[\d.,]+/.exec((await page.getByTestId(`weight-${id}`).locator('dd').textContent()) ?? '')?.[0]);
+  await expect(page.getByTestId('weight-operating').locator('dd')).toHaveAttribute('data-live', 'true');
+  expect(await kg('operating')).toBeGreaterThan(await kg('empty'));
+
+  // Exchanger tab: type BKU.
+  await page.getByRole('tab', { name: 'Exchanger' }).click();
+  await expect(page.getByTestId('tema-designation')).toHaveText('Type BKU');
+});
+
 test('live-panel-shows-bundle-weight-and-tube-side-volume', async ({ page }) => {
   await quickStartExchanger(page);
   // The kernel's bundle weight appears under the five weights (exchangers only).
