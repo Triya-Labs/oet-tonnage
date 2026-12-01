@@ -290,7 +290,7 @@ interface LineItem {                        // produced by builders and part exp
   id: string;                               // derived deterministically by the builder, e.g. "<rowId>:flange" (a ref, not a fresh UUID) source: 'elements' | 'nozzles' | 'supports' | 'internals' | 'piping' | 'platforms' | 'insulation' | 'lining' | 'attachments' | 'liquid' | 'custom';
   sourceId: string;                         // the row/item that produced it (stable)
   label: string; category: Category; primitives: Primitive[];
-  flags: { shopFitted?: boolean; installedDuringTest?: boolean };
+  flags: { shopFitted?: boolean; installedDuringTest?: boolean }; // shopFitted absent = shop-fitted (KERNEL §8.1)
   bucketOverride?: Partial<BucketFlags>;
 }
 
