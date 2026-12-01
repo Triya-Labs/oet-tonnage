@@ -2,7 +2,7 @@
 // (a `ProjectDoc` carries its own `schemaVersion`) and every read goes through the kernel's `migrate()`, so an
 // older document opens and a broken one is refused with a reason instead of crashing the app. Rolling
 // backups keep the last `BACKUPS_KEPT` copies per project, at most one per `BACKUP_INTERVAL_MS`.
-import { migrate, type ProjectDoc } from '@oet/tonnage-core';
+import { migrate, type EngineerProfile, type ProjectDoc } from '@oet/tonnage-core';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 
 export const DB_NAME = 'tonnage';
@@ -32,6 +32,8 @@ export interface MetaValues {
   lastProjectId: string;
   /** `navigator.storage.persist()` has been asked for (PRD §21: when the first project is created). */
   persistRequested: boolean;
+  /** The local engineer profile: "prepared by" and package sender (PRD §17–18). */
+  profile: EngineerProfile;
 }
 export type MetaKey = keyof MetaValues;
 
@@ -173,8 +175,9 @@ export async function listProjects(db: TonnageDb): Promise<ProjectSummary[]> {
 }
 
 export async function deleteProject(db: TonnageDb, id: string): Promise<void> {
-  const tx = db.transaction(['projects', 'backups'], 'readwrite');
+  const tx = db.transaction(['projects', 'backups', 'meta'], 'readwrite');
   await tx.objectStore('projects').delete(id);
+  await tx.objectStore('meta').delete(projectFileKey(id));
   let cursor = await tx.objectStore('backups').index('by-project').openCursor(projectRange(id));
   while (cursor) {
     await cursor.delete();
@@ -217,6 +220,45 @@ export async function getMeta<K extends MetaKey>(db: TonnageDb, key: K): Promise
 
 export async function setMeta<K extends MetaKey>(db: TonnageDb, key: K, value: MetaValues[K]): Promise<void> {
   await db.put('meta', { key, schemaVersion: META_SCHEMA_VERSION, value });
+}
+
+/** Per-project file state (ADR-0031), kept in the `meta` store under `projectFile:<projectId>`. */
+export interface ProjectFileRecord {
+  schemaVersion: number;
+  projectId: string;
+  /** ISO time of the last package written for this project (download or linked file). */
+  lastExportedAt?: string | undefined;
+  /** ISO time the project was opened from a package. */
+  importedAt?: string | undefined;
+  /** ISO time the export reminder was last dismissed. */
+  reminderDismissedAt?: string | undefined;
+  /** The linked local file (File System Access API). The handle is structured-cloneable. */
+  link?:
+    | {
+        handle: FileSystemFileHandle;
+        fileName: string;
+        linkedAt: string;
+        lastWrittenAt?: string | undefined;
+      }
+    | undefined;
+}
+export const PROJECT_FILE_SCHEMA_VERSION = 1;
+const projectFileKey = (projectId: string) => `projectFile:${projectId}`;
+
+export async function getProjectFile(
+  db: TonnageDb,
+  projectId: string,
+): Promise<ProjectFileRecord | undefined> {
+  const r = await db.get('meta', projectFileKey(projectId));
+  return r?.value as ProjectFileRecord | undefined;
+}
+
+export async function putProjectFile(db: TonnageDb, record: ProjectFileRecord): Promise<void> {
+  await db.put('meta', {
+    key: projectFileKey(record.projectId),
+    schemaVersion: META_SCHEMA_VERSION,
+    value: record,
+  });
 }
 
 /** The two `StorageManager` methods used, so tests can pass a stand-in. */

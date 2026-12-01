@@ -2,7 +2,7 @@ import { IDBFactory } from 'fake-indexeddb';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { getMeta, listBackups, listProjects, loadProject, openTonnageDb, putRawProject } from './db';
 import { configureProjectStore, selectDoc, useProjectStore } from './project';
-import { startSession, useSessionStore, type Session } from './session';
+import { openStoredProject, startSession, useSessionStore, type Session } from './session';
 
 let clock: number;
 let session: Session | undefined;
@@ -155,5 +155,27 @@ describe('session: boot, autosave, reopen (PRD §21)', () => {
     await s.flush();
     expect(selectDoc(p())?.name).toBe('Alpha');
     expect(useSessionStore.getState().saveStatus).toBe('unavailable');
+  });
+});
+
+describe('session: openStoredProject (ADR-0031)', () => {
+  it('opens a document read from storage without writing it again', async () => {
+    const s = await boot();
+    const doc = p().newProject('Alpha');
+    await s.flush();
+    const before = useSessionStore.getState().lastSavedAt;
+    clock += 60_000;
+    const db = await openTonnageDb();
+    const stored = await loadProject(db, doc.id);
+    db.close();
+    if (!stored.ok) throw new Error(stored.message);
+    openStoredProject(stored.doc);
+    await s.flush();
+    expect(selectDoc(p())).toBe(stored.doc);
+    expect(useSessionStore.getState().lastSavedAt).toBe(before);
+    // The next edit is saved as usual.
+    p().renameProject('Alpha 2');
+    await s.flush();
+    expect(useSessionStore.getState().lastSavedAt).not.toBe(before);
   });
 });
