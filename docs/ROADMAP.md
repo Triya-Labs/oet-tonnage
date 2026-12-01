@@ -13,7 +13,7 @@ Order is deliberate: the kernel and datasets first so that the data model never 
 | M2 Datasets | Complete | Maintainer spot-check ticks are deferred to the later verification pass; rows carry honest `verifiedBy` values. |
 | M3 Vessel builder end-to-end | Complete | Cloudflare Pages setup (project, secrets, DNS) is deferred to the end of the roadmap; deploy code is merged (ADR-0044). |
 | M4 Custom parts and packs | Complete | Acceptance: `reactor-internals` passes from a package authored in the UI (`apps/web/e2e/reactor-internals.spec.ts`, ADR-0054); an installed pack overrides support defaults (`apps/web/e2e/packs.spec.ts`, ADR-0053). `pnpm check` green on `main`. |
-| M5 Exchanger builder | Not started | |
+| M5 Exchanger builder | All items merged, acceptance pending #102 | Both reference cases (`exchanger-beu`, `exchanger-aes`) pass and `pnpm check` is green on `main`. The tube-count acceptance (±2 % of every published row) is not reachable from the published table; the replacement rule is the maintainer's decision in #102. |
 | M6 Tank builder | Not started | |
 | M7 Templates, helper, costing, diff | Not started | |
 | M8 Polish and release 1.0 | Not started | |
