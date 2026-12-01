@@ -52,6 +52,7 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
             layout={layout}
             tag={equipment.tag}
             unitSystem={unitSystem}
+            insulation={equipment.insulation}
             nozzles={equipment.nozzles}
             supports={equipment.supports}
             projectionTable={equipment.settingsOverride?.projectionTable ?? projectionTable ?? []}

@@ -5,17 +5,19 @@ import {
   display,
   unitLabel,
   type BodyLayout,
+  type InsulationLayer,
   type NozzleRow,
   type ProjectionRow,
   type SupportItem,
   type UnitSystem,
 } from '@oet/tonnage-core';
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import { t, type StringKey } from '../app/i18n';
 import { tf } from '../components/table/text';
 import { useUiStore } from '../store/ui';
 import { sketchFittings } from './fittings';
 import { sketchGeometry } from './geometry';
+import { insulationBands } from './insulation';
 import styles from './VesselSketch.module.css';
 
 const NONE: readonly never[] = [];
@@ -24,6 +26,7 @@ export function VesselSketch({
   layout,
   tag,
   unitSystem,
+  insulation = [],
   nozzles = NONE,
   supports = NONE,
   projectionTable = NONE,
@@ -32,6 +35,8 @@ export function VesselSketch({
   layout: BodyLayout;
   tag: string;
   unitSystem: UnitSystem;
+  /** Insulation layers, drawn as hatched bands under the elements they cover (ADR-0041). */
+  insulation?: readonly InsulationLayer[];
   nozzles?: readonly NozzleRow[];
   supports?: readonly SupportItem[];
   projectionTable?: readonly ProjectionRow[];
@@ -45,6 +50,8 @@ export function VesselSketch({
     [layout, nozzles, supports, projectionTable, defaultElementId],
   );
   const g = useMemo(() => sketchGeometry(layout, fittings.bounds), [layout, fittings.bounds]);
+  const bands = useMemo(() => insulationBands(layout, insulation, layout.orientation), [layout, insulation]);
+  const hatch = useId();
   const len = (v: number) => display(v, 'length', unitSystem).text;
   const unit = unitLabel('length', unitSystem);
 
@@ -59,7 +66,46 @@ export function VesselSketch({
         data-testid="vessel-sketch"
         onMouseLeave={() => setHovered(undefined)}
       >
+        <defs>
+          {(['hot', 'cold'] as const).map((kind) => (
+            <pattern
+              key={kind}
+              id={`${hatch}-${kind}`}
+              width={g.hatchSize}
+              height={g.hatchSize}
+              patternUnits="userSpaceOnUse"
+              patternTransform={kind === 'hot' ? 'rotate(45)' : 'rotate(-45)'}
+            >
+              <line
+                x1="0"
+                y1="0"
+                x2="0"
+                y2={g.hatchSize}
+                className={styles.hatchLine}
+                data-kind={kind}
+                strokeWidth={g.hatchSize * 0.14}
+              />
+            </pattern>
+          ))}
+        </defs>
         <line className={styles.axis} {...g.axis} vectorEffect="non-scaling-stroke" />
+        {bands.map((b) => (
+          <path
+            key={`${b.layerId}:${b.elementId}`}
+            d={b.d}
+            className={styles.insulation}
+            data-kind={b.kind}
+            data-testid="insulation-band"
+            data-layer-id={b.layerId}
+            data-hovered={b.layerId === hovered ? 'true' : undefined}
+            fill={`url(#${hatch}-${b.kind})`}
+            vectorEffect="non-scaling-stroke"
+          >
+            <title>
+              {tf('sketch.insulation', { kind: t(`insulation.kind.${b.kind}`), t: len(b.thickness), unit })}
+            </title>
+          </path>
+        ))}
         {g.shapes.map((s) => (
           <path
             key={s.elementId}

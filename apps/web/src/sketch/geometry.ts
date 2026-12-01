@@ -33,6 +33,8 @@ export interface SketchGeometry {
   /** TL–TL (first to last tangent line) and overall extent, mm; TL–TL undefined with fewer than two TLs. */
   tlToTl: number | undefined;
   overall: number;
+  /** Cell size of the insulation hatch pattern, mm (a fixed fraction of the drawing). */
+  hatchSize: number;
 }
 
 const r1 = (v: number): number => Math.round(v * 10) / 10 + 0; // + 0 turns −0 into 0
@@ -105,5 +107,6 @@ export function sketchGeometry(layout: BodyLayout, extra?: ExtraBounds): SketchG
     axis: along(layout.min - m / 2, layout.max + m / 2),
     tlToTl: tls.length >= 2 ? tls[tls.length - 1]! - tls[0]! : undefined,
     overall: length,
+    hatchSize: r1(Math.max(length, width, 1) * 0.02),
   };
 }

@@ -453,6 +453,7 @@ export {
   insulationBuilder,
   insulationThicknessOn,
   internalsBuilder,
+  liningBuilder,
   nozzleBuilder,
   nozzleItems,
   pipingBuilder,

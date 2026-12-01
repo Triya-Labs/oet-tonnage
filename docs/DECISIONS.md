@@ -460,6 +460,17 @@ Context: ROADMAP M3 item 5 (Piping/coils tab). The model has `PipingItem` (DATA-
 
 Consequences: no persisted shape change, no migration. Kernel tests in `test/evaluate/piping.test.ts` (hand-derived values), model tests in `builders/piping.test.ts`, e2e `piping.spec.ts`. Deferred: coils in the elevation sketch; reducer and flange-pair weights (need dataset rows).
 
+## ADR-0041 — Insulation/lining tab, lining builder and insulation in the sketch (2026-12-01, accepted)
+
+Context: ROADMAP M3 item 5 (Insulation/lining tab) and the insulation extent in the elevation sketch (PRD §8.9, §22). The kernel had the insulation builder (ADR-0022) but no lining builder: lining rows reported `evaluate.builder-missing`. Decision:
+
+- **Kernel** (KERNEL §16.10). `liningBuilder` is a default builder: inside area of the covered elements × (thickness × density, or kg/m², or thickness × the material's density). kg/m² wins over thickness and density, so a pack can state a mass per area without a thickness. A layer without a usable rate is an error, not a silent 0.
+- **UI** (`builders/insulation.ts`, `InsulationTab.tsx`). Two tables in one tab, as the PRD names them one tab: insulation (applies to, type, material, thickness, density, cladding, cladding kg/m², extra %, area, weight) and lining (applies to, thickness, density, kg/m², material, area, weight). Rows are the model's layers. The "applies to" cell edits `elementIds`: labels (`Shell 3`), positions (`3`, `2-4`), a type name for all elements of that type (`shells`, `heads`), or `Whole body` (empty list). The insulation and cladding pickers write the density and the cladding mass from `preset.insulation` and `preset.cladding` and read "Custom" when the stored value matches no row, so no model field is added. Extra is stored as a fraction and shown in percent. Required numbers (thickness, density, cladding) refuse empty text; lining numbers are optional and cleared cells remove the key.
+- **Sketch** (`sketch/insulation.ts`). Each covered element's outline is pushed outwards along its normal by the cumulative thickness of the layers on it and drawn as a hatched band under the element (hot and cold hatch in different directions); hovering a layer's table row highlights its bands. A layer thinner than 1.2 % of the drawing's larger extent is drawn at that minimum so it stays visible; the drawing is a sketch, the kernel's area and weight are unaffected.
+- **Product defaults** (visible and editable; reviewed in the "Review: insulation defaults" issue): a new insulation layer copies the previous layer, else a 50 mm hot layer with the quick-start presets (density of MINERAL WOOL WIRED MAT, cladding ALUMINIUM 0.032 IN) and +10 % extra; a new lining layer is empty (whole body, no rate) so the user states the rate.
+
+Consequences: no persisted shape change, no migration. Kernel tests `test/evaluate/lining.test.ts` (hand-derived), model tests `builders/insulation.test.ts`, sketch tests `sketch/insulation.test.ts`, e2e `insulation.spec.ts`. Deferred: insulation support rings and fireproofing layers; lining on tubesheets (M5); cladding of heads' straight flange on the outside.
+
 
 ## ADR-0042 — Attachments tab (2026-12-01, accepted)
 
