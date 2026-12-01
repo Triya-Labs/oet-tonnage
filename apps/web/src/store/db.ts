@@ -2,7 +2,7 @@
 // (a `ProjectDoc` carries its own `schemaVersion`) and every read goes through the kernel's `migrate()`, so an
 // older document opens and a broken one is refused with a reason instead of crashing the app. Rolling
 // backups keep the last `BACKUPS_KEPT` copies per project, at most one per `BACKUP_INTERVAL_MS`.
-import { migrate, type ProjectDoc } from '@oet/tonnage-core';
+import { migrate, type EngineerProfile, type ProjectDoc } from '@oet/tonnage-core';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 
 export const DB_NAME = 'tonnage';
@@ -32,6 +32,8 @@ export interface MetaValues {
   lastProjectId: string;
   /** `navigator.storage.persist()` has been asked for (PRD §21: when the first project is created). */
   persistRequested: boolean;
+  /** The local engineer profile: "prepared by" and package sender (PRD §17–18). */
+  profile: EngineerProfile;
 }
 export type MetaKey = keyof MetaValues;
 

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { TEST_FONTS } from './__fixtures__/fonts';
 import { fixtureReports } from './__fixtures__/project';
+import { evaluateProject } from '@oet/tonnage-core';
+import { issueEquipmentRevision } from '../revisions/revisions';
+import { ENV } from './__fixtures__/project';
 import { REPORT_KINDS, generateReport, safeFileName, type ReportRequest } from './generate';
 import type { PdfFonts } from './pdf/pdf';
 
@@ -48,6 +51,41 @@ describe('generateReport', () => {
     expect(f.name).toBe('J-100 BOM.csv');
     expect(text).toContain('\r\nV-101,');
     expect(text).toContain('\r\nV-102,');
+  });
+
+  it('prints an issued revision from its snapshot: rev, issue date and the snapshot hash', async () => {
+    const base = request();
+    const eqId = base.project.equipment[0]!.id;
+    const issued = issueEquipmentRevision(
+      base.project,
+      ENV,
+      eqId,
+      { rev: 'A', nextWorkingRev: 'B', reason: 'IFC', preparedBy: { name: 'A. Engineer' } },
+      { id: '0190a1b2-0000-7000-8000-0000000000f1', issuedAt: '2026-11-20T08:00:00Z', appVersion: '0.0.1' },
+    );
+    if (!issued.ok) throw new Error('issue');
+    const project = issued.project;
+    const snapshot = issued.snapshot;
+    const req = { ...base, project, result: evaluateProject(project, ENV), snapshotId: snapshot.id };
+
+    const pdf = await generateReport('equipment-pdf', req, FONTS);
+    // The working rev is now B; the issued report is rev A.
+    expect(pdf.name).toBe('J-100-V-101-WT-A.pdf');
+    const s = new TextDecoder('latin1').decode(pdf.bytes);
+    const hex = snapshot.contentHash.slice(7, 39).toUpperCase();
+    expect(s).toContain(`/ID [ <${hex}> <${hex}> ]`);
+    expect(s).toContain('/CreationDate (D:20261120');
+
+    const xlsx = await generateReport('equipment-xlsx', req, FONTS);
+    expect(xlsx.name).toBe('J-100-V-101-WT-A.xlsx');
+    const working = await generateReport('equipment-pdf', { ...req, snapshotId: undefined }, FONTS);
+    expect(working.name).toBe('J-100-V-101-WT-B.pdf');
+  });
+
+  it('an unknown snapshot is an error', async () => {
+    await expect(generateReport('equipment-pdf', request({ snapshotId: 'nope' }), FONTS)).rejects.toThrow(
+      /revision/,
+    );
   });
 
   it('an unknown equipment is an error', async () => {
