@@ -399,3 +399,15 @@ Context: ROADMAP M3 item 3. PRD §8.1–8.2 ask for a datasheet quick-start that
 - **Live weights.** The live panel keeps the kernel's modelled / allowance / total and adds a thin allowance-share bar (UI-DESIGN §4 WeightCard). Number tick-up was left out: it changes text inside the polite live region many times per update, which screen readers would announce repeatedly.
 
 Consequences: no persisted shape change, no migration. New e2e flows `quick-start-to-five-weights`, `elements-grid-adds-a-cone-by-keyboard`, axe on the dialog and the tab. Deferred: CG height in the live panel (needs line positions from the kernel; with the supports/nozzles placement work), nozzles/supports/platforms/insulation in the sketch (their tabs), choosing an internal's or platform's host element by elevation now that a datum exists (ADR-0027 limitation).
+
+## ADR-0040 — Piping/coils tab and piping builder (2026-12-01, accepted)
+
+Context: ROADMAP M3 item 5 (Piping/coils tab). The model has `PipingItem` (DATA-MODEL §4) and KERNEL §1 has the `torus` and `pipe` primitives, but no builder turned piping rows into lines: every row reported `evaluate.builder-missing`. The tab needs weights to show, so the builder is part of this change. (ADR numbers 0034–0039 are left to the parallel M3 threads; this thread uses 0040–0042.) Decision:
+
+- **Kernel** (KERNEL §16.9). `pipingBuilder` is in `DEFAULT_BUILDERS`: helical and limpet coils as one `torus` primitive (default pitch OD + 50 mm, PRD Q19), pipe runs as `pipe` + `fixed` fittings from `fitting.b169`, and coil fluid as a `liquid` line (operating only). Internal items are flagged `installedDuringTest` so they displace test water. Reducers and flange pairs have no dataset rows and are reported (`piping.fitting-unsupported`, warning), not guessed; the dataset gap is tracked in an issue.
+- **UI** (`builders/piping.ts`, `PipingTab.tsx`, same conventions as ADR-0032). One table, one row per item; the item kind (coil, limpet, run) decides which cells apply and changing it drops what the new kind does not use. NPS accepts fractions (`1-1/2`, `3/4`); schedule options come from the pipe dataset. Clearing a *required positive* number (NPS, mean diameter, run length) is refused in the cell instead of writing 0, because the model rejects 0 for these and an invalid document is not autosaved. Computed cells: developed length, item weight and coil-fluid weight with their basis.
+- **Product defaults** (visible and editable; listed in the review issue): a new row is a 1 m run of the previous row's pipe size (NPS 2 SCH 40 when the table is empty); a coil created from a row gets a mean diameter of 0.8 × the first shell ID and 10 turns.
+- **Store**: `setSectionRows(id, section, rows, key)` replaces one list section (piping, insulation, lining, attachments) as one undo step; the Insulation/lining and Attachments tabs reuse it.
+
+Consequences: no persisted shape change, no migration. Kernel tests in `test/evaluate/piping.test.ts` (hand-derived values), model tests in `builders/piping.test.ts`, e2e `piping.spec.ts`. Deferred: coils in the elevation sketch; reducer and flange-pair weights (need dataset rows).
+
