@@ -221,7 +221,7 @@ export function PacksDialog() {
           <input
             ref={fileInput}
             type="file"
-            accept=".json,application/json"
+            accept=".json,.csv,application/json,text/csv"
             multiple
             hidden
             aria-label={t('packs.install')}

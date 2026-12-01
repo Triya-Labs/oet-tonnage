@@ -28,3 +28,19 @@ export const PACK = {
 export function packFile(pack: unknown = PACK, name = 'acme-saddles.json') {
   return { name, mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(pack, null, 2)) };
 }
+
+/** The same pack laid out as oet-datasets keeps it: `pack.json` naming `tables/chord.csv`, plus that CSV file. */
+export function csvPackFiles() {
+  const pack = {
+    ...PACK,
+    tables: [{ name: 'chord', keyInput: 'arc', mode: 'step', csv: 'tables/chord.csv' }],
+  };
+  return [
+    packFile(pack, 'pack.json'),
+    {
+      name: 'chord.csv',
+      mimeType: 'text/csv',
+      buffer: Buffer.from('# Test fixture, no real company standard\narc (deg),k_chord\n0,0.707107\n'),
+    },
+  ];
+}
