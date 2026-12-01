@@ -46,6 +46,7 @@ import {
 } from './authoring';
 import { isDirty, usePartEditorStore, type PartEditorSession } from './editorStore';
 import { kindSpec } from './kinds';
+import { LookupTablesEditor } from '../tables/LookupTablesEditor';
 import { PartPreview } from './PartPreview';
 import { profileShape } from './profile';
 import { ProfileEditor } from './ProfileEditor';
@@ -411,7 +412,6 @@ function Editor({ session }: { session: PartEditorSession }) {
     e.stopPropagation();
   };
 
-  const tables = draft.tables ?? [];
   const canUndo = store((s) => s.canUndo);
   const canRedo = store((s) => s.canRedo);
 
@@ -550,21 +550,16 @@ function Editor({ session }: { session: PartEditorSession }) {
               createRow={() => newInput(draft.inputs)}
               emptyHint={t('parts.inputs.empty')}
             />
-            {tables.length > 0 && (
-              <p className={dialog.hint} data-testid="part-tables">
-                {tables
-                  .map((tb) =>
-                    tf('parts.tables.one', {
-                      name: tb.name,
-                      key: tb.keyInput,
-                      drives: [...new Set(tb.rows.flatMap((r) => Object.keys(r.values)))].join(', '),
-                      rows: tb.rows.length,
-                    }),
-                  )
-                  .join(' ')}{' '}
-                {t('parts.tables.later')}
-              </p>
-            )}
+          </section>
+
+          <section aria-labelledby="part-tables-title" data-testid="part-tables">
+            <h3 id="part-tables-title" className={styles.sectionTitle}>
+              {t('parts.tables.label')}
+            </h3>
+            <LookupTablesEditor
+              part={draft}
+              onChange={(tables, key) => edit({ ...draft, tables }, key ? `tables:${key}` : undefined)}
+            />
           </section>
 
           <section

@@ -6,6 +6,7 @@ import { parsePart, type Diagnostic, type Part, type ProjectDoc } from '@oet/ton
 import { useSyncExternalStore } from 'react';
 import { t } from '../app/i18n';
 import { selectDoc, useProjectStore } from '../store/project';
+import { tablesForSave } from '../tables/model';
 
 export type PartSaveScope = 'project' | 'library';
 
@@ -43,9 +44,16 @@ export function useLibraryPartSink(): LibraryPartSink | undefined {
 export type SaveOutcome =
   { ok: true; diagnostics: Diagnostic[] } | { ok: false; diagnostics: Diagnostic[]; error?: string };
 
-/** Save `part` to `scope`. Kernel errors refuse it (diagnostics returned); warnings are returned with success. */
+/**
+ * Save `part` to `scope`. Lookup-table rows are sorted by key first (the editor allows any order while editing,
+ * ADR-0051). Kernel errors refuse it (diagnostics returned); warnings are returned with success.
+ */
 export async function savePart(part: Part, scope: PartSaveScope): Promise<SaveOutcome> {
-  const parsed = parsePart({ ...part, scope });
+  const parsed = parsePart({
+    ...part,
+    scope,
+    ...(part.tables ? { tables: tablesForSave(part.tables) } : {}),
+  });
   if (!parsed.ok) return { ok: false, diagnostics: parsed.diagnostics };
   const clean = parsed.part;
   if (scope === 'library') {

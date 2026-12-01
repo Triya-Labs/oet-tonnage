@@ -1,5 +1,5 @@
 // Profile editor model (PRD §12.6 "profile editor for revolve/extrude (coordinate table with drawn profile)",
-// ADR-0051): the point list of a revolve, extrude or plate-polygon primitive as EditableTable rows, the checks
+// ADR-0052): the point list of a revolve, extrude or plate-polygon primitive as EditableTable rows, the checks
 // shown beside the drawing, and the drawing's geometry in px. Coordinates are numbers or expressions of the
 // part's inputs; the drawing uses the kernel's expanded (resolved) points of the test harness. Pure; no area,
 // length or mass is computed here (those come from the kernel's primitive weight).

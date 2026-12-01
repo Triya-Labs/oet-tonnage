@@ -1,4 +1,4 @@
-// Profile editor model (ADR-0051): rows ↔ points, coordinate cells, checks and the drawing's fit.
+// Profile editor model (ADR-0052): rows ↔ points, coordinate cells, checks and the drawing's fit.
 import type { PartPrimitive, Primitive } from '@oet/tonnage-core';
 import { describe, expect, it } from 'vitest';
 import { parseCell, validateCell } from '../components/table/columns';

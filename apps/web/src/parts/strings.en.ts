@@ -143,9 +143,7 @@ export const partStrings = {
   'parts.meta.version': 'Version',
   'parts.meta.category': 'Category',
   'parts.meta.tags': 'Tags',
-  'parts.tables.one': 'Table {name} keyed on {key} drives {drives} ({rows} rows).',
-  'parts.tables.later':
-    'Lookup tables are kept as they are; the table editor comes with the lookup-table release.',
+  'parts.tables.label': 'Lookup tables',
   'parts.side.label': 'Preview and test harness',
 
   // Inspector
@@ -177,7 +175,7 @@ export const partStrings = {
   'parts.diagnostics.title': 'Checks',
   'parts.diagnostics.none': 'No problems found.',
 
-  // Profile editor (M4.1b, ADR-0051)
+  // Profile editor (M4.1b, ADR-0052)
   'parts.profile.title': 'Profile',
   'parts.profile.table': 'Profile points',
   'parts.profile.empty': 'No points yet: add rows, paste x, y columns, or start from a template.',

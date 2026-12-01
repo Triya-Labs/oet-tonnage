@@ -1,5 +1,5 @@
 // Profile editor (PRD §12.6 "profile editor for revolve/extrude (coordinate table with drawn profile)",
-// ADR-0051): the point list of the selected revolve, extrude or plate-polygon as an EditableTable beside a
+// ADR-0052): the point list of the selected revolve, extrude or plate-polygon as an EditableTable beside a
 // to-scale drawing of the resolved points, with the kernel's shape checks and, for a revolve, templates (dome
 // with hole, crown and knuckle, cone to cylinder). Hovering a row marks its point and clicking a point marks
 // its row. The drawing shows the points at the test harness values; no weight is computed here.

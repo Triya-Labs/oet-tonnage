@@ -1,4 +1,4 @@
-// Shape checks for point profiles (plate-polygon, extrude, revolve; docs/KERNEL.md §1.2, ADR-0051). The
+// Shape checks for point profiles (plate-polygon, extrude, revolve; docs/KERNEL.md §1.2, ADR-0052). The
 // formulas in `formulas.ts` are silent about a profile that crosses itself: the shoelace area of a figure-eight
 // cancels, and Pappus counts a doubled-back stretch twice. These checks let the part editor say so before the
 // numbers are trusted. Pure, no mass: the caller shows the findings next to the drawn profile.

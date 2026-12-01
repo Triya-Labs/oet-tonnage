@@ -1,4 +1,4 @@
-// M4.1b Profile editor (PRD §12.6, ADR-0051): a revolve's profile as a coordinate table beside its drawing,
+// M4.1b Profile editor (PRD §12.6, ADR-0052): a revolve's profile as a coordinate table beside its drawing,
 // started from the dome template bound to the shell, weighed by the kernel; an extrude whose points cross is
 // flagged next to the drawing.
 import AxeBuilder from '@axe-core/playwright';

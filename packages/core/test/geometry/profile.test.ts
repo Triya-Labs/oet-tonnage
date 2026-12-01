@@ -1,4 +1,4 @@
-// Profile shape checks (KERNEL §1.2, ADR-0051). Each case is drawn by hand on squared paper; the comments give
+// Profile shape checks (KERNEL §1.2, ADR-0052). Each case is drawn by hand on squared paper; the comments give
 // the points and where the crossing is.
 import { describe, expect, it } from 'vitest';
 import { profileIssues, segmentsIntersect, type Point } from '../../src/index';

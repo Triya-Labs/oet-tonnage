@@ -1,4 +1,4 @@
-// `pnpm screenshots`: the profile editor (M4.1b, ADR-0051) with a crown-and-knuckle revolve bound to the shell
+// `pnpm screenshots`: the profile editor (M4.1b, ADR-0052) with a crown-and-knuckle revolve bound to the shell
 // ID, at a 2976 mm ID vessel. Writes apps/web/screenshots/profile-editor-*.png.
 import { expect, test, type Locator, type Page } from '@playwright/test';
 

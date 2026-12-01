@@ -1,4 +1,4 @@
-/* Profile editor (ADR-0051): coordinate table beside a drawn profile, in the part editor's inspector. */
+/* Profile editor (ADR-0052): coordinate table beside a drawn profile, in the part editor's inspector. */
 .profile {
   container-type: inline-size;
   grid-column: 1 / -1;

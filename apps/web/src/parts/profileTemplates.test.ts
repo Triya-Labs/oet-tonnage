@@ -1,4 +1,4 @@
-// Revolve profile templates (ADR-0051). Expected points are worked by hand in the comments; the surface areas
+// Revolve profile templates (ADR-0052). Expected points are worked by hand in the comments; the surface areas
 // come from the kernel's own Pappus formula and are compared with the closed-form sphere / torus areas.
 import { evaluateExpression, parseExpression, revolveSurfaceAreaMm2, type Point } from '@oet/tonnage-core';
 import { describe, expect, it } from 'vitest';

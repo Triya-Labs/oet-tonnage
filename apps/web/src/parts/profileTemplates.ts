@@ -1,5 +1,5 @@
 // Profile templates for the revolve primitive (PRD §12.6 line "Revolve": dome with hole, knuckle,
-// cone-to-cylinder; ADR-0051). A template turns a few dimensions into the mid-surface [r, z] polyline the kernel
+// cone-to-cylinder; ADR-0052). A template turns a few dimensions into the mid-surface [r, z] polyline the kernel
 // revolves (KERNEL §1, Pappus over the open polyline × t). Each dimension is a number or an expression of the
 // part's inputs; with numbers the points are numbers, with expressions every point that depends on one is an
 // expression the kernel resolves per use (so a dome can follow the shell ID it is bound to). Arcs are split into
