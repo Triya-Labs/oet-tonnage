@@ -25,7 +25,7 @@ const file = (name: string, value: unknown) => ({
 
 describe('readPackFiles', () => {
   it('reads one pack .json through the kernel loader (a BOM is ignored)', () => {
-    const r = readPackFiles([file('acme.json', `﻿${JSON.stringify(testPack())}`)]);
+    const r = readPackFiles([file('acme.json', `\uFEFF${JSON.stringify(testPack())}`)]);
     expect(r).toEqual({ ok: true, pack: testPack(), diagnostics: [] });
   });
 
