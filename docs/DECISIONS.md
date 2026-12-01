@@ -82,6 +82,35 @@ Decision:
 
 Consequences: `docs/DATA-MODEL.md` is updated to these shapes. Changing any of them now needs a v2 migration, a fixture and an ADR. The defaults themselves (rule matrix, allowance matrix, rounding, scrap and lap fractions) are not part of the schema; `buckets/`, `allowance/` and `units/` own them.
 
+## ADR-0011 — Expression language semantics (2026-12-01, accepted)
+
+Context: KERNEL §10 fixes the grammar (ADR-0006) but leaves the semantics a user will hit open: how `-2^2` reads, float equality in `if()`, how `round` breaks ties, what "max depth 32" counts, function arity, and the basis text. M1.4 implements `packages/core/src/expr/`; these choices are now part of what every saved part means, so they are recorded here. Decision rule: follow the grammar literally; where it is silent, pick the reading a spreadsheet user expects and the stricter option (loosening later is non-breaking).
+
+Decision:
+
+- **Grammar literally.** `factor := unary ('^' unary)?`, so unary minus binds tighter than `^`: `-2^2 = 4` (as in Excel), `2^-1 = 0.5`. A second `^` without parentheses (`2^3^2`) is a parse error asking for `a^(b^c)` or `(a^b)^c`. `+5` (unary plus), implicit multiplication (`2x`, `2(3)`) and `**` are errors with a hint.
+- **Comparisons only as the first argument of `if()`**, exactly one (`if(a > b > c, …)` is an error), and that argument must be a comparison (`if(x, …)` is an error). `if` evaluates only the taken branch, so `if(n == 0, 0, 1/n)` is clean.
+- **Comparison tolerance.** `==` holds when `|a − b| ≤ 1e-9 · max(1, |a|, |b|)`; `!=` is its negation; `<`/`>` are strict and not equal; `<=`/`>=` are less/greater or equal. So `0.1 + 0.2 == 0.3` is true, and `1 == 1.000001` is false.
+- **Functions and arity.** `sqrt abs floor ceil round` take one argument, `min max` two or more, `if` three. `round` is half away from zero (`round(-2.5) = -3`, spreadsheet ROUND), not JS `Math.round`. Names are case-sensitive; `PI` is the only constant. Functions, `if` and `PI` are reserved and cannot be input names (`EXPR_RESERVED_NAMES`; `parts/` enforces it).
+- **Depth** counts parentheses, function calls and unary minus; 32 levels pass, 33 fail. `+ -` and `* /` chains are stored flat, so a 500-term sum is depth 0 and nothing recurses per term.
+- **Errors never throw.** Parse errors are one diagnostic with the 0-based source span (`start`, `end`) and a 1-based column in the message. At evaluation, unknown input names are reported up front (even in an untaken branch, since they are typos); division by zero, square root of a negative, a non-real power and overflow give one diagnostic each and `NaN`, and `NaN` then propagates without further reports (`NaN^0` stays `NaN`). The value is finite or `NaN`, never ±∞ or −0, and is `NaN` exactly when a diagnostic was raised.
+- **Printer.** Canonical ASCII (`×÷−` normalised), `+ -` and comparisons spaced, `* / ^` tight, the user's parentheses kept; it reparses to the same tree. Substituted values and results print at 10 significant figures (no float noise, no locale); negative substituted values are bracketed so `x^2` with x = −3 prints `(-3)^2`. The basis line is `name = expression = substituted = value`, dropping a step equal to the one before (`w = D_shell/2 + 50 = 3000/2 + 50 = 1550`, `t = 12`).
+
+Consequences: changing any of these changes the value of saved parts, so it needs a new ADR (as ADR-0006 already requires for grammar changes) and a note in the part library's changelog.
+
+## ADR-0012 — `units/`: display conversion, default rounding and input parsing (2026-12-01, accepted)
+
+Context: M1.5 builds `core/units` (PRD §20, DATA-MODEL §9). The PRD fixes storage (SI), the imperial display units and five rounding steps, but leaves open the remaining steps, the rounding mode, how text is written and what input syntax is accepted. Decision (spec in `docs/KERNEL.md` §13):
+
+- **Exact factors.** Inch 25.4 mm, foot 304.8 mm, pound 0.45359237 kg are the 1959 definitions; area, volume, short-ton and mass-rate factors are derived from them in code, never typed as rounded decimals.
+- **Two display-only quantities.** `linearMass` (kg/m ↔ lb/ft) and `arealMass` (kg/m² ↔ lb/ft²) are added for section, coil, grating and cladding rates; they are not in `RoundingTable`, so they use the `units/` defaults and no schema changes. Adding them to the settings table later is non-breaking.
+- **Defaults the PRD leaves open** (product impact, revisitable via the "Review:" issue): imperial totals 10 lb; area 0.01 m² / 0.1 ft²; volume 0.001 m³ / 0.01 ft³; density 1 kg/m³ / 0.1 lb/ft³; linear mass 0.01 kg/m / 0.01 lb/ft; areal mass 0.1 kg/m² / 0.01 lb/ft². Each imperial step is within a factor ~4 of the metric one.
+- **Rounding mode: half away from zero, decimal-safe.** A relative slack of 8 ε (capped at 10⁻⁶ steps) makes decimal halves that doubles store just below .5 (1.005, 0.285) round as typed. Banker's rounding was rejected: datasheets and calculators round halves up, and checkers compare with a calculator (KERNEL §11).
+- **Text is locale-free.** Fixed decimals from the step so columns line up; optional thousands separator; imperial lengths/thicknesses as reduced fractions by default because the PRD's steps (1/16, 1/8 in) are fractions; `—` for non-finite values. No `Intl`, so reports are identical on every machine (KERNEL §12).
+- **Parsing is strict rather than clever.** A bare number is in the project's display unit; an explicit unit of the same dimension wins. Thousands separators only in groups of three; a decimal comma is refused with a message (`1,5` could be 1.5 or 15). `ton`/`tons` and `gal` are refused as ambiguous. Feet-inches are accepted for lengths. `parse` returns a result, never throws.
+
+Consequences: the UI binds every numeric input and output through `display`/`parse`; reports use `display` with `thousands`. Changing a default step changes printed numbers only, never stored values or weights.
+
 ## ADR-0013 — `geometry/`: primitive evaluation contract and the gaps KERNEL §1 left open (2026-12-01, accepted)
 
 Context: M1.2 implements every KERNEL §1 primitive. The table fixes the formulas but not how a primitive receives dataset rows and density, what it reports besides mass, or several parameter details. Decision (spec now in KERNEL §1 and §1.1):

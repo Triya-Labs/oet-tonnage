@@ -172,6 +172,54 @@ export {
   type MigrateResult,
 } from './model/migrations/index';
 
+// ── expr/: part-input expressions (docs/KERNEL.md §10, ADR-0006, ADR-0011) ────────────────────────
+export {
+  EXPR_COMPARE_TOLERANCE,
+  EXPR_CONSTANTS,
+  EXPR_DIAGNOSTIC_CODES,
+  EXPR_FUNCTIONS,
+  EXPR_MAX_DEPTH,
+  EXPR_RESERVED_NAMES,
+  REL_OPS,
+  evaluateExpression,
+  formatExprNumber,
+  isReservedExprName,
+  parseExpression,
+  printBasis,
+  printExpression,
+  tokenize,
+  type EvaluateResult,
+  type ExprConstant,
+  type ExprDiagnostic,
+  type ExprDiagnosticCode,
+  type ExprFunction,
+  type ExprNode,
+  type ExprScope,
+  type Expression,
+  type ParseOptions,
+  type ParseResult,
+  type PrintOptions,
+  type RelOp,
+  type Token,
+  type TokenizeResult,
+} from './expr/index';
+
+// ── units/: SI storage, display conversion, rounding table, parsing (docs/KERNEL.md §13) ────────
+export {
+  QUANTITIES,
+  UNIT_FACTORS,
+  dimensionOf,
+  fromDisplay,
+  storageUnit,
+  toDisplay,
+  unitLabel,
+  type Dimension,
+  type Quantity,
+} from './units/quantities';
+export { DEFAULT_ROUNDING, roundToStep, roundingStep } from './units/rounding';
+export { NOT_A_NUMBER_TEXT, display, type DisplayOptions, type Displayed } from './units/display';
+export { parse, type UnitParseErrorCode, type UnitParseResult } from './units/parse';
+
 // ── geometry/: primitive formulas (docs/KERNEL.md §1) ─────────────────────────────────────────────
 export {
   coneSlantMm,
