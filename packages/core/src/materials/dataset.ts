@@ -1,4 +1,4 @@
-// The `materials` dataset → material catalogue (docs/KERNEL.md §14.1, ADR-0025). Pure; never throws.
+// The `materials` dataset → material catalogue (docs/KERNEL.md §14.1, ADR-0026). Pure; never throws.
 // oet-datasets `materials` 1.0.0 keeps two row kinds keyed by `id`: `family` (name, density kg/m³ or empty when
 // the family has no single value, aliases) and `spec` (name, familyId, form, density or empty for the family
 // density, aliases). Aliases are one text cell, "; "-separated.

@@ -55,7 +55,7 @@ export function loadDatasetsDir(dir: string): { index: DatasetIndex; diagnostics
 
 /**
  * A material catalogue file: `{ families, specs, version?, source? }` (KERNEL §14.1). By default the CLI takes
- * families and built-in specs from the vendored `materials` dataset (ADR-0025); such a file replaces it.
+ * families and built-in specs from the vendored `materials` dataset (ADR-0026); such a file replaces it.
  */
 export const MaterialsFileSchema = z.object({
   families: z.array(MaterialFamilySchema),

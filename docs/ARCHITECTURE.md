@@ -168,4 +168,4 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0022 | Element-stack body, nozzle and insulation builders: heads as solid `volume` primitives with ordered blank volume, builder-supplied dataset provenance per primitive, bolting only with a blind, default flange catalogue `flange.texasflange`; optional `PrimitiveResult.orderedKg` |
 | 0023 | Bolting from dimensions: `bolting.b165` stores stud/nut dimensions only; the nozzle builder makes studs and heavy hex nuts solid `volume` primitives of the bolting material (`studKg`/`nutKg` rows still read as fixed weights) |
 | 0024 | Part primitive `qty` may be an expression over the part's inputs (counts such as anchor chairs, saddle ribs); schema v2 with a no-op v1 → v2 migration |
-| 0025 | Material families and built-in specs from the vendored `materials` dataset when `env.materials` is omitted; head blank factors from `heads.blank` rows; `reference-cases/materials.json` removed |
+| 0026 | Material families and built-in specs from the vendored `materials` dataset when `env.materials` is omitted; head blank factors from `heads.blank` rows; `reference-cases/materials.json` removed |

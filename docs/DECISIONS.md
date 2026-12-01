@@ -276,7 +276,7 @@ Context: `Primitive.qty` was a number in schema v1, so a part could not take a c
 
 Rejected: folding the count into a dimension (`w: "w*n"`), which breaks the basis a checker recomputes; a separate `count` input on `PartInstance`, which the user would have to type and a table could not drive; leaving the schema version at 1 (a loosened field an older app cannot read is a shape change, kernel rules).
 
-## ADR-0025 — Material catalogue and head blank factors from the vendored datasets (2026-12-01, accepted)
+## ADR-0026 — Material catalogue and head blank factors from the vendored datasets (2026-12-01, accepted)
 
 Context: `materials` 1.0.0 and `heads.blank` 1.0.0 (oet-datasets #10) are vendored into `datasets/` (#43). Until now the CLI read families and specs from `reference-cases/materials.json` (ADR-0021) and every head used `DEFAULT_HEAD_BLANK` (ADR-0020). Issue #38. Decision:
 

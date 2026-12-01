@@ -1,5 +1,5 @@
 // materialCatalogFromDataset: the `materials` dataset (oet-datasets 1.0.0 layout) → MaterialCatalog families and
-// built-in specs (KERNEL §14.1, ADR-0025). Synthetic rows with round numbers, NOT catalogue data.
+// built-in specs (KERNEL §14.1, ADR-0026). Synthetic rows with round numbers, NOT catalogue data.
 import { describe, expect, it } from 'vitest';
 import { buildDatasetIndex, createMaterialLibrary, materialCatalogFromDataset } from '../../src/index';
 

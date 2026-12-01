@@ -902,7 +902,7 @@ describe('builders can be replaced', () => {
   });
 });
 
-describe('createEvaluationContext: materials from the materials dataset (ADR-0025)', () => {
+describe('createEvaluationContext: materials from the materials dataset (ADR-0026)', () => {
   // A synthetic `materials` dataset (oet-datasets 1.0.0 layout), NOT catalogue data: family "cs" at a round
   // 1000 kg/m³ so the PLATE part (V = 1 m × 1 m × 0.01 m = 0.01 m³) weighs 0.01 × 1000 = 10 kg from it,
   // against 0.01 × 7850 = 78.5 kg from the env.materials fixture.

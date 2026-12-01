@@ -71,7 +71,7 @@ export function elementHeadGeometry(
   return headGeometry(headInput(e), { sourceId: e.id, plateSeriesMm: settings.plateSeriesMm, blank });
 }
 
-/** The dataset holding head blank factors by head type (DATASETS §3, group `heads`; ADR-0025). */
+/** The dataset holding head blank factors by head type (DATASETS §3, group `heads`; ADR-0026). */
 export const HEADS_BLANK_DATASET = 'heads.blank';
 
 const BLANK_COLUMNS: readonly (keyof HeadBlankFactors)[] = [
@@ -214,7 +214,7 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
 
   const diagnostics: Diagnostic[] = [];
   const items: BuiltItem[] = [];
-  // Head blank factors per head type from heads.blank (ADR-0025), looked up once per type.
+  // Head blank factors per head type from heads.blank (ADR-0026), looked up once per type.
   const blanks = new Map<HeadType, ReturnType<typeof headBlankFromDatasets>>();
   const blankRow = (type: HeadType) => {
     if (!blanks.has(type)) blanks.set(type, headBlankFromDatasets(ctx.datasets, type));

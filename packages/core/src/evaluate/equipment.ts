@@ -121,7 +121,7 @@ export function createEvaluationContext(
   env: EvaluationEnvironment = {},
 ): EvaluationContext {
   const diagnostics: Diagnostic[] = [];
-  // env.materials wins; without it, families and built-in specs come from the `materials` dataset (ADR-0025).
+  // env.materials wins; without it, families and built-in specs come from the `materials` dataset (ADR-0026).
   let catalog = env.materials;
   if (catalog === undefined && env.datasets) {
     const fromDataset = materialCatalogFromDataset(env.datasets);

@@ -413,7 +413,7 @@ describe('shipped reference cases', () => {
     const c = capture();
     expect(run(['ref', DRUM], c.io), c.err.join('\n')).toBe(0);
 
-    // Materials come from the vendored `materials` dataset (ADR-0025); there is no shared materials.json.
+    // Materials come from the vendored `materials` dataset (ADR-0026); there is no shared materials.json.
     expect(existsSync(join(ROOT, 'materials.json'))).toBe(false);
     const doc = JSON.parse(readFileSync(join(DRUM, 'case.json'), 'utf8')) as ProjectDoc;
     const exported = exportPackage(

@@ -439,7 +439,7 @@ describe('element-stack body builder: compartments and problems', () => {
 });
 
 /**
- * Head blank factors from the `heads.blank` dataset (ADR-0025, KERNEL §2). A synthetic row, NOT catalogue data:
+ * Head blank factors from the `heads.blank` dataset (ADR-0026, KERNEL §2). A synthetic row, NOT catalogue data:
  * head-ellip ellipFactor 1.3, thinning 0.2, extra 20 mm. 2:1 head ID 2000 × t 12, sf 50:
  *   Db = 1.3 × 2000 + 2 × 50 + 20 = 2720 mm; ordered t = 12 / (1 − 0.2) = 15 → 16 (series);
  *   blank V = π/4 × 2.720² × 0.016 = π × 0.0295936 m³; ordered m = × 7850 = 232.31976π kg.

@@ -33,7 +33,7 @@ reference-cases/
   - two evaluations that differ (determinism);
   - a missing `README.md`, or a `case.json` without exactly one equipment;
   - a missing weight or an unknown key in `expected.json`. `bundleKg` and `cgMm` (TESTING §2) are refused until the kernel computes them.
-- Datasets come from the vendored `datasets/` (`--datasets <dir>` to use others); material families and specs from its `materials` dataset (ADR-0025).
+- Datasets come from the vendored `datasets/` (`--datasets <dir>` to use others); material families and specs from its `materials` dataset (ADR-0026).
 
 Run one case directory or all of them:
 
