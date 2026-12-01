@@ -443,6 +443,7 @@ export {
   elementHeadGeometry,
   elementOutsideAreaM2,
   elementStackBodyBuilder,
+  bodyCompartment,
   evaluateEquipment,
   evaluateProject,
   headInput,

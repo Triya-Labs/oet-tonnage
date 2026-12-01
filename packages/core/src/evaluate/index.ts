@@ -21,6 +21,7 @@ export {
   elementHeadGeometry,
   elementOutsideAreaM2,
   elementStackBodyBuilder,
+  bodyCompartment,
   headInput,
 } from './elements';
 export { insulationBuilder } from './insulation';

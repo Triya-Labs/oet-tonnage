@@ -1,0 +1,12 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: min-content;
+}
+
+/* The element table keeps a usable height; the page scrolls inside the tab panel, tables scroll in their box. */
+.elements {
+  flex: 1 0 280px;
+  min-height: 280px;
+}
