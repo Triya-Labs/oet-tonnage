@@ -46,7 +46,10 @@ export interface TabPresenceOptions {
 }
 
 const defaultChannel = (): TabChannel | undefined =>
-  typeof BroadcastChannel === 'function' ? new BroadcastChannel(TAB_CHANNEL) : undefined;
+  // A BroadcastChannel delivers MessageEvents, of which only `data` is read.
+  typeof BroadcastChannel === 'function'
+    ? (new BroadcastChannel(TAB_CHANNEL) as unknown as TabChannel)
+    : undefined;
 
 /** Starts announcing this tab's project; returns a stop function. */
 export function startTabPresence({

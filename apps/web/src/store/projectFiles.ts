@@ -53,7 +53,7 @@ export interface FileHandleLike {
   readonly name: string;
   queryPermission?: (d: { mode: 'readwrite' }) => Promise<PermissionState>;
   requestPermission?: (d: { mode: 'readwrite' }) => Promise<PermissionState>;
-  createWritable: () => Promise<{ write: (data: Uint8Array) => Promise<void>; close: () => Promise<void> }>;
+  createWritable(): Promise<{ write(data: Uint8Array<ArrayBuffer>): Promise<void>; close(): Promise<void> }>;
 }
 
 export type LinkStatus =
@@ -258,7 +258,8 @@ export function startProjectFiles({
       const built = await build(doc, get().profile ?? UNNAMED_SENDER, at);
       if (!built.ok) throw new Error(built.message);
       const w = await handle.createWritable();
-      await w.write(built.bytes);
+      // The kernel's zip bytes are backed by a plain ArrayBuffer (never shared memory).
+      await w.write(built.bytes as Uint8Array<ArrayBuffer>);
       await w.close();
       written = doc;
       const iso = new Date(at).toISOString();

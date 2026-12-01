@@ -125,7 +125,10 @@ test('link-project-to-a-local-file', async ({ page }) => {
   // The save picker is replaced by a file in the origin-private file system: a real FileSystemFileHandle
   // that can be stored and written, without an OS dialog.
   await page.addInitScript(() => {
-    window.showSaveFilePicker = async (opts) =>
+    const w = window as unknown as {
+      showSaveFilePicker: (o?: { suggestedName?: string }) => Promise<FileSystemFileHandle>;
+    };
+    w.showSaveFilePicker = async (opts) =>
       (await navigator.storage.getDirectory()).getFileHandle(opts?.suggestedName ?? 'x.tonnage.zip', {
         create: true,
       });
