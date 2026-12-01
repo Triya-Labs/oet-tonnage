@@ -5,6 +5,7 @@ import { Trash2 } from 'lucide-react';
 import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { t } from '../app/i18n';
 import { InternalsTab } from '../builders/InternalsTab';
+import { PlatformsTab } from '../builders/PlatformsTab';
 import { BodyTab } from '../builders/BodyTab';
 import { InsulationTab } from '../builders/InsulationTab';
 import { NozzlesTab } from '../builders/NozzlesTab';
@@ -250,6 +251,8 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
               <BodyTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'internals' ? (
               <InternalsTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'platforms' ? (
+              <PlatformsTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'nozzles' ? (
               <NozzlesTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'supports' ? (
