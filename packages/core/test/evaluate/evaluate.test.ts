@@ -187,7 +187,7 @@ describe('bodyBindings / elementBindings (values parts bind to)', () => {
 });
 
 describe('builders registry', () => {
-  it('lists every section in pipeline order; the defaults cover body, nozzles, supports, internals (parts), insulation, attachments', () => {
+  it('lists every section in pipeline order; the defaults cover every section but piping and lining', () => {
     expect(BUILDER_SECTIONS).toEqual([
       'body',
       'nozzles',
@@ -205,6 +205,7 @@ describe('builders registry', () => {
       'insulation',
       'internals',
       'nozzles',
+      'platforms',
       'supports',
     ]);
   });
@@ -620,22 +621,23 @@ describe('evaluateEquipment: diagnostics flow into the result', () => {
             davit: false,
           },
         ],
-        internals: [
+        piping: [
           {
             id: uid('i1'),
-            kind: 'trays',
-            trayType: 'valve',
-            bottomElevation: 1000,
-            topElevation: 5000,
-            spacing: 600,
+            kind: 'run',
+            location: 'external',
+            shopFitted: true,
+            nps: 2,
+            schedule: '40',
+            length: 3000,
           },
         ],
       }),
     );
-    // Nozzle rows have a builder now (nozzles.test.ts); trays do not.
+    // Nozzle rows and internals have builders now (nozzles.test.ts, internals.test.ts); piping does not.
     const missing = result.diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
-    expect(missing.map((d) => d.path)).toEqual(['internals']);
-    expect(missing[0]!.message).toContain('1 internal (trays)');
+    expect(missing.map((d) => d.path)).toEqual(['piping']);
+    expect(missing[0]!.message).toContain('1 piping item');
   });
 
   it('maturity warnings: detailed vessel without nozzles or supports', () => {
