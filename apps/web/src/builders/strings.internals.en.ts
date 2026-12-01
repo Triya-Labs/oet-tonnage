@@ -65,4 +65,41 @@ export const internalsStrings = {
   'internals.materialDefault': 'Form default',
   'internals.error.notUsed': 'A {kind} has no {field}; clear it.',
   'internals.error.preset': 'Not a {kind} preset.',
+
+  'platforms.label': 'Platforms',
+  'platforms.notVessel': 'This equipment has no shell, so it has no platforms.',
+  'platforms.empty': 'No platforms yet. Add a row (Ctrl+Enter), or paste elevations from Excel.',
+  'platforms.col.elevation': 'Elevation',
+  'platforms.col.elevationDescription':
+    'Elevation of the platform from the bottom tangent line. It places the platform in the sketch; it does not change the weight.',
+  'platforms.col.span': 'Span',
+  'platforms.col.spanDescription': 'Angle the platform covers around the shell, degrees (360 = full ring).',
+  'platforms.col.width': 'Width',
+  'platforms.col.widthDescription': 'Radial width of the grating from the platform inner edge.',
+  'platforms.col.preset': 'Grating',
+  'platforms.col.presetDescription': 'Dataset row (preset.platform) that gives the grating kg/m².',
+  'platforms.col.clearance': 'Clearance',
+  'platforms.col.clearanceDescription':
+    'Gap between the shell (or its insulation) and the platform; empty means 50 mm.',
+  'platforms.col.handrail': 'Handrail',
+  'platforms.col.handrailDescription':
+    'Handrail kg/m along the outer arc; empty uses the preset 1-1/2" pipe railing, 0 means no handrail.',
+  'platforms.handrailDefault': 'preset',
+  'platforms.col.ladderHeight': 'Ladder height',
+  'platforms.col.ladderHeightDescription': 'Height of a ladder reaching the platform; empty means no ladder.',
+  'platforms.col.ladderRate': 'Ladder kg/m',
+  'platforms.col.ladderRateDescription':
+    'Ladder weight per metre of height. No built-in ladder rate is vendored yet, so enter it.',
+  'platforms.col.cageRate': 'Cage kg/m',
+  'platforms.col.cageRateDescription': 'Ladder cage weight per metre of height; empty means no cage.',
+  'platforms.col.clips': 'Clips',
+  'platforms.col.clipsDescription':
+    'Support clips of the platform (a library part). Edited with the part inputs, not here.',
+  'platforms.noClips': 'none',
+  'platforms.col.weight': 'Weight',
+  'platforms.col.weightDescription':
+    'Finished weight of the platform (grating, handrail, ladder, clips) from the kernel; hover for the basis.',
+  'platforms.error.noLadder': 'Enter a ladder height first.',
+  'platforms.error.ladderRate': 'Enter the ladder kg/m; 0 weighs nothing.',
+  'platforms.error.span': 'Span must be more than 0 and at most 360°.',
 } as const;

@@ -495,7 +495,7 @@ Context: ROADMAP M3 item 5 (Attachments/custom tab). The model's `AttachmentItem
 
 Consequences: no persisted shape change. Tests in `builders/attachments.test.ts`, e2e `attachments.spec.ts`. Deferred: drawing attachments in the sketch, element-bound lug orientation.
 
-## ADR-0045 — Home screen, settings dialog and the engineer profile (2026-12-01, accepted)
+## ADR-0046 — Home screen, settings dialog and the engineer profile (2026-12-01, accepted)
 
 Context: ROADMAP M3 item 10 (Home; Settings/datasets/danger zone) and PRD §21–22. The app opened on an empty editor, the engineer profile was only editable inside the export and issue dialogs, and working (unissued) reports had no "Prepared by". Decision:
 
@@ -505,3 +505,14 @@ Context: ROADMAP M3 item 10 (Home; Settings/datasets/danger zone) and PRD §21�
 - **Danger zone.** "Wipe all data" needs the export tick and the typed phrase `delete all data`, offers the export dialog first, empties the three IndexedDB stores (`clearAllData`), removes `tonnage.ui` and reloads. "Reset datasets" and "Reset library" are shown disabled with the reason: there are no dataset overrides or user library until M4, and the bundled datasets are read-only.
 
 Consequences: no persisted document shape change, no migration. Tests: `home/*.test.ts(x)`, `settings/*.test.ts(x)`, `store/session.test.ts` (list/open/delete/erase), `reports/ReportsMenu.test.tsx`, e2e `home-settings.spec.ts`. Deferred to the next PR of this item: sample project, tour, "from sample" in Home.
+## ADR-0045 — Platforms tab (2026-12-01, accepted)
+
+Context: ROADMAP M3 item 5, Platforms tab (PRD §8.8); the builder is ADR-0027. Same conventions as the Internals tab (ADR-0034). Decision:
+
+- **One row per `PlatformItem`**, no view-model copy. Columns: elevation, span (°), width, grating (`preset.platform` row), clearance, handrail kg/m, ladder height, ladder kg/m, cage kg/m, clips, weight. Optional numbers cleared → key removed. Empty clearance means the kernel's 50 mm, empty handrail shows "preset" (kernel default 1-1/2" pipe railing), 0 means no handrail.
+- **Ladder** is an object that exists only while a height is entered; entering a height creates `{ height, kgPerM: 0 }` and the ladder rate cell is flagged "Enter the ladder kg/m" until set (no ladder rate dataset is vendored, issue oet-datasets #13). Clearing the height removes the ladder and cage. A rate on a row with no ladder is refused.
+- **Span** must be in (0, 360]. **Clips** (a library part) are shown read-only and preserved.
+- **Weight** = sum of the `<id>:platform` and `<id>:clips` lines (`sourceId` = platform id), line labels as basis; kernel diagnostics `platforms.<i>.<field>` land on the cell. Store: `setSectionRows(id, 'platforms', rows, key)`. A new row copies the previous platform (else 360°, 900 mm width, first grating).
+- The elevation places the platform only in the sketch/table; it does not change weight (ADR-0027). The host is still the first shell.
+
+Consequences: no persisted shape change. e2e flow `add-platform-to-a-column`. Deferred: drawing platform bands in the sketch, choosing the host element by elevation, editing clips.
