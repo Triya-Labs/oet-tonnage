@@ -91,6 +91,7 @@ describe('DATASET_GROUPS', () => {
       'section',
       'stress',
       'tube',
+      'tubecount',
     ]);
     expect(DATASET_GROUPS.pipe.keys.map((k) => k.column)).toEqual(['nps', 'schedule']);
     expect(DATASET_GROUPS.flange.values).toEqual(['massKg']);

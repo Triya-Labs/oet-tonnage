@@ -731,3 +731,15 @@ Context: ROADMAP M5 item 10 ("kettle template"), PRD §9.1 (K: "kettle enlarged 
 - **Weir plate not modelled yet**: it needs either a persisted body field (migration) or a built-in part in oet-datasets; deferred to a follow-up issue. Users can add it as a custom part meanwhile.
 
 Consequences: no persisted shape change, no migration. Horizontal exchangers with a cone get exact levels and a different (lower, more realistic) bundle displacement at part levels; full fills and every one-diameter exchanger are unchanged. No reference case has a kettle. Tests: `packages/core/test/geometry/heads.test.ts` (closed-form cone at two levels, full, empty, reversed, equal radii; flat-bottom compartment), `packages/core/test/exchanger/bundle.test.ts` (AKL kettle full, at the port top and at mid-port), `apps/web/src/builders/exchanger.test.ts` (template, validation, apply on a kettle, evaluation), e2e `quick-start-kettle-to-operating-liquid`.
+
+## ADR-0061 — `tubecount` dataset group for the published tube-count fixture (2026-12-01, accepted)
+
+Context: ROADMAP M5 acceptance asks for the tube count "within ±2 % of published table rows in fixtures". oet-datasets 1.0.0 now ships `tubecount.ch330` (oet-datasets PR #21): 501 published counts read by four OCR readings of a scanned table, with shell ID, tube OD, pitch, square/triangle layout, passes and (page 1 only) the OTL. `pnpm sync:datasets` vendors every upstream file, and the kernel refuses a file whose group is not registered. Decision:
+
+- Register group `tubecount` in `DATASET_GROUPS`: key `shellIdIn` (label, as printed, so `8.07` and `12.00` stay distinct from fraction sizes) | `odIn` (fraction) | `pitchIn` (fraction) | `layout` (label) | `passes` (integer); required numbers `count`, `shellIdMm`, `odMm`, `pitchMm`; `otlMm` passes through; it is null in the file where the scan is illegible, and a null value is not served.
+- The dataset is a test fixture: no evaluation path reads it, so results and snapshots are unchanged. The web app's dataset glob registers it like every other file (a lazy chunk, loaded only if asked for).
+
+Rejected: keeping the fixture only under `packages/core/test/` (it would no longer come from oet-datasets with its provenance and version); a numeric `shellIdIn` (the table prints decimals and fractions, and the key must match the row as printed).
+
+Consequences: no persisted shape change, no migration. The ±2 % test itself stays an `it.todo` (issue #90): against the fixture's page-1 rows (OTL known) the current generator (ADR-0056) is within 2 % on 45 % of 1-pass rows and about 12 % of 6- and 8-pass rows, so the table's conventions (lane pattern for 6/8 passes, lattice centring) must be compared with KERNEL §6.2 first.
+
