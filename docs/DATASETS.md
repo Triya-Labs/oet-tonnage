@@ -69,6 +69,7 @@ Transcription work is done by Claude Code threads following `oet-datasets/CONTRI
   | `section` | `designation` (label) | `kgPerM` | — (all `section.*` searched by name) |
   | `preset` | `key` (label) | — | — (`preset.<group>`) |
   | `rules` | `key` (label) | — (read with `row('rules.supports', key)`; `odMaxMm`, `value`, `unit` pass through) | — (`rules.<group>`) |
+  | `heads` | `type` (label: `head-hemi`, `head-ellip`, `head-tori`, `head-flat`) | — (`HeadBlankFactors` columns; null = not used by that rule) | `heads.blank` |
   | `materials` | `id` (exact text) | — (interpreted by `materials/`) | `materials` |
 
   Fractions are multiples of 1/16 written `1/8`, `1-1/4`, `6` (from `1.25`, `"1 1/4"`, `6"`…); schedules drop a `Sch` prefix and upper-case (`sch 80s` → `80S`); integers drop `#`/`Class`; labels upper-case and collapse whitespace (`ismb  200` → `ISMB 200`). Keys are nominal labels; nothing is unit-converted. A new group needs an entry in `DATASET_GROUPS` (and this table).

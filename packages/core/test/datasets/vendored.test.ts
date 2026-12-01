@@ -40,4 +40,12 @@ describe('vendored datasets', () => {
     expect(row.ok).toBe(true);
     if (row.ok) expect(row.value.values).toMatchObject({ odMaxMm: 2000, value: 8, unit: 'count' });
   });
+
+  it('serves heads.blank by head type (KERNEL §2: 2:1 ellipsoidal blank 1.24·D + 2·sf, thinning 0.10)', () => {
+    const parsed = files.map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')) as unknown);
+    const r = createDatasetResolver(buildDatasetIndex(parsed).index);
+    const row = r.row('heads.blank', 'head-ellip');
+    expect(row.ok).toBe(true);
+    if (row.ok) expect(row.value.values).toMatchObject({ ellipFactor: 1.24, thinningPct: 0.1, extraMm: 0 });
+  });
 });
