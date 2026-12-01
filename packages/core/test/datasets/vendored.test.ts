@@ -73,5 +73,19 @@ describe('vendored datasets', () => {
     expect(row.ok).toBe(true);
     if (row.ok) expect(row.value.values).toMatchObject({ stressMPa: 177, form: 'plate' });
   });
+
+  it('section(designation) finds the first row of each section catalogue by name alone, at its kgPerM', () => {
+    const parsed = files.map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')) as unknown);
+    const r = createDatasetResolver(buildDatasetIndex(parsed).index);
+    const sections = files.filter((f) => f.startsWith('section.'));
+    for (const f of sections) {
+      const d = JSON.parse(readFileSync(join(DIR, f), 'utf8')) as { columns: string[]; rows: unknown[][] };
+      const row = d.rows[0]!;
+      const designation = String(row[d.columns.indexOf('designation')]);
+      const got = r.section(designation);
+      expect(got.ok, `${f} ${designation}`).toBe(true);
+      if (got.ok) expect(got.value.kgPerM).toBe(row[d.columns.indexOf('kgPerM')]);
+    }
+  });
 });
 
