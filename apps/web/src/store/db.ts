@@ -108,13 +108,27 @@ export async function saveProject(
 }
 
 /** Stores a document exactly as given (tests and importers of raw files; no validation). */
-export async function putRawProject(db: TonnageDb, raw: { id: string } & Record<string, unknown>): Promise<void> {
+export async function putRawProject(
+  db: TonnageDb,
+  raw: { id: string } & Record<string, unknown>,
+): Promise<void> {
   await db.put('projects', raw);
 }
 
 export type LoadResult =
   | { ok: true; doc: ProjectDoc; migratedFrom: number | undefined }
-  | { ok: false; code: 'not-found' | 'not-an-object' | 'bad-schema-version' | 'newer-version' | 'no-migration-path' | 'migration-failed' | 'invalid'; message: string };
+  | {
+      ok: false;
+      code:
+        | 'not-found'
+        | 'not-an-object'
+        | 'bad-schema-version'
+        | 'newer-version'
+        | 'no-migration-path'
+        | 'migration-failed'
+        | 'invalid';
+      message: string;
+    };
 
 function fromStored(raw: unknown): LoadResult {
   const m = migrate(raw);
@@ -133,7 +147,8 @@ function fromStored(raw: unknown): LoadResult {
 /** Reads a project through `migrate()` (DATA-MODEL §8). The stored copy is not rewritten until the next save. */
 export async function loadProject(db: TonnageDb, id: string): Promise<LoadResult> {
   const raw = await db.get('projects', id);
-  if (raw === undefined) return { ok: false, code: 'not-found', message: `No project ${id} in this browser.` };
+  if (raw === undefined)
+    return { ok: false, code: 'not-found', message: `No project ${id} in this browser.` };
   return fromStored(raw);
 }
 

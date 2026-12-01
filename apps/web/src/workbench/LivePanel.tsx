@@ -1,12 +1,34 @@
 import { t } from '../app/i18n';
+import { equipmentResult, useEvaluationStore } from '../store/evaluation';
+import { selectDoc, selectEquipment, useProjectStore } from '../store/project';
+import { formatSummaryMass } from './format';
 import { WEIGHT_KINDS } from './weights';
 import styles from './LivePanel.module.css';
 
 /**
- * Right-hand live panel: sketch, five weights (modelled / allowance / total), CG, soft items.
- * The UI never computes a weight; until the kernel lands every value shows as "—".
+ * Right-hand live panel: sketch, five weights (modelled / allowance / total), CG, soft items. Every number
+ * is the kernel's (`evaluateProject` via the evaluation store); without a result each value shows "—".
  */
 export function LivePanel({ id, className }: { id: string; className?: string | undefined }) {
+  const doc = useProjectStore(selectDoc);
+  const equipment = useProjectStore(selectEquipment);
+  const envStatus = useEvaluationStore((s) => s.envStatus);
+  const envError = useEvaluationStore((s) => s.envError);
+  const result = useEvaluationStore((s) => (s.evaluated === doc ? s.result : null));
+  const eq = equipment ? equipmentResult(result, equipment.id) : null;
+  const unitSystem = doc?.unitSystem ?? 'metric';
+  const rounding = doc?.settings.rounding;
+  const fmt = (kg: number | undefined) => formatSummaryMass(kg, unitSystem, rounding);
+
+  const hint =
+    envStatus === 'error'
+      ? t('live.datasetsFailed', { reason: envError ?? '' })
+      : envStatus === 'loading' && equipment
+        ? t('live.loadingDatasets')
+        : eq
+          ? undefined
+          : t('live.weightsHint');
+
   return (
     <aside id={id} className={`${styles.panel} ${className ?? ''}`} aria-label={t('live.title')}>
       <section className={styles.section} aria-labelledby="live-sketch-h">
@@ -20,18 +42,35 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
       <section className={styles.section} aria-labelledby="live-weights-h">
         <h2 id="live-weights-h" className={styles.heading}>
           {t('live.weights')}
+          {equipment && <span className={styles.subject}> · {equipment.tag}</span>}
         </h2>
         <dl className={styles.weights} aria-live="polite">
-          {WEIGHT_KINDS.map((w) => (
-            <div key={w.id} className={styles.weight} data-testid={`weight-${w.id}`}>
-              <dt>{t(w.label)}</dt>
-              <dd className="num" title={t('live.notComputed')}>
-                — <span className={styles.unit}>{t('weight.unitTonnes')}</span>
-              </dd>
-            </div>
-          ))}
+          {WEIGHT_KINDS.map((w) => {
+            const triple = eq?.weights[w.id];
+            const total = fmt(triple?.total);
+            return (
+              <div key={w.id} className={styles.weight} data-testid={`weight-${w.id}`}>
+                <dt>{t(w.label)}</dt>
+                <dd className={`num ${styles.value}`} data-live={triple ? 'true' : undefined}>
+                  <span className={styles.total} title={triple ? undefined : t('live.notComputed')}>
+                    {total.text} <span className={styles.unit}>{total.unit}</span>
+                  </span>
+                  {triple && (
+                    <span className={styles.split}>
+                      {t('live.modelled')} {fmt(triple.modelled).text} · {t('live.allowance')}{' '}
+                      {fmt(triple.allowance).text}
+                    </span>
+                  )}
+                </dd>
+              </div>
+            );
+          })}
         </dl>
-        <p className={styles.hint}>{t('live.weightsHint')}</p>
+        {hint && (
+          <p className={styles.hint} data-status={envStatus}>
+            {hint}
+          </p>
+        )}
       </section>
     </aside>
   );

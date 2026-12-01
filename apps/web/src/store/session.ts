@@ -2,7 +2,7 @@
 // change of the open project. Saves are serialised and coalesced: the first unsaved change starts a
 // `delayMs` timer, and when it fires the newest document is written, so a burst of keystrokes is one write
 // and no change waits longer than `delayMs`. `pagehide` and a hidden tab flush at once.
-import type { ProjectDoc } from '@oet/tonnage-core';
+import { ProjectDocSchema, type ProjectDoc } from '@oet/tonnage-core';
 import { create } from 'zustand';
 import {
   getMeta,
@@ -80,7 +80,13 @@ export function startSession({
   now = () => Date.now(),
 }: SessionOptions = {}): Session {
   const setState = useSessionStore.setState;
-  setState({ boot: 'booting', saveStatus: 'idle', lastSavedAt: undefined, loadError: undefined, saveError: undefined });
+  setState({
+    boot: 'booting',
+    saveStatus: 'idle',
+    lastSavedAt: undefined,
+    loadError: undefined,
+    saveError: undefined,
+  });
 
   let db: TonnageDb | undefined;
   /** The document last written (or read) — not saved again. */
@@ -95,6 +101,16 @@ export function startSession({
     const doc = selectDoc(useProjectStore.getState());
     if (!db || !doc || doc === saved) {
       if (db && useSessionStore.getState().saveStatus === 'pending') setState({ saveStatus: 'saved' });
+      return;
+    }
+    // Never store a document that would not open again: the next valid edit is saved instead.
+    const valid = ProjectDocSchema.safeParse(doc);
+    if (!valid.success) {
+      const issue = valid.error.issues[0];
+      setState({
+        saveStatus: 'error',
+        saveError: `${issue?.path.map(String).join('.') || '(project)'}: ${issue?.message ?? 'invalid'}`,
+      });
       return;
     }
     setState({ saveStatus: 'saving' });

@@ -1,7 +1,13 @@
 import { EquipmentSchema, MATERIAL_FORMS, ProjectDocSchema } from '@oet/tonnage-core';
 import { describe, expect, it } from 'vitest';
 import materials from '../../../../datasets/materials.json';
-import { DEFAULT_PLATE_SERIES_MM, DEFAULT_SUB_CATEGORIES, createEquipment, createProject, nextTag } from './defaults';
+import {
+  DEFAULT_PLATE_SERIES_MM,
+  DEFAULT_SUB_CATEGORIES,
+  createEquipment,
+  createProject,
+  nextTag,
+} from './defaults';
 
 // Deterministic id source for tests: "…-000000000001", "…-000000000002", …
 function ids() {
@@ -64,7 +70,11 @@ describe('createProject', () => {
 
 describe('createEquipment', () => {
   it('is a valid blank custom equipment in the given sub-category', () => {
-    const e = createEquipment({ newId: ids(), subCategoryId: '0190a1b2-0000-7000-8000-0000000000aa', tag: 'EQ-1' });
+    const e = createEquipment({
+      newId: ids(),
+      subCategoryId: '0190a1b2-0000-7000-8000-0000000000aa',
+      tag: 'EQ-1',
+    });
     expect(EquipmentSchema.safeParse(e).success).toBe(true);
     expect(e).toMatchObject({
       tag: 'EQ-1',

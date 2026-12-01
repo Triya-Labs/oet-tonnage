@@ -1,6 +1,9 @@
-import { Moon, PanelRight, Sun } from 'lucide-react';
+import { Moon, PanelLeft, PanelRight, Redo2, Sun, Undo2 } from 'lucide-react';
+import { useState } from 'react';
 import { t } from '../app/i18n';
 import { useSystemPrefersDark } from '../app/useApplyTheme';
+import { selectDoc, useProjectStore } from '../store/project';
+import { useSessionStore } from '../store/session';
 import { resolveTheme, useUiStore } from '../store/ui';
 import { IconButton } from './IconButton';
 import styles from './TopBar.module.css';
@@ -8,21 +11,90 @@ import styles from './TopBar.module.css';
 const HOME_URL = 'https://openengtools.com';
 const ISSUES_URL = 'https://github.com/shubhs650/oet-tonnage/issues/new/choose';
 
+/** Project name, edited in place; an empty name is not committed (names are labels). */
+function ProjectName() {
+  const name = useProjectStore((s) => selectDoc(s)?.name);
+  const rename = useProjectStore((s) => s.renameProject);
+  const [draft, setDraft] = useState(name ?? '');
+  // Follow the store when another project opens or undo/redo changes the name (state adjusted during
+  // render, not in an effect).
+  const [shown, setShown] = useState(name);
+  if (shown !== name) {
+    setShown(name);
+    setDraft(name ?? '');
+  }
+  if (name === undefined) return <span className={styles.project}>{t('topbar.noProject')}</span>;
+  return (
+    <input
+      className={styles.projectName}
+      aria-label={t('project.name')}
+      title={t('project.name')}
+      value={draft}
+      size={Math.max(8, Math.min(40, draft.length + 1))}
+      onChange={(e) => {
+        setDraft(e.target.value);
+        rename(e.target.value);
+      }}
+      onBlur={() => setDraft(name)}
+    />
+  );
+}
+
+function SaveStatus() {
+  const status = useSessionStore((s) => s.saveStatus);
+  const error = useSessionStore((s) => s.saveError);
+  const open = useProjectStore((s) => s.history !== null);
+  if (!open && status !== 'unavailable') return null;
+  const text = status === 'error' ? t('save.error', { reason: error ?? '' }) : t(`save.${status}`);
+  return (
+    <span className={styles.save} data-status={status} role="status" title={text}>
+      {text}
+    </span>
+  );
+}
+
 export function TopBar({ className }: { className?: string | undefined }) {
   const systemDark = useSystemPrefersDark();
   const theme = useUiStore((s) => resolveTheme(s.theme, systemDark));
   const toggleTheme = useUiStore((s) => s.toggleTheme);
   const livePanelOpen = useUiStore((s) => s.livePanelOpen);
   const setLivePanelOpen = useUiStore((s) => s.setLivePanelOpen);
+  const treeOpen = useUiStore((s) => s.treeOpen);
+  const setTreeOpen = useUiStore((s) => s.setTreeOpen);
+  const hasProject = useProjectStore((s) => s.history !== null);
+  const canUndo = useProjectStore((s) => s.canUndo);
+  const canRedo = useProjectStore((s) => s.canRedo);
+  const undo = useProjectStore((s) => s.undo);
+  const redo = useProjectStore((s) => s.redo);
 
   return (
     <header className={`${styles.bar} ${className ?? ''}`}>
+      <IconButton
+        className={styles.railToggle}
+        label={treeOpen ? t('tree.hide') : t('tree.show')}
+        aria-expanded={treeOpen}
+        aria-controls="project-tree"
+        onClick={() => setTreeOpen(!treeOpen)}
+      >
+        <PanelLeft />
+      </IconButton>
       <div className={styles.brand}>
         <img src="/favicon.svg" alt="" width={22} height={22} />
         <span className={styles.name}>{t('app.name')}</span>
       </div>
       <span className={styles.sep} aria-hidden="true" />
-      <span className={styles.project}>{t('topbar.noProject')}</span>
+      <ProjectName />
+      {hasProject && (
+        <div className={styles.history}>
+          <IconButton label={t('history.undo')} disabled={!canUndo} onClick={undo}>
+            <Undo2 />
+          </IconButton>
+          <IconButton label={t('history.redo')} disabled={!canRedo} onClick={redo}>
+            <Redo2 />
+          </IconButton>
+        </div>
+      )}
+      <SaveStatus />
       <div className={styles.spacer} />
       <nav className={styles.links} aria-label={t('topbar.links')}>
         <a href={HOME_URL} target="_blank" rel="noopener noreferrer" title={t('topbar.homeTitle')}>

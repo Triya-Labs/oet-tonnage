@@ -142,18 +142,21 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       return id;
     },
     updateEquipment: (id, patch, key) => {
-      edit((doc) => {
-        const i = doc.equipment.findIndex((e) => e.id === id);
-        const current = doc.equipment[i];
-        if (!current) return doc;
-        const changed = (Object.keys(patch) as (keyof typeof patch)[]).some(
-          (k) => !Object.is(current[k], patch[k]),
-        );
-        if (!changed) return doc;
-        const equipment = doc.equipment.slice();
-        equipment[i] = { ...current, ...patch } as Equipment;
-        return { ...doc, equipment };
-      }, key && `equipment:${id}:${key}`);
+      edit(
+        (doc) => {
+          const i = doc.equipment.findIndex((e) => e.id === id);
+          const current = doc.equipment[i];
+          if (!current) return doc;
+          const changed = (Object.keys(patch) as (keyof typeof patch)[]).some(
+            (k) => !Object.is(current[k], patch[k]),
+          );
+          if (!changed) return doc;
+          const equipment = doc.equipment.slice();
+          equipment[i] = { ...current, ...patch } as Equipment;
+          return { ...doc, equipment };
+        },
+        key && `equipment:${id}:${key}`,
+      );
     },
     removeEquipment: (id) => {
       const doc = get().history?.present;

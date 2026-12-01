@@ -11,6 +11,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-8);
+  flex: none;
   height: 40px;
   padding: 0 var(--sp-16);
   color: var(--text-muted);
@@ -30,26 +31,166 @@
   letter-spacing: 0.04em;
 }
 
+.content {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-16);
+}
+
 .empty {
   padding: var(--sp-8) var(--sp-16);
   color: var(--text-faint);
   font-size: var(--fs-13);
 }
 
-/* Icon rail at ≤1366 px: icons only, text stays available to assistive tech. */
+.emptyAction {
+  padding: var(--sp-4) var(--sp-16);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.groupHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 28px;
+  padding: 0 var(--sp-8) 0 var(--sp-16);
+}
+
+.groupName {
+  font-size: var(--fs-12);
+  font-weight: var(--fw-semibold);
+  color: var(--text-muted);
+}
+
+.add {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-muted);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.add:hover {
+  background: var(--surface-hover);
+  color: var(--text);
+}
+
+.add svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: var(--icon-stroke);
+}
+
+.groupEmpty {
+  padding: 0 var(--sp-16) var(--sp-4) 28px;
+  color: var(--text-faint);
+  font-size: var(--fs-12);
+}
+
+.items {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.item {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  width: 100%;
+  height: var(--row-dense);
+  padding: 0 var(--sp-16) 0 var(--sp-16);
+  border: 0;
+  border-left: 2px solid transparent;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-13);
+  text-align: left;
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.item:hover {
+  background: var(--surface-hover);
+}
+
+.item[aria-current='true'] {
+  background: var(--accent-soft);
+  border-left-color: var(--accent);
+}
+
+.tag {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.weight {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  white-space: nowrap;
+}
+
+.maturity {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--maturity-datasheet);
+}
+
+.maturity[data-maturity='preliminary'] {
+  background: var(--maturity-preliminary);
+}
+
+.maturity[data-maturity='detailed'] {
+  background: var(--maturity-detailed);
+}
+
+.maturity[data-maturity='vendor-verified'] {
+  background: var(--maturity-vendor);
+}
+
+/* Icon rail at ≤1366 px: only the header icon shows; the top-bar toggle opens the tree as a drawer
+   (Workbench.module.css). Text stays available to assistive tech. */
 @media (max-width: 1366px) {
   .header {
     justify-content: center;
     padding: 0;
   }
 
-  .title,
-  .empty {
+  .title {
     position: absolute;
     width: 1px;
     height: 1px;
     overflow: hidden;
     clip: rect(0 0 0 0);
     white-space: nowrap;
+  }
+
+  :global([data-tree-open='false']) .content {
+    display: none;
+  }
+
+  :global([data-tree-open='true']) .header {
+    justify-content: flex-start;
+    padding: 0 var(--sp-16);
   }
 }

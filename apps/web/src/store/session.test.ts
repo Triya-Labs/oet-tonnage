@@ -111,7 +111,12 @@ describe('session: boot, autosave, reopen (PRD §21)', () => {
     await s.stop();
     p().close();
     const badId = '0190a1b2-0000-7000-8000-00000000bad0';
-    await putRawProject(db, { schemaVersion: 2, id: badId, name: 'Broken', updatedAt: '2027-01-01T00:00:00Z' });
+    await putRawProject(db, {
+      schemaVersion: 2,
+      id: badId,
+      name: 'Broken',
+      updatedAt: '2027-01-01T00:00:00Z',
+    });
     const { setMeta } = await import('./db');
     await setMeta(db, 'lastProjectId', badId);
     db.close();
@@ -119,6 +124,26 @@ describe('session: boot, autosave, reopen (PRD §21)', () => {
     await boot();
     expect(selectDoc(p())?.id).toBe(good.id);
     expect(useSessionStore.getState().loadError).toMatch(/Broken/);
+  });
+
+  it('refuses to store a document that would not validate, and saves the next valid one', async () => {
+    const s = await boot();
+    const doc = p().newProject('Alpha');
+    await s.flush();
+    const id = p().addEquipment();
+    p().updateEquipment(id, { qty: 0 }); // qty must be ≥ 1
+    await s.flush();
+    expect(useSessionStore.getState().saveStatus).toBe('error');
+    expect(useSessionStore.getState().saveError).toMatch(/equipment\.0\.qty/);
+    const db = await openTonnageDb();
+    expect((await listProjects(db))[0]!.equipmentCount).toBe(0);
+    clock += 5000;
+    p().updateEquipment(id, { qty: 2 });
+    await s.flush();
+    expect(useSessionStore.getState().saveStatus).toBe('saved');
+    const loaded = await loadProject(db, doc.id);
+    expect(loaded.ok && loaded.doc.equipment[0]!.qty).toBe(2);
+    db.close();
   });
 
   it('keeps working in memory when IndexedDB cannot be opened', async () => {

@@ -1,0 +1,27 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  height: 32px;
+  padding: 0 var(--sp-12);
+  border: 0;
+  border-radius: var(--radius-control);
+  /* Neutral primary: the accent is reserved for live values, focus and the active tab (UI-DESIGN §3). */
+  background: var(--text);
+  color: var(--bg);
+  font: inherit;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.button:hover {
+  background: var(--text-muted);
+}
+
+.button svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}

@@ -36,14 +36,23 @@ export function canRedo<T>(h: History<T>): boolean {
 }
 
 /** Records `next` as the present. Committing the present itself changes nothing. */
-export function commit<T>(h: History<T>, next: T, { key, at, limit = HISTORY_LIMIT }: CommitOptions): History<T> {
+export function commit<T>(
+  h: History<T>,
+  next: T,
+  { key, at, limit = HISTORY_LIMIT }: CommitOptions,
+): History<T> {
   if (next === h.present) return h;
   const last = key === undefined ? undefined : { key, at };
   const coalesce =
     key !== undefined && h.last !== undefined && h.last.key === key && at - h.last.at < COALESCE_MS;
   if (coalesce) return { past: h.past, present: next, future: [], last };
   const past = [...h.past, h.present];
-  return { past: past.length > limit ? past.slice(past.length - limit) : past, present: next, future: [], last };
+  return {
+    past: past.length > limit ? past.slice(past.length - limit) : past,
+    present: next,
+    future: [],
+    last,
+  };
 }
 
 export function undo<T>(h: History<T>): History<T> {

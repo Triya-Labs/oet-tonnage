@@ -89,7 +89,10 @@ export function startEvaluation({
 }
 
 /** The evaluated result of one equipment (per unit), or null when not evaluated yet. */
-export function equipmentResult(result: ProjectResult | null, equipmentId: string | null): EquipmentResult | null {
+export function equipmentResult(
+  result: ProjectResult | null,
+  equipmentId: string | null,
+): EquipmentResult | null {
   if (!result || equipmentId === null) return null;
   return result.equipment.find((e) => e.result.equipmentId === equipmentId)?.result ?? null;
 }

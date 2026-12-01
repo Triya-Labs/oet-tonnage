@@ -51,7 +51,11 @@ describe('projects store', () => {
   });
 
   it('reports a project that is not there', async () => {
-    expect(await loadProject(db, newId())).toEqual({ ok: false, code: 'not-found', message: expect.any(String) });
+    expect(await loadProject(db, newId())).toEqual({
+      ok: false,
+      code: 'not-found',
+      message: expect.any(String),
+    });
   });
 
   it('migrates an older stored document on read (DATA-MODEL §8)', async () => {
@@ -182,7 +186,9 @@ describe('requestPersistence', () => {
   });
 
   it('reports a refusal and a browser without the API', async () => {
-    expect(await requestPersistence({ persisted: async () => false, persist: async () => false })).toBe('denied');
+    expect(await requestPersistence({ persisted: async () => false, persist: async () => false })).toBe(
+      'denied',
+    );
     expect(await requestPersistence(undefined)).toBe('unsupported');
   });
 });

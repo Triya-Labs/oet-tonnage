@@ -61,6 +61,17 @@
     transition: transform var(--dur-slow) var(--ease-out);
   }
 
+  .workbench[data-tree-open='true'] .tree {
+    position: fixed;
+    top: var(--topbar-h);
+    left: 0;
+    bottom: 0;
+    width: min(var(--tree-w), 100vw);
+    z-index: var(--z-drawer);
+    box-shadow: var(--shadow-popover);
+  }
+
+  .workbench[data-tree-open='true'] .scrim,
   .workbench[data-live-open='true'] .scrim {
     display: block;
     position: fixed;
