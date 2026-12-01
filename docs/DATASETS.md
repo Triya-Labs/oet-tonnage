@@ -1,6 +1,6 @@
 # Tonnage — Datasets
 
-Status: v0.1. Datasets are authored and reviewed in the separate `oet-datasets` repository and vendored into `datasets/` here by `scripts/sync-datasets.ts`. Never hand-edit `datasets/` in this repo; open a PR in `oet-datasets`.
+Status: v0.1. Datasets are authored and reviewed in the separate `oet-datasets` repository and vendored into `datasets/` here by `scripts/sync-datasets.mjs`. Never hand-edit `datasets/` in this repo; open a PR in `oet-datasets`.
 
 ## 1. File format
 

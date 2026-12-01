@@ -13,7 +13,7 @@ Thanks for helping. Tonnage is developed largely by autonomous Claude Code threa
 ## What is most useful
 
 1. **Validation cases**: an anonymised datasheet (dimensions, thicknesses, nozzle list, internals) and the as-built or vendor-final fabrication weight. Open a "Validation case" issue; a thread will turn it into `reference-cases/community/<slug>/`.
-2. **Dataset corrections and new catalogues**: in [`oet-datasets`](https://github.com/<owner>/oet-datasets). Never from memory — attach the source page.
+2. **Dataset corrections and new catalogues**: in [`oet-datasets`](https://github.com/shubhs650/oet-datasets). Never from memory — attach the source page.
 3. **Standard packs**: company support/clip/lug standards as lookup tables + parts (see `docs/DATA-MODEL.md` §6).
 4. **Bugs with a package**: attach a `.tonnage.zip` that reproduces it (strip cost data if needed).
 
