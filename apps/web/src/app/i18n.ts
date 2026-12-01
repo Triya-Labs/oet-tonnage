@@ -8,6 +8,7 @@ import { reportStrings } from '../reports/strings.en';
 import { revisionStrings } from '../revisions/strings.en';
 import { homeStrings } from '../home/strings.en';
 import { libraryStrings } from '../library/strings.en';
+import { packStrings } from '../packs/strings.en';
 import { tourStrings } from '../tour/strings.en';
 import { en } from './strings.en';
 
@@ -22,6 +23,7 @@ const strings = {
   ...tourStrings,
   ...internalsStrings,
   ...libraryStrings,
+  ...packStrings,
 };
 
 export type StringKey = keyof typeof strings;

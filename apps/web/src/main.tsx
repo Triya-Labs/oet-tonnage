@@ -7,6 +7,7 @@ import { App } from './app/App';
 import { UpdateBanner } from './app/UpdateBanner';
 import { startEvaluation } from './store/evaluation';
 import { startLibrary } from './store/library';
+import { startPacks } from './store/packs';
 import { startProjectFiles } from './store/projectFiles';
 import { startSession } from './store/session';
 import { startTabPresence } from './store/tabs';
@@ -16,6 +17,7 @@ import { startTabPresence } from './store/tabs';
 startSession();
 // The user library (ADR-0049) before evaluation, which waits for it and layers it on the vendored datasets.
 startLibrary();
+startPacks();
 startEvaluation();
 // Package export records, the linked local file and the export reminder; the multi-tab warning (ADR-0031).
 startProjectFiles();

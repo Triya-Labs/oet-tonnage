@@ -322,6 +322,51 @@ export async function clearLibrary(db: TonnageDb): Promise<void> {
   await db.delete('meta', libraryRange());
 }
 
+/**
+ * Installed standard packs (ADR-0053) live in the `meta` store under `pack:<id>`, one installed version per pack
+ * id (the kernel picks an installed pack by id, KERNEL §16.1). Same prefix-range pattern as the library records;
+ * values are validated on read (`loadPack`) by the pack service.
+ */
+export const PACK_RECORD_SCHEMA_VERSION = 1;
+export const PACK_KEY_PREFIX = 'pack:';
+
+export interface PackRecord {
+  key: string;
+  schemaVersion: number;
+  /** ISO date-time of the install. */
+  savedAt: string;
+  /** Where it came from: the file name(s) or the package it travelled in. */
+  source: string;
+  /** The stored `Pack`, validated on read. */
+  pack: unknown;
+}
+
+/** `pack:<id>`. */
+export function packKey(id: string): string {
+  return `${PACK_KEY_PREFIX}${id}`;
+}
+
+const packRange = () => IDBKeyRange.bound(PACK_KEY_PREFIX, `${PACK_KEY_PREFIX}\uffff`);
+
+/** Every installed-pack record, in key order. */
+export async function listPackRecords(db: TonnageDb): Promise<PackRecord[]> {
+  const rows = await db.getAll('meta', packRange());
+  return rows.map((r) => r.value as PackRecord);
+}
+
+/** Writes several pack records and deletes several keys in one transaction. */
+export async function writePackRecords(
+  db: TonnageDb,
+  put: readonly PackRecord[],
+  remove: readonly string[] = [],
+): Promise<void> {
+  const tx = db.transaction('meta', 'readwrite');
+  for (const key of remove) await tx.store.delete(key);
+  for (const record of put)
+    await tx.store.put({ key: record.key, schemaVersion: META_SCHEMA_VERSION, value: record });
+  await tx.done;
+}
+
 /** The two `StorageManager` methods used, so tests can pass a stand-in. */
 export interface PersistApi {
   persisted: () => Promise<boolean>;

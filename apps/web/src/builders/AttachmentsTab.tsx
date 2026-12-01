@@ -37,7 +37,10 @@ export function AttachmentsTab({
   const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : NO_ELEMENTS;
   const rows = equipment.attachments;
 
-  const parts = useMemo<readonly Part[]>(() => partChoices(env, doc.scoped.parts), [env, doc.scoped.parts]);
+  const parts = useMemo<readonly Part[]>(
+    () => partChoices(env, doc.scoped.parts, doc.scoped.packs),
+    [env, doc.scoped.parts, doc.scoped.packs],
+  );
   const lines = useMemo(() => attachmentLines(result?.lines ?? []), [result]);
   const kernel = useMemo(() => attachmentDiagnostics(result?.diagnostics ?? [], rows), [result, rows]);
   const columns = useMemo(
