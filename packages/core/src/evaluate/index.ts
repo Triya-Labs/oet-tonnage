@@ -27,10 +27,12 @@ export {
 export { insulationBuilder } from './insulation';
 export {
   DEFAULT_FLANGE_CATALOGUE,
+  boltingPrimitives,
   createNozzleBuilder,
   nozzleBuilder,
   nozzleItems,
   projectionFor,
+  type BoltingParts,
   type NozzleBuilderOptions,
 } from './nozzles';
 export {

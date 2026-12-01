@@ -3,6 +3,7 @@
 // (studs, nuts). Weights come from geometry/ (pipe, annulus, plate-circle) and from dataset rows the builder
 // looks up (flange, bolting, davit preset), which travel with their provenance. Lengths mm, masses kg.
 import type { DatasetResolver } from '../datasets/resolve';
+import { fmtDim } from '../geometry/format';
 import type { Element, Equipment, NozzleRow } from '../model/equipment';
 import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
 import type { ProjectSettings } from '../model/settings';
@@ -23,6 +24,69 @@ export interface NozzleBuilderOptions {
 export function projectionFor(table: ProjectSettings['projectionTable'], nps: number): number | undefined {
   for (const row of table) if (nps <= row.maxNps + 1e-9) return row.projectionMm;
   return table[table.length - 1]?.projectionMm;
+}
+
+/** Stud and nut solids, or the reason a bolting row cannot give them (ADR-0023). */
+export type BoltingParts =
+  | {
+      ok: true;
+      stud: Primitive['params'];
+      nut: Primitive['params'];
+      studNote: string;
+      nutNote: string;
+      count: number;
+    }
+  | { ok: false; code: 'dataset.value-missing' | 'dataset.value-invalid'; message: string };
+
+/**
+ * Stud and nut of one `bolting(nps, cls)` row (KERNEL §3, ADR-0023). Lengths mm, volumes m³, masses kg.
+ *
+ * - Dimension columns (oet-datasets `bolting.b165`): solid `volume` primitives of the bolting material,
+ *   stud V = π/4 · boltDiaMm² · studLenMm (full-diameter rod; threads ignored), heavy hex nut
+ *   V = (√3/2 · nutAfMm² − π/4 · boltDiaMm²) · nutHMm, × 1e-9 → m³.
+ * - Else weight columns `studKg`, `nutKg` (a pack or company catalogue): `fixed` primitives.
+ * Both need `count`. A missing column is `dataset.value-missing`; a non-positive size or a nut no wider
+ * than its bore is `dataset.value-invalid`.
+ */
+export function boltingPrimitives(values: Record<string, unknown>, rowName: string): BoltingParts {
+  const num = (k: string): number | undefined => {
+    const v = values[k];
+    return typeof v === 'number' && Number.isFinite(v) ? v : undefined;
+  };
+  const count = num('count');
+  const d = num('boltDiaMm');
+  const L = num('studLenMm');
+  const af = num('nutAfMm');
+  const h = num('nutHMm');
+  if (count !== undefined && d !== undefined && L !== undefined && af !== undefined && h !== undefined) {
+    if (!(count > 0 && d > 0 && L > 0 && h > 0 && af > d)) {
+      return {
+        ok: false,
+        code: 'dataset.value-invalid',
+        message: `${rowName}: count, boltDiaMm, studLenMm and nutHMm must be positive and nutAfMm wider than boltDiaMm.`,
+      };
+    }
+    const studM3 = (Math.PI / 4) * d * d * L * 1e-9;
+    const nutM3 = ((Math.sqrt(3) / 2) * af * af - (Math.PI / 4) * d * d) * h * 1e-9;
+    return {
+      ok: true,
+      count,
+      stud: { volumeM3: studM3 },
+      nut: { volumeM3: nutM3 },
+      studNote: `stud Ø${fmtDim(d)} × ${fmtDim(L)} mm`,
+      nutNote: `heavy hex nut AF ${fmtDim(af)} × H ${fmtDim(h)} mm, bore Ø${fmtDim(d)}`,
+    };
+  }
+  const studKg = num('studKg');
+  const nutKg = num('nutKg');
+  if (count !== undefined && studKg !== undefined && nutKg !== undefined) {
+    return { ok: true, count, stud: { kg: studKg }, nut: { kg: nutKg }, studNote: 'stud', nutNote: 'nut' };
+  }
+  return {
+    ok: false,
+    code: 'dataset.value-missing',
+    message: `${rowName} needs count and boltDiaMm, studLenMm, nutAfMm, nutHMm (or studKg and nutKg).`,
+  };
 }
 
 /** Nominal size as printed in labels: `6"`, `1-1/2"` stays as the number given (`1.5"`). */
@@ -76,8 +140,8 @@ function shellOf(
  *   pad.thickness)` unless `pad: false`;
  * - davit `preset('davit', nps).massKg` when `davit`;
  * - cut-out `−plate-circle(neck OD, shell t)` in the shell material when `settings.cutoutDeduction`;
- * - bolting line when a blind is fitted: `count × studKg` studs + `2 × count × nutKg` nuts from
- *   `bolting(nps, cls)` (the joint the vessel supplier closes; mating piping bolting is not vessel weight).
+ * - bolting line when a blind is fitted (the joint the vessel supplier closes; mating piping bolting is not
+ *   vessel weight): `count` studs and `2 × count` nuts from `bolting(nps, cls)` via `boltingPrimitives`.
  * Everything × row qty. The neck OD comes from the pipe row; without it there is no pad or cut-out.
  */
 export function nozzleItems(
@@ -238,20 +302,15 @@ export function nozzleItems(
     const b = datasets.bolting(row.nps, row.cls);
     if (!b.ok) report(b.diagnostic, 'blind');
     else {
-      const v = b.value.values;
-      const count = v['count'];
-      const studKg = v['studKg'];
-      const nutKg = v['nutKg'];
-      if (typeof count !== 'number' || typeof studKg !== 'number' || typeof nutKg !== 'number') {
-        report(
-          {
-            severity: 'error',
-            code: 'dataset.value-missing',
-            message: `${b.value.provenance.source ?? 'bolting'} row ${b.value.provenance.rowId ?? ''} needs count, studKg and nutKg.`,
-          },
-          'blind',
-        );
+      const parts = boltingPrimitives(
+        b.value.values,
+        `${b.value.provenance.source ?? 'bolting'} row ${b.value.provenance.rowId ?? ''}`,
+      );
+      if (!parts.ok) {
+        report({ severity: 'error', code: parts.code, message: parts.message }, 'blind');
       } else {
+        const { count } = parts;
+        const kind = 'volumeM3' in parts.stud ? ('volume' as const) : ('fixed' as const);
         const boltId = `${row.id}:bolting`;
         const bolt: LineItem = {
           id: boltId,
@@ -262,18 +321,20 @@ export function nozzleItems(
           primitives: [
             {
               id: `${boltId}:studs`,
-              kind: 'fixed',
-              params: { kg: studKg },
+              kind,
+              params: parts.stud,
               qty: count * q,
               form: 'bolting',
+              ...(kind === 'volume' ? { note: parts.studNote } : {}),
               ...spec(mo.bolting),
             },
             {
               id: `${boltId}:nuts`,
-              kind: 'fixed',
-              params: { kg: nutKg },
+              kind,
+              params: parts.nut,
               qty: 2 * count * q,
               form: 'bolting',
+              ...(kind === 'volume' ? { note: parts.nutNote } : {}),
               ...spec(mo.bolting),
             },
           ],

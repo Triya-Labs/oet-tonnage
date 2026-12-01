@@ -97,9 +97,21 @@ export const FITTING = {
   rows: [['elbow90', '6', '40', 25, 'synthetic', 'tester', '2026-12-01']],
 };
 
+/** Dimension columns of oet-datasets bolting.b165 (ADR-0023); round synthetic values, not B16.5 data. */
 export const BOLTING = {
   name: 'bolting.b165',
   version: '1.0.0',
+  kind: 'computed',
+  source: 'synthetic test fixture',
+  units: { mass: 'kg', length: 'mm' },
+  columns: ['nps', 'cls', 'count', 'boltDia', 'boltDiaMm', 'studLenMm', 'nutAfMm', 'nutHMm'],
+  rows: [['6', 150, 8, '3/4', 20, 100, 30, 20]],
+};
+
+/** A catalogue that gives stud and nut weights instead of dimensions (a pack or company table, ADR-0023). */
+export const BOLTING_KG = {
+  name: 'bolting.b165',
+  version: '0.9.0',
   kind: 'computed',
   source: 'synthetic test fixture',
   units: { mass: 'kg', length: 'mm' },

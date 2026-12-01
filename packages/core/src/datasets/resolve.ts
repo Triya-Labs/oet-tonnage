@@ -98,7 +98,7 @@ export interface DatasetResolver {
     schedule: number | string,
     opts?: LookupOptions & { dataset?: string },
   ): DatasetResult<PieceMass>;
-  /** Bolting row by NPS and class. Default dataset `bolting.b165`; its columns are fixed in M2. */
+  /** Bolting row by NPS and class. Default dataset `bolting.b165`; `evaluate/nozzles` reads its columns (ADR-0023). */
   bolting(nps: number | string, cls: number | string, opts?: LookupOptions & { dataset?: string }): DatasetResult<RowValues>;
   /** Section mass per metre, kg/m. Searches `opts.datasets` in order, else every `section.*` dataset by name. */
   section(designation: string, opts?: LookupOptions & { datasets?: readonly string[] }): DatasetResult<SectionMass>;
