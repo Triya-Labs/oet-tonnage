@@ -3,6 +3,7 @@
 // Elements and Exchanger tabs. Inputs only: the kernel weighs. Defaults the PRD does not state are product
 // choices recorded in ADR-0058 and open for review.
 import {
+  DEFAULT_TEMA_STACK,
   parseTema,
   temaConfig,
   temaDefaultBundleParts,
@@ -95,6 +96,15 @@ export function exchangerQuickStartEquipment(
   input: ExchangerQuickStartInput,
   ctx: ExchangerQuickStartContext,
 ): Equipment {
+  // The shell runs between the tubesheets; the straight tube length is its product-choice stand-in.
+  return buildExchanger(input, ctx, { shellLength: input.tubeLength });
+}
+
+function buildExchanger(
+  input: ExchangerQuickStartInput,
+  ctx: ExchangerQuickStartContext,
+  size: { shellLength: number; kettleId?: number },
+): Equipment {
   const p = parseTema({ front: input.front, shell: input.shell, rear: input.rear });
   const tema = { front: p.front ?? input.front.trim().toUpperCase(), shell: p.shell!, rear: p.rear! };
   const stack = temaDefaultStack(
@@ -102,8 +112,8 @@ export function exchangerQuickStartEquipment(
       tema,
       shellId: input.shellId,
       shellThickness: input.shellThickness,
-      // The shell runs between the tubesheets; the straight tube length is its product-choice stand-in.
-      shellLength: input.tubeLength,
+      shellLength: size.shellLength,
+      ...(size.kettleId !== undefined ? { kettleId: size.kettleId } : {}),
     },
     ctx.newId,
   );
@@ -134,4 +144,113 @@ export function exchangerQuickStartEquipment(
   if (temaConfig(tema)?.longitudinalBaffle) body = seedHardware(body, 'longitudinalBaffle');
   const base = createEquipment({ newId: ctx.newId, subCategoryId: ctx.subCategoryId, tag: input.tag.trim() });
   return { ...base, type: 'exchanger', body };
+}
+
+// ── Kettle reboiler template (PRD §9.7, §11, ADR-0064) ───────────────────────────────────────────────
+
+/**
+ * The kettle reboiler form: the exchanger fields with the shell fixed at TEMA K, plus the kettle (enlarged
+ * shell) ID, the shell-side length (port shell + cone + kettle shell, from the front tubesheet) and the
+ * operating liquid: its level from the bottom of the kettle shell (the overflow weir height) and density.
+ * Lengths mm, density kg/m³.
+ */
+export interface KettleQuickStartInput extends ExchangerQuickStartInput {
+  kettleId: number;
+  shellLength: number;
+  liquidLevel: number;
+  liquidDensity: number;
+}
+
+export type KettleQuickStartField = keyof KettleQuickStartInput;
+export type KettleQuickStartErrors = Partial<Record<KettleQuickStartField, string>>;
+
+/**
+ * Seeds of a new kettle (product choices, ADR-0064, review issue): a BKU bundle sized as the exchanger form;
+ * kettle ID = `DEFAULT_TEMA_STACK.kettleDiameterFactor` × shell ID (900); the shell side 600 mm longer than the
+ * tubes (U-bends and the overflow compartment beyond the weir); the level 50 mm over the top of the bundle's
+ * shell (650, the bundle resting on the kettle bottom) and a boiling hydrocarbon at 800 kg/m³.
+ */
+export const KETTLE_SEEDS = Object.freeze({
+  shellLengthOverTubesMm: 600,
+  levelOverBundleMm: 50,
+  liquidDensity: 800,
+});
+
+/** Form values the kettle dialog opens with. */
+export function defaultKettleQuickStart(tag = ''): KettleQuickStartInput {
+  const base = defaultExchangerQuickStart(tag);
+  return {
+    ...base,
+    shell: 'K',
+    kettleId: DEFAULT_TEMA_STACK.kettleDiameterFactor * base.shellId,
+    shellLength: base.tubeLength + KETTLE_SEEDS.shellLengthOverTubesMm,
+    liquidLevel: base.shellId + KETTLE_SEEDS.levelOverBundleMm,
+    liquidDensity: KETTLE_SEEDS.liquidDensity,
+  };
+}
+
+/** Field → message for every value that cannot build a kettle; `{}` when the form can be created. */
+export function validateKettleQuickStart(input: KettleQuickStartInput): KettleQuickStartErrors {
+  const errors: KettleQuickStartErrors = validateExchangerQuickStart({ ...input, shell: 'K' });
+  const positive = (field: KettleQuickStartField, v: number) => {
+    if (!(Number.isFinite(v) && v > 0)) errors[field] = t('quickstart.error.positive');
+  };
+  positive('kettleId', input.kettleId);
+  positive('shellLength', input.shellLength);
+  positive('liquidLevel', input.liquidLevel);
+  positive('liquidDensity', input.liquidDensity);
+  if (errors.kettleId === undefined && errors.shellId === undefined && !(input.kettleId > input.shellId)) {
+    errors.kettleId = t('quickstart.kettle.errorKettleId');
+  }
+  if (
+    errors.liquidLevel === undefined &&
+    errors.kettleId === undefined &&
+    input.liquidLevel > input.kettleId
+  ) {
+    errors.liquidLevel = t('quickstart.kettle.errorLevel');
+  }
+  if (
+    errors.shellLength === undefined &&
+    errors.tubeLength === undefined &&
+    input.shellLength < input.tubeLength
+  ) {
+    errors.shellLength = t('quickstart.kettle.errorShellTubes');
+  }
+  if (Object.keys(errors).length === 0) {
+    // The kernel's stack seeds say whether the port shell and cone leave room for the kettle shell.
+    const stack = temaDefaultStack(
+      {
+        tema: { front: 'B', shell: 'K', rear: 'U' },
+        shellId: input.shellId,
+        shellThickness: input.shellThickness,
+        shellLength: input.shellLength,
+        kettleId: input.kettleId,
+      },
+      () => 'check',
+    );
+    if (stack.diagnostics.some((d) => d.code === 'tema.stack-length')) {
+      errors.shellLength = t('quickstart.kettle.errorShellPort');
+    }
+  }
+  return errors;
+}
+
+/**
+ * A complete kettle reboiler (TEMA K) from the form: the exchanger's bundle, the kettle stack (port shell, 30°
+ * cone, kettle shell, rear head on the kettle diameter) and one shell-side operating liquid at the level. Call
+ * only when `validateKettleQuickStart` is `{}`.
+ */
+export function kettleQuickStartEquipment(
+  input: KettleQuickStartInput,
+  ctx: ExchangerQuickStartContext,
+): Equipment {
+  const eq = buildExchanger({ ...input, shell: 'K' }, ctx, {
+    shellLength: input.shellLength,
+    kettleId: input.kettleId,
+  });
+  return {
+    ...eq,
+    service: t('quickstart.kettle.service'),
+    liquids: [{ side: 'shell', levelMm: input.liquidLevel, density: input.liquidDensity }],
+  };
 }

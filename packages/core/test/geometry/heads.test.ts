@@ -7,6 +7,7 @@ import {
   headGeometry,
   headHorizontalVolumeM3,
   headVolumeFromApexM3,
+  horizontalFrustumVolumeM3,
   vesselCompartment,
   type HeadInput,
 } from '../../src/index';
@@ -370,6 +371,41 @@ describe('headHorizontalVolumeM3 (horizontal, level from the bottom of the insid
   });
 });
 
+describe('horizontalFrustumVolumeM3 (axis horizontal, bottom line level: an eccentric flat-bottom cone)', () => {
+  // V = L/(r2 − r1) × [G(r2) − G(r1)], G(r) = πr³/3 for r ≤ y/2 (circle under the level), else
+  // F(r) = (r³/3)·acos(1 − y/r) − w^{5/2}/(12y²) + (2/9)·w^{3/2} + y²·w^{1/2}/12 with w = 2yr − y².
+  it('r 500 → 1000 over 1000, level 1000 (small end just full)', () => {
+    // G(500) = π × 500³/3 = 4.1666667e7·π (r = y/2). F(1000): w = 2e6 − 1e6 = 1e6, acos(0) = π/2,
+    //   F = (1e9/3)(π/2) − 1e15/(12e6) + (2/9)·1e9 + 1e6 × 1e3/12 = π·1e9/6 + (2/9)·1e9.
+    // V = 1000/500 × (π·1e9/6 + 2e9/9 − π·1.25e8/3) = 1e9 × (0.25π + 4/9) mm³ = 1.2298426 m³
+    rel(horizontalFrustumVolumeM3(500, 1000, 1000, 1000), 0.25 * PI + 4 / 9, 1e-12);
+  });
+
+  it('r 500 → 1000 over 1000, level 600 (both ends partial)', () => {
+    // y = 600. F(1000): w = 1.2e6 − 3.6e5 = 8.4e5, acos(1 − 0.6) = 1.1592795,
+    //   333333333.3 × 1.1592795 − 8.4e5^2.5/(12 × 3.6e5) + (2/9) × 8.4e5^1.5 + 3.6e5 × 916.515/12
+    //   = 386426493.6 − 149697472.7 + 171082825.9 + 27495454.2 = 435307301.0
+    // F(500): w = 6e5 − 3.6e5 = 2.4e5, acos(1 − 1.2) = 1.7721542,
+    //   41666666.7 × 1.7721542 − 6531972.6 + 26127890.6 + 14696938.5 = 108132616.7
+    // V = 2 × (435307301.0 − 108132616.7) = 654349368.5 mm³ = 0.65434937 m³
+    rel(horizontalFrustumVolumeM3(500, 1000, 1000, 600), 0.6543493685473, 1e-11);
+  });
+
+  it('full above the large end; empty at or below 0; the ends may be given either way round', () => {
+    // full: π·L·(r1² + r1·r2 + r2²)/3 = π × 1 × (0.25 + 0.5 + 1)/3 = 0.5833333π m³
+    rel(horizontalFrustumVolumeM3(500, 1000, 1000, 2000), 0.583333333333 * PI, 1e-12);
+    rel(horizontalFrustumVolumeM3(500, 1000, 1000, 2500), 0.583333333333 * PI, 1e-12);
+    expect(horizontalFrustumVolumeM3(500, 1000, 1000, 0)).toBe(0);
+    expect(horizontalFrustumVolumeM3(500, 1000, 1000, -5)).toBe(0);
+    rel(horizontalFrustumVolumeM3(1000, 500, 1000, 600), 0.6543493685473, 1e-11);
+  });
+
+  it('equal radii is a horizontal cylinder: segment area × L', () => {
+    // r 1000, level 500: segment 0.614184849 m² (see the drum case below) × 2 m
+    rel(horizontalFrustumVolumeM3(1000, 1000, 2000, 500), 0.614184849 * 2, 1e-8);
+  });
+});
+
 describe('vesselCompartment', () => {
   it('horizontal drum: 2:1 heads (sf 50) + shell 4000', () => {
     const c = vesselCompartment({
@@ -432,6 +468,48 @@ describe('vesselCompartment', () => {
     rel(comp.volumeAtLevelM3(1500), PI + 0.385416666667 * PI);
     // full cone: π × 1.0 × (1 + 0.5 + 0.25)/3 = 0.5833333π
     rel(comp.fullVolumeM3, PI + 0.583333333333 * PI);
+  });
+
+  it('horizontal, flat bottom (kettle): shell 1000 Ø1000, cone Ø1000 → Ø2000 over 1000, shell 2000 Ø2000, 2:1 head', () => {
+    const c = vesselCompartment({
+      orientation: 'horizontal',
+      bottom: 'flat',
+      segments: [
+        { kind: 'cylinder', diameter: 1000, thickness: 10, length: 1000 },
+        { kind: 'cone', diameter: 1000, diameter2: 2000, thickness: 10, length: 1000 },
+        { kind: 'cylinder', diameter: 2000, thickness: 12, length: 2000 },
+        { kind: 'head', head: ELLIP },
+      ],
+    });
+    expect(c.diagnostics).toEqual([]);
+    const comp = c.compartment!;
+    // Range 0 … the largest ID 2000, every element standing on the bottom line.
+    expect(comp.levelRangeMm).toEqual({ min: 0, max: 2000 });
+    // full = π·0.25·1 + 0.5833333π + π·1·2 + (straight flange π·1·0.05 + dish π/3)
+    //      = π × (0.25 + 0.5833333 + 2 + 0.05 + 0.3333333) = 3.2166667π m³ (the upright stack's volume)
+    rel(comp.fullVolumeM3, 3.216666666667 * PI);
+    // level 1000: port shell full 0.25π; cone 0.25π + 4/9 (case above); kettle shell + flange half of
+    //   π × 2.05 = 1.025π; dish half π/6 → 0.25π + 0.25π + 4/9 + 1.025π + 0.1666667π = 1.6916667π + 0.4444444
+    rel(comp.volumeAtLevelM3(1000), 1.691666666667 * PI + 4 / 9);
+    // level 500: port shell half π·0.25/2 = 0.125π; cone (all partial) as horizontalFrustumVolumeM3;
+    //   kettle shell + flange: segment of r 1000 at 500 = 0.614184849 m² × 2.05 m; one 2:1 dish at 500 =
+    //   0.0520833π (half the drum case's two dishes).
+    const y = 500;
+    const parts =
+      0.125 * PI + horizontalFrustumVolumeM3(500, 1000, 1000, y) + 0.614184849 * 2.05 + 0.0520833333333 * PI;
+    rel(comp.volumeAtLevelM3(y), parts, 1e-8);
+    expect(comp.volumeAtLevelM3(0)).toBe(0);
+  });
+
+  it('a flat bottom changes nothing for one diameter', () => {
+    const segs = [
+      { kind: 'head' as const, head: ELLIP },
+      { kind: 'cylinder' as const, diameter: 2024, basis: 'OD' as const, thickness: 12, length: 4000 },
+      { kind: 'head' as const, head: ELLIP },
+    ];
+    const a = vesselCompartment({ orientation: 'horizontal', segments: segs }).compartment!;
+    const b = vesselCompartment({ orientation: 'horizontal', bottom: 'flat', segments: segs }).compartment!;
+    for (const y of [0, 333, 1000, 1700, 2000]) rel(b.volumeAtLevelM3(y), a.volumeAtLevelM3(y), 1e-12);
   });
 
   it('refuses stacks it cannot model', () => {
