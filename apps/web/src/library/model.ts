@@ -26,7 +26,8 @@ export const EMPTY_LIBRARY: LibraryContents = Object.freeze({ parts: [], specs: 
 /** Parts are identified by id + version (a pinned version), specs by id, overrides by the row they change. */
 export const partIdentity = (p: Pick<Part, 'id' | 'version'>): string => `${p.id}@${p.version}`;
 export const specIdentity = (s: Pick<MaterialSpec, 'id'>): string => s.id;
-export const overrideIdentity = (o: Pick<DatasetOverride, 'dataset' | 'key'>): string => `${o.dataset}|${o.key}`;
+export const overrideIdentity = (o: Pick<DatasetOverride, 'dataset' | 'key'>): string =>
+  `${o.dataset}|${o.key}`;
 
 /** Same content, ignoring `scope` (a promoted copy differs only in scope) and key order. */
 export function samePart(a: Part, b: Part): boolean {
@@ -50,7 +51,10 @@ export function partVersions(parts: readonly Part[], id: string): string[] {
 
 /** Sorted, de-duplicated library contents: parts by id then semver, specs by id, overrides by dataset|key. */
 export function sortLibrary(c: LibraryContents): LibraryContents {
-  const by = <T>(key: (x: T) => string) => (a: T, b: T) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0);
+  const by =
+    <T>(key: (x: T) => string) =>
+    (a: T, b: T) =>
+      key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0;
   return {
     parts: [...c.parts].sort((a, b) => by<Part>((p) => p.id)(a, b) || compareSemver(a.version, b.version)),
     specs: [...c.specs].sort(by(specIdentity)),
@@ -80,7 +84,9 @@ export function checkPart(input: unknown): ItemCheck<Part> & { warnings?: string
 
 export function checkSpec(input: unknown): ItemCheck<MaterialSpec> {
   const r = MaterialSpecSchema.safeParse(input);
-  return r.success ? { ok: true, item: { ...r.data, scope: 'library' } } : { ok: false, message: firstIssue(r.error.issues) };
+  return r.success
+    ? { ok: true, item: { ...r.data, scope: 'library' } }
+    : { ok: false, message: firstIssue(r.error.issues) };
 }
 
 export function checkOverride(input: unknown): ItemCheck<DatasetOverride> {
@@ -117,8 +123,7 @@ export function buildLibraryFile(c: LibraryContents, exportedAt: string, appVers
 }
 
 export type ReadLibraryFile =
-  | { ok: true; contents: LibraryContents; problems: string[] }
-  | { ok: false; message: string };
+  { ok: true; contents: LibraryContents; problems: string[] } | { ok: false; message: string };
 
 /** Reads a library file; unreadable items are skipped and named in `problems`, a wrong file is refused. */
 export function readLibraryFile(text: string): ReadLibraryFile {
@@ -128,7 +133,11 @@ export function readLibraryFile(text: string): ReadLibraryFile {
   } catch {
     return { ok: false, message: 'The file is not JSON.' };
   }
-  if (typeof json !== 'object' || json === null || (json as { format?: unknown }).format !== LIBRARY_FILE_FORMAT)
+  if (
+    typeof json !== 'object' ||
+    json === null ||
+    (json as { format?: unknown }).format !== LIBRARY_FILE_FORMAT
+  )
     return { ok: false, message: 'The file is not a Tonnage library file.' };
   const file = json as Partial<Record<'formatVersion' | 'parts' | 'specs' | 'overrides', unknown>>;
   if (typeof file.formatVersion !== 'number' || file.formatVersion > LIBRARY_FILE_VERSION)
@@ -171,13 +180,7 @@ export type ScopeName = 'builtin' | 'library' | 'project';
  *   `differs`: the library has the same identity with other content (promoting replaces it).
  */
 export type ScopeStatus =
-  | 'builtin'
-  | 'overridden'
-  | 'library'
-  | 'replaces-builtin'
-  | 'project'
-  | 'in-library'
-  | 'differs';
+  'builtin' | 'overridden' | 'library' | 'replaces-builtin' | 'project' | 'in-library' | 'differs';
 
 export interface ScopeRow {
   /** `<scope>:<kind>:<identity>`, unique in the listing. */
@@ -215,43 +218,86 @@ export function scopeRows(src: ScopeSources): ScopeRow[] {
   const builtinParts = ids(src.builtin.parts, partIdentity);
   const builtinSpecs = ids(src.builtin.specs, specIdentity);
 
-  const push = (r: Omit<ScopeRow, 'rowId'>) => rows.push({ ...r, rowId: `${r.scope}:${r.kind}:${r.identity}` });
+  const push = (r: Omit<ScopeRow, 'rowId'>) =>
+    rows.push({ ...r, rowId: `${r.scope}:${r.kind}:${r.identity}` });
 
   for (const p of src.builtin.parts) {
     const k = partIdentity(p);
     const status = libParts.has(k) || projParts.has(k) ? 'overridden' : 'builtin';
-    push({ kind: 'part', scope: 'builtin', identity: k, id: p.id, version: p.version, name: p.name, detail: p.category, status });
+    push({
+      kind: 'part',
+      scope: 'builtin',
+      identity: k,
+      id: p.id,
+      version: p.version,
+      name: p.name,
+      detail: p.category,
+      status,
+    });
   }
   for (const s of src.builtin.specs) {
     const k = specIdentity(s);
     const status = libSpecs.has(k) || projSpecs.has(k) ? 'overridden' : 'builtin';
-    push({ kind: 'spec', scope: 'builtin', identity: k, id: s.id, version: '', name: s.name, detail: s.form, status });
+    push({
+      kind: 'spec',
+      scope: 'builtin',
+      identity: k,
+      id: s.id,
+      version: '',
+      name: s.name,
+      detail: s.form,
+      status,
+    });
   }
   for (const p of lib.parts) {
     const k = partIdentity(p);
     push({
-      kind: 'part', scope: 'library', identity: k, id: p.id, version: p.version, name: p.name, detail: p.category,
+      kind: 'part',
+      scope: 'library',
+      identity: k,
+      id: p.id,
+      version: p.version,
+      name: p.name,
+      detail: p.category,
       status: builtinParts.has(k) ? 'replaces-builtin' : 'library',
     });
   }
   for (const s of lib.specs) {
     const k = specIdentity(s);
     push({
-      kind: 'spec', scope: 'library', identity: k, id: s.id, version: '', name: s.name, detail: s.form,
+      kind: 'spec',
+      scope: 'library',
+      identity: k,
+      id: s.id,
+      version: '',
+      name: s.name,
+      detail: s.form,
       status: builtinSpecs.has(k) ? 'replaces-builtin' : 'library',
     });
   }
   for (const o of lib.overrides) {
     push({
-      kind: 'override', scope: 'library', identity: overrideIdentity(o), id: o.dataset, version: o.key,
-      name: o.note ?? '', detail: Object.keys(o.values).join(', '), status: 'library',
+      kind: 'override',
+      scope: 'library',
+      identity: overrideIdentity(o),
+      id: o.dataset,
+      version: o.key,
+      name: o.note ?? '',
+      detail: Object.keys(o.values).join(', '),
+      status: 'library',
     });
   }
   for (const p of proj.parts) {
     const k = partIdentity(p);
     const inLib = libParts.get(k);
     push({
-      kind: 'part', scope: 'project', identity: k, id: p.id, version: p.version, name: p.name, detail: p.category,
+      kind: 'part',
+      scope: 'project',
+      identity: k,
+      id: p.id,
+      version: p.version,
+      name: p.name,
+      detail: p.category,
       status: !inLib ? 'project' : samePart(inLib, p) ? 'in-library' : 'differs',
     });
   }
@@ -259,7 +305,13 @@ export function scopeRows(src: ScopeSources): ScopeRow[] {
     const k = specIdentity(s);
     const inLib = libSpecs.get(k);
     push({
-      kind: 'spec', scope: 'project', identity: k, id: s.id, version: '', name: s.name, detail: s.form,
+      kind: 'spec',
+      scope: 'project',
+      identity: k,
+      id: s.id,
+      version: '',
+      name: s.name,
+      detail: s.form,
       status: !inLib ? 'project' : sameSpec(inLib, s) ? 'in-library' : 'differs',
     });
   }
@@ -267,7 +319,12 @@ export function scopeRows(src: ScopeSources): ScopeRow[] {
     const k = overrideIdentity(o);
     const inLib = libOverrides.get(k);
     push({
-      kind: 'override', scope: 'project', identity: k, id: o.dataset, version: o.key, name: o.note ?? '',
+      kind: 'override',
+      scope: 'project',
+      identity: k,
+      id: o.dataset,
+      version: o.key,
+      name: o.note ?? '',
       detail: Object.keys(o.values).join(', '),
       status: !inLib ? 'project' : sameOverride(inLib, o) ? 'in-library' : 'differs',
     });
@@ -288,4 +345,21 @@ export function projectItems(rows: readonly ScopeRow[], project: LibraryContents
     specs: project.specs.filter((s) => want.has(`spec:${specIdentity(s)}`)),
     overrides: project.overrides.filter((o) => want.has(`override:${overrideIdentity(o)}`)),
   };
+}
+
+export interface ScopeFilter {
+  scope: ScopeName | 'all';
+  kind: LibraryItemKind | 'all';
+  /** Matched, ignoring case, against id, version/key, name and detail. */
+  query: string;
+}
+
+export function filterRows(rows: readonly ScopeRow[], f: ScopeFilter): ScopeRow[] {
+  const q = f.query.trim().toLowerCase();
+  return rows.filter(
+    (r) =>
+      (f.scope === 'all' || r.scope === f.scope) &&
+      (f.kind === 'all' || r.kind === f.kind) &&
+      (q === '' || [r.id, r.version, r.name, r.detail].some((s) => s.toLowerCase().includes(q))),
+  );
 }

@@ -1,11 +1,6 @@
 // Internals tab (PRD §8.5, ADR-0034): trays, packing and demisters, one row per internal in the shared
 // EditableTable. Every table action is one store edit (one undo step); presets and weights are the kernel's.
-import {
-  type Equipment,
-  type EquipmentResult,
-  type InternalItem,
-  type ProjectDoc,
-} from '@oet/tonnage-core';
+import { type Equipment, type EquipmentResult, type InternalItem, type ProjectDoc } from '@oet/tonnage-core';
 import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';

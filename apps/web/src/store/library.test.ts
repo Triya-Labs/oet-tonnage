@@ -79,9 +79,21 @@ describe('user library store', () => {
   it('lists unreadable records as problems and loads the rest', async () => {
     const db = await openTonnageDb();
     await writeLibraryRecords(db, [
-      { key: libraryKey('part', 'bad@1.0.0'), schemaVersion: 1, kind: 'part', savedAt: '', item: { id: 'bad' } },
+      {
+        key: libraryKey('part', 'bad@1.0.0'),
+        schemaVersion: 1,
+        kind: 'part',
+        savedAt: '',
+        item: { id: 'bad' },
+      },
       { key: libraryKey('spec', 'future'), schemaVersion: 99, kind: 'spec', savedAt: '', item: testSpec() },
-      { key: libraryKey('part', 'acme.lug@1.0.0'), schemaVersion: 1, kind: 'part', savedAt: '', item: testPart() },
+      {
+        key: libraryKey('part', 'acme.lug@1.0.0'),
+        schemaVersion: 1,
+        kind: 'part',
+        savedAt: '',
+        item: testPart(),
+      },
     ]);
     db.close();
     const lib = start();
@@ -121,7 +133,13 @@ describe('user library store', () => {
     // Another tab writes the shared database, then announces it on its own channel.
     const writer = await openTonnageDb();
     await writeLibraryRecords(writer, [
-      { key: libraryKey('part', 'acme.lug@1.0.0'), schemaVersion: 1, kind: 'part', savedAt: '', item: testPart() },
+      {
+        key: libraryKey('part', 'acme.lug@1.0.0'),
+        schemaVersion: 1,
+        kind: 'part',
+        savedAt: '',
+        item: testPart(),
+      },
     ]);
     writer.close();
     expect(s().parts).toEqual([]);

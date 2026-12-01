@@ -5,6 +5,7 @@ import {
   buildLibraryFile,
   canPromote,
   canRemove,
+  filterRows,
   partVersions,
   projectItems,
   readLibraryFile,
@@ -33,14 +34,19 @@ describe('library identities and sameness', () => {
   });
 
   it('compares overrides by dataset, key and values, not id or note', () => {
-    expect(sameOverride(testOverride(), testOverride({ id: '0190a1b2-0000-7000-8000-0000000000bb', note: 'x' }))).toBe(true);
+    expect(
+      sameOverride(testOverride(), testOverride({ id: '0190a1b2-0000-7000-8000-0000000000bb', note: 'x' })),
+    ).toBe(true);
     expect(sameOverride(testOverride(), testOverride({ values: { kg: 13 } }))).toBe(false);
   });
 });
 
 describe('scopes listing', () => {
   const builtin = {
-    parts: [testPart({ id: 'builtin.lug', scope: 'builtin' }), testPart({ id: 'builtin.clip', scope: 'builtin' })],
+    parts: [
+      testPart({ id: 'builtin.lug', scope: 'builtin' }),
+      testPart({ id: 'builtin.clip', scope: 'builtin' }),
+    ],
     specs: [testSpec({ id: 'CS-plate', scope: 'builtin' })],
   };
 
@@ -57,7 +63,18 @@ describe('scopes listing', () => {
     };
     const rows = scopeRows({ builtin, library, project });
     expect(rows.map((r) => r.scope)).toEqual([
-      'builtin', 'builtin', 'builtin', 'library', 'library', 'library', 'library', 'project', 'project', 'project', 'project', 'project',
+      'builtin',
+      'builtin',
+      'builtin',
+      'library',
+      'library',
+      'library',
+      'library',
+      'project',
+      'project',
+      'project',
+      'project',
+      'project',
     ]);
     // A library copy with a built-in's id + version replaces it; the built-in reads "overridden".
     expect(statusOf(rows, 'builtin', 'part', 'builtin.lug@1.0.0')).toBe('overridden');
@@ -84,13 +101,33 @@ describe('scopes listing', () => {
   });
 
   it('maps selected project rows back to the project items', () => {
-    const project = { parts: [testPart(), testPart({ id: 'acme.pad' })], specs: [testSpec()], overrides: [testOverride()] };
+    const project = {
+      parts: [testPart(), testPart({ id: 'acme.pad' })],
+      specs: [testSpec()],
+      overrides: [testOverride()],
+    };
     const rows = scopeRows({ builtin, library: EMPTY_LIBRARY, project });
     const picked = rows.filter((r) => r.scope === 'project' && r.id !== 'acme.lug');
     const items = projectItems(picked, project);
     expect(items.parts.map((p) => p.id)).toEqual(['acme.pad']);
     expect(items.specs).toHaveLength(1);
     expect(items.overrides).toHaveLength(1);
+  });
+
+  it('filters by scope, kind and a case-insensitive search', () => {
+    const rows = scopeRows({
+      builtin,
+      library: { ...EMPTY_LIBRARY, overrides: [testOverride()] },
+      project: { parts: [testPart({ name: 'Davit arm' })], specs: [], overrides: [] },
+    });
+    expect(filterRows(rows, { scope: 'builtin', kind: 'part', query: '' }).map((r) => r.id)).toEqual([
+      'builtin.lug',
+      'builtin.clip',
+    ]);
+    expect(filterRows(rows, { scope: 'all', kind: 'all', query: 'DAVIT' }).map((r) => r.scope)).toEqual([
+      'project',
+    ]);
+    expect(filterRows(rows, { scope: 'all', kind: 'override', query: 'texas' })).toHaveLength(1);
   });
 
   it('lists no project rows when no project is open', () => {
@@ -125,7 +162,12 @@ describe('library file', () => {
     expect(readLibraryFile('{"format":"tonnage-package"}')).toMatchObject({ ok: false });
     expect(readLibraryFile('{"format":"tonnage-library","formatVersion":2}')).toMatchObject({ ok: false });
     const r = readLibraryFile(
-      JSON.stringify({ format: 'tonnage-library', formatVersion: 1, parts: [testPart(), { id: 'x' }], specs: 'no' }),
+      JSON.stringify({
+        format: 'tonnage-library',
+        formatVersion: 1,
+        parts: [testPart(), { id: 'x' }],
+        specs: 'no',
+      }),
     );
     expect(r.ok).toBe(true);
     if (!r.ok) return;

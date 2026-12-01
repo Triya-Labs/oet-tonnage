@@ -12,6 +12,10 @@
   line-height: var(--lh-normal);
 }
 
+.wide {
+  width: min(1120px, calc(100vw - 2 * var(--sp-16)));
+}
+
 .dialog[open] {
   display: flex;
   flex-direction: column;

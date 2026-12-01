@@ -8,10 +8,15 @@ describe('picker choices across scopes', () => {
       materials: {
         families: [],
         builtin: [testSpec({ id: 'a', scope: 'builtin' }), testSpec({ id: 'b', scope: 'builtin' })],
-        library: [testSpec({ id: 'a', scope: 'library', density: 7800 }), testSpec({ id: 'c', scope: 'library' })],
+        library: [
+          testSpec({ id: 'a', scope: 'library', density: 7800 }),
+          testSpec({ id: 'c', scope: 'library' }),
+        ],
       },
     };
-    const doc = { scoped: { parts: [], specs: [testSpec({ id: 'b', density: 8000 })], datasetOverrides: [], packs: [] } };
+    const doc = {
+      scoped: { parts: [], specs: [testSpec({ id: 'b', density: 8000 })], datasetOverrides: [], packs: [] },
+    };
     const out = specChoices(env, doc.scoped.specs);
     expect(out.map((s) => [s.id, s.scope, s.density])).toEqual([
       ['a', 'library', 7800],

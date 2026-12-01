@@ -118,7 +118,10 @@ export function libraryReady(): Promise<void> {
 }
 
 /** Reads stored records into library contents; unreadable ones become problems. */
-export function readRecords(records: readonly LibraryRecord[]): { contents: LibraryContents; problems: string[] } {
+export function readRecords(records: readonly LibraryRecord[]): {
+  contents: LibraryContents;
+  problems: string[];
+} {
   const parts: Part[] = [];
   const specs: MaterialSpec[] = [];
   const overrides: DatasetOverride[] = [];
@@ -132,7 +135,14 @@ export function readRecords(records: readonly LibraryRecord[]): { contents: Libr
       problems.push(`${r.key}: written by a newer version of Tonnage`);
       continue;
     }
-    const check = r.kind === 'part' ? checkPart(r.item) : r.kind === 'spec' ? checkSpec(r.item) : r.kind === 'override' ? checkOverride(r.item) : undefined;
+    const check =
+      r.kind === 'part'
+        ? checkPart(r.item)
+        : r.kind === 'spec'
+          ? checkSpec(r.item)
+          : r.kind === 'override'
+            ? checkOverride(r.item)
+            : undefined;
     if (!check) problems.push(`${r.key}: unknown kind`);
     else if (!check.ok) problems.push(`${r.key}: ${check.message}`);
     else if (r.kind === 'part') parts.push(check.item as Part);
@@ -229,8 +239,14 @@ export function startLibrary({
         }
       }
     };
-    consider('part', items.parts, s.parts, partIdentity, samePart, (p) => ({ ...p, scope: 'library' as const }));
-    consider('spec', items.specs, s.specs, specIdentity, sameSpec, (x) => ({ ...x, scope: 'library' as const }));
+    consider('part', items.parts, s.parts, partIdentity, samePart, (p) => ({
+      ...p,
+      scope: 'library' as const,
+    }));
+    consider('spec', items.specs, s.specs, specIdentity, sameSpec, (x) => ({
+      ...x,
+      scope: 'library' as const,
+    }));
     consider('override', items.overrides, s.overrides, overrideIdentity, sameOverride, (o) => o);
     await write(put);
     return report;
@@ -246,7 +262,11 @@ export function startLibrary({
     saveOverride: (o) => write([record('override', overrideIdentity(o), o)]),
     deleteOverride: (dataset, key) => write([], [libraryKey('override', overrideIdentity({ dataset, key }))]),
     merge,
-    remove: (items) => write([], items.map((i) => libraryKey(i.kind, i.identity))),
+    remove: (items) =>
+      write(
+        [],
+        items.map((i) => libraryKey(i.kind, i.identity)),
+      ),
     reset: () =>
       enqueue(async () => {
         if (!db) throw new Error('The library is not available in this browser.');

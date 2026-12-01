@@ -1,11 +1,7 @@
 // Settings tab (PRD §8.11, ADR-0033): equipment-level overrides of the project settings as four small tables.
 // Each table shows what this equipment uses; only differences from the project are stored (settings.ts), and
 // Ctrl+Delete on a row resets it to the project value. The kernel applies the overrides.
-import {
-  type Equipment,
-  type MaterialForm,
-  type ProjectDoc,
-} from '@oet/tonnage-core';
+import { type Equipment, type MaterialForm, type ProjectDoc } from '@oet/tonnage-core';
 import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';

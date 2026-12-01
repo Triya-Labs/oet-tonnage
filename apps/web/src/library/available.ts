@@ -7,16 +7,22 @@ import {
   type Part,
 } from '@oet/tonnage-core';
 
+/** The built-in specs: from `env.materials` when given, else from the `materials` dataset (ADR-0026). */
+export function builtinSpecs(env: EvaluationEnvironment | null): readonly MaterialSpec[] {
+  return (
+    env?.materials?.builtin ??
+    (env?.datasets ? materialCatalogFromDataset(env.datasets).catalog.builtin : undefined) ??
+    []
+  );
+}
+
 /** Specs layered built-in ← library ← project by id: a higher layer replaces a lower one in place. */
 export function specChoices(
   env: EvaluationEnvironment | null,
   projectSpecs: readonly MaterialSpec[] | undefined,
 ): MaterialSpec[] {
-  const builtin =
-    env?.materials?.builtin ??
-    (env?.datasets ? materialCatalogFromDataset(env.datasets).catalog.builtin : undefined);
   const byId = new Map<string, MaterialSpec>();
-  for (const layer of [builtin ?? [], env?.materials?.library ?? [], projectSpecs ?? []])
+  for (const layer of [builtinSpecs(env), env?.materials?.library ?? [], projectSpecs ?? []])
     for (const s of layer) byId.set(s.id, s);
   return [...byId.values()];
 }

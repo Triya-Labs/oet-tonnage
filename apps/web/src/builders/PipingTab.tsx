@@ -1,12 +1,7 @@
 // Piping/coils tab (PRD §8.7, ADR-0040): helical coils, limpet coils and pipe runs with B16.9 fittings in the
 // shared EditableTable, one row per item. Every table action is one store edit (one undo step); developed
 // length and weights are the kernel's.
-import {
-  type Equipment,
-  type EquipmentResult,
-  type PipingItem,
-  type ProjectDoc,
-} from '@oet/tonnage-core';
+import { type Equipment, type EquipmentResult, type PipingItem, type ProjectDoc } from '@oet/tonnage-core';
 import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';

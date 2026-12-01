@@ -1,5 +1,5 @@
-// Universal settings behind the gear icon (PRD §21–22): theme, default unit system, profile, datasets and
-// the danger zone. Nothing here is project data except through the profile, which reports and packages read.
+// Universal settings behind the gear icon (PRD §21–22): theme, default unit system, profile, datasets, the user
+// library (ADR-0049) and the danger zone. Nothing here is project data except through the profile, which reports and packages read.
 import { useId, useState } from 'react';
 import { t } from '../app/i18n';
 import { Dialog } from '../package/Dialog';
@@ -7,10 +7,12 @@ import dialog from '../package/Dialog.module.css';
 import { usePackageDialogs } from '../package/dialogs';
 import { useEvaluationStore } from '../store/evaluation';
 import { selectDoc, useProjectStore } from '../store/project';
+import { downloadLibrary } from '../library/file';
+import { library, useLibraryStore } from '../store/library';
 import { projectFiles, useProjectFilesStore } from '../store/projectFiles';
 import { eraseAllData } from '../store/session';
 import { UI_STORAGE_KEY, useUiStore, type DefaultUnitSystem, type ThemePreference } from '../store/ui';
-import { WIPE_PHRASE, confirmationMatches } from './danger';
+import { RESET_LIBRARY_PHRASE, WIPE_PHRASE, confirmationMatches } from './danger';
 import { summariseDatasets } from './datasetList';
 import { profileFromForm, profileToForm, type ProfileForm } from './profile';
 import { appReloader } from './reloader';
@@ -166,6 +168,113 @@ function Datasets() {
   );
 }
 
+function LibrarySection() {
+  const setLibraryOpen = useUiStore((s) => s.setLibraryOpen);
+  const parts = useLibraryStore((s) => s.parts.length);
+  const specs = useLibraryStore((s) => s.specs.length);
+  const overrides = useLibraryStore((s) => s.overrides.length);
+  return (
+    <section className={styles.section} aria-labelledby="settings-library">
+      <h3 id="settings-library" className={styles.heading}>
+        {t('settings.library')}
+      </h3>
+      <p className={dialog.hint}>{t('settings.libraryHint')}</p>
+      <div className={styles.inline}>
+        <button type="button" className={styles.secondary} onClick={() => setLibraryOpen(true)}>
+          {t('settings.library.open')}
+        </button>
+        <span className={dialog.hint} data-testid="settings-library-counts">
+          {t('library.counts', { parts, specs, overrides })}
+        </span>
+      </div>
+    </section>
+  );
+}
+
+/** Danger zone "reset library" (PRD §21): typed confirmation and an export prompt first. */
+function ResetLibrary() {
+  const empty = useLibraryStore((s) => s.parts.length + s.specs.length + s.overrides.length === 0);
+  const [armed, setArmed] = useState(false);
+  const [exported, setExported] = useState(false);
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const ready = exported && confirmationMatches(typed, RESET_LIBRARY_PHRASE) && !busy;
+  const disarm = () => {
+    setArmed(false);
+    setExported(false);
+    setTyped('');
+  };
+  const reset = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      await library()?.reset();
+      disarm();
+    } catch (e) {
+      setError(t('settings.danger.failed', { reason: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return (
+    <>
+      <div className={styles.dangerRow}>
+        <div>
+          <strong>{t('settings.danger.resetLibrary')}</strong>
+          <p className={dialog.hint}>
+            {empty ? t('settings.danger.resetLibraryEmpty') : t('settings.danger.resetLibraryNow')}
+          </p>
+        </div>
+        {!armed && (
+          <button type="button" className={styles.secondary} disabled={empty} onClick={() => setArmed(true)}>
+            {t('settings.danger.resetLibrary')}
+          </button>
+        )}
+      </div>
+      {armed && (
+        <div className={styles.wipe} data-testid="reset-library">
+          <button type="button" className={styles.secondary} onClick={() => downloadLibrary()}>
+            {t('settings.danger.exportLibraryFirst')}
+          </button>
+          <label className={dialog.choice}>
+            <input type="checkbox" checked={exported} onChange={(e) => setExported(e.target.checked)} />
+            <span>{t('settings.danger.libraryExported')}</span>
+          </label>
+          <label className={dialog.field}>
+            {t('settings.danger.typePhrase', { phrase: RESET_LIBRARY_PHRASE })}
+            <input
+              type="text"
+              value={typed}
+              autoComplete="off"
+              spellCheck={false}
+              onChange={(e) => setTyped(e.target.value)}
+            />
+          </label>
+          {error && (
+            <p role="alert" className={dialog.hint}>
+              {error}
+            </p>
+          )}
+          <div className={styles.inline}>
+            <button
+              type="button"
+              className={styles.dangerButton}
+              disabled={!ready}
+              onClick={() => void reset()}
+            >
+              {t('settings.danger.resetLibraryConfirm')}
+            </button>
+            <button type="button" className={styles.secondary} onClick={disarm}>
+              {t('settings.danger.cancel')}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 function DangerZone({ onClose }: { onClose: () => void }) {
   const hasProject = useProjectStore((s) => selectDoc(s) !== null);
   const openPackageDialog = usePackageDialogs((s) => s.openDialog);
@@ -206,15 +315,7 @@ function DangerZone({ onClose }: { onClose: () => void }) {
           {t('settings.danger.resetDatasets')}
         </button>
       </div>
-      <div className={styles.dangerRow}>
-        <div>
-          <strong>{t('settings.danger.resetLibrary')}</strong>
-          <p className={dialog.hint}>{t('settings.danger.resetLibraryHint')}</p>
-        </div>
-        <button type="button" className={styles.secondary} disabled>
-          {t('settings.danger.resetLibrary')}
-        </button>
-      </div>
+      <ResetLibrary />
       <div className={styles.dangerRow}>
         <div>
           <strong>{t('settings.danger.wipe')}</strong>
@@ -303,6 +404,7 @@ export function SettingsDialog() {
       <Appearance />
       <Profile />
       <Datasets />
+      <LibrarySection />
       <DangerZone onClose={close} />
     </Dialog>
   );

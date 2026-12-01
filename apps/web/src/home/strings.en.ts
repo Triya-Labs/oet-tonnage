@@ -66,9 +66,8 @@ export const homeStrings = {
   'settings.danger': 'Danger zone',
   'settings.danger.resetDatasets': 'Reset datasets',
   'settings.danger.resetDatasetsHint':
-    'Nothing to reset: dataset overrides and the library arrive with custom parts. Bundled datasets cannot be changed here.',
+    'Nothing to reset: bundled datasets cannot be changed here. Dataset overrides live in your library and in projects.',
   'settings.danger.resetLibrary': 'Reset library',
-  'settings.danger.resetLibraryHint': 'Nothing to reset: this browser has no user library yet.',
   'settings.danger.wipe': 'Wipe all data',
   'settings.danger.wipeHint':
     'Deletes every project, backup, the profile and these settings from this browser. Packages you exported are not touched.',
