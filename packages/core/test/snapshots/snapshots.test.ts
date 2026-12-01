@@ -5,6 +5,7 @@
 // 0.10 → 9.144728… kg.
 import { describe, expect, it } from 'vitest';
 import {
+  CURRENT_SCHEMA_VERSION,
   SnapshotSchema,
   createEvaluationContext,
   evaluateEquipment,
@@ -66,7 +67,7 @@ describe('issueRevision', () => {
       issuedAt: '2026-12-02T09:30:00+05:30',
       preparedBy: PROFILE,
       appVersion: '0.1.0',
-      schemaVersion: 1,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       datasetVersions: { 'pipe.b36': '1.0.0' },
     });
     expect(SnapshotSchema.safeParse(snapshot).success).toBe(true);

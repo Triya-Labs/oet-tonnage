@@ -20,9 +20,12 @@ import {
   SnapshotSchema,
 } from '../../src/index';
 
-const FIXTURE_URL = new URL('../../../../reference-cases/fixtures/schema/v1/project.json', import.meta.url);
+const FIXTURE_URL = new URL(
+  `../../../../reference-cases/fixtures/schema/v${CURRENT_SCHEMA_VERSION}/project.json`,
+  import.meta.url,
+);
 
-/** A fresh deep copy of the archived v1 fixture for each test to mutate. */
+/** A fresh deep copy of the archived current-version fixture for each test to mutate. */
 function fixture(): Record<string, any> {
   return JSON.parse(readFileSync(FIXTURE_URL, 'utf8')) as Record<string, any>;
 }
@@ -31,7 +34,7 @@ function paths(result: { success: boolean; error?: { issues: { path: PropertyKey
   return (result.error?.issues ?? []).map((i) => i.path.map(String).join('.'));
 }
 
-describe('ProjectDocSchema on the archived v1 fixture', () => {
+describe('ProjectDocSchema on the archived current-version fixture', () => {
   it('accepts the fixture', () => {
     const r = ProjectDocSchema.safeParse(fixture());
     expect(paths(r)).toEqual([]);
@@ -47,10 +50,12 @@ describe('ProjectDocSchema on the archived v1 fixture', () => {
   });
 
   it('pins schemaVersion to the current version', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(1);
-    const doc = fixture();
-    doc.schemaVersion = 2;
-    expect(paths(ProjectDocSchema.safeParse(doc))).toEqual(['schemaVersion']);
+    expect(CURRENT_SCHEMA_VERSION).toBe(2); // v2: part primitive qty may be an expression (ADR-0024)
+    for (const v of [1, 3]) {
+      const doc = fixture();
+      doc.schemaVersion = v;
+      expect(paths(ProjectDocSchema.safeParse(doc))).toEqual(['schemaVersion']);
+    }
   });
 
   it('rejects null for optional fields (optional fields are omitted, never null)', () => {
@@ -321,6 +326,15 @@ describe('PartSchema', () => {
     const p = part();
     p.inputs[0].binding = 'nozzle.OD';
     expect(paths(PartSchema.safeParse(p))).toEqual(['inputs.0.binding']);
+  });
+  it('accepts a part primitive qty that is an expression (v2), but not on a plain primitive', () => {
+    const p = part();
+    p.primitives[0].qty = '2*t';
+    expect(PartSchema.safeParse(p).success).toBe(true);
+    p.primitives[0].qty = '';
+    expect(paths(PartSchema.safeParse(p))).toEqual(['primitives.0.qty']);
+    // Line items (builders, expanded parts) keep a numeric qty.
+    expect(paths(PrimitiveSchema.safeParse({ ...part().primitives[0], qty: 'n' }))).toEqual(['qty']);
   });
 });
 

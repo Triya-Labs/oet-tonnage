@@ -57,6 +57,8 @@ export interface PartIssue {
   primitiveId?: string;
   /** Param path inside the primitive: `w`, or `profile.1.0` for a point coordinate. */
   param?: string;
+  /** Set (with `primitiveId`) for a problem in the primitive's `qty` expression (ADR-0024). */
+  qty?: true;
 }
 
 /** A table as used by one part: its own, or a pack's replacement. */
@@ -86,6 +88,11 @@ export interface CompiledPart {
   readonly tables: readonly ActiveTable[];
   /** Per primitive (same order as `part.primitives`): params that are expressions. */
   readonly params: readonly (readonly CompiledParam[])[];
+  /**
+   * Per primitive: its `qty` when that is an expression (param `qty`, label `<id>.qty`), else undefined
+   * (a numeric qty). Schema v2, ADR-0024.
+   */
+  readonly qty: readonly (CompiledParam | undefined)[];
   readonly issues: readonly PartIssue[];
 }
 
@@ -118,6 +125,31 @@ function exprIssue(
     primitiveId,
     param,
   };
+}
+
+/** A primitive's `qty` expression (ADR-0024), or undefined for a numeric qty. */
+function compileQty(part: Part, issues: PartIssue[]): (CompiledParam | undefined)[] {
+  const names = part.inputs.map((i) => i.name);
+  return part.primitives.map((p, index) => {
+    if (typeof p.qty !== 'string') return undefined;
+    const label = `${p.id}.qty`;
+    const parsed = parseExpression(p.qty, { names });
+    const entry: CompiledParam = { param: 'qty', label };
+    if (parsed.ok) entry.expr = parsed.expr;
+    else {
+      issues.push(
+        ...parsed.diagnostics.map((d): PartIssue => ({
+          severity: 'error',
+          code: d.code,
+          message: `Part "${part.name}", ${label}: ${d.message}`,
+          path: `primitives.${index}.qty`,
+          primitiveId: p.id,
+          qty: true,
+        })),
+      );
+    }
+    return entry;
+  });
 }
 
 function compileParams(part: Part, issues: PartIssue[]): CompiledParam[][] {
@@ -279,8 +311,8 @@ function orderTables(part: Part, tables: ActiveTable[], issues: PartIssue[]): Ac
 }
 
 /**
- * Compile a part: parse every expression param against the declared input names (so typos surface at save
- * time), check reserved input names, resolve pack table replacements, and order the lookup tables by
+ * Compile a part: parse every expression param and expression qty against the declared input names (so typos
+ * surface at save time), check reserved input names, resolve pack table replacements, and order the lookup tables by
  * dependency. Never throws. Implements docs/KERNEL.md §15.1. Unitless: values stay as authored (mm, kg…).
  */
 export function compilePart(part: Part, options?: CompileOptions): CompiledPart {
@@ -296,8 +328,9 @@ export function compilePart(part: Part, options?: CompileOptions): CompiledPart 
     }
   });
   const params = compileParams(part, issues);
+  const qty = compileQty(part, issues);
   const tables = orderTables(part, activeTables(part, options, issues), issues);
-  return { part, tables, params, issues };
+  return { part, tables, params, qty, issues };
 }
 
 function toDiagnostic(issue: PartIssue, sourceId: string, prefix = ''): Diagnostic {

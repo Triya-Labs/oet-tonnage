@@ -76,6 +76,7 @@ export {
   PadRuleSchema,
   PartInputSchema,
   PartInstanceSchema,
+  PartPrimitiveSchema,
   PartSchema,
   ProjectionTableSchema,
   type Binding,
@@ -86,6 +87,7 @@ export {
   type Part,
   type PartInput,
   type PartInstance,
+  type PartPrimitive,
   type ProjectionRow,
 } from './model/parts';
 export {

@@ -11,22 +11,38 @@ function readJson(url: URL): unknown {
 
 const v1 = (): Record<string, unknown> =>
   readJson(new URL('v1/project.json', SCHEMA_FIXTURES)) as Record<string, unknown>;
+const v2 = (): Record<string, unknown> =>
+  readJson(new URL('v2/project.json', SCHEMA_FIXTURES)) as Record<string, unknown>;
 
 describe('migrate()', () => {
   it('passes a current-version document through unchanged, applying no migrations', () => {
+    const r = migrate(v2());
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.fromVersion).toBe(2);
+    expect(r.applied).toEqual([]);
+    expect(r.doc).toEqual(ProjectDocSchema.parse(v2()));
+  });
+
+  it('v1 → v2 (ADR-0024) only bumps schemaVersion: a v1 document is a valid v2 document', () => {
     const r = migrate(v1());
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.fromVersion).toBe(1);
-    expect(r.applied).toEqual([]);
-    expect(r.doc).toEqual(ProjectDocSchema.parse(v1()));
+    expect(r.applied).toEqual(['v1→v2: part primitive qty may be an expression (no data change)']);
+    expect(r.doc).toEqual(ProjectDocSchema.parse({ ...v1(), schemaVersion: 2 }));
+  });
+
+  it('keeps an expression qty on a part primitive (v2)', () => {
+    const r = migrate(v2());
+    expect(r.ok && r.doc.scoped.parts[1]!.primitives.map((p) => p.qty)).toEqual(['n', '2*n']);
   });
 
   it('is idempotent', () => {
     const once = migrate(v1());
     if (!once.ok) throw new Error('fixture must migrate');
     const twice = migrate(once.doc);
-    expect(twice).toEqual({ ...once, applied: [] });
+    expect(twice).toEqual({ ...once, fromVersion: CURRENT_SCHEMA_VERSION, applied: [] });
   });
 
   it('never mutates its input', () => {
@@ -78,7 +94,7 @@ describe('migrate()', () => {
 
 describe('MIGRATIONS registry', () => {
   it('is contiguous from v1 and ends at CURRENT_SCHEMA_VERSION', () => {
-    // v1 is the first schema, so it has no migrations; every later entry must be from = n, to = n + 1.
+    // Every entry must be from = n, to = n + 1, starting at v1.
     MIGRATIONS.forEach((m, i) => {
       expect(m.from).toBe(i + 1);
       expect(m.to).toBe(i + 2);
@@ -153,8 +169,8 @@ describe('archived schema fixtures (docs/DATA-MODEL.md §8)', () => {
   // Every archived document from every schema version must still open with the current app.
   const versions = readdirSync(SCHEMA_FIXTURES).filter((d) => /^v\d+$/.test(d));
 
-  it('includes a v1 fixture', () => {
-    expect(versions).toContain('v1');
+  it('includes a fixture for every schema version', () => {
+    for (let v = 1; v <= CURRENT_SCHEMA_VERSION; v++) expect(versions).toContain(`v${v}`);
   });
 
   for (const v of versions) {

@@ -3,7 +3,7 @@ import { z } from 'zod/v4';
 import { UUID_PATTERN } from './ids';
 
 /** Current persisted schema version of ProjectDoc and everything nested in it (DATA-MODEL §8). */
-export const CURRENT_SCHEMA_VERSION = 1;
+export const CURRENT_SCHEMA_VERSION = 2;
 
 /** Id of an entity the app creates (project, equipment, element, row, snapshot…): canonical UUID. */
 export const IdSchema = z.string().regex(UUID_PATTERN, 'Expected a canonical lowercase UUID');

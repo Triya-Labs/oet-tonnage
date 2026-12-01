@@ -360,3 +360,107 @@ describe('expandPart with a pack table replacing the part table', () => {
     ]);
   });
 });
+
+describe('expandPart — primitive qty from an expression (schema v2, ADR-0024)', () => {
+  // Anchor-chair-like part: gussets = 2 per chair, chair count from a step table on D.
+  //   chairs   table on D: ≤ 1000 → 4, 2000 → 8 (step)
+  //   gusset   plate-rect 150 × 200 × t    qty "2*n_chairs"
+  //   top      plate-rect 200 × 200 × t    qty "n_chairs"
+  //   hole     plate-circle d 40, t        qty "-n_chairs"  (one bolt hole per top plate)
+  const CHAIRS: Part = {
+    id: 'test-chairs',
+    name: 'Test chairs',
+    version: '1.0.0',
+    scope: 'builtin',
+    inputs: [
+      { name: 'D', unit: 'mm', default: 1000, binding: 'shell.OD' },
+      { name: 'n_chairs', unit: 'count', default: 4 },
+      { name: 't', unit: 'mm', default: 20 },
+    ],
+    tables: [
+      {
+        name: 'chairs',
+        keyInput: 'D',
+        mode: 'step',
+        rows: [
+          { key: 0, values: { n_chairs: 4 } },
+          { key: 2000, values: { n_chairs: 8 } },
+        ],
+      },
+    ],
+    primitives: [
+      { id: 'gusset', kind: 'plate-rect', params: { w: 150, h: 200, t: 't' }, qty: '2*n_chairs' },
+      { id: 'top', kind: 'plate-rect', params: { w: 200, h: 200, t: 't' }, qty: 'n_chairs' },
+      { id: 'hole', kind: 'plate-circle', params: { d: 40, t: 't' }, qty: '-n_chairs' },
+    ],
+    category: 'support',
+    tags: [],
+  };
+
+  it('evaluates qty over the resolved inputs, then multiplies by the instance qty', () => {
+    // D = 2400 (shell.OD) → row 2000 → n_chairs 8; instance qty 1.
+    //   gusset 2·8 = 16, top 8, hole −8.
+    const x = expandPart(CHAIRS, { qty: 1 }, { idPrefix: 's', bindings: { 'shell.OD': 2400 } });
+    expect(x.diagnostics).toEqual([]);
+    expect(x.primitives.map((p) => [p.id, p.qty])).toEqual([
+      ['s:gusset', 16],
+      ['s:top', 8],
+      ['s:hole', -8],
+    ]);
+    // Instance qty 2 doubles each: 32, 16, −16.
+    const y = expandPart(CHAIRS, { qty: 2 }, { idPrefix: 's', bindings: { 'shell.OD': 2400 } });
+    expect(y.primitives.map((p) => p.qty)).toEqual([32, 16, -16]);
+  });
+
+  it('writes a basis line per qty expression and weighs to the hand value', () => {
+    // D = 1500 → row 0 → n_chairs 4; t = 20 mm; ρ 7850 kg/m³.
+    //   gusset 0.150 × 0.200 × 0.020 = 0.0006 m³ × 7850 = 4.71 kg × 8   = 37.68 kg
+    //   top    0.200 × 0.200 × 0.020 = 0.0008 m³ × 7850 = 6.28 kg × 4   = 25.12 kg
+    //   hole   π/4 × 0.040² × 0.020 = 2.513274123e-5 m³ × 7850 = 0.1972920187 kg × −4 = −0.7891680748 kg
+    //   total 37.68 + 25.12 − 0.7891680748 = 62.0108319252 kg
+    const x = expandPart(CHAIRS, { qty: 1 }, { idPrefix: 's', bindings: { 'shell.OD': 1500 } });
+    expect(x.basis).toEqual([
+      'D = 1500 mm (shell.OD)',
+      'n_chairs = 4 (table chairs, D = 1500 → row 0)',
+      't = 20 mm (default)',
+      'gusset.t = t = 20',
+      'gusset.qty = 2*n_chairs = 2*4 = 8',
+      'top.t = t = 20',
+      'top.qty = n_chairs = 4',
+      'hole.t = t = 20',
+      'hole.qty = -n_chairs = -4',
+    ]);
+    const kgs = x.primitives.map((p) => primitiveGeometry(p, { densityKgM3: 7850 }).finishedKg);
+    expectClose(sumLineMass('s', kgs).finishedKg, 62.0108319252);
+  });
+
+  it('a qty expression naming an unknown input is a save-time error on primitives.<i>.qty', () => {
+    const part: Part = { ...CHAIRS, primitives: [{ ...CHAIRS.primitives[1]!, qty: 'n_chair' }] };
+    expect(compilePart(part).issues.map((i) => [i.code, i.path])).toEqual([
+      ['expr.unknown-identifier', 'primitives.0.qty'],
+    ]);
+    // At expansion: reported on the derived primitive, path `qty`, and the primitive is left out (qty 0).
+    const x = expandPart(part, { qty: 3 }, { idPrefix: 's', bindings: { 'shell.OD': 1500 } });
+    expect(x.diagnostics.map((d) => [d.severity, d.code, d.sourceId, d.path])).toEqual([
+      ['error', 'expr.unknown-identifier', 's:top', 'qty'],
+    ]);
+    expect(x.primitives[0]!.qty).toBe(0);
+  });
+
+  it('a qty expression failing at evaluation leaves the primitive out (qty 0) with an error', () => {
+    // n_chairs entered 0 → 8/n_chairs divides by zero.
+    const part: Part = { ...CHAIRS, primitives: [{ ...CHAIRS.primitives[1]!, qty: '8/n_chairs' }] };
+    const x = expandPart(part, { qty: 1, inputValues: { n_chairs: 0 } }, { idPrefix: 's' });
+    expect(x.diagnostics.filter((d) => d.severity === 'error').map((d) => [d.code, d.path])).toEqual([
+      ['expr.division-by-zero', 'qty'],
+    ]);
+    expect(x.primitives[0]!.qty).toBe(0);
+  });
+
+  it('a numeric qty is unchanged (v1 parts behave as before)', () => {
+    const part: Part = { ...CHAIRS, primitives: [{ ...CHAIRS.primitives[1]!, qty: 3 }] };
+    const x = expandPart(part, { qty: 2 }, { idPrefix: 's', bindings: { 'shell.OD': 1500 } });
+    expect(x.primitives[0]!.qty).toBe(6);
+    expect(x.basis.some((b) => b.includes('.qty'))).toBe(false);
+  });
+});

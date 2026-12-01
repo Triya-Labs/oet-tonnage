@@ -1,0 +1,1935 @@
+{
+  "schemaVersion": 2,
+  "id": "01937a00-0000-7000-8000-000000000001",
+  "name": "Schema v2 fixture project",
+  "client": "Example Client",
+  "enquiryNo": "ENQ-001",
+  "jobNo": "J-42",
+  "createdAt": "2026-11-15T10:00:00Z",
+  "updatedAt": "2026-11-20T04:00:00.000Z",
+  "unitSystem": "metric",
+  "subCategories": [
+    {
+      "id": "01937a00-0000-7000-8000-00000000000a",
+      "name": "Drums",
+      "order": 0
+    },
+    {
+      "id": "01937a00-0000-7000-8000-00000000000b",
+      "name": "Columns and exchangers",
+      "order": 1
+    },
+    {
+      "id": "01937a00-0000-7000-8000-00000000000c",
+      "name": "Tanks",
+      "order": 2
+    }
+  ],
+  "settings": {
+    "ruleMatrix": {
+      "pressure": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "nozzle": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "bolting": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "support": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "welded-internal": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "welded-external": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "coil": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "piping": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "lining": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "tray": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "tray-site": {
+        "fabrication": false,
+        "empty": true,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "packing": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": false
+      },
+      "platform": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "insulation": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "fireproofing": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "loose": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": false
+      },
+      "liquid": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": false
+      },
+      "test-water": {
+        "fabrication": false,
+        "empty": false,
+        "operating": false,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "anchor-bolt": {
+        "fabrication": false,
+        "empty": false,
+        "operating": false,
+        "shopHydro": false,
+        "siteHydro": false
+      }
+    },
+    "allowanceMatrix": {
+      "pressure": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "nozzle": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "bolting": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "support": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "welded-internal": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "welded-external": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "coil": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "piping": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "lining": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "tray": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "packing": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "platform": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "insulation": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "fireproofing": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "loose": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "liquid": {
+        "datasheet": 0,
+        "preliminary": 0,
+        "detailed": 0,
+        "vendor-verified": 0
+      },
+      "test-water": {
+        "datasheet": 0,
+        "preliminary": 0,
+        "detailed": 0,
+        "vendor-verified": 0
+      },
+      "anchor-bolt": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      }
+    },
+    "projectionTable": [
+      {
+        "maxNps": 12,
+        "projectionMm": 200
+      },
+      {
+        "maxNps": 60,
+        "projectionMm": 250
+      }
+    ],
+    "padRule": {
+      "odFactor": 2,
+      "thicknessMode": "shell"
+    },
+    "cutoutDeduction": true,
+    "plateSeriesMm": [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 32, 36, 40, 45, 50],
+    "scrapPct": {
+      "plate": 0.1,
+      "forging": 0.05,
+      "pipe": 0.05,
+      "tube": 0.05,
+      "fitting": 0.05,
+      "bolting": 0.05,
+      "section": 0.05,
+      "casting": 0.05
+    },
+    "weldMetalPct": 0,
+    "lapAllowancePct": {
+      "bottom": 0.05,
+      "roof": 0.05
+    },
+    "testWaterDensity": 1000,
+    "formDefaults": {
+      "plate": "sa-516-70",
+      "forging": "sa-105",
+      "pipe": "sa-106-b",
+      "tube": "sa-179",
+      "fitting": "sa-234-wpb",
+      "bolting": "sa-193-b7",
+      "section": "is-2062",
+      "casting": "sa-216-wcb"
+    },
+    "rateCard": {
+      "currency": "INR",
+      "material": [
+        {
+          "familyId": "carbon-steel",
+          "form": "plate",
+          "ratePerKg": 95
+        },
+        {
+          "familyId": "carbon-steel",
+          "form": "pipe",
+          "specId": "sa-106-b",
+          "ratePerKg": 140
+        }
+      ],
+      "fabrication": [
+        {
+          "equipmentClass": "drum",
+          "familyId": "carbon-steel",
+          "ratePerKg": 120
+        }
+      ],
+      "extras": [
+        {
+          "id": "01937a00-0000-7000-8000-000000000384",
+          "label": "NDT",
+          "kind": "lump",
+          "value": 150000,
+          "scope": "equipment"
+        },
+        {
+          "id": "01937a00-0000-7000-8000-000000000385",
+          "label": "Overhead and profit",
+          "kind": "percent",
+          "value": 0.12,
+          "scope": "project"
+        }
+      ]
+    },
+    "rounding": {
+      "thickness": {
+        "metric": 0.1,
+        "imperial": 0.0625
+      },
+      "length": {
+        "metric": 1,
+        "imperial": 0.125
+      },
+      "itemMass": {
+        "metric": 1,
+        "imperial": 1
+      },
+      "totalMass": {
+        "metric": 10,
+        "imperial": 10
+      },
+      "summaryMass": {
+        "metric": 0.01,
+        "imperial": 0.01
+      }
+    }
+  },
+  "equipment": [
+    {
+      "id": "01937a00-0000-7000-8000-000000000064",
+      "tag": "V-101",
+      "service": "Flash drum",
+      "qty": 1,
+      "type": "vessel-horizontal",
+      "subCategoryId": "01937a00-0000-7000-8000-00000000000a",
+      "unitArea": "100",
+      "designCode": "ASME VIII-1",
+      "maturity": "preliminary",
+      "workingRev": "A",
+      "formDefaultsOverride": {
+        "plate": "sa-516-70n"
+      },
+      "allowanceOverride": {
+        "nozzle": {
+          "preliminary": 0.05
+        }
+      },
+      "settingsOverride": {
+        "cutoutDeduction": false,
+        "ruleMatrix": {
+          "insulation": {
+            "fabrication": false,
+            "empty": true,
+            "operating": true,
+            "shopHydro": false,
+            "siteHydro": true
+          }
+        }
+      },
+      "body": {
+        "kind": "vessel",
+        "orientation": "horizontal",
+        "elements": [
+          {
+            "id": "01937a00-0000-7000-8000-000000000065",
+            "type": "head-ellip",
+            "diameterBasis": "ID",
+            "diameter": 2000,
+            "thickness": 14,
+            "straightFlange": 50
+          },
+          {
+            "id": "01937a00-0000-7000-8000-000000000066",
+            "type": "shell",
+            "diameterBasis": "ID",
+            "diameter": 2000,
+            "thickness": 12,
+            "length": 6000,
+            "materialSpecId": "sa-516-70",
+            "thicknessFromHelper": {
+              "component": "cylinder",
+              "method": "UG-27(c)(1)",
+              "designPressureMPa": 1.2,
+              "designTempC": 150,
+              "allowableStressMPa": 138,
+              "jointEfficiency": 0.85,
+              "corrosionAllowance": 3,
+              "requiredThickness": 13.3,
+              "selectedThickness": 14,
+              "calcLine": "t = P·R/(S·E − 0.6·P) + CA"
+            }
+          },
+          {
+            "id": "01937a00-0000-7000-8000-000000000067",
+            "type": "head-tori",
+            "diameterBasis": "ID",
+            "diameter": 2000,
+            "thickness": 14,
+            "straightFlange": 50,
+            "crownRadius": 2000,
+            "knuckleRadius": 120,
+            "liquidOverride": {
+              "levelPct": 0.5,
+              "density": 900
+            }
+          }
+        ]
+      },
+      "nozzles": [
+        {
+          "id": "01937a00-0000-7000-8000-00000000006e",
+          "mark": "N1",
+          "qty": 1,
+          "nps": 6,
+          "cls": 150,
+          "flangeType": "WN",
+          "schedule": "40",
+          "blind": false,
+          "davit": false,
+          "elementId": "01937a00-0000-7000-8000-000000000066",
+          "elevation": 1500,
+          "orientationDeg": 0
+        },
+        {
+          "id": "01937a00-0000-7000-8000-00000000006f",
+          "mark": "M1",
+          "qty": 1,
+          "nps": 24,
+          "cls": 150,
+          "flangeType": "WN",
+          "schedule": "STD",
+          "projection": 300,
+          "blind": true,
+          "pad": {
+            "thickness": 12
+          },
+          "davit": true,
+          "materialOverride": {
+            "pad": "sa-516-70"
+          }
+        },
+        {
+          "id": "01937a00-0000-7000-8000-000000000070",
+          "mark": "N2",
+          "qty": 2,
+          "nps": 0.75,
+          "cls": 300,
+          "flangeType": "SO",
+          "schedule": "80",
+          "blind": false,
+          "pad": false,
+          "davit": false,
+          "categoryOverride": "welded-external",
+          "bucketOverride": {
+            "siteHydro": false
+          }
+        }
+      ],
+      "supports": [
+        {
+          "id": "01937a00-0000-7000-8000-000000000078",
+          "part": {
+            "partId": "builtin-saddle-set",
+            "partVersion": "1.0.0",
+            "qty": 1,
+            "inputValues": {
+              "webT": 12
+            }
+          }
+        }
+      ],
+      "internals": [
+        {
+          "id": "01937a00-0000-7000-8000-000000000082",
+          "kind": "demister",
+          "presetId": "demister-mesh-ss",
+          "area": 0.8,
+          "elevation": 1800
+        },
+        {
+          "id": "01937a00-0000-7000-8000-000000000083",
+          "kind": "part",
+          "part": {
+            "partId": "01937a00-0000-7000-8000-0000000001f4",
+            "partVersion": "1.0.0",
+            "qty": 1,
+            "elementId": "01937a00-0000-7000-8000-000000000066"
+          },
+          "shopFitted": true
+        }
+      ],
+      "piping": [
+        {
+          "id": "01937a00-0000-7000-8000-00000000008c",
+          "kind": "run",
+          "nps": 2,
+          "schedule": "80",
+          "length": 4000,
+          "fittings": {
+            "elbow90": 2,
+            "flangePair": 1
+          },
+          "location": "internal",
+          "shopFitted": true
+        }
+      ],
+      "platforms": [],
+      "insulation": [
+        {
+          "id": "01937a00-0000-7000-8000-000000000096",
+          "elementIds": [
+            "01937a00-0000-7000-8000-000000000065",
+            "01937a00-0000-7000-8000-000000000066",
+            "01937a00-0000-7000-8000-000000000067"
+          ],
+          "kind": "hot",
+          "thickness": 50,
+          "density": 128,
+          "claddingKgPerM2": 5.5,
+          "extraPct": 0.1
+        }
+      ],
+      "lining": [
+        {
+          "id": "01937a00-0000-7000-8000-0000000000a0",
+          "elementIds": ["01937a00-0000-7000-8000-000000000067"],
+          "kgPerM2": 12
+        }
+      ],
+      "attachments": [
+        {
+          "id": "01937a00-0000-7000-8000-0000000000aa",
+          "part": {
+            "partId": "builtin-lifting-lug",
+            "partVersion": "1.0.0",
+            "qty": 2
+          }
+        },
+        {
+          "id": "01937a00-0000-7000-8000-0000000000ab",
+          "loose": {
+            "description": "Level transmitter",
+            "kg": 25,
+            "bucket": "operating"
+          }
+        }
+      ],
+      "liquids": [
+        {
+          "levelMm": 1200,
+          "density": 850
+        }
+      ],
+      "hydrotest": {
+        "shopFill": "full",
+        "siteFill": "level",
+        "levelMm": 1800,
+        "densityOverride": 1025
+      }
+    },
+    {
+      "id": "01937a00-0000-7000-8000-0000000000c8",
+      "tag": "C-201",
+      "qty": 1,
+      "type": "vessel-vertical",
+      "subCategoryId": "01937a00-0000-7000-8000-00000000000b",
+      "maturity": "datasheet",
+      "workingRev": "0",
+      "body": {
+        "kind": "vessel",
+        "orientation": "vertical",
+        "elements": [
+          {
+            "id": "01937a00-0000-7000-8000-0000000000c9",
+            "type": "skirt",
+            "diameterBasis": "OD",
+            "diameter": 1820,
+            "thickness": 10,
+            "length": 3000
+          },
+          {
+            "id": "01937a00-0000-7000-8000-0000000000ca",
+            "type": "head-hemi",
+            "diameterBasis": "ID",
+            "diameter": 1800,
+            "thickness": 8
+          },
+          {
+            "id": "01937a00-0000-7000-8000-0000000000cb",
+            "type": "shell",
+            "diameterBasis": "ID",
+            "diameter": 1800,
+            "thickness": 10,
+            "length": 20000
+          },
+          {
+            "id": "01937a00-0000-7000-8000-0000000000cc",
+            "type": "cone",
+            "diameterBasis": "ID",
+            "diameter": 1800,
+            "diameter2": 1200,
+            "thickness": 10,
+            "length": 600
+          },
+          {
+            "id": "01937a00-0000-7000-8000-0000000000cd",
+            "type": "girth-flange",
+            "diameterBasis": "ID",
+            "diameter": 1200,
+            "thickness": 80
+          },
+          {
+            "id": "01937a00-0000-7000-8000-0000000000ce",
+            "type": "head-flat",
+            "diameterBasis": "ID",
+            "diameter": 1200,
+            "thickness": 40
+          }
+        ]
+      },
+      "nozzles": [],
+      "supports": [],
+      "internals": [
+        {
+          "id": "01937a00-0000-7000-8000-0000000000d2",
+          "kind": "trays",
+          "trayType": "valve",
+          "elementId": "01937a00-0000-7000-8000-0000000000cb",
+          "bottomElevation": 4000,
+          "topElevation": 20000,
+          "spacing": 600,
+          "count": 27,
+          "supportRing": {
+            "width": 60,
+            "thickness": 10
+          },
+          "shopFitted": true,
+          "installedDuringTest": true
+        },
+        {
+          "id": "01937a00-0000-7000-8000-0000000000d3",
+          "kind": "packing",
+          "presetId": "pall-ring-50-ss",
+          "bedHeight": 3000,
+          "bottomElevation": 21000,
+          "supportGrid": {
+            "kgPerM2": 40
+          },
+          "holdDown": {
+            "presetId": "hold-down-ss"
+          },
+          "distributors": [
+            {
+              "label": "Liquid distributor",
+              "kg": 180
+            }
+          ]
+        }
+      ],
+      "piping": [
+        {
+          "id": "01937a00-0000-7000-8000-0000000000dc",
+          "kind": "coil",
+          "nps": 2,
+          "schedule": "40",
+          "meanDiameter": 1400,
+          "pitch": 110,
+          "turns": 8,
+          "elementId": "01937a00-0000-7000-8000-0000000000cb",
+          "location": "internal",
+          "shopFitted": true,
+          "fluidDensity": 1000
+        },
+        {
+          "id": "01937a00-0000-7000-8000-0000000000dd",
+          "kind": "limpet",
+          "nps": 3,
+          "schedule": "10S",
+          "meanDiameter": 1830,
+          "height": 2000,
+          "location": "external",
+          "shopFitted": true
+        }
+      ],
+      "platforms": [
+        {
+          "id": "01937a00-0000-7000-8000-0000000000e6",
+          "elevation": 22000,
+          "spanDeg": 180,
+          "width": 1000,
+          "presetId": "grating-30",
+          "clearance": 150,
+          "handrailKgPerM": 18,
+          "ladder": {
+            "height": 6000,
+            "kgPerM": 12,
+            "cageKgPerM": 8
+          },
+          "clips": {
+            "partId": "builtin-platform-clip",
+            "partVersion": "1.0.0",
+            "qty": 6
+          }
+        }
+      ],
+      "insulation": [],
+      "lining": [],
+      "attachments": [],
+      "liquids": [
+        {
+          "levelPct": 0.1,
+          "density": 780,
+          "elementId": "01937a00-0000-7000-8000-0000000000ca"
+        }
+      ],
+      "hydrotest": {
+        "shopFill": "full",
+        "siteFill": "full"
+      }
+    },
+    {
+      "id": "01937a00-0000-7000-8000-00000000012c",
+      "tag": "E-301",
+      "qty": 2,
+      "type": "exchanger",
+      "subCategoryId": "01937a00-0000-7000-8000-00000000000b",
+      "maturity": "detailed",
+      "workingRev": "0",
+      "body": {
+        "kind": "exchanger",
+        "orientation": "horizontal",
+        "elements": [
+          {
+            "id": "01937a00-0000-7000-8000-00000000012d",
+            "type": "head-ellip",
+            "diameterBasis": "ID",
+            "diameter": 700,
+            "thickness": 10,
+            "straightFlange": 40
+          },
+          {
+            "id": "01937a00-0000-7000-8000-00000000012e",
+            "type": "spool",
+            "diameterBasis": "ID",
+            "diameter": 700,
+            "thickness": 10,
+            "length": 600
+          },
+          {
+            "id": "01937a00-0000-7000-8000-00000000012f",
+            "type": "shell",
+            "diameterBasis": "ID",
+            "diameter": 700,
+            "thickness": 10,
+            "length": 6000
+          }
+        ],
+        "tema": {
+          "front": "B",
+          "shell": "E",
+          "rear": "U"
+        },
+        "tubes": {
+          "od": 19.05,
+          "wall": 14,
+          "wallBasis": "BWG",
+          "length": 6000,
+          "pitch": 25.4,
+          "layoutDeg": 30,
+          "passes": 4,
+          "uTube": true,
+          "countEstimated": 236,
+          "materialSpecId": "sa-179"
+        },
+        "tubesheets": [
+          {
+            "thickness": 60,
+            "od": 820,
+            "type": "stationary",
+            "materialSpecId": "sa-266-2",
+            "cladding": {
+              "id": "01937a00-0000-7000-8000-000000000136",
+              "elementIds": [],
+              "thickness": 3,
+              "density": 8000
+            }
+          }
+        ],
+        "baffles": {
+          "type": "single",
+          "cutPct": 0.25,
+          "spacing": 400,
+          "thickness": 6
+        },
+        "tieRods": {
+          "count": 6,
+          "diameter": 12,
+          "length": 5800
+        },
+        "partitionPlates": {
+          "count": 1,
+          "height": 700,
+          "length": 500,
+          "thickness": 10
+        },
+        "impingement": {
+          "width": 150,
+          "length": 150,
+          "thickness": 6
+        }
+      },
+      "nozzles": [],
+      "supports": [],
+      "internals": [],
+      "piping": [],
+      "platforms": [],
+      "insulation": [],
+      "lining": [],
+      "attachments": [],
+      "liquids": [
+        {
+          "side": "shell",
+          "levelPct": 1,
+          "density": 950
+        },
+        {
+          "side": "tube",
+          "levelPct": 1,
+          "density": 1000
+        }
+      ],
+      "hydrotest": {
+        "shopFill": "full",
+        "siteFill": "full"
+      }
+    },
+    {
+      "id": "01937a00-0000-7000-8000-000000000190",
+      "tag": "T-401",
+      "qty": 1,
+      "type": "tank",
+      "subCategoryId": "01937a00-0000-7000-8000-00000000000c",
+      "maturity": "datasheet",
+      "workingRev": "0",
+      "body": {
+        "kind": "tank",
+        "diameter": 20000,
+        "courses": [
+          {
+            "height": 2400,
+            "thickness": 12
+          },
+          {
+            "height": 2400,
+            "thickness": 10
+          },
+          {
+            "height": 2400,
+            "thickness": 8,
+            "materialSpecId": "is-2062"
+          }
+        ],
+        "plateLength": 8000,
+        "bottom": {
+          "type": "flat",
+          "annularWidth": 600,
+          "annularThickness": 10,
+          "sketchThickness": 8,
+          "lapPct": 0.05
+        },
+        "roof": {
+          "type": "cone-supported",
+          "thickness": 6,
+          "slope": 0.0625,
+          "lapPct": 0.05,
+          "rafters": {
+            "sectionId": "ismc-150",
+            "count": 24
+          },
+          "girders": {
+            "sectionId": "ismb-300",
+            "count": 6,
+            "length": 5000
+          },
+          "columns": {
+            "sectionId": "pipe-8-40",
+            "count": 1,
+            "length": 7900
+          }
+        },
+        "curbAngle": {
+          "sectionId": "isa-65x65x6"
+        },
+        "windGirders": [
+          {
+            "elevation": 7000,
+            "sectionId": "isa-100x100x8"
+          },
+          {
+            "elevation": 4000,
+            "builtUp": [
+              {
+                "id": "web",
+                "kind": "plate-rect",
+                "params": {
+                  "w": "PI*20000",
+                  "h": 300,
+                  "t": 8
+                },
+                "qty": 1
+              }
+            ]
+          }
+        ],
+        "stairs": {
+          "type": "spiral",
+          "kgPerM": 45,
+          "height": 7200,
+          "handrailKgPerM": 15
+        }
+      },
+      "nozzles": [],
+      "supports": [],
+      "internals": [],
+      "piping": [],
+      "platforms": [],
+      "insulation": [],
+      "lining": [],
+      "attachments": [],
+      "liquids": [
+        {
+          "levelMm": 6500,
+          "density": 1000
+        }
+      ],
+      "hydrotest": {
+        "shopFill": "none",
+        "siteFill": "full"
+      }
+    },
+    {
+      "id": "01937a00-0000-7000-8000-0000000001c2",
+      "tag": "A-451",
+      "qty": 1,
+      "type": "custom",
+      "subCategoryId": "01937a00-0000-7000-8000-00000000000b",
+      "maturity": "vendor-verified",
+      "workingRev": "1",
+      "body": {
+        "kind": "custom",
+        "lump": {
+          "fabrication": 18000,
+          "empty": 18000,
+          "operating": 19500
+        },
+        "description": "Air cooler bay"
+      },
+      "nozzles": [],
+      "supports": [],
+      "internals": [],
+      "piping": [],
+      "platforms": [],
+      "insulation": [],
+      "lining": [],
+      "attachments": [],
+      "liquids": [],
+      "hydrotest": {
+        "shopFill": "none",
+        "siteFill": "full"
+      }
+    }
+  ],
+  "scoped": {
+    "parts": [
+      {
+        "id": "01937a00-0000-7000-8000-0000000001f4",
+        "name": "Vortex breaker (cross plates)",
+        "version": "1.0.0",
+        "scope": "project",
+        "inputs": [
+          {
+            "name": "NPS",
+            "unit": "none",
+            "default": 4,
+            "binding": "nozzle.NPS"
+          },
+          {
+            "name": "t",
+            "unit": "mm",
+            "default": 6
+          }
+        ],
+        "tables": [
+          {
+            "name": "size",
+            "keyInput": "NPS",
+            "mode": "step",
+            "rows": [
+              {
+                "key": 2,
+                "values": {
+                  "w": 150
+                }
+              },
+              {
+                "key": 6,
+                "values": {
+                  "w": 300
+                }
+              }
+            ]
+          }
+        ],
+        "primitives": [
+          {
+            "id": "plate",
+            "kind": "plate-rect",
+            "params": {
+              "w": "w",
+              "h": "w/2",
+              "t": "t"
+            },
+            "qty": 2,
+            "form": "plate"
+          },
+          {
+            "id": "hole",
+            "kind": "plate-polygon",
+            "params": {
+              "points": [
+                [0, 0],
+                [50, 0],
+                ["w/4", 25]
+              ],
+              "t": "t"
+            },
+            "qty": -1,
+            "note": "drain notch"
+          }
+        ],
+        "category": "welded-internal",
+        "tags": ["internal", "vortex"]
+      },
+      {
+        "id": "01937a00-0000-7000-8000-0000000001f5",
+        "name": "Gusset set",
+        "version": "1.0.0",
+        "scope": "project",
+        "inputs": [
+          {
+            "name": "n",
+            "unit": "count",
+            "default": 4
+          },
+          {
+            "name": "t",
+            "unit": "mm",
+            "default": 10
+          }
+        ],
+        "primitives": [
+          {
+            "id": "gusset",
+            "kind": "plate-rect",
+            "params": {
+              "w": 150,
+              "h": 200,
+              "t": "t"
+            },
+            "qty": "n",
+            "form": "plate",
+            "note": "qty from an expression (schema v2, ADR-0024)"
+          },
+          {
+            "id": "stiffener",
+            "kind": "plate-rect",
+            "params": {
+              "w": 100,
+              "h": 100,
+              "t": "t"
+            },
+            "qty": "2*n",
+            "form": "plate"
+          }
+        ],
+        "category": "welded-external",
+        "tags": ["fixture"]
+      }
+    ],
+    "datasetOverrides": [
+      {
+        "id": "01937a00-0000-7000-8000-0000000002bc",
+        "dataset": "flange.texasflange",
+        "key": "6|150|WN",
+        "values": {
+          "massKg": 12.5
+        },
+        "note": "Vendor weight"
+      }
+    ],
+    "specs": [
+      {
+        "id": "01937a00-0000-7000-8000-0000000002c6",
+        "name": "EN 10028-2 P265GH",
+        "familyId": "carbon-steel",
+        "form": "plate",
+        "scope": "project",
+        "aliases": ["P265GH"],
+        "density": 7850
+      }
+    ],
+    "packs": [
+      {
+        "packId": "eil-supports",
+        "name": "EIL supports",
+        "version": "0.1.0"
+      }
+    ]
+  },
+  "snapshots": [
+    {
+      "id": "01937a00-0000-7000-8000-000000000258",
+      "equipmentId": "01937a00-0000-7000-8000-000000000064",
+      "rev": "0",
+      "reason": "Issued for bid",
+      "issuedAt": "2026-11-20T09:30:00+05:30",
+      "preparedBy": {
+        "name": "A. Engineer",
+        "initials": "AE",
+        "company": "Example EPC",
+        "role": "Estimator"
+      },
+      "appVersion": "0.0.1",
+      "schemaVersion": 1,
+      "datasetVersions": {
+        "pipe.b36": "1.0.0",
+        "flange.texasflange": "1.0.0"
+      },
+      "inputs": {
+        "id": "01937a00-0000-7000-8000-000000000064",
+        "tag": "V-101",
+        "service": "Flash drum",
+        "qty": 1,
+        "type": "vessel-horizontal",
+        "subCategoryId": "01937a00-0000-7000-8000-00000000000a",
+        "unitArea": "100",
+        "designCode": "ASME VIII-1",
+        "maturity": "preliminary",
+        "workingRev": "0",
+        "formDefaultsOverride": {
+          "plate": "sa-516-70n"
+        },
+        "allowanceOverride": {
+          "nozzle": {
+            "preliminary": 0.05
+          }
+        },
+        "settingsOverride": {
+          "cutoutDeduction": false,
+          "ruleMatrix": {
+            "insulation": {
+              "fabrication": false,
+              "empty": true,
+              "operating": true,
+              "shopHydro": false,
+              "siteHydro": true
+            }
+          }
+        },
+        "body": {
+          "kind": "vessel",
+          "orientation": "horizontal",
+          "elements": [
+            {
+              "id": "01937a00-0000-7000-8000-000000000065",
+              "type": "head-ellip",
+              "diameterBasis": "ID",
+              "diameter": 2000,
+              "thickness": 14,
+              "straightFlange": 50
+            },
+            {
+              "id": "01937a00-0000-7000-8000-000000000066",
+              "type": "shell",
+              "diameterBasis": "ID",
+              "diameter": 2000,
+              "thickness": 12,
+              "length": 6000,
+              "materialSpecId": "sa-516-70",
+              "thicknessFromHelper": {
+                "component": "cylinder",
+                "method": "UG-27(c)(1)",
+                "designPressureMPa": 1.2,
+                "designTempC": 150,
+                "allowableStressMPa": 138,
+                "jointEfficiency": 0.85,
+                "corrosionAllowance": 3,
+                "requiredThickness": 13.3,
+                "selectedThickness": 14,
+                "calcLine": "t = P·R/(S·E − 0.6·P) + CA"
+              }
+            },
+            {
+              "id": "01937a00-0000-7000-8000-000000000067",
+              "type": "head-tori",
+              "diameterBasis": "ID",
+              "diameter": 2000,
+              "thickness": 14,
+              "straightFlange": 50,
+              "crownRadius": 2000,
+              "knuckleRadius": 120,
+              "liquidOverride": {
+                "levelPct": 0.5,
+                "density": 900
+              }
+            }
+          ]
+        },
+        "nozzles": [
+          {
+            "id": "01937a00-0000-7000-8000-00000000006e",
+            "mark": "N1",
+            "qty": 1,
+            "nps": 6,
+            "cls": 150,
+            "flangeType": "WN",
+            "schedule": "40",
+            "blind": false,
+            "davit": false,
+            "elementId": "01937a00-0000-7000-8000-000000000066",
+            "elevation": 1500,
+            "orientationDeg": 0
+          },
+          {
+            "id": "01937a00-0000-7000-8000-00000000006f",
+            "mark": "M1",
+            "qty": 1,
+            "nps": 24,
+            "cls": 150,
+            "flangeType": "WN",
+            "schedule": "STD",
+            "projection": 300,
+            "blind": true,
+            "pad": {
+              "thickness": 12
+            },
+            "davit": true,
+            "materialOverride": {
+              "pad": "sa-516-70"
+            }
+          },
+          {
+            "id": "01937a00-0000-7000-8000-000000000070",
+            "mark": "N2",
+            "qty": 2,
+            "nps": 0.75,
+            "cls": 300,
+            "flangeType": "SO",
+            "schedule": "80",
+            "blind": false,
+            "pad": false,
+            "davit": false,
+            "categoryOverride": "welded-external",
+            "bucketOverride": {
+              "siteHydro": false
+            }
+          }
+        ],
+        "supports": [
+          {
+            "id": "01937a00-0000-7000-8000-000000000078",
+            "part": {
+              "partId": "builtin-saddle-set",
+              "partVersion": "1.0.0",
+              "qty": 1,
+              "inputValues": {
+                "webT": 12
+              }
+            }
+          }
+        ],
+        "internals": [
+          {
+            "id": "01937a00-0000-7000-8000-000000000082",
+            "kind": "demister",
+            "presetId": "demister-mesh-ss",
+            "area": 0.8,
+            "elevation": 1800
+          },
+          {
+            "id": "01937a00-0000-7000-8000-000000000083",
+            "kind": "part",
+            "part": {
+              "partId": "01937a00-0000-7000-8000-0000000001f4",
+              "partVersion": "1.0.0",
+              "qty": 1,
+              "elementId": "01937a00-0000-7000-8000-000000000066"
+            },
+            "shopFitted": true
+          }
+        ],
+        "piping": [
+          {
+            "id": "01937a00-0000-7000-8000-00000000008c",
+            "kind": "run",
+            "nps": 2,
+            "schedule": "80",
+            "length": 4000,
+            "fittings": {
+              "elbow90": 2,
+              "flangePair": 1
+            },
+            "location": "internal",
+            "shopFitted": true
+          }
+        ],
+        "platforms": [],
+        "insulation": [
+          {
+            "id": "01937a00-0000-7000-8000-000000000096",
+            "elementIds": [
+              "01937a00-0000-7000-8000-000000000065",
+              "01937a00-0000-7000-8000-000000000066",
+              "01937a00-0000-7000-8000-000000000067"
+            ],
+            "kind": "hot",
+            "thickness": 50,
+            "density": 128,
+            "claddingKgPerM2": 5.5,
+            "extraPct": 0.1
+          }
+        ],
+        "lining": [
+          {
+            "id": "01937a00-0000-7000-8000-0000000000a0",
+            "elementIds": ["01937a00-0000-7000-8000-000000000067"],
+            "kgPerM2": 12
+          }
+        ],
+        "attachments": [
+          {
+            "id": "01937a00-0000-7000-8000-0000000000aa",
+            "part": {
+              "partId": "builtin-lifting-lug",
+              "partVersion": "1.0.0",
+              "qty": 2
+            }
+          },
+          {
+            "id": "01937a00-0000-7000-8000-0000000000ab",
+            "loose": {
+              "description": "Level transmitter",
+              "kg": 25,
+              "bucket": "operating"
+            }
+          }
+        ],
+        "liquids": [
+          {
+            "levelMm": 1200,
+            "density": 850
+          }
+        ],
+        "hydrotest": {
+          "shopFill": "full",
+          "siteFill": "level",
+          "levelMm": 1800,
+          "densityOverride": 1025
+        }
+      },
+      "resolved": {
+        "settings": {
+          "ruleMatrix": {
+            "pressure": {
+              "fabrication": true,
+              "empty": true,
+              "operating": true,
+              "shopHydro": true,
+              "siteHydro": true
+            },
+            "nozzle": {
+              "fabrication": true,
+              "empty": true,
+              "operating": true,
+              "shopHydro": true,
+              "siteHydro": true
+            },
+            "bolting": {
+              "fabrication": true,
+              "empty": true,
+              "operating": true,
+              "shopHydro": true,
+              "siteHydro": true
+            },
+            "support": {
+              "fabrication": true,
+              "empty": true,
+              "operating": true,
+              "shopHydro": true,
+              "siteHydro": true
+            },
+            "welded-internal": {
+              "fabrication": true,
+              "empty": true,
+              "operating": true,
+              "shopHydro": true,
+              "siteHydro": true
+            },
+            "welded-external": {
+              "fabrication": true,
+              "empty": true,
+              "operating": true,
+              "shopHydro": true,
+              "siteHydro": true
+            },
+            "coil": {
+              "fabrication": true,
+              "empty": true,
+              "operating": true,
+              "shopHydro": true,
+              "siteHydro": true
+            },
+            "piping": {
+              "fabrication": true,
+              "empty": true,
+              "operating": true,
+              "shopHydro": true,
+              "siteHydro": true
+            },
+            "lining": {
+              "fabrication": true,
+              "empty": true,
+              "operating": true,
+              "shopHydro": true,
+              "siteHydro": true
+            },
+            "tray": {
+              "fabrication": true,
+              "empty": true,
+              "operating": true,
+              "shopHydro": true,
+              "siteHydro": true
+            },
+            "tray-site": {
+              "fabrication": false,
+              "empty": true,
+              "operating": true,
+              "shopHydro": false,
+              "siteHydro": true
+            },
+            "packing": {
+              "fabrication": false,
+              "empty": false,
+              "operating": true,
+              "shopHydro": false,
+              "siteHydro": false
+            },
+            "platform": {
+              "fabrication": false,
+              "empty": false,
+              "operating": true,
+              "shopHydro": false,
+              "siteHydro": true
+            },
+            "insulation": {
+              "fabrication": false,
+              "empty": false,
+              "operating": true,
+              "shopHydro": false,
+              "siteHydro": true
+            },
+            "fireproofing": {
+              "fabrication": false,
+              "empty": false,
+              "operating": true,
+              "shopHydro": false,
+              "siteHydro": true
+            },
+            "loose": {
+              "fabrication": false,
+              "empty": false,
+              "operating": true,
+              "shopHydro": false,
+              "siteHydro": false
+            },
+            "liquid": {
+              "fabrication": false,
+              "empty": false,
+              "operating": true,
+              "shopHydro": false,
+              "siteHydro": false
+            },
+            "test-water": {
+              "fabrication": false,
+              "empty": false,
+              "operating": false,
+              "shopHydro": true,
+              "siteHydro": true
+            },
+            "anchor-bolt": {
+              "fabrication": false,
+              "empty": false,
+              "operating": false,
+              "shopHydro": false,
+              "siteHydro": false
+            }
+          },
+          "allowanceMatrix": {
+            "pressure": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "nozzle": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "bolting": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "support": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "welded-internal": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "welded-external": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "coil": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "piping": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "lining": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "tray": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "packing": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "platform": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "insulation": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "fireproofing": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "loose": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            },
+            "liquid": {
+              "datasheet": 0,
+              "preliminary": 0,
+              "detailed": 0,
+              "vendor-verified": 0
+            },
+            "test-water": {
+              "datasheet": 0,
+              "preliminary": 0,
+              "detailed": 0,
+              "vendor-verified": 0
+            },
+            "anchor-bolt": {
+              "datasheet": 0.18,
+              "preliminary": 0.1,
+              "detailed": 0.04,
+              "vendor-verified": 0.01
+            }
+          },
+          "projectionTable": [
+            {
+              "maxNps": 12,
+              "projectionMm": 200
+            },
+            {
+              "maxNps": 60,
+              "projectionMm": 250
+            }
+          ],
+          "padRule": {
+            "odFactor": 2,
+            "thicknessMode": "shell"
+          },
+          "cutoutDeduction": true,
+          "plateSeriesMm": [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 32, 36, 40, 45, 50],
+          "scrapPct": {
+            "plate": 0.1,
+            "forging": 0.05,
+            "pipe": 0.05,
+            "tube": 0.05,
+            "fitting": 0.05,
+            "bolting": 0.05,
+            "section": 0.05,
+            "casting": 0.05
+          },
+          "weldMetalPct": 0,
+          "lapAllowancePct": {
+            "bottom": 0.05,
+            "roof": 0.05
+          },
+          "testWaterDensity": 1000,
+          "formDefaults": {
+            "plate": "sa-516-70",
+            "forging": "sa-105",
+            "pipe": "sa-106-b",
+            "tube": "sa-179",
+            "fitting": "sa-234-wpb",
+            "bolting": "sa-193-b7",
+            "section": "is-2062",
+            "casting": "sa-216-wcb"
+          },
+          "rateCard": {
+            "currency": "INR",
+            "material": [
+              {
+                "familyId": "carbon-steel",
+                "form": "plate",
+                "ratePerKg": 95
+              },
+              {
+                "familyId": "carbon-steel",
+                "form": "pipe",
+                "specId": "sa-106-b",
+                "ratePerKg": 140
+              }
+            ],
+            "fabrication": [
+              {
+                "equipmentClass": "drum",
+                "familyId": "carbon-steel",
+                "ratePerKg": 120
+              }
+            ],
+            "extras": [
+              {
+                "id": "01937a00-0000-7000-8000-000000000384",
+                "label": "NDT",
+                "kind": "lump",
+                "value": 150000,
+                "scope": "equipment"
+              },
+              {
+                "id": "01937a00-0000-7000-8000-000000000385",
+                "label": "Overhead and profit",
+                "kind": "percent",
+                "value": 0.12,
+                "scope": "project"
+              }
+            ]
+          },
+          "rounding": {
+            "thickness": {
+              "metric": 0.1,
+              "imperial": 0.0625
+            },
+            "length": {
+              "metric": 1,
+              "imperial": 0.125
+            },
+            "itemMass": {
+              "metric": 1,
+              "imperial": 1
+            },
+            "totalMass": {
+              "metric": 10,
+              "imperial": 10
+            },
+            "summaryMass": {
+              "metric": 0.01,
+              "imperial": 0.01
+            }
+          }
+        },
+        "parts": [
+          {
+            "id": "01937a00-0000-7000-8000-0000000001f4",
+            "name": "Vortex breaker (cross plates)",
+            "version": "1.0.0",
+            "scope": "project",
+            "inputs": [
+              {
+                "name": "NPS",
+                "unit": "none",
+                "default": 4,
+                "binding": "nozzle.NPS"
+              },
+              {
+                "name": "t",
+                "unit": "mm",
+                "default": 6
+              }
+            ],
+            "tables": [
+              {
+                "name": "size",
+                "keyInput": "NPS",
+                "mode": "step",
+                "rows": [
+                  {
+                    "key": 2,
+                    "values": {
+                      "w": 150
+                    }
+                  },
+                  {
+                    "key": 6,
+                    "values": {
+                      "w": 300
+                    }
+                  }
+                ]
+              }
+            ],
+            "primitives": [
+              {
+                "id": "plate",
+                "kind": "plate-rect",
+                "params": {
+                  "w": "w",
+                  "h": "w/2",
+                  "t": "t"
+                },
+                "qty": 2,
+                "form": "plate"
+              },
+              {
+                "id": "hole",
+                "kind": "plate-polygon",
+                "params": {
+                  "points": [
+                    [0, 0],
+                    [50, 0],
+                    ["w/4", 25]
+                  ],
+                  "t": "t"
+                },
+                "qty": -1,
+                "note": "drain notch"
+              }
+            ],
+            "category": "welded-internal",
+            "tags": ["internal", "vortex"]
+          }
+        ],
+        "datasetRows": {
+          "pipe.b36/6|40": {
+            "od": 168.3,
+            "wall": 7.11
+          }
+        }
+      },
+      "result": {
+        "equipmentId": "01937a00-0000-7000-8000-000000000064",
+        "lines": [
+          {
+            "id": "01937a00-0000-7000-8000-000000000066:shell",
+            "source": "elements",
+            "sourceId": "01937a00-0000-7000-8000-000000000066",
+            "label": "Shell",
+            "category": "pressure",
+            "primitives": [
+              {
+                "id": "shell",
+                "kind": "cylinder",
+                "params": {
+                  "d": 2000,
+                  "basis": "ID",
+                  "L": 6000,
+                  "t": 12
+                },
+                "qty": 1,
+                "materialSpecId": "sa-516-70"
+              }
+            ],
+            "flags": {},
+            "finishedKg": 3567.06,
+            "orderedKg": 3710,
+            "areaM2": 37.92,
+            "basis": "cylinder Ø2000 ID × t 12 mm × 6000 L, SA-516-70, ρ 7850 → 3567.06 kg",
+            "provenance": [
+              {
+                "layer": "builtin",
+                "source": "materials"
+              }
+            ],
+            "buckets": {
+              "fabrication": true,
+              "empty": true,
+              "operating": true,
+              "shopHydro": true,
+              "siteHydro": true
+            },
+            "allowancePct": 0.1
+          }
+        ],
+        "weights": {
+          "fabrication": {
+            "modelled": 3567.06,
+            "allowance": 356.706,
+            "total": 3923.766
+          },
+          "empty": {
+            "modelled": 3567.06,
+            "allowance": 356.706,
+            "total": 3923.766
+          },
+          "operating": {
+            "modelled": 3567.06,
+            "allowance": 356.706,
+            "total": 3923.766
+          },
+          "shopHydro": {
+            "modelled": 3567.06,
+            "allowance": 356.706,
+            "total": 3923.766
+          },
+          "siteHydro": {
+            "modelled": 3567.06,
+            "allowance": 356.706,
+            "total": 3923.766
+          }
+        },
+        "diagnostics": [
+          {
+            "severity": "warning",
+            "code": "maturity-no-internals",
+            "message": "No internals modelled",
+            "sourceId": "01937a00-0000-7000-8000-000000000064"
+          }
+        ]
+      },
+      "contentHash": "sha256-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
+    }
+  ],
+  "docNumberPattern": "{PROJ}-{AREA}-{TAG}-WT-{REV}",
+  "notes": "Archived v1 document for migration tests (docs/DATA-MODEL.md §8). Do not edit."
+}

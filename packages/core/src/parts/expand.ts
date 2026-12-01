@@ -204,13 +204,13 @@ export interface ExpandedPart {
 }
 
 function issueDiagnostic(issue: PartIssue, idPrefix: string): Diagnostic {
-  return issue.primitiveId !== undefined && issue.param !== undefined
+  return issue.primitiveId !== undefined && (issue.param !== undefined || issue.qty)
     ? {
         severity: issue.severity,
         code: issue.code,
         message: issue.message,
         sourceId: `${idPrefix}:${issue.primitiveId}`,
-        path: `params.${issue.param}`,
+        path: issue.qty ? 'qty' : `params.${issue.param}`,
       }
     : {
         severity: issue.severity,
@@ -277,7 +277,28 @@ export function expandPart(
         params[cp.param] = ev.value;
       }
     }
-    const out: Primitive = { ...prim, id, params, qty: prim.qty * instance.qty };
+    let qty = typeof prim.qty === 'number' ? prim.qty : 0;
+    const cq = compiled.qty[index];
+    if (cq?.expr) {
+      const ev = evaluateExpression(cq.expr, scope);
+      for (const d of ev.diagnostics) {
+        diagnostics.push({
+          severity: d.severity,
+          code: d.code,
+          message: `Part "${p.name}", ${cq.label}: ${d.message}; the primitive is left out (qty 0).`,
+          sourceId: id,
+          path: 'qty',
+        });
+      }
+      const steps = [
+        printExpression(cq.expr),
+        printExpression(cq.expr, { values: scope }),
+        formatExprNumber(ev.value),
+      ];
+      basis.push(`${cq.label} = ${steps.filter((s, i) => i === 0 || s !== steps[i - 1]).join(' = ')}`);
+      qty = ev.diagnostics.length ? 0 : ev.value;
+    }
+    const out: Primitive = { ...prim, id, params, qty: qty * instance.qty };
     return out;
   });
 

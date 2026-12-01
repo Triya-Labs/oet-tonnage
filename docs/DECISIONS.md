@@ -264,3 +264,14 @@ Context: ADR-0022 had the nozzle builder read precomputed `studKg` and `nutKg` f
 - `DATASET_GROUPS.bolting.values` stays empty: either column set is valid, and the builder reports what is missing.
 
 Rejected: storing `studKg`/`nutKg` in the dataset (against the oet-datasets rule and fixes the density at carbon steel); a stud mass from the thread stress area (no source for it in the dataset; the difference is a few % on a minor line). No persisted shape changes, no migration. The synthetic test fixture changes to dimension columns; the `studKg`/`nutKg` fixture remains as `BOLTING_KG`.
+
+## ADR-0024 — Part primitive qty from an expression; schema v2 (2026-12-01, accepted)
+
+Context: `Primitive.qty` was a number in schema v1, so a part could not take a count from its inputs. KERNEL §4's built-in parts need one: a skirt's anchor chairs (count by OD class), a saddle's ribs by width, a lug set (issue #21). ROADMAP M2 item 7 builds on this. Decision (DATA-MODEL §6, KERNEL §15.1, §15.4):
+
+- **`PartPrimitiveSchema`** = `PrimitiveSchema` with `qty: ParamScalar`: a number, or an expression over the part's inputs (`n_chairs`, `2*n_ribs`, `-n_bolts` for holes). Only primitives inside a `Part` (scoped parts, snapshots' `resolved.parts`, packs, packages) widen; `LineItem.primitives`, `builtUp` and every evaluated result keep a numeric `qty`.
+- **Compile.** `compilePart` parses a string qty against the declared inputs; a problem is reported at `primitives.<i>.qty` (`CompiledPart.qty` holds the parsed expression per primitive).
+- **Expand.** `expandPart` evaluates the qty over the resolved inputs (after tables, so a table can drive the count), adds a basis line `<id>.qty = n_chairs = 8`, and multiplies by the instance qty. A qty that fails to evaluate is an error on the derived primitive (path `qty`) and the primitive gets qty 0, so it weighs nothing (a primitive has no unresolved-qty state for geometry/ to report). Any finite value is allowed, as for a numeric qty.
+- **Schema v2.** `CURRENT_SCHEMA_VERSION` = 2 with a no-op migration v1 → v2: every v1 document is a valid v2 document. The bump makes a v1 app refuse a v2 document as `newer-version` instead of failing on an expression qty. Archived fixture `reference-cases/fixtures/schema/v2/project.json` (a scoped part with `qty: "n"` and `"2*n"`); the v1 fixture keeps migrating.
+
+Rejected: folding the count into a dimension (`w: "w*n"`), which breaks the basis a checker recomputes; a separate `count` input on `PartInstance`, which the user would have to type and a table could not drive; leaving the schema version at 1 (a loosened field an older app cannot read is a shape change, kernel rules).

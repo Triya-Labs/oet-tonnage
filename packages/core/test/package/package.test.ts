@@ -4,6 +4,7 @@
 import { strFromU8, strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import {
+  CURRENT_SCHEMA_VERSION,
   PACKAGE_PATHS,
   PartSchema,
   buildPackage,
@@ -146,7 +147,7 @@ describe('buildPackage (self-containment)', () => {
     expect(manifest).toEqual({
       format: 'tonnage-package',
       formatVersion: 1,
-      schemaVersion: 1,
+      schemaVersion: CURRENT_SCHEMA_VERSION,
       appVersion: '0.1.0',
       kind: 'project',
       exportedAt: '2026-12-03T10:00:00Z',
