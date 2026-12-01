@@ -292,4 +292,56 @@ describe('end to end: a built-in part on an equipment (KERNEL §16.3 supports bu
     });
     expect(result.diagnostics.filter((d) => d.sourceId?.startsWith(SUP))).toEqual([]);
   });
+
+  it('an installed pack the project uses overrides a support default: chairs table → 6 anchor chairs (M4 acceptance)', () => {
+    // drumBody shell.OD = 2024 → built-in table `chairs` row 2000.001 → n_chairs 12 → 279.048744 kg (as above).
+    // The pack's `chairs` table (row 0 → n_chairs 6) replaces the part's table of that name (KERNEL §15.4):
+    //   gusset 0.15 × 0.3 × 0.02 × 7850 = 7.065 kg × 12          =  84.78
+    //   top    0.2 × 0.2 × 0.03 × 7850 = 9.42 kg × 6             =  56.52
+    //   hole   π/4·0.04² × 0.03 × 7850 = 0.295938 kg × −6        =  −1.775628
+    //   Σ = 84.78 + 56.52 − 1.775628                              = 139.524372 kg
+    const SUP = uid('5c');
+    const eq = equipment({
+      id: uid('e8'),
+      type: 'vessel-horizontal',
+      body: drumBody(),
+      supports: [{ id: SUP, part: { partId: 'builtin.anchor-chairs', partVersion: '1.0.0', qty: 1 } }],
+    });
+    const pack = {
+      id: 'acme-chairs',
+      name: 'ACME anchor chairs',
+      version: '1.0.0',
+      parts: [],
+      tables: [
+        { name: 'chairs', keyInput: 'D', mode: 'step' as const, rows: [{ key: 0, values: { n_chairs: 6 } }] },
+      ],
+      attribution: 'Test fixture, no real company standard.',
+    };
+    const env = {
+      materials: { families: FAMILIES, builtin: BUILTIN_SPECS, datasetVersion: '0.0.0-test' },
+      parts: { builtin: [...PARTS.values()] },
+      packs: [pack],
+    };
+    const chairs = (doc: ReturnType<typeof project>) => {
+      const { result } = evaluateEquipment(createEvaluationContext(doc, env), eq);
+      return result.lines.find((l) => l.sourceId === SUP)!;
+    };
+    // Installed but not used by the project: the built-in default stands.
+    close(chairs(project([eq])).finishedKg, 279.04874366438213);
+    // Used by the project (scoped.packs): the pack's table wins, and the line names the pack.
+    const used = chairs(
+      project([eq], {
+        scoped: {
+          parts: [],
+          datasetOverrides: [],
+          specs: [],
+          packs: [{ packId: 'acme-chairs', name: 'ACME anchor chairs', version: '1.0.0' }],
+        },
+      }),
+    );
+    close(used.finishedKg, 84.78 + 56.52 - 6 * (PI / 4) * 0.04 ** 2 * 0.03 * 7850); // 139.524372
+    expect(used.provenance).toContainEqual(
+      expect.objectContaining({ source: 'pack acme-chairs', layer: 'pack', rowId: 'chairs|0' }),
+    );
+  });
 });
