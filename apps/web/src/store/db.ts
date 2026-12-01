@@ -1,0 +1,227 @@
+// IndexedDB working copy (PRD §21, ARCHITECTURE §4, ADR-0028). Project documents are stored as they are
+// (a `ProjectDoc` carries its own `schemaVersion`) and every read goes through the kernel's `migrate()`, so an
+// older document opens and a broken one is refused with a reason instead of crashing the app. Rolling
+// backups keep the last `BACKUPS_KEPT` copies per project, at most one per `BACKUP_INTERVAL_MS`.
+import { migrate, type ProjectDoc } from '@oet/tonnage-core';
+import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
+
+export const DB_NAME = 'tonnage';
+/** IndexedDB layout version (object stores and indexes); bump with an upgrade step. */
+export const DB_VERSION = 1;
+/** Shape version of backup and meta records (project documents carry the kernel schema version). */
+export const BACKUP_SCHEMA_VERSION = 1;
+export const META_SCHEMA_VERSION = 1;
+
+/** Backups kept per project (PRD §21 "last N saves"). */
+export const BACKUPS_KEPT = 20;
+/** A save becomes a backup when the project's newest backup is at least this old, ms. */
+export const BACKUP_INTERVAL_MS = 5 * 60_000;
+
+export interface BackupRecord {
+  id?: number;
+  schemaVersion: number;
+  projectId: string;
+  /** ISO date-time of the save. */
+  savedAt: string;
+  /** The stored project, as saved (migrated on load). */
+  doc: unknown;
+}
+
+export interface MetaValues {
+  /** The project open when the app last ran. */
+  lastProjectId: string;
+  /** `navigator.storage.persist()` has been asked for (PRD §21: when the first project is created). */
+  persistRequested: boolean;
+}
+export type MetaKey = keyof MetaValues;
+
+interface MetaRecord {
+  key: string;
+  schemaVersion: number;
+  value: unknown;
+}
+
+interface TonnageSchema extends DBSchema {
+  /** Project documents by id; stored raw so a document from a newer schema is never rewritten. */
+  projects: { key: string; value: { id: string } & Record<string, unknown> };
+  backups: {
+    key: number;
+    value: BackupRecord;
+    indexes: { 'by-project': [string, string] };
+  };
+  meta: { key: string; value: MetaRecord };
+}
+
+export type TonnageDb = IDBPDatabase<TonnageSchema>;
+
+export function openTonnageDb(name: string = DB_NAME): Promise<TonnageDb> {
+  return openDB<TonnageSchema>(name, DB_VERSION, {
+    upgrade(db, oldVersion) {
+      if (oldVersion < 1) {
+        db.createObjectStore('projects', { keyPath: 'id' });
+        const backups = db.createObjectStore('backups', { keyPath: 'id', autoIncrement: true });
+        backups.createIndex('by-project', ['projectId', 'savedAt']);
+        db.createObjectStore('meta', { keyPath: 'key' });
+      }
+    },
+  });
+}
+
+const projectRange = (projectId: string) => IDBKeyRange.bound([projectId, ''], [projectId, '￿']);
+
+export interface SaveOptions {
+  /** Clock, ms since the epoch. */
+  now: number;
+  /** Back up regardless of the interval (before a restore, an import over the project, a wipe). */
+  forceBackup?: boolean | undefined;
+}
+
+/** Writes the project and, when due, a backup of it, in one transaction. */
+export async function saveProject(
+  db: TonnageDb,
+  doc: ProjectDoc,
+  { now, forceBackup = false }: SaveOptions,
+): Promise<{ backedUp: boolean }> {
+  const tx = db.transaction(['projects', 'backups'], 'readwrite');
+  const projects = tx.objectStore('projects');
+  const index = tx.objectStore('backups').index('by-project');
+  await projects.put(doc as unknown as TonnageSchema['projects']['value']);
+  const newest = await index.openCursor(projectRange(doc.id), 'prev');
+  const due = forceBackup || newest === null || now - Date.parse(newest.value.savedAt) >= BACKUP_INTERVAL_MS;
+  if (due) {
+    await tx.objectStore('backups').add({
+      schemaVersion: BACKUP_SCHEMA_VERSION,
+      projectId: doc.id,
+      savedAt: new Date(now).toISOString(),
+      doc,
+    });
+    // Prune: walk newest → oldest and delete past the limit.
+    let cursor = await index.openCursor(projectRange(doc.id), 'prev');
+    let seen = 0;
+    while (cursor) {
+      if (++seen > BACKUPS_KEPT) await cursor.delete();
+      cursor = await cursor.continue();
+    }
+  }
+  await tx.done;
+  return { backedUp: due };
+}
+
+/** Stores a document exactly as given (tests and importers of raw files; no validation). */
+export async function putRawProject(db: TonnageDb, raw: { id: string } & Record<string, unknown>): Promise<void> {
+  await db.put('projects', raw);
+}
+
+export type LoadResult =
+  | { ok: true; doc: ProjectDoc; migratedFrom: number | undefined }
+  | { ok: false; code: 'not-found' | 'not-an-object' | 'bad-schema-version' | 'newer-version' | 'no-migration-path' | 'migration-failed' | 'invalid'; message: string };
+
+function fromStored(raw: unknown): LoadResult {
+  const m = migrate(raw);
+  if (!m.ok) {
+    const detail = m.error.issues?.length
+      ? ` (${m.error.issues
+          .slice(0, 3)
+          .map((i) => `${i.path || '(root)'}: ${i.message}`)
+          .join('; ')})`
+      : '';
+    return { ok: false, code: m.error.code, message: `${m.error.message}${detail}` };
+  }
+  return { ok: true, doc: m.doc, migratedFrom: m.applied.length > 0 ? m.fromVersion : undefined };
+}
+
+/** Reads a project through `migrate()` (DATA-MODEL §8). The stored copy is not rewritten until the next save. */
+export async function loadProject(db: TonnageDb, id: string): Promise<LoadResult> {
+  const raw = await db.get('projects', id);
+  if (raw === undefined) return { ok: false, code: 'not-found', message: `No project ${id} in this browser.` };
+  return fromStored(raw);
+}
+
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  updatedAt: string;
+  equipmentCount: number;
+}
+
+/** Every stored project, most recently updated first. Unreadable records are listed by id. */
+export async function listProjects(db: TonnageDb): Promise<ProjectSummary[]> {
+  const all = await db.getAll('projects');
+  return all
+    .map((p) => ({
+      id: p.id,
+      name: typeof p['name'] === 'string' ? p['name'] : p.id,
+      updatedAt: typeof p['updatedAt'] === 'string' ? p['updatedAt'] : '',
+      equipmentCount: Array.isArray(p['equipment']) ? p['equipment'].length : 0,
+    }))
+    .sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0));
+}
+
+export async function deleteProject(db: TonnageDb, id: string): Promise<void> {
+  const tx = db.transaction(['projects', 'backups'], 'readwrite');
+  await tx.objectStore('projects').delete(id);
+  let cursor = await tx.objectStore('backups').index('by-project').openCursor(projectRange(id));
+  while (cursor) {
+    await cursor.delete();
+    cursor = await cursor.continue();
+  }
+  await tx.done;
+}
+
+export interface BackupSummary {
+  id: number;
+  projectId: string;
+  savedAt: string;
+  name: string;
+}
+
+/** A project's backups, newest first. */
+export async function listBackups(db: TonnageDb, projectId: string): Promise<BackupSummary[]> {
+  const records = await db.getAllFromIndex('backups', 'by-project', projectRange(projectId));
+  return records.reverse().map((r) => {
+    const doc = r.doc as { name?: unknown } | null;
+    return {
+      id: r.id!,
+      projectId: r.projectId,
+      savedAt: r.savedAt,
+      name: typeof doc?.name === 'string' ? doc.name : r.projectId,
+    };
+  });
+}
+
+export async function loadBackup(db: TonnageDb, backupId: number): Promise<LoadResult> {
+  const r = await db.get('backups', backupId);
+  if (r === undefined) return { ok: false, code: 'not-found', message: `No backup ${backupId}.` };
+  return fromStored(r.doc);
+}
+
+export async function getMeta<K extends MetaKey>(db: TonnageDb, key: K): Promise<MetaValues[K] | undefined> {
+  const r = await db.get('meta', key);
+  return r?.value as MetaValues[K] | undefined;
+}
+
+export async function setMeta<K extends MetaKey>(db: TonnageDb, key: K, value: MetaValues[K]): Promise<void> {
+  await db.put('meta', { key, schemaVersion: META_SCHEMA_VERSION, value });
+}
+
+/** The two `StorageManager` methods used, so tests can pass a stand-in. */
+export interface PersistApi {
+  persisted: () => Promise<boolean>;
+  persist: () => Promise<boolean>;
+}
+
+/**
+ * Asks the browser not to evict this origin's storage (PRD §21: when the first project is created).
+ * Browsers may grant silently, prompt, or refuse; the answer is only informative.
+ */
+export async function requestPersistence(
+  storage: PersistApi | undefined,
+): Promise<'granted' | 'denied' | 'unsupported'> {
+  if (!storage || typeof storage.persist !== 'function') return 'unsupported';
+  try {
+    if (await storage.persisted()) return 'granted';
+    return (await storage.persist()) ? 'granted' : 'denied';
+  } catch {
+    return 'unsupported';
+  }
+}
