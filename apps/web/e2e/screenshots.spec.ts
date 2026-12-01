@@ -11,19 +11,30 @@ for (const size of SIZES) {
     test(`workbench ${size.width}x${size.height} ${theme}`, async ({ page }) => {
       await page.setViewportSize(size);
       await page.goto('/');
-      // A project with two equipment, so the tree, header, tabs and live panel show their wired state.
+      if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      // A column from the quick-start dialog (M3.3): the dialog, then the Elements tab with the sketch.
       await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
       await page.getByRole('textbox', { name: 'Project name' }).fill('Hydrocracker revamp');
       await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
-      await page.getByRole('textbox', { name: 'Tag' }).fill('C-101');
+      const dialog = page.getByRole('dialog', { name: 'New equipment' });
+      await dialog.getByRole('textbox', { name: 'Tag' }).fill('C-101');
+      await dialog.getByRole('textbox', { name: /Inside diameter/ }).fill('1800');
+      await dialog.getByRole('textbox', { name: /Length TL–TL/ }).fill('24000');
+      await dialog.getByRole('textbox', { name: /Shell thickness/ }).fill('14');
+      await dialog.getByRole('textbox', { name: /Head thickness/ }).fill('16');
+      await dialog.getByRole('textbox', { name: /Insulation thickness/ }).fill('50');
+      await expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled();
+      await page.mouse.move(0, 0);
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `screenshots/quick-start-${size.width}x${size.height}-${theme}.png` });
+      await dialog.getByRole('button', { name: 'Create' }).click();
       await page.getByRole('textbox', { name: 'Service' }).fill('Debutaniser');
       await page.getByRole('combobox', { name: 'Maturity' }).selectOption('preliminary');
-      await page.getByRole('tab', { name: 'Nozzles' }).click();
       await expect(page.getByTestId('totals-strip').locator('dd[data-live="true"]')).toHaveCount(5);
       await expect(page.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
-      if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
-      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      await page.mouse.move(size.width / 2, size.height / 2); // no hover state on the toggle
+      // Hover the shell row so the sketch shows its highlighted element.
+      await page.getByRole('grid', { name: 'Elements' }).locator('[data-cell="2:2"]').hover();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: `screenshots/workbench-${size.width}x${size.height}-${theme}.png` });
     });

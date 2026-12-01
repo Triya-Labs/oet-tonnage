@@ -30,7 +30,7 @@ test('quick-start-to-five-weights', async ({ page }) => {
   const grid = page.getByRole('grid', { name: 'Elements' });
   // Head, shell (6000 − 2 × 50), head.
   await expect(grid.getByRole('row')).toHaveCount(4);
-  await expect(grid.locator('[data-cell="1:5"]')).toHaveText('5900');
+  await expect(grid.locator('[data-cell="1:4"]')).toHaveText('5900');
   // Five weights, live and non-zero; operating includes the insulation, hydrotest the water.
   for (const w of ['fabrication', 'empty', 'operating', 'shopHydro', 'siteHydro']) {
     const dd = page.getByTestId(`weight-${w}`).locator('dd');
@@ -43,12 +43,12 @@ test('quick-start-to-five-weights', async ({ page }) => {
   // Keyboard edit in the grid: shell thickness 12 → 16; the shell's weight and the fabrication total change.
   const fab = page.getByTestId('weight-fabrication').locator('dd span').first();
   const before = await fab.textContent();
-  const shellWeight = grid.locator('[data-cell="1:12"]');
+  const shellWeight = grid.locator('[data-cell="1:11"]');
   const weightBefore = await shellWeight.textContent();
-  await grid.locator('[data-cell="1:4"]').click();
+  await grid.locator('[data-cell="1:3"]').click();
   await page.keyboard.type('16');
   await page.keyboard.press('Enter');
-  await expect(grid.locator('[data-cell="1:4"]')).toHaveText('16.0');
+  await expect(grid.locator('[data-cell="1:3"]')).toHaveText('16.0');
   await expect(shellWeight).not.toHaveText(weightBefore!);
   await expect(fab).not.toHaveText(before!);
 
@@ -57,7 +57,7 @@ test('quick-start-to-five-weights', async ({ page }) => {
   await expect(page.locator('[data-testid="vessel-sketch"] path[data-hovered="true"]')).toHaveCount(1);
   await page.getByRole('tab', { name: 'Elements' }).focus();
   await page.keyboard.press('Control+z');
-  await expect(grid.locator('[data-cell="1:4"]')).toHaveText('12.0');
+  await expect(grid.locator('[data-cell="1:3"]')).toHaveText('12.0');
   await expect(fab).toHaveText(before!);
 });
 
@@ -72,8 +72,8 @@ test('elements-grid-adds-a-cone-by-keyboard', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(grid.locator('[data-cell="2:0"]')).toHaveText('Cone');
   // A cone gets a small end equal to its diameter; a horizontal stack cannot hold a cone, and the kernel says so.
-  await expect(grid.locator('[data-cell="2:3"]')).toHaveText('2000');
-  await expect(page.getByRole('main').getByRole('status').first()).toContainText('error');
+  await expect(grid.locator('[data-cell="2:6"]')).toHaveText('2000');
+  await expect(page.getByRole('main').getByText(/^[1-9]\d* errors ·/)).toBeVisible();
 });
 
 test('no-axe-violations-quick-start-and-elements', async ({ page }) => {

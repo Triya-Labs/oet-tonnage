@@ -441,6 +441,16 @@ Grid rates: item `kgPerM2`, else `preset('packing-support' | 'packing-holddown',
 - `:ladder` `fixed(height × kgPerM)`, `:cage` `fixed(height × cageKgPerM)` when given.
 - `clips`: part instance, line `<id>:clips`, path `platforms.<i>.clips`, the part's own category.
 
+### 16.8 Body layout: element elevations and the sketch outline (ADR-0032)
+
+`bodyLayout(body, settings?)` (evaluate/layout.ts) places the elements of a vessel or exchanger stack along the axis and returns the outside outline the sketch draws. It is pure geometry: no weight, not part of `ProjectResult` (so snapshots and their hashes are unchanged); the UI calls it next to the evaluation.
+
+- **Datum.** z = 0 is the first tangent line: the dish / straight-flange junction of the first element if it is a head, else the start of the first element. It is the datum of `LiquidSpec.levelMm` (bottom tangent line) and `PartInstance.elevation`. Vertical: bottom → top; horizontal: left → right.
+- **Additive stack** (ADR-0022). Each element starts where the previous one ends. Lengths: shell, spool, cone, skirt, girth flange `length` (absent → 0, `valid: false` except for the girth flange); head = straight flange + outside depth (inside depth + t, KERNEL §2.1); sphere shell = its OD. A head first in the stack has its dish below z = 0 and its straight flange above; any later head has its straight flange first, then the dish, and adds its tangent line.
+- **Skirts.** Skirts listed before the first other element hang below the datum, the nearest ending at z = 0: the skirt-to-head weld is taken at the bottom tangent line (the skirt overlaps the bottom dish). Later skirts stack like any element.
+- **Outline.** Outside radius against z, ascending, `OUTLINE_ARC_POINTS` (16) points per arc: shell/spool/skirt/girth flange a line at OD/2; cone and conical skirt from `diameter` (start) to `diameter2` (end); hemispherical head a circle of R + t about the tangent line; torispherical head the crown (Rc + t, centre on the axis at hc = √((Rc − rk)² − (R − rk)²)) and knuckle (rk + t, centre (R − rk, 0)) arcs, exact offsets, meeting at sin α = (R − rk)/(Rc − rk); 2:1 head an ellipse with semi-axes R + t and D/4 + t (an approximation used only for drawing); flat head a plate of thickness t. Radii and depths come from `headGeometry` (defaults Rc = D, rk = 0.06·D).
+- **Result.** `{ orientation, elements: [{ elementId, index, type, start, end, outline, valid }], tangentLines, min, max, maxRadius }`, mm. An element with missing or invalid dimensions is laid out with what is known (a refused head is a stub of its straight flange) and `valid: false`; the body builder reports the reason.
+
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 
 "Issue revision" freezes one equipment: its inputs, the resolved settings, part versions and dataset rows, and the full result. Pure: ids, timestamps and the engineer profile are passed in.

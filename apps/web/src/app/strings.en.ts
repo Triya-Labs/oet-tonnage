@@ -92,7 +92,7 @@ export const en = {
   'quickstart.material': 'Plate material',
   'quickstart.materialDefault': '{name} (project default)',
   'quickstart.support': 'Support',
-  'quickstart.support.skirt': 'Skirt with base ring and anchor chairs',
+  'quickstart.support.skirt': 'Skirt, base ring, anchor chairs',
   'quickstart.support.legs': 'Legs',
   'quickstart.support.lugs': 'Support lugs',
   'quickstart.support.saddles': 'Two saddles',
@@ -148,6 +148,7 @@ export const en = {
   'elements.col.material': 'Material',
   'elements.col.materialDescription': 'Plate spec of this element; empty uses the plate form-default.',
   'elements.formDefault': 'Form default',
+  'elements.formDefaultNamed': '{name} (default)',
   'elements.col.from': 'From',
   'elements.col.to': 'To',
   'elements.col.positionDescriptionVertical':

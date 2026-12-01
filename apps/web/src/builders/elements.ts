@@ -146,6 +146,23 @@ const BASIS_OPTIONS: readonly SelectOption[] = [
   { value: 'OD', label: 'OD', aliases: ['outside', 'o.d.'] },
 ];
 
+/** Column order of the Elements table. */
+export const COLUMN_ORDER = [
+  'type',
+  'diameterBasis',
+  'diameter',
+  'thickness',
+  'length',
+  'straightFlange',
+  'diameter2',
+  'crownRadius',
+  'knuckleRadius',
+  'from',
+  'to',
+  'weight',
+  'material',
+] as const;
+
 export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
   const { unitSystem, rounding } = o;
   const kernel = (row: Element, field: string) => o.kernel.get(row.id)?.get(field);
@@ -224,13 +241,13 @@ export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
       : undefined;
   };
 
-  return [
+  const columns: Column<Element>[] = [
     {
       ...selectColumn<Element>({
         id: 'type',
         field: 'type',
         header: t('elements.col.type'),
-        width: 168,
+        width: 152,
         options: ELEMENT_TYPE_OPTIONS,
         required: true,
         aliases: ['type', 'element type', 'item'],
@@ -244,7 +261,7 @@ export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
         field: 'diameterBasis',
         header: t('elements.col.basis'),
         description: t('elements.col.basisDescription'),
-        width: 64,
+        width: 56,
         options: BASIS_OPTIONS,
         required: true,
       }),
@@ -252,45 +269,45 @@ export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
     },
     lengthCol('diameter', {
       header: 'elements.col.diameter',
-      width: 96,
+      width: 84,
       required: true,
       aliases: ['dia', 'd', 'id', 'od'],
     }),
     lengthCol('diameter2', {
       header: 'elements.col.diameter2',
       description: 'elements.col.diameter2Description',
-      width: 88,
+      width: 80,
       aliases: ['d2'],
     }),
     lengthCol('thickness', {
       header: 'elements.col.thickness',
       description: 'elements.col.thicknessDescription',
-      width: 88,
+      width: 80,
       required: true,
       aliases: ['t', 'thk'],
     }),
     lengthCol('length', {
       header: 'elements.col.length',
       description: 'elements.col.lengthDescription',
-      width: 96,
+      width: 88,
       aliases: ['l', 'height', 'h'],
     }),
     lengthCol('straightFlange', {
       header: 'elements.col.straightFlange',
       description: 'elements.col.straightFlangeDescription',
-      width: 96,
+      width: 84,
       aliases: ['sf'],
     }),
     lengthCol('crownRadius', {
       header: 'elements.col.crownRadius',
       description: 'elements.col.crownRadiusDescription',
-      width: 84,
+      width: 76,
       aliases: ['rc', 'crown radius'],
     }),
     lengthCol('knuckleRadius', {
       header: 'elements.col.knuckleRadius',
       description: 'elements.col.knuckleRadiusDescription',
-      width: 84,
+      width: 76,
       aliases: ['rk', 'knuckle radius'],
     }),
     {
@@ -299,14 +316,16 @@ export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
         field: 'materialSpecId',
         header: t('elements.col.material'),
         description: t('elements.col.materialDescription'),
-        width: 152,
+        width: 176,
         options: specOptions,
         aliases: ['moc', 'spec'],
       }),
       format: (value) =>
         typeof value === 'string'
           ? (specOptions.find((s) => s.value === value)?.label ?? value)
-          : `${t('elements.formDefault')}${o.formDefaultName ? ` (${o.formDefaultName})` : ''}`,
+          : o.formDefaultName
+            ? tf('elements.formDefaultNamed', { name: o.formDefaultName })
+            : t('elements.formDefault'),
       set: (row, value) => {
         if (typeof value === 'string' && value !== '') return { ...row, materialSpecId: value };
         const { materialSpecId: _drop, ...rest } = row;
@@ -318,7 +337,7 @@ export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
       header: t('elements.col.from'),
       unit: unitLabel('length', unitSystem),
       description: positionDescription,
-      width: 84,
+      width: 76,
       get: (row) => position(row)?.start ?? null,
       format: (v) => (typeof v === 'number' ? fmtLen(v) : '—'),
       basis: positionBasis,
@@ -328,7 +347,7 @@ export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
       header: t('elements.col.to'),
       unit: unitLabel('length', unitSystem),
       description: positionDescription,
-      width: 84,
+      width: 76,
       get: (row) => position(row)?.end ?? null,
       format: (v) => (typeof v === 'number' ? fmtLen(v) : '—'),
       basis: positionBasis,
@@ -338,11 +357,13 @@ export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
       header: t('elements.col.weight'),
       unit: unitLabel('itemMass', unitSystem),
       description: t('elements.col.weightDescription'),
-      width: 92,
+      width: 84,
       get: (row) => o.lines.get(row.id)?.finishedKg ?? null,
       format: (v) =>
         typeof v === 'number' ? display(v, 'itemMass', unitSystem, rounding ? { rounding } : {}).text : '—',
       basis: (row) => o.lines.get(row.id)?.basis,
     }),
   ];
+  // Dimensions in datasheet order, computed values next, material last.
+  return COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!);
 }

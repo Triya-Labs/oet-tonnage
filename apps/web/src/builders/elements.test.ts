@@ -155,7 +155,7 @@ describe('element columns', () => {
 
   it('material: empty shows the form default; picking a spec sets it, clearing removes it', () => {
     const m = columns()('material');
-    expect(formatCell(m, head)).toBe('Form default (SA-516 Gr.70)');
+    expect(formatCell(m, head)).toBe('SA-516 Gr.70 (default)');
     expect(parseCell(m, 'CS', head)).toEqual({ ok: true, value: 'sa-516-70' });
     const set = m.set!(head, 'sa-240-316-316l');
     expect(set.materialSpecId).toBe('sa-240-316-316l');
