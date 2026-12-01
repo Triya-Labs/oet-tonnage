@@ -68,16 +68,18 @@ export interface CreateProjectOptions {
   /** ISO date-time. */
   now: string;
   name: string;
+  /** Default 'metric'. */
+  unitSystem?: ProjectDoc['unitSystem'];
 }
 
-export function createProject({ newId, now, name }: CreateProjectOptions): ProjectDoc {
+export function createProject({ newId, now, name, unitSystem = 'metric' }: CreateProjectOptions): ProjectDoc {
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     id: newId(),
     name,
     createdAt: now,
     updatedAt: now,
-    unitSystem: 'metric',
+    unitSystem,
     subCategories: DEFAULT_SUB_CATEGORIES.map((n, order) => ({ id: newId(), name: n, order })),
     settings: defaultSettings(),
     equipment: [],

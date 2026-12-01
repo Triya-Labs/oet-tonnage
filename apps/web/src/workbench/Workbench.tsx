@@ -1,7 +1,9 @@
 // The three-pane workbench (PRD §22, docs/UI-DESIGN.md §2): project tree · equipment editor · live panel.
 import { useEffect } from 'react';
 import { QuickStartDialog } from '../builders/QuickStartDialog';
-import { useProjectStore } from '../store/project';
+import { HomeScreen } from '../home/HomeScreen';
+import { SettingsDialog } from '../settings/SettingsDialog';
+import { selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { Notices } from '../package/Notices';
 import { PackageDialogs } from '../package/PackageDialogs';
@@ -48,6 +50,9 @@ export function Workbench() {
   const treeOpen = useUiStore((s) => s.treeOpen);
   const setTreeOpen = useUiStore((s) => s.setTreeOpen);
   const quickStart = useUiStore((s) => s.quickStart);
+  const settingsOpen = useUiStore((s) => s.settingsOpen);
+  const homeOpen = useUiStore((s) => s.homeOpen);
+  const hasProject = useProjectStore((s) => selectDoc(s) !== null);
   useUndoShortcuts();
 
   useEffect(() => {
@@ -66,8 +71,13 @@ export function Workbench() {
       <TopBar className={styles.topbar} />
       <ProjectTree className={styles.tree} />
       <Notices className={styles.notices} />
-      <EquipmentEditor className={styles.editor} />
+      {hasProject && !homeOpen ? (
+        <EquipmentEditor className={styles.editor} />
+      ) : (
+        <HomeScreen className={styles.editor} />
+      )}
       <LivePanel id={LIVE_PANEL_ID} className={styles.live} />
+      {settingsOpen && <SettingsDialog />}
       {quickStart && <QuickStartDialog key={quickStart.subCategoryId ?? ''} />}
       {(livePanelOpen || treeOpen) && (
         <div

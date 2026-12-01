@@ -225,8 +225,6 @@ export const en = {
   'sketch.overall': 'TL–TL {tl} {unit} · overall {overall} {unit}',
   'sketch.overallNoTl': 'Overall {overall} {unit}',
   'sketch.element': '{type} {n}',
-  'editor.noProjectTitle': 'No project open',
-  'editor.noProjectHint': 'Create a project to start estimating. It is saved in this browser as you work.',
   'editor.noEquipmentTitle': 'No equipment selected',
   'editor.noEquipmentHint': 'Add an equipment, or pick one in the project tree.',
   'editor.diagnostics': '{errors} errors · {warnings} warnings',

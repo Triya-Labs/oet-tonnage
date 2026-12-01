@@ -86,7 +86,9 @@ for (const size of SIZES) {
       await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
       await page.getByRole('textbox', { name: 'Project name' }).fill('Hydrocracker revamp');
       await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
-      await page.getByRole('textbox', { name: 'Tag' }).fill('V-101');
+      const quickStart = page.getByRole('dialog', { name: 'New equipment' });
+      await quickStart.getByRole('textbox', { name: 'Tag' }).fill('V-101');
+      await quickStart.getByRole('button', { name: 'Create' }).click();
       await expect(page.getByTestId('totals-strip').locator('dd[data-live="true"]')).toHaveCount(5);
       if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
@@ -339,6 +341,32 @@ for (const size of SIZES) {
       await ins.locator('[data-cell="0:1"]').hover();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: `screenshots/insulation-${size.width}x${size.height}-${theme}.png` });
+    });
+  }
+}
+
+// Home screen and settings dialog (M3 item 10).
+for (const size of SIZES) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`home-settings ${size.width}x${size.height} ${theme}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      for (const name of ['Hydrocracker revamp', 'Gas plant drums']) {
+        await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+        await page.getByRole('textbox', { name: 'Project name' }).fill(name);
+        await expect(page.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
+        await page.getByTestId('home-toggle').click();
+      }
+      if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await page.mouse.move(0, size.height - 1);
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `screenshots/home-${size.width}x${size.height}-${theme}.png` });
+      await page.getByRole('button', { name: 'Settings' }).click();
+      await expect(page.getByTestId('settings-datasets')).toBeVisible();
+      await page.screenshot({
+        path: `screenshots/settings-dialog-${size.width}x${size.height}-${theme}.png`,
+      });
     });
   }
 }

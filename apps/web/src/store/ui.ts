@@ -4,6 +4,7 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+export type DefaultUnitSystem = 'metric' | 'imperial';
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
 
@@ -19,11 +20,21 @@ interface UiState {
   livePanelOpen: boolean;
   /** Project-tree drawer, only used at widths ≤1366 px where the tree is an icon rail. */
   treeOpen: boolean;
+  /** New projects start in this unit system (PRD §21 universal settings). */
+  defaultUnitSystem: DefaultUnitSystem;
+  /** The Home screen is shown over the open project (with no project open it is always shown). Not persisted. */
+  homeOpen: boolean;
+  /** Settings dialog (gear icon). Not persisted. */
+  settingsOpen: boolean;
   /** Quick-start dialog: open with the sub-category the equipment goes to (undefined → the default). */
   quickStart: { subCategoryId: string | undefined } | null;
   /** Element (or other row) hovered in the sketch or a table, highlighted in both. Not persisted. */
   hoveredRowId: string | undefined;
   toggleTheme: (systemPrefersDark: boolean) => void;
+  setTheme: (theme: ThemePreference) => void;
+  setDefaultUnitSystem: (system: DefaultUnitSystem) => void;
+  setHomeOpen: (open: boolean) => void;
+  setSettingsOpen: (open: boolean) => void;
   openQuickStart: (subCategoryId?: string) => void;
   closeQuickStart: () => void;
   setHoveredRowId: (id: string | undefined) => void;
@@ -40,6 +51,9 @@ export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
       theme: 'light',
+      defaultUnitSystem: 'metric',
+      homeOpen: false,
+      settingsOpen: false,
       livePanelOpen: false,
       treeOpen: false,
       quickStart: null,
@@ -47,6 +61,11 @@ export const useUiStore = create<UiState>()(
       openQuickStart: (subCategoryId) => set({ quickStart: { subCategoryId }, treeOpen: false }),
       closeQuickStart: () => set({ quickStart: null }),
       setHoveredRowId: (id) => set((s) => (s.hoveredRowId === id ? s : { hoveredRowId: id })),
+      setTheme: (theme) => set({ theme }),
+      setDefaultUnitSystem: (defaultUnitSystem) => set({ defaultUnitSystem }),
+      setHomeOpen: (homeOpen) =>
+        set(homeOpen ? { homeOpen, treeOpen: false, livePanelOpen: false } : { homeOpen }),
+      setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
       toggleTheme: (systemPrefersDark) =>
         set((s) => ({ theme: resolveTheme(s.theme, systemPrefersDark) === 'dark' ? 'light' : 'dark' })),
       setLivePanelOpen: (open) => set({ livePanelOpen: open, ...(open ? { treeOpen: false } : {}) }),
@@ -56,7 +75,7 @@ export const useUiStore = create<UiState>()(
       name: UI_STORAGE_KEY,
       version: UI_SCHEMA_VERSION,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ theme: s.theme }),
+      partialize: (s) => ({ theme: s.theme, defaultUnitSystem: s.defaultUnitSystem }),
     },
   ),
 );

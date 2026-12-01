@@ -17,7 +17,6 @@ import { EDITOR_TABS, selectDoc, selectEquipment, useProjectStore, type EditorTa
 import { formatSummaryMass } from './format';
 import { IconButton } from './IconButton';
 import { ImportPackageButton } from '../package/ImportPackageButton';
-import { NewProjectButton } from './NewProjectButton';
 import { RevisionsButton } from '../revisions/RevisionsButton';
 import { WEIGHT_KINDS } from './weights';
 import styles from './EquipmentEditor.module.css';
@@ -212,18 +211,6 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
 
   return (
     <main className={`${styles.editor} ${className ?? ''}`} aria-label={t('editor.title')}>
-      {!doc && (
-        <Empty
-          title={t('editor.noProjectTitle')}
-          hint={t('editor.noProjectHint')}
-          action={
-            <>
-              <NewProjectButton />
-              <ImportPackageButton />
-            </>
-          }
-        />
-      )}
       {doc && !equipment && (
         <Empty
           title={t('editor.noEquipmentTitle')}

@@ -5,6 +5,7 @@ import { sectionStrings } from '../builders/sectionStrings.en';
 import { packageStrings } from '../package/strings.en';
 import { reportStrings } from '../reports/strings.en';
 import { revisionStrings } from '../revisions/strings.en';
+import { homeStrings } from '../home/strings.en';
 import { en } from './strings.en';
 
 const strings = {
@@ -14,6 +15,7 @@ const strings = {
   ...revisionStrings,
   ...sectionStrings,
   ...nozzleTabStrings,
+  ...homeStrings,
 };
 
 export type StringKey = keyof typeof strings;

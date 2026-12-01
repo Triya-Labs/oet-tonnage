@@ -26,7 +26,8 @@ test('empty-workbench-shell', async ({ page, baseURL }) => {
   await expect(page).toHaveTitle('Tonnage');
   await expect(page.getByRole('banner')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Project tree' })).toBeVisible();
-  await expect(page.getByRole('main', { name: 'Equipment editor' })).toBeVisible();
+  // No project yet: the Home screen takes the editor's place.
+  await expect(page.getByRole('main', { name: 'Home' })).toBeVisible();
   await expect(page.getByRole('complementary', { name: 'Live panel' })).toBeVisible();
   await expect(page.getByTestId('weight-fabrication')).toContainText('—');
   // The CSP from vite.config.ts is in the served page.
@@ -56,6 +57,7 @@ test('theme-toggle', async ({ page }) => {
 test('laptop-width-collapses-tree-and-docks-totals', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
+  await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
   const tree = page.getByRole('navigation', { name: 'Project tree' });
   expect((await tree.boundingBox())?.width).toBe(48);
   // Live panel is a closed drawer; the five totals stay on screen in the strip.
@@ -91,6 +93,6 @@ test('works-offline-after-first-load', async ({ page, context }) => {
   });
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('main', { name: 'Equipment editor' })).toBeVisible();
+  await expect(page.getByRole('main', { name: 'Home' })).toBeVisible();
   await context.setOffline(false);
 });
