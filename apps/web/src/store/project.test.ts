@@ -1,0 +1,144 @@
+import { ProjectDocSchema } from '@oet/tonnage-core';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { configureProjectStore, selectDoc, selectEquipment, useProjectStore } from './project';
+
+let clock: number;
+function setup() {
+  clock = Date.parse('2026-12-01T10:00:00Z');
+  let n = 0;
+  configureProjectStore({
+    now: () => clock,
+    newId: () => `0190a1b2-0000-7000-8000-${(++n).toString(16).padStart(12, '0')}`,
+  });
+  useProjectStore.getState().close();
+}
+const s = () => useProjectStore.getState();
+
+describe('project store', () => {
+  beforeEach(setup);
+
+  it('starts with no project open', () => {
+    expect(selectDoc(s())).toBeNull();
+    expect(s().canUndo).toBe(false);
+  });
+
+  it('creates a valid project and opens it with an empty history', () => {
+    const doc = s().newProject('Refinery revamp');
+    expect(ProjectDocSchema.safeParse(doc).success).toBe(true);
+    expect(selectDoc(s())).toBe(doc);
+    expect(s().canUndo).toBe(false);
+  });
+
+  it('adds equipment to the first sub-category, selects it and numbers tags', () => {
+    const doc = s().newProject('P');
+    const id1 = s().addEquipment();
+    const id2 = s().addEquipment();
+    const now = selectDoc(s())!;
+    expect(now.equipment.map((e) => e.tag)).toEqual(['EQ-1', 'EQ-2']);
+    expect(now.equipment[0]!.subCategoryId).toBe(doc.subCategories[0]!.id);
+    expect(s().selectedEquipmentId).toBe(id2);
+    expect(selectEquipment(s())!.id).toBe(id2);
+    expect(id1).not.toBe(id2);
+  });
+
+  it('adds equipment to the sub-category asked for', () => {
+    const doc = s().newProject('P');
+    const sub = doc.subCategories[2]!.id;
+    s().addEquipment(sub);
+    expect(selectDoc(s())!.equipment[0]!.subCategoryId).toBe(sub);
+  });
+
+  it('stamps updatedAt on every edit with the injected clock', () => {
+    s().newProject('P');
+    clock += 60_000;
+    s().addEquipment();
+    expect(selectDoc(s())!.updatedAt).toBe('2026-12-01T10:01:00.000Z');
+  });
+
+  it('undoes and redoes edits; an edit leaves untouched branches shared (structural sharing)', () => {
+    const doc = s().newProject('P');
+    const id = s().addEquipment();
+    const afterAdd = selectDoc(s())!;
+    clock += 5000;
+    s().updateEquipment(id, { qty: 3 });
+    const afterQty = selectDoc(s())!;
+    expect(afterQty.settings).toBe(doc.settings);
+    expect(afterQty.equipment[0]!.qty).toBe(3);
+
+    s().undo();
+    expect(selectDoc(s())).toBe(afterAdd);
+    expect(s().canRedo).toBe(true);
+    s().undo();
+    expect(selectDoc(s())).toBe(doc);
+    expect(s().canUndo).toBe(false);
+    s().redo();
+    s().redo();
+    expect(selectDoc(s())).toBe(afterQty);
+  });
+
+  it('typing in one field within a second is one undo step', () => {
+    s().newProject('P');
+    const id = s().addEquipment();
+    const before = selectDoc(s())!;
+    clock += 5000;
+    for (const tag of ['V', 'V-', 'V-1', 'V-10', 'V-101']) {
+      s().updateEquipment(id, { tag }, 'tag');
+      clock += 200;
+    }
+    expect(selectEquipment(s())!.tag).toBe('V-101');
+    s().undo();
+    expect(selectDoc(s())).toBe(before);
+  });
+
+  it('an edit that changes nothing adds no undo step', () => {
+    s().newProject('P');
+    const id = s().addEquipment();
+    clock += 5000;
+    const before = selectDoc(s());
+    s().updateEquipment(id, { tag: 'EQ-1' });
+    expect(selectDoc(s())).toBe(before);
+  });
+
+  it('removes equipment and moves the selection to a neighbour; undo brings it back', () => {
+    s().newProject('P');
+    const a = s().addEquipment();
+    const b = s().addEquipment();
+    s().removeEquipment(b);
+    expect(selectDoc(s())!.equipment.map((e) => e.id)).toEqual([a]);
+    expect(s().selectedEquipmentId).toBe(a);
+    s().undo();
+    expect(selectDoc(s())!.equipment.map((e) => e.id)).toEqual([a, b]);
+  });
+
+  it('a selected equipment that undo removed is no longer selected', () => {
+    s().newProject('P');
+    s().addEquipment();
+    s().undo();
+    expect(selectEquipment(s())).toBeNull();
+  });
+
+  it('opening a project resets history and selects its first equipment', () => {
+    const first = s().newProject('P');
+    s().addEquipment();
+    const withEq = selectDoc(s())!;
+    s().open(first);
+    expect(s().canUndo).toBe(false);
+    expect(s().selectedEquipmentId).toBeNull();
+    s().open(withEq);
+    expect(s().selectedEquipmentId).toBe(withEq.equipment[0]!.id);
+  });
+
+  it('renames the project', () => {
+    s().newProject('P');
+    s().renameProject('Q');
+    expect(selectDoc(s())!.name).toBe('Q');
+    s().renameProject('  ');
+    expect(selectDoc(s())!.name).toBe('Q'); // names are labels: never empty
+  });
+
+  it('keeps the active editor tab per session', () => {
+    expect(s().activeTab).toBe('elements');
+    s().setActiveTab('nozzles');
+    expect(s().activeTab).toBe('nozzles');
+  });
+});
