@@ -246,6 +246,25 @@ export {
   type PrimitiveGeometry,
   type SectionRow,
 } from './geometry/primitives';
+export {
+  DEFAULT_HEAD_BLANK,
+  HEAD_TYPES,
+  circleSegmentAreaMm2,
+  headGeometry,
+  headHorizontalVolumeM3,
+  headVolumeFromApexM3,
+  vesselCompartment,
+  type HeadBlankFactors,
+  type HeadGeometry,
+  type HeadInput,
+  type HeadMeasures,
+  type HeadOptions,
+  type HeadType,
+  type StackSegment,
+  type VesselCompartment,
+  type VesselCompartmentResult,
+  type VesselStack,
+} from './geometry/heads';
 
 // ── materials/: family → spec × form, form-defaults, equivalents, resolution (docs/KERNEL.md §14) ──
 export {
