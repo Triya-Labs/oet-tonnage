@@ -511,23 +511,32 @@ export {
   type SoftItem,
 } from './evaluate/index';
 
-// ── exchanger/: TEMA type, default stack, outer tube limit (docs/KERNEL.md §6, ADR-0055) ────────────────
+// ── exchanger/: TEMA type, default stack, OTL, bundle hardware (docs/KERNEL.md §6, ADR-0055, ADR-0057) ──
 export {
+  BUNDLE_LINE,
+  BUNDLE_PARTS,
   DEFAULT_TEMA_STACK,
   OTL_PRESET_KEY,
   TEMA_FRONT,
   TEMA_NAMES,
   TEMA_REAR,
   TEMA_SHELL,
+  bundleHardwareDiagnostics,
+  bundleHardwareItems,
+  bundleLineId,
   exchangerOtl,
+  exchangerTubeDims,
   otlClearanceMm,
   parseTema,
   temaConfig,
+  temaDefaultBundleParts,
   temaDefaultStack,
   temaDefaultTubesheets,
   temaDiagnostics,
   temaTubesheetTypes,
+  type BundleLineKey,
   type ExchangerOtl,
+  type ExchangerTubeDims,
   type OtlClearanceRow,
   type TemaConfig,
   type TemaFront,

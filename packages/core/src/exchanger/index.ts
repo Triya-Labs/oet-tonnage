@@ -1,4 +1,5 @@
-// Exchanger specifics (docs/KERNEL.md §6, ADR-0055): TEMA type, default stack, outer tube limit.
+// Exchanger specifics (docs/KERNEL.md §6, ADR-0055, ADR-0057): TEMA type, default stack, outer tube limit,
+// bundle hardware.
 export {
   DEFAULT_TEMA_STACK,
   OTL_PRESET_KEY,
@@ -23,3 +24,14 @@ export {
   type TubesheetType,
 } from './tema';
 export { exchangerOtl, otlClearanceMm, type ExchangerOtl, type OtlClearanceRow } from './otl';
+export {
+  BUNDLE_LINE,
+  BUNDLE_PARTS,
+  bundleHardwareDiagnostics,
+  bundleHardwareItems,
+  bundleLineId,
+  exchangerTubeDims,
+  temaDefaultBundleParts,
+  type BundleLineKey,
+  type ExchangerTubeDims,
+} from './hardware';
