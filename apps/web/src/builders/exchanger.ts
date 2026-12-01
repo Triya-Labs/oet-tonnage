@@ -96,6 +96,26 @@ export function firstShell(
 }
 
 /**
+ * The shell side as "Apply TEMA defaults" and the kettle template size it: the first shell's ID and thickness,
+ * the length from the first to the last `shell` element (a kettle's port shell + cone + kettle shell; one shell
+ * otherwise), and the last shell's ID when it is larger (a kettle's). null when there is no shell.
+ */
+export function shellSide(
+  elements: readonly Element[],
+): { id: number; thickness: number; length: number; kettleId?: number } | null {
+  const first = firstShell(elements);
+  if (!first) return null;
+  const from = elements.findIndex((e) => e.type === 'shell');
+  let to = from;
+  elements.forEach((e, i) => {
+    if (e.type === 'shell') to = i;
+  });
+  const length = elements.slice(from, to + 1).reduce((a, e) => a + (e.length ?? 0), 0);
+  const last = firstShell([elements[to]!])!;
+  return last.id > first.id ? { ...first, length, kettleId: last.id } : { ...first, length };
+}
+
+/**
  * What "Apply TEMA defaults" would do, as text for the confirm step and the hint beside it: the type's
  * designation and what changes. `null` when the letters are not TEMA letters.
  */
@@ -121,7 +141,8 @@ export interface TemaApplyResult {
 
 /**
  * The body with the default stack, tubesheets and U-tube flag of its TEMA letters (PRD §9.1, ADR-0055):
- * elements are replaced (the first shell's ID, thickness and length seed them), tubesheets take the thickness of
+ * elements are replaced (`shellSide` seeds them: the first shell's ID and thickness, the shell-side length, and a
+ * kettle's larger ID when the type is still K), tubesheets take the thickness of
  * the first existing one (else `DEFAULT_TUBESHEET_THICKNESS_MM`), `tubes.uTube` follows the rear head, and a
  * longitudinal baffle is seeded for F/G/H when none is entered. With `partVersion`, the floating head cover and
  * backing ring become those the type implies (S: both, T: the cover, others: none; ADR-0057). Other hardware
@@ -136,12 +157,18 @@ export function applyTemaDefaults(
   const p = parseTema(body.tema);
   const config = temaConfig(body.tema);
   if (!config || !p.rear) return { ok: false, message: t('exchanger.apply.letters') };
-  const shell = firstShell(body.elements);
+  const shell = shellSide(body.elements);
   if (!shell || !(shell.id > 0) || !(shell.thickness > 0) || !(shell.length > 0)) {
     return { ok: false, message: t('exchanger.apply.noShell') };
   }
   const stack = temaDefaultStack(
-    { tema: body.tema, shellId: shell.id, shellThickness: shell.thickness, shellLength: shell.length },
+    {
+      tema: body.tema,
+      shellId: shell.id,
+      shellThickness: shell.thickness,
+      shellLength: shell.length,
+      ...(config.kettle && shell.kettleId !== undefined ? { kettleId: shell.kettleId } : {}),
+    },
     newId,
   );
   const sheet = body.tubesheets[0]?.thickness ?? DEFAULT_TUBESHEET_THICKNESS_MM;
