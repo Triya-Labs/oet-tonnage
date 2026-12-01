@@ -30,6 +30,8 @@ interface UiState {
   tourStep: number | null;
   /** Settings dialog (gear icon). Not persisted. */
   settingsOpen: boolean;
+  /** Library dialog (ADR-0049). Not persisted. */
+  libraryOpen: boolean;
   /** Quick-start dialog: open with the sub-category the equipment goes to (undefined → the default). */
   quickStart: { subCategoryId: string | undefined } | null;
   /** Element (or other row) hovered in the sketch or a table, highlighted in both. Not persisted. */
@@ -39,6 +41,7 @@ interface UiState {
   setDefaultUnitSystem: (system: DefaultUnitSystem) => void;
   setHomeOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
+  setLibraryOpen: (open: boolean) => void;
   startTour: () => void;
   /** Goes to `step`; past the last step (or below 0 → 0) ends the tour. */
   goToTourStep: (step: number, stepCount: number) => void;
@@ -63,6 +66,7 @@ export const useUiStore = create<UiState>()(
       defaultUnitSystem: 'metric',
       homeOpen: false,
       settingsOpen: false,
+      libraryOpen: false,
       tourDone: false,
       tourStep: null,
       livePanelOpen: false,
@@ -77,6 +81,9 @@ export const useUiStore = create<UiState>()(
       setHomeOpen: (homeOpen) =>
         set(homeOpen ? { homeOpen, treeOpen: false, livePanelOpen: false } : { homeOpen }),
       setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+      // The library opens over the workbench; opening it from Settings closes Settings.
+      setLibraryOpen: (libraryOpen) =>
+        set(libraryOpen ? { libraryOpen, settingsOpen: false } : { libraryOpen }),
       startTour: () => set({ tourStep: 0, homeOpen: false, treeOpen: false, livePanelOpen: false }),
       goToTourStep: (step, stepCount) =>
         set(step >= stepCount ? { tourStep: null, tourDone: true } : { tourStep: Math.max(0, step) }),

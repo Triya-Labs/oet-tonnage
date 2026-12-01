@@ -2,6 +2,8 @@ import type { EvaluationEnvironment } from '@oet/tonnage-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { loadEnvironment } from '../datasets/environment';
 import { equipmentResult, startEvaluation, useEvaluationStore } from './evaluation';
+import { testPart, testSpec } from '../library/fixtures';
+import { useLibraryStore } from './library';
 import { configureProjectStore, useProjectStore } from './project';
 
 const p = () => useProjectStore.getState();
@@ -17,6 +19,7 @@ beforeEach(() => {
     newId: () => `0190a1b2-0000-7000-8000-${(++n).toString(16).padStart(12, '0')}`,
   });
   p().close();
+  useLibraryStore.setState({ parts: [], specs: [], overrides: [] });
 });
 afterEach(() => {
   stop?.();
@@ -73,5 +76,42 @@ describe('live evaluation', () => {
     await tick(5);
     expect(e().envStatus).toBe('ready');
     expect(e().result?.equipment).toHaveLength(1);
+  });
+
+  it('evaluates with the user library as the library layer and re-evaluates when it changes', async () => {
+    stop = startEvaluation({ delayMs: 0, load: async () => ({ env: {}, diagnostics: [] }) });
+    p().newProject('P');
+    const id = p().addEquipment();
+    p().updateEquipment(id, {
+      body: { kind: 'custom', lump: { fabrication: 0 } },
+      attachments: [
+        {
+          id: '0190a1b2-0000-7000-8000-0000000000f1',
+          part: { partId: 'acme.lug', partVersion: '1.0.0', qty: 2 },
+        },
+      ],
+    });
+    await tick(5);
+    // Not in any layer yet: the kernel reports the part as not found and adds nothing.
+    let r = equipmentResult(e().result, id)!;
+    expect(r.diagnostics.some((d) => d.code === 'part.not-found')).toBe(true);
+    expect(e().env!.parts).toBeUndefined();
+
+    // The library gains the part (one fixed 50 kg primitive): 2 instances × 50 kg = 100 kg fabrication.
+    useLibraryStore.setState({ parts: [testPart({ scope: 'library' })] });
+    await tick(5);
+    r = equipmentResult(e().result, id)!;
+    expect(r.weights.fabrication!.modelled).toBe(100);
+    expect(e().env!.parts!.library!.map((x) => x.id)).toEqual(['acme.lug']);
+    expect(r.parts?.map((u) => u.layer)).toEqual(['library']);
+
+    // Library specs arrive as env.materials.library; removing everything restores the base environment.
+    useLibraryStore.setState({ parts: [], specs: [testSpec({ scope: 'library' })] });
+    await tick(5);
+    expect(e().env!.materials!.library!.map((x) => x.id)).toEqual(['acme.cs-plate']);
+    useLibraryStore.setState({ specs: [] });
+    await tick(5);
+    expect(e().env!.materials).toBeUndefined();
+    expect(equipmentResult(e().result, id)!.weights.fabrication!.modelled).toBe(0);
   });
 });

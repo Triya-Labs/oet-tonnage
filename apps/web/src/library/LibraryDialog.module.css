@@ -1,0 +1,122 @@
+/* Library dialog (ADR-0049). Tokens from styles/tokens.css; buttons match the Settings dialog. */
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-12);
+}
+
+.select,
+.search input {
+  height: 32px;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.search {
+  flex: 1;
+  min-width: 180px;
+}
+
+.select:focus-visible,
+.search input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+/* The table scrolls inside its box; the dialog body keeps the filters and actions in view. */
+.table {
+  display: flex;
+  flex-direction: column;
+  height: min(420px, 50dvh);
+  min-height: 160px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.count {
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.primary,
+.secondary,
+.dangerButton {
+  height: 28px;
+  padding: 0 var(--sp-12);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.primary {
+  border: 0;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.secondary {
+  border: var(--hairline) solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.secondary:hover:not(:disabled) {
+  background: var(--surface-hover);
+}
+
+.dangerButton {
+  border: 0;
+  background: var(--error);
+  color: var(--bg);
+}
+
+.primary:disabled,
+.secondary:disabled,
+.dangerButton:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.primary:focus-visible,
+.secondary:focus-visible,
+.dangerButton:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.error,
+.warning,
+.ok {
+  margin: 0;
+  font-size: var(--fs-12);
+}
+
+.error {
+  color: var(--error);
+}
+
+.warning {
+  color: var(--warning);
+}
+
+.ok {
+  color: var(--text-muted);
+}

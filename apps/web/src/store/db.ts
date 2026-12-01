@@ -272,6 +272,56 @@ export async function putProjectFile(db: TonnageDb, record: ProjectFileRecord): 
   });
 }
 
+/**
+ * User-library records (ADR-0049) live in the `meta` store under `library:<kind>:<identity>`: a prefix range
+ * gives per-record reads and writes without an IndexedDB version bump (a bump blocks while another tab holds
+ * the old version open). Values are stored as given and validated on read by the library service.
+ */
+export type LibraryKind = 'part' | 'spec' | 'override';
+export const LIBRARY_RECORD_SCHEMA_VERSION = 1;
+export const LIBRARY_KEY_PREFIX = 'library:';
+
+export interface LibraryRecord {
+  key: string;
+  schemaVersion: number;
+  kind: LibraryKind;
+  /** ISO date-time of the last write. */
+  savedAt: string;
+  /** The stored item (a `Part`, `MaterialSpec` or `DatasetOverride`), validated on read. */
+  item: unknown;
+}
+
+/** `library:part:<id>@<version>`, `library:spec:<id>`, `library:override:<id>`. */
+export function libraryKey(kind: LibraryKind, identity: string): string {
+  return `${LIBRARY_KEY_PREFIX}${kind}:${identity}`;
+}
+
+const libraryRange = () => IDBKeyRange.bound(LIBRARY_KEY_PREFIX, `${LIBRARY_KEY_PREFIX}\uffff`);
+
+/** Every library record, in key order. */
+export async function listLibraryRecords(db: TonnageDb): Promise<LibraryRecord[]> {
+  const rows = await db.getAll('meta', libraryRange());
+  return rows.map((r) => r.value as LibraryRecord);
+}
+
+/** Writes several records and deletes several keys in one transaction. */
+export async function writeLibraryRecords(
+  db: TonnageDb,
+  put: readonly LibraryRecord[],
+  remove: readonly string[] = [],
+): Promise<void> {
+  const tx = db.transaction('meta', 'readwrite');
+  for (const key of remove) await tx.store.delete(key);
+  for (const record of put)
+    await tx.store.put({ key: record.key, schemaVersion: META_SCHEMA_VERSION, value: record });
+  await tx.done;
+}
+
+/** Danger zone "reset library": deletes every library record, nothing else. */
+export async function clearLibrary(db: TonnageDb): Promise<void> {
+  await db.delete('meta', libraryRange());
+}
+
 /** The two `StorageManager` methods used, so tests can pass a stand-in. */
 export interface PersistApi {
   persisted: () => Promise<boolean>;

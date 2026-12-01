@@ -5,12 +5,15 @@
 // head blank factors come from the `materials` and `heads.blank` datasets (ADR-0026), as in the CLI.
 import {
   createDatasetRegistry,
+  materialCatalogFromDataset,
   parsePart,
   type DatasetLoader,
   type Diagnostic,
   type EvaluationEnvironment,
   type Part,
 } from '@oet/tonnage-core';
+import type { LibraryContents } from '../library/model';
+import { libraryReady, useLibraryStore } from '../store/library';
 
 const datasetModules = import.meta.glob<unknown>('../../../../datasets/*.json', { import: 'default' });
 const partModules = import.meta.glob<unknown>('../../../../datasets/parts/*.json', { import: 'default' });
@@ -61,10 +64,10 @@ async function loadParts(diagnostics: Diagnostic[]): Promise<Part[]> {
 let pending: Promise<LoadedEnvironment> | undefined;
 
 /**
- * Loads every vendored dataset and built-in part once and returns the environment for `evaluateProject` /
- * `evaluateEquipment`. Later calls return the same promise; a failed dataset is a diagnostic, not a throw.
+ * Loads every vendored dataset and built-in part once (no user library). Later calls return the same promise;
+ * a failed dataset is a diagnostic, not a throw.
  */
-export function loadEnvironment(): Promise<LoadedEnvironment> {
+export function loadBaseEnvironment(): Promise<LoadedEnvironment> {
   pending ??= (async () => {
     const diagnostics: Diagnostic[] = [];
     const [{ index, diagnostics: datasetDiagnostics }, builtin] = await Promise.all([
@@ -77,4 +80,49 @@ export function loadEnvironment(): Promise<LoadedEnvironment> {
     };
   })();
   return pending;
+}
+
+const composed = new WeakMap<LoadedEnvironment, { lib: LibraryContents; out: LoadedEnvironment }>();
+
+/**
+ * The base environment with the user library as its `library` layer (ADR-0049): `parts.library`,
+ * `materials.library` (with the families and built-in specs of the `materials` dataset, ADR-0026) and
+ * `datasetOverrides.library`. An empty library leaves the base as it is. The same inputs give the same
+ * object, so the evaluation store can tell when the environment really changed.
+ */
+export function withLibrary(base: LoadedEnvironment, lib: LibraryContents): LoadedEnvironment {
+  const empty = lib.parts.length === 0 && lib.specs.length === 0 && lib.overrides.length === 0;
+  if (empty) return base;
+  const hit = composed.get(base);
+  if (hit && hit.lib.parts === lib.parts && hit.lib.specs === lib.specs && hit.lib.overrides === lib.overrides)
+    return hit.out;
+  const env: EvaluationEnvironment = { ...base.env };
+  const diagnostics = [...base.diagnostics];
+  if (lib.parts.length) env.parts = { ...base.env.parts, library: lib.parts };
+  if (lib.overrides.length) env.datasetOverrides = { ...base.env.datasetOverrides, library: lib.overrides };
+  if (lib.specs.length) {
+    const catalog = base.env.materials ?? (base.env.datasets ? fromDataset(base.env.datasets, diagnostics) : undefined);
+    env.materials = { families: [], ...catalog, library: lib.specs };
+  }
+  const out = { env, diagnostics };
+  composed.set(base, { lib: { parts: lib.parts, specs: lib.specs, overrides: lib.overrides }, out });
+  return out;
+}
+
+function fromDataset(
+  index: NonNullable<EvaluationEnvironment['datasets']>,
+  diagnostics: Diagnostic[],
+): NonNullable<EvaluationEnvironment['materials']> {
+  const r = materialCatalogFromDataset(index);
+  diagnostics.push(...r.diagnostics);
+  return r.catalog;
+}
+
+/**
+ * The environment for `evaluateProject` / `evaluateEquipment`, package export and revisions: the vendored
+ * datasets and built-in parts plus the current user library (waits for the library to be read).
+ */
+export async function loadEnvironment(): Promise<LoadedEnvironment> {
+  const [base] = await Promise.all([loadBaseEnvironment(), libraryReady()]);
+  return withLibrary(base, useLibraryStore.getState());
 }

@@ -2,7 +2,14 @@ import { evaluateProject, migrate, type ProjectDoc } from '@oet/tonnage-core';
 import { describe, expect, it } from 'vitest';
 import drumCase from '../../../../reference-cases/drum-horizontal-cs/case.json';
 import drumExpected from '../../../../reference-cases/drum-horizontal-cs/expected.json';
-import { DATASET_NAMES, PART_FILE_NAMES, loadEnvironment } from './environment';
+import { testPart, testSpec } from '../library/fixtures';
+import {
+  DATASET_NAMES,
+  PART_FILE_NAMES,
+  loadBaseEnvironment,
+  loadEnvironment,
+  withLibrary,
+} from './environment';
 
 describe('vendored datasets in the app', () => {
   it('registers one lazy loader per datasets/*.json, named as the file', () => {
@@ -48,5 +55,22 @@ describe('vendored datasets in the app', () => {
     const a = await loadEnvironment();
     const b = await loadEnvironment();
     expect(b.env).toBe(a.env);
+  });
+});
+
+describe('the user library layered on the base environment (ADR-0049)', () => {
+  it('returns the base for an empty library and one stable object per library state', async () => {
+    const base = await loadBaseEnvironment();
+    expect(withLibrary(base, { parts: [], specs: [], overrides: [] })).toBe(base);
+    const lib = { parts: [testPart({ scope: 'library' })], specs: [testSpec({ scope: 'library' })], overrides: [] };
+    const out = withLibrary(base, lib);
+    expect(withLibrary(base, { ...lib })).toBe(out);
+    expect(out.env.parts!.builtin).toBe(base.env.parts!.builtin);
+    expect(out.env.parts!.library).toBe(lib.parts);
+    // Library specs need the families and built-in specs of the materials dataset beside them.
+    expect(out.env.materials!.library).toBe(lib.specs);
+    expect(out.env.materials!.families.length).toBeGreaterThan(0);
+    expect(out.env.materials!.builtin!.length).toBeGreaterThan(0);
+    expect(out.env.datasetOverrides).toBeUndefined();
   });
 });
