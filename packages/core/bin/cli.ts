@@ -34,8 +34,9 @@ export const USAGE = [
   '',
   'Options for eval and ref:',
   '  --datasets <dir>               dataset files (*.json); default: the vendored datasets/',
-  '  --materials <file>             material catalogue { families, specs } (eval only; ref uses the',
-  '                                 nearest materials.json from the case directory up to the ref directory)',
+  '  --materials <file>             material catalogue { families, specs } replacing the materials',
+  '                                 dataset (eval only; ref uses the nearest materials.json from the case',
+  '                                 directory up to the ref directory, if any)',
   '',
   'Exit codes: 0 ok; 1 eval found error diagnostics or a reference case failed; 2 usage or unreadable input.',
 ].join('\n');

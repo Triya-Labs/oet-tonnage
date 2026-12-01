@@ -23,6 +23,7 @@ export const MATERIAL_DIAGNOSTIC_CODES = [
   'material.ambiguous',
   'material.equivalent',
   'material.density-missing',
+  'material.dataset-row-invalid',
 ] as const;
 export type MaterialDiagnosticCode = (typeof MATERIAL_DIAGNOSTIC_CODES)[number];
 

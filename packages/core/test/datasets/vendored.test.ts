@@ -5,7 +5,13 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { buildDatasetIndex, createDatasetResolver } from '../../src/index';
+import {
+  buildDatasetIndex,
+  createDatasetResolver,
+  createMaterialLibrary,
+  materialCatalogFromDataset,
+  specById,
+} from '../../src/index';
 
 const DIR = fileURLToPath(new URL('../../../../datasets/', import.meta.url));
 const files = readdirSync(DIR)
@@ -48,4 +54,15 @@ describe('vendored datasets', () => {
     expect(row.ok).toBe(true);
     if (row.ok) expect(row.value.values).toMatchObject({ ellipFactor: 1.24, thinningPct: 0.1, extraMm: 0 });
   });
+
+  it('the materials dataset maps to a material library without diagnostics; the drum case form-defaults resolve', () => {
+    const parsed = files.map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')) as unknown);
+    const { catalog, diagnostics } = materialCatalogFromDataset(buildDatasetIndex(parsed).index);
+    expect(diagnostics).toEqual([]);
+    const lib = createMaterialLibrary(catalog);
+    expect(lib.diagnostics).toEqual([]);
+    const ids = ['sa-516-70', 'sa-105', 'sa-106-b', 'sa-179', 'sa-234-wpb', 'sa-193-b7', 'is-2062', 'sa-216-wcb'];
+    for (const id of ids) expect(specById(lib, id), id).toBeDefined();
+  });
 });
+

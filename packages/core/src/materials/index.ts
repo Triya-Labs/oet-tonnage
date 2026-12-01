@@ -29,3 +29,4 @@ export {
   type MaterialResolution,
   type ResolvedMaterial,
 } from './resolve';
+export { MATERIALS_DATASET, materialCatalogFromDataset } from './dataset';

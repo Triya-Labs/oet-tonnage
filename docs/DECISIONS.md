@@ -275,3 +275,13 @@ Context: `Primitive.qty` was a number in schema v1, so a part could not take a c
 - **Schema v2.** `CURRENT_SCHEMA_VERSION` = 2 with a no-op migration v1 → v2: every v1 document is a valid v2 document. The bump makes a v1 app refuse a v2 document as `newer-version` instead of failing on an expression qty. Archived fixture `reference-cases/fixtures/schema/v2/project.json` (a scoped part with `qty: "n"` and `"2*n"`); the v1 fixture keeps migrating.
 
 Rejected: folding the count into a dimension (`w: "w*n"`), which breaks the basis a checker recomputes; a separate `count` input on `PartInstance`, which the user would have to type and a table could not drive; leaving the schema version at 1 (a loosened field an older app cannot read is a shape change, kernel rules).
+
+## ADR-0025 — Material catalogue and head blank factors from the vendored datasets (2026-12-01, accepted)
+
+Context: `materials` 1.0.0 and `heads.blank` 1.0.0 (oet-datasets #10) are vendored into `datasets/` (#43). Until now the CLI read families and specs from `reference-cases/materials.json` (ADR-0021) and every head used `DEFAULT_HEAD_BLANK` (ADR-0020). Issue #38. Decision:
+
+- **Materials.** `materialCatalogFromDataset(index)` (materials/) maps the dataset's rows onto `MaterialFamily` / `MaterialSpec` (`scope: 'builtin'`, `datasetVersion`, `source: 'materials'`), in file order (the picker's catalogue order, not the key-sorted `resolver.rows`). Aliases are "; "-separated text; an empty density means "family density" for a spec and "no single value" for a family. Rows it cannot map are left out with `material.dataset-row-invalid` (warning). `createEvaluationContext` uses it when `env.materials` is omitted, so the app and the CLI need only pass `datasets`; an explicit `env.materials` (CLI `--materials`, a case-local `materials.json`) still wins. Dataset overrides of `materials` rows are not applied; project specs stay in `scoped.specs` (KERNEL §14.1).
+- **Head blanks.** The body builder reads the `heads.blank` row of each head type through the dataset resolver (so pack/library/project overrides apply), passes its numeric factor columns as `HeadOptions.blank`, and appends the row's provenance to the head's basis. Without the dataset or row it keeps `DEFAULT_HEAD_BLANK` silently. Group `heads` (key `type`, label) was registered with the sync.
+- `reference-cases/materials.json` is deleted; `ref` still honours a case-local `materials.json`.
+
+Consequences: no persisted shape change. Weights are unchanged: the 1.0.0 rows equal the PRD §14 densities and `DEFAULT_HEAD_BLANK` (`drum-horizontal-cs` unchanged). Snapshots now list the `heads.blank` rows used in `resolved.datasetRows`. Supersedes the material-catalogue bullet of ADR-0021.
