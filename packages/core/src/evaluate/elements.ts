@@ -10,6 +10,7 @@ import {
   headGeometry,
   headOffsetAreaMm2,
   vesselCompartment,
+  type HeadBlankFactors,
   type HeadGeometry,
   type HeadInput,
   type HeadType,
@@ -17,7 +18,8 @@ import {
   type VesselCompartment,
 } from '../geometry/heads';
 import type { Element, ElementType, Equipment } from '../model/equipment';
-import type { Diagnostic, LineItem, Primitive } from '../model/lines';
+import type { DatasetResolver } from '../datasets/resolve';
+import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
 import type { ProjectSettings } from '../model/settings';
 import { type Builder, type BuiltItem, customBodyBuilder } from './builders';
 
@@ -60,12 +62,43 @@ export function headInput(e: Element & { type: HeadType }): HeadInput {
   return h;
 }
 
-/** `headGeometry` of a head element with the project plate series (ordered thickness). */
+/** `headGeometry` of a head element with the project plate series (ordered thickness) and blank factors. */
 export function elementHeadGeometry(
   e: Element & { type: HeadType },
   settings: Pick<ProjectSettings, 'plateSeriesMm'>,
+  blank?: Partial<HeadBlankFactors>,
 ): HeadGeometry {
-  return headGeometry(headInput(e), { sourceId: e.id, plateSeriesMm: settings.plateSeriesMm });
+  return headGeometry(headInput(e), { sourceId: e.id, plateSeriesMm: settings.plateSeriesMm, blank });
+}
+
+/** The dataset holding head blank factors by head type (DATASETS §3, group `heads`; ADR-0026). */
+export const HEADS_BLANK_DATASET = 'heads.blank';
+
+const BLANK_COLUMNS: readonly (keyof HeadBlankFactors)[] = [
+  'thinningPct',
+  'ellipFactor',
+  'toriDivisor',
+  'toriKnuckleFactor',
+  'extraMm',
+];
+
+/**
+ * Blank factors of one head type from the `heads.blank` row (after pack/library/project overrides), with the
+ * row's provenance. Only numeric factor columns are taken; an empty cell keeps the `DEFAULT_HEAD_BLANK` value.
+ * Without the dataset or the row, `undefined`: `headGeometry` then uses `DEFAULT_HEAD_BLANK` (KERNEL §2).
+ */
+export function headBlankFromDatasets(
+  datasets: Pick<DatasetResolver, 'row'>,
+  type: HeadType,
+): { blank: Partial<HeadBlankFactors>; provenance: Provenance } | undefined {
+  const r = datasets.row(HEADS_BLANK_DATASET, type);
+  if (!r.ok) return undefined;
+  const blank: Partial<HeadBlankFactors> = {};
+  for (const c of BLANK_COLUMNS) {
+    const v = r.value.values[c];
+    if (typeof v === 'number' && Number.isFinite(v)) blank[c] = v;
+  }
+  return { blank, provenance: r.value.provenance };
 }
 
 /** Elements outside the pressure envelope (not in the liquid compartment): skirts. */
@@ -82,6 +115,7 @@ function elementPrimitives(
   settings: ProjectSettings,
   diagnostics: Diagnostic[],
   path: string,
+  blankFor: (type: HeadType) => Partial<HeadBlankFactors> | undefined = () => undefined,
 ): Primitive[] | undefined {
   const material = e.materialSpecId === undefined ? {} : { materialSpecId: e.materialSpecId };
   const basis = e.diameterBasis;
@@ -124,7 +158,7 @@ function elementPrimitives(
     case 'head-ellip':
     case 'head-tori':
     case 'head-flat': {
-      const g = elementHeadGeometry(e as Element & { type: HeadType }, settings);
+      const g = elementHeadGeometry(e as Element & { type: HeadType }, settings, blankFor(e.type));
       for (const d of g.diagnostics)
         diagnostics.push({ ...d, sourceId: e.id, path: `${path}.${d.path ?? ''}` });
       const area = g.dish.areaMidM2 + g.straightFlange.areaMidM2;
@@ -180,10 +214,16 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
 
   const diagnostics: Diagnostic[] = [];
   const items: BuiltItem[] = [];
+  // Head blank factors per head type from heads.blank (ADR-0026), looked up once per type.
+  const blanks = new Map<HeadType, ReturnType<typeof headBlankFromDatasets>>();
+  const blankRow = (type: HeadType) => {
+    if (!blanks.has(type)) blanks.set(type, headBlankFromDatasets(ctx.datasets, type));
+    return blanks.get(type);
+  };
   body.elements.forEach((e, i) => {
     const path = `body.elements.${i}`;
     const lineId = `${e.id}:element`;
-    const primitives = elementPrimitives(e, lineId, settings, diagnostics, path);
+    const primitives = elementPrimitives(e, lineId, settings, diagnostics, path, (t) => blankRow(t)?.blank);
     if (!primitives) {
       diagnostics.push({
         severity: 'warning',
@@ -203,7 +243,14 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
       primitives,
       flags: {},
     };
-    items.push({ line, elementId: e.id });
+    const blank = (HEAD_TYPES as readonly string[]).includes(e.type)
+      ? blankRow(e.type as HeadType)
+      : undefined;
+    items.push(
+      blank
+        ? { line, elementId: e.id, provenance: { [`${lineId}:head`]: [blank.provenance] } }
+        : { line, elementId: e.id },
+    );
   });
 
   if (body.kind === 'exchanger') {

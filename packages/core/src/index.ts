@@ -272,6 +272,7 @@ export {
 export {
   MATERIAL_DIAGNOSTIC_CODES,
   MATERIAL_LAYERS,
+  MATERIALS_DATASET,
   MaterialFamilySchema,
   createMaterialLibrary,
   createMaterialResolver,
@@ -280,6 +281,7 @@ export {
   familyById,
   listFamilies,
   listSpecs,
+  materialCatalogFromDataset,
   materialGeometryContext,
   normalizeMaterialName,
   primitiveMaterialRequest,

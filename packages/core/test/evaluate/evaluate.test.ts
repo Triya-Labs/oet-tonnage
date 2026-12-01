@@ -901,3 +901,45 @@ describe('builders can be replaced', () => {
     );
   });
 });
+
+describe('createEvaluationContext: materials from the materials dataset (ADR-0026)', () => {
+  // A synthetic `materials` dataset (oet-datasets 1.0.0 layout), NOT catalogue data: family "cs" at a round
+  // 1000 kg/m³ so the PLATE part (V = 1 m × 1 m × 0.01 m = 0.01 m³) weighs 0.01 × 1000 = 10 kg from it,
+  // against 0.01 × 7850 = 78.5 kg from the env.materials fixture.
+  const MATERIALS = {
+    name: 'materials',
+    version: '9.9.9',
+    kind: 'preset',
+    source: 'synthetic materials fixture',
+    units: { density: 'kg/m3' },
+    columns: ['id', 'kind', 'name', 'familyId', 'form', 'density', 'aliases'],
+    rows: [
+      ['cs', 'family', 'Carbon steel', null, null, 1000, 'CS'],
+      ['sa-516-70', 'spec', 'SA-516 Gr.70', 'cs', 'plate', null, null],
+    ],
+  };
+  const eq = equipment({
+    id: EQ,
+    attachments: [{ id: uid('a1'), part: { partId: 'test-plate', partVersion: '1.0.0', qty: 1 } }],
+  });
+  const env = (materials?: EvaluationEnvironment['materials']): EvaluationEnvironment => ({
+    parts: { builtin: [PLATE] },
+    datasets: buildDatasetIndex([PIPE, MATERIALS]).index,
+    ...(materials ? { materials } : {}),
+  });
+
+  it('without env.materials, families and built-in specs come from the dataset: plate 0.01 m³ × 1000 = 10 kg', () => {
+    const { result, ctx } = run(eq, env());
+    expect(ctx.materials.diagnostics).toEqual([]);
+    close(result.lines[0]!.finishedKg, 10);
+    expect(result.primitives![0]!.material).toMatchObject({ specId: 'sa-516-70', familyId: 'cs' });
+  });
+
+  it('env.materials, when given, wins over the dataset: 0.01 × 7850 = 78.5 kg', () => {
+    const { result } = run(
+      eq,
+      env({ families: FAMILIES, builtin: BUILTIN_SPECS, datasetVersion: '0.0.0-test' }),
+    );
+    close(result.lines[0]!.finishedKg, 78.5);
+  });
+});

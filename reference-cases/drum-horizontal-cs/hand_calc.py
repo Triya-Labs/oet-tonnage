@@ -21,7 +21,7 @@ PIPE_ROWS = dataset_rows('pipe.b36', ['nps', 'schedule'])
 FLANGE_ROWS = dataset_rows('flange.texasflange', ['nps', 'cls', 'type'])
 BOLTING_ROWS = dataset_rows('bolting.b165', ['nps', 'cls'])
 
-RHO = 7850.0  # carbon steel, kg/m3 (PRD §14 default; reference-cases/materials.json)
+RHO = 7850.0  # carbon steel, kg/m3 (PRD §14 default; family "cs" of the vendored materials dataset)
 T = 0.012  # shell and head thickness, m
 ID = 2.000  # inside diameter, m
 OD = ID + 2 * T  # 2.024 m

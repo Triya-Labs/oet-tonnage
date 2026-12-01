@@ -101,8 +101,8 @@ function loadPartsDir(dir: string, diagnostics: Diagnostic[]): Part[] {
 }
 
 /**
- * A material catalogue file: `{ families, specs, version?, source? }` (KERNEL §14.1). Until the `materials`
- * dataset ships (ROADMAP M2 item 5) the CLI takes families and built-in specs from such a file.
+ * A material catalogue file: `{ families, specs, version?, source? }` (KERNEL §14.1). By default the CLI takes
+ * families and built-in specs from the vendored `materials` dataset (ADR-0026); such a file replaces it.
  */
 export const MaterialsFileSchema = z.object({
   families: z.array(MaterialFamilySchema),

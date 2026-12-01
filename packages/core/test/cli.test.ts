@@ -444,13 +444,12 @@ describe('shipped reference cases', () => {
     const c = capture();
     expect(run(['ref', DRUM], c.io), c.err.join('\n')).toBe(0);
 
-    const materials = loadMaterialsFile(join(ROOT, 'materials.json'));
-    expect(materials.ok).toBe(true);
-    if (!materials.ok) return;
+    // Materials come from the vendored `materials` dataset (ADR-0026); there is no shared materials.json.
+    expect(existsSync(join(ROOT, 'materials.json'))).toBe(false);
     const doc = JSON.parse(readFileSync(join(DRUM, 'case.json'), 'utf8')) as ProjectDoc;
     const exported = exportPackage(
       doc,
-      { materials: materials.catalog },
+      { datasets: loadDatasetsDir(DEFAULT_DATASETS_DIR).index },
       {
         kind: 'project',
         exportedAt: '2026-12-01T00:00:00Z',
@@ -464,7 +463,7 @@ describe('shipped reference cases', () => {
     writeFileSync(zip, exported.bytes);
     const a = capture();
     const b = capture();
-    const opts = ['--summary', '--materials', join(ROOT, 'materials.json')];
+    const opts = ['--summary'];
     expect(run(['eval', join(DRUM, 'case.json'), ...opts], a.io)).toBe(0);
     expect(run(['eval', zip, ...opts], b.io)).toBe(0);
     expect(JSON.parse(b.out.join('\n')).totals).toEqual(JSON.parse(a.out.join('\n')).totals);

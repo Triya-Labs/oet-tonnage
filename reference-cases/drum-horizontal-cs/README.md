@@ -10,7 +10,7 @@ The expected weights below are worked by hand from the formulas in `docs/KERNEL.
 | --- | --- |
 | Shell | ID 2000, t 12, L 5900 (6000 TL–TL − 2 × 50 straight flange: elements are additive along the axis, KERNEL §16.6) |
 | Heads (×2) | 2:1 ellipsoidal, ID 2000, t 12, straight flange 50 |
-| Material | SA-516 Gr.70 plate, SA-106 Gr.B pipe, SA-105 forgings, SA-193 B7 bolting: carbon-steel family, ρ = 7850 kg/m³ (PRD §14 default, `reference-cases/materials.json`) |
+| Material | SA-516 Gr.70 plate, SA-106 Gr.B pipe, SA-105 forgings, SA-193 B7 bolting: carbon-steel family, ρ = 7850 kg/m³ (vendored `materials` dataset 1.0.0, PRD §14 default) |
 | Nozzles | 8 off, class 150, WN flanges (`flange.texasflange`); M1 also has a blind and its bolting (`bolting.b165`). N1 6″ SCH 40 with pad; N2, N5 4″ SCH 40; N3, N4 2″ SCH 80; N6 2″ SCH 80 × 2; M1 24″ STD on the left head, with pad. Projection table ≤ NPS 12 → 200 mm, larger → 250 mm; pad rule OD = 2 × neck OD, t = element t; cut-out deduction on. |
 | Catalogue rows | Vendored `datasets/` 1.0.0 (oet-datasets @ a2a9d61), no overrides. `pipe.b36`: 2\|80 OD 60.325 × 5.5372; 4\|40 OD 114.3 × 6.0198; 6\|40 OD 168.275 × 7.112; 24\|STD OD 609.6 × 9.525 (mm). `flange.texasflange` class 150 WN: 2″ 2.722, 4″ 7.484, 6″ 11.793, 24″ 121.563 kg; BL 24″ 195.045 kg. `bolting.b165` 24\|150: 20 × Ø31.75, stud L 177.8, nut AF 50.8 × H 30.9562 (mm). |
 | Saddles | 2 × the case part `refcase-saddle` (in `scoped.parts`; the built-in saddle is M2 item 7), D bound to shell OD = 2024, t to shell t = 12: wear plate 1.35·D × 300 × t; web 0.8·D × 0.25·D × 12; base (0.8·D + 100) × 200 × 16; 4 ribs 0.25·D × 150 × 10. Dimensions are case inputs, not a design. |
@@ -99,5 +99,4 @@ Tolerance ±0.5 % (deterministic formulas, TESTING §2).
 
 ## Not covered yet
 
-- **Materials** come from `reference-cases/materials.json` until the `materials` dataset is synced (oet-tonnage #38).
 - Head ordered (blank) weight is not one of the five weights; it is reported on the head lines but not checked here.

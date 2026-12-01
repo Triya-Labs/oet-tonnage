@@ -5,6 +5,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   EquipmentResultSchema,
+  buildDatasetIndex,
   createEvaluationContext,
   elementStackBodyBuilder,
   evaluateEquipment,
@@ -434,5 +435,65 @@ describe('element-stack body builder: compartments and problems', () => {
 
   it('is deterministic', () => {
     expect(run(verticalHemi())).toEqual(run(verticalHemi()));
+  });
+});
+
+/**
+ * Head blank factors from the `heads.blank` dataset (ADR-0026, KERNEL §2). A synthetic row, NOT catalogue data:
+ * head-ellip ellipFactor 1.3, thinning 0.2, extra 20 mm. 2:1 head ID 2000 × t 12, sf 50:
+ *   Db = 1.3 × 2000 + 2 × 50 + 20 = 2720 mm; ordered t = 12 / (1 − 0.2) = 15 → 16 (series);
+ *   blank V = π/4 × 2.720² × 0.016 = π × 0.0295936 m³; ordered m = × 7850 = 232.31976π kg.
+ * Without the dataset (KERNEL §2 defaults 1.24, 0.10, 0): Db = 1.24 × 2000 + 100 = 2580; t = 12/0.9 = 13.3 → 14;
+ *   blank V = π/4 × 2.580² × 0.014 = π × 0.0232974 m³; ordered m = × 7850 = 182.88459π kg.
+ * The finished head mass does not depend on the blank factors.
+ */
+describe('element-stack body builder: head blank factors from heads.blank', () => {
+  const HEADS = {
+    name: 'heads.blank',
+    version: '7.0.0',
+    kind: 'preset',
+    source: 'synthetic heads fixture',
+    units: { length: 'mm' },
+    columns: ['type', 'thinningPct', 'ellipFactor', 'toriDivisor', 'toriKnuckleFactor', 'extraMm'],
+    rows: [['head-ellip', 0.2, 1.3, null, null, 20]],
+  };
+  const eq = equipment({
+    id: EQ,
+    type: 'vessel-horizontal',
+    body: {
+      kind: 'vessel',
+      orientation: 'horizontal',
+      elements: [
+        el(E1, { type: 'head-ellip', diameter: 2000, thickness: 12, straightFlange: 50 }),
+        el(E2, { type: 'shell', diameter: 2000, thickness: 12, length: 1000 }),
+      ],
+    },
+  });
+  const withData = (() => {
+    const ctx = createEvaluationContext(project([eq]), {
+      ...ENV,
+      datasets: buildDatasetIndex([HEADS]).index,
+    });
+    return evaluateEquipment(ctx, eq);
+  })();
+  const without = run(eq);
+
+  it('the dataset row sets the blank: ordered 0.0295936π m³ × 7850 = 232.31976π kg', () => {
+    const h = withData.result.lines[0]!;
+    close(h.orderedKg, 0.0295936 * 7850 * PI);
+    expect(h.basis).toContain('blank Ø2,720 × t 16');
+    expect(h.provenance.some((p) => p.source === 'heads.blank' && p.rowId === 'HEAD-ELLIP')).toBe(true);
+    expect(withData.resolved.datasetRows).toHaveProperty(['heads.blank|HEAD-ELLIP']);
+  });
+
+  it('without heads.blank the KERNEL §2 defaults apply: 0.0232974π m³ × 7850 = 182.88459π kg, no diagnostic', () => {
+    const h = without.lines[0]!;
+    close(h.orderedKg, 0.0232974 * 7850 * PI);
+    expect(h.basis).toContain('blank Ø2,580 × t 14');
+    expect(codes(without.diagnostics)).not.toContain('dataset.not-loaded');
+  });
+
+  it('the finished head mass is the same either way', () => {
+    close(withData.result.lines[0]!.finishedKg, without.lines[0]!.finishedKg);
   });
 });

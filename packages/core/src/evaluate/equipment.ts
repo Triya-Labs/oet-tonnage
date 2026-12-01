@@ -18,6 +18,7 @@ import { buildDatasetIndex, type DatasetIndex } from '../datasets/file';
 import { createDatasetResolver, describeProvenance, type OverrideLayer } from '../datasets/resolve';
 import { fmtSig } from '../geometry/format';
 import { primitiveGeometry, sumLineMass } from '../geometry/primitives';
+import { materialCatalogFromDataset } from '../materials/dataset';
 import { createMaterialLibrary, type MaterialCatalog, type MaterialLibrary } from '../materials/library';
 import {
   createMaterialResolver,
@@ -64,7 +65,10 @@ export interface EvaluationEnvironment {
   datasetOverrides?:
     | { pack?: readonly DatasetOverride[] | undefined; library?: readonly DatasetOverride[] | undefined }
     | undefined;
-  /** Material families and built-in/library specs (the project's specs come from `scoped.specs`). */
+  /**
+   * Material families and built-in/library specs (the project's specs come from `scoped.specs`). Omitted →
+   * families and built-in specs from the `materials` dataset in `datasets` (`materialCatalogFromDataset`).
+   */
   materials?: Omit<MaterialCatalog, 'project'> | undefined;
   /** Built-in and user-library parts (the project's come from `scoped.parts`). */
   parts?: { builtin?: readonly Part[] | undefined; library?: readonly Part[] | undefined } | undefined;
@@ -106,7 +110,8 @@ export interface EquipmentEvaluation {
 const KG_BINDINGS: readonly Binding[] = ['equipment.emptyKg', 'equipment.operatingKg'];
 
 /**
- * Build the per-project libraries (KERNEL §16.4): material library (`env.materials` + `scoped.specs`), part
+ * Build the per-project libraries (KERNEL §16.4): material library (`env.materials`, else the `materials`
+ * dataset, + `scoped.specs`), part
  * library (built-ins, the packs `scoped.packs` references, the user library, `scoped.parts`) and the dataset
  * override layers (pack, library, `scoped.datasetOverrides`). A referenced pack that is not installed is an
  * `evaluate.pack-missing` warning; one installed at another version is used with `evaluate.pack-version-mismatch`.
@@ -116,13 +121,20 @@ export function createEvaluationContext(
   env: EvaluationEnvironment = {},
 ): EvaluationContext {
   const diagnostics: Diagnostic[] = [];
+  // env.materials wins; without it, families and built-in specs come from the `materials` dataset (ADR-0026).
+  let catalog = env.materials;
+  if (catalog === undefined && env.datasets) {
+    const fromDataset = materialCatalogFromDataset(env.datasets);
+    diagnostics.push(...fromDataset.diagnostics);
+    catalog = fromDataset.catalog;
+  }
   const materials = createMaterialLibrary({
-    families: env.materials?.families ?? [],
-    builtin: env.materials?.builtin,
-    library: env.materials?.library,
+    families: catalog?.families ?? [],
+    builtin: catalog?.builtin,
+    library: catalog?.library,
     project: project.scoped.specs,
-    datasetVersion: env.materials?.datasetVersion,
-    source: env.materials?.source,
+    datasetVersion: catalog?.datasetVersion,
+    source: catalog?.source,
   });
   diagnostics.push(...materials.diagnostics);
 

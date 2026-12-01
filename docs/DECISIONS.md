@@ -287,3 +287,13 @@ Context: ROADMAP M2 item 7 ships the PRD §12.6 parts as Part JSON. ARCHITECTURE
 - **Interpretations recorded for review.** KERNEL §4 "web plate (width 0.3·OD…)" is read as the web's mean height, the web running horn to horn (chord = sin(arc/2)·OD); base plate = chord × saddle width (= wear plate width); ribs on both sides at ≤ 500 mm. Pipe legs/davit/trunnion use pipe rows (NPS an input, schedule a label: Sch 40 legs and bracing, XS davit and trunnion).
 
 Rejected: authoring parts in `packages/core` (built-ins would version with the app instead of with the data, and packs already carry Part JSON in oet-datasets); one part per saddle with `PartInstance.qty` as the count (the count then could not come from a rule or table). No persisted shape change.
+
+## ADR-0026 — Material catalogue and head blank factors from the vendored datasets (2026-12-01, accepted)
+
+Context: `materials` 1.0.0 and `heads.blank` 1.0.0 (oet-datasets #10) are vendored into `datasets/` (#43). Until now the CLI read families and specs from `reference-cases/materials.json` (ADR-0021) and every head used `DEFAULT_HEAD_BLANK` (ADR-0020). Issue #38. Decision:
+
+- **Materials.** `materialCatalogFromDataset(index)` (materials/) maps the dataset's rows onto `MaterialFamily` / `MaterialSpec` (`scope: 'builtin'`, `datasetVersion`, `source: 'materials'`), in file order (the picker's catalogue order, not the key-sorted `resolver.rows`). Aliases are "; "-separated text; an empty density means "family density" for a spec and "no single value" for a family. Rows it cannot map are left out with `material.dataset-row-invalid` (warning). `createEvaluationContext` uses it when `env.materials` is omitted, so the app and the CLI need only pass `datasets`; an explicit `env.materials` (CLI `--materials`, a case-local `materials.json`) still wins. Dataset overrides of `materials` rows are not applied; project specs stay in `scoped.specs` (KERNEL §14.1).
+- **Head blanks.** The body builder reads the `heads.blank` row of each head type through the dataset resolver (so pack/library/project overrides apply), passes its numeric factor columns as `HeadOptions.blank`, and appends the row's provenance to the head's basis. Without the dataset or row it keeps `DEFAULT_HEAD_BLANK` silently. Group `heads` (key `type`, label) was registered with the sync.
+- `reference-cases/materials.json` is deleted; `ref` still honours a case-local `materials.json`.
+
+Consequences: no persisted shape change. Weights are unchanged: the 1.0.0 rows equal the PRD §14 densities and `DEFAULT_HEAD_BLANK` (`drum-horizontal-cs` unchanged). Snapshots now list the `heads.blank` rows used in `resolved.datasetRows`. Supersedes the material-catalogue bullet of ADR-0021.
