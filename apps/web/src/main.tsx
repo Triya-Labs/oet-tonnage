@@ -6,12 +6,17 @@ import './styles/base.css';
 import { App } from './app/App';
 import { UpdateBanner } from './app/UpdateBanner';
 import { startEvaluation } from './store/evaluation';
+import { startProjectFiles } from './store/projectFiles';
 import { startSession } from './store/session';
+import { startTabPresence } from './store/tabs';
 
 // Outside React so StrictMode's double effects cannot start two sessions: IndexedDB autosave and the
 // reopening of the last project (PRD §21), and live evaluation over the vendored datasets (ARCHITECTURE §3).
 startSession();
 startEvaluation();
+// Package export records, the linked local file and the export reminder; the multi-tab warning (ADR-0031).
+startProjectFiles();
+startTabPresence();
 
 const root = document.getElementById('root');
 if (!root) throw new Error('Tonnage: #root element missing from index.html');

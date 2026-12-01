@@ -96,6 +96,9 @@
 }
 
 .emptyAction {
+  display: flex;
+  justify-content: center;
+  gap: var(--sp-8);
   margin-top: var(--sp-16);
 }
 

@@ -8,6 +8,7 @@ import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { EDITOR_TABS, selectDoc, selectEquipment, useProjectStore, type EditorTab } from '../store/project';
 import { formatSummaryMass } from './format';
 import { IconButton } from './IconButton';
+import { ImportPackageButton } from '../package/ImportPackageButton';
 import { NewProjectButton } from './NewProjectButton';
 import { RevisionsButton } from '../revisions/RevisionsButton';
 import { WEIGHT_KINDS } from './weights';
@@ -207,7 +208,12 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
         <Empty
           title={t('editor.noProjectTitle')}
           hint={t('editor.noProjectHint')}
-          action={<NewProjectButton />}
+          action={
+            <>
+              <NewProjectButton />
+              <ImportPackageButton />
+            </>
+          }
         />
       )}
       {doc && !equipment && (

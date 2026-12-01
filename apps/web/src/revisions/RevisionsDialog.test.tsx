@@ -4,7 +4,7 @@ import { evaluateProject, type ProjectDoc } from '@oet/tonnage-core';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { ENV, fixtureProject } from '../reports/__fixtures__/project';
 import { useEvaluationStore } from '../store/evaluation';
-import { loadProfile, saveProfile } from '../store/profile';
+import { startProjectFiles, useProjectFilesStore, type ProjectFiles } from '../store/projectFiles';
 import { configureProjectStore, selectDoc, useProjectStore } from '../store/project';
 import { RevisionsDialog } from './RevisionsDialog';
 
@@ -17,6 +17,7 @@ function evaluate(doc: ProjectDoc) {
 }
 
 let closed = 0;
+let files: ProjectFiles;
 function open() {
   const doc = fixtureProject();
   s().open(doc);
@@ -34,10 +35,12 @@ beforeEach(() => {
     newId: () => `0190a1b2-0000-7000-8000-${(0xe00 + ++n).toString(16).padStart(12, '0')}`,
   });
   closed = 0;
+  files = startProjectFiles({ now: () => T0 });
 });
-afterEach(() => {
+afterEach(async () => {
   cleanup();
   s().close();
+  await files.stop();
 });
 
 describe('RevisionsDialog', () => {
@@ -89,7 +92,7 @@ describe('RevisionsDialog', () => {
     expect(within(list).getByText('Verified')).toBeTruthy();
     // The form moves on to the next rev.
     expect((within(dialog).getByRole('textbox', { name: 'Rev' }) as HTMLInputElement).value).toBe('B');
-    await waitFor(async () => expect(await loadProfile()).toEqual({ name: 'A. Engineer' }));
+    await waitFor(() => expect(useProjectFilesStore.getState().profile).toEqual({ name: 'A. Engineer' }));
   });
 
   it('refuses a rev label already issued as you type', async () => {
@@ -105,8 +108,9 @@ describe('RevisionsDialog', () => {
   });
 
   it('fills prepared-by from the stored profile', async () => {
-    await saveProfile({ name: 'Stored Person', company: 'EPC' });
     const { dialog } = open();
+    await files.ready;
+    await act(() => files.saveProfile({ name: 'Stored Person', company: 'EPC' }));
     await waitFor(() =>
       expect((within(dialog).getByRole('textbox', { name: 'Prepared by' }) as HTMLInputElement).value).toBe(
         'Stored Person',

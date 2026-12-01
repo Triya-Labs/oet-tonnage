@@ -12,7 +12,7 @@ import { computedColumn, EditableTable, type Column } from '../components/table'
 import { loadEnvironment, type LoadedEnvironment } from '../datasets/environment';
 import { familyNames } from '../reports/families';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
-import { loadProfile, saveProfile } from '../store/profile';
+import { projectFiles, useProjectFilesStore } from '../store/projectFiles';
 import { mintId, selectDoc, useProjectStore } from '../store/project';
 import { formatSummaryMass } from '../workbench/format';
 import { WEIGHT_KINDS } from '../workbench/weights';
@@ -147,9 +147,10 @@ function IssueSection({
 }) {
   const { equipment } = props;
   const doc = useProjectStore(selectDoc)!;
-  const [form, setForm] = useState<IssueForm>(() => issueDefaults(equipment));
+  const profile = useProjectFilesStore((s) => s.profile);
+  const [form, setForm] = useState<IssueForm>(() => issueDefaults(equipment, profile));
   const [tried, setTried] = useState(false);
-  const nameTouched = useRef(false);
+  const [personTouched, setPersonTouched] = useState(false);
 
   // Follow the working rev after an issue (or undo): reset the rev labels, keep the person.
   const [shownRev, setShownRev] = useState(equipment.workingRev);
@@ -159,16 +160,12 @@ function IssueSection({
     setForm((f) => ({ ...f, rev: d.rev, nextWorkingRev: d.nextWorkingRev, reason: '' }));
     setTried(false);
   }
-
-  useEffect(() => {
-    let live = true;
-    void loadProfile().then((p) => {
-      if (live && p && !nameTouched.current) setForm((f) => ({ ...f, preparedBy: { ...p } }));
-    });
-    return () => {
-      live = false;
-    };
-  }, []);
+  // The stored profile loads after start-up: fill the person in unless the user has typed.
+  const [shownProfile, setShownProfile] = useState(profile);
+  if (shownProfile !== profile) {
+    setShownProfile(profile);
+    if (profile && !personTouched) setForm((f) => ({ ...f, preparedBy: { ...profile } }));
+  }
 
   const errors = validateIssue(doc, equipment.id, form);
   // "Required" waits for a submit; clashes show as soon as they are typed.
@@ -189,7 +186,7 @@ function IssueSection({
     });
   };
   const setPerson = (patch: Partial<IssueForm['preparedBy']>) => {
-    nameTouched.current = true;
+    setPersonTouched(true);
     setForm((f) => ({ ...f, preparedBy: { ...f.preparedBy, ...patch } }));
   };
   const submit = () => {
@@ -724,7 +721,7 @@ export function RevisionsDialog({
         return;
       }
       checkpoint(res.project);
-      void saveProfile(cleanProfile(form.preparedBy));
+      void projectFiles()?.saveProfile(cleanProfile(form.preparedBy));
       const errors = res.snapshot.result.diagnostics.filter((d) => d.severity === 'error').length;
       const next = res.project.equipment.find((e) => e.id === equipmentId)?.workingRev ?? '';
       setNotice({

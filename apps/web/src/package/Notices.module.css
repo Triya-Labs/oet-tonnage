@@ -1,0 +1,87 @@
+.notices {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.notices:empty {
+  display: none;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+  min-height: 40px;
+  padding: var(--sp-4) var(--sp-12) var(--sp-4) var(--sp-16);
+  border-bottom: var(--hairline) solid var(--border);
+  border-left: 3px solid var(--border-strong);
+  background: var(--surface);
+  font-size: var(--fs-13);
+}
+
+.notice[data-tone='warning'] {
+  border-left-color: var(--warning);
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+}
+
+.actions {
+  display: flex;
+  gap: var(--sp-8);
+  flex-shrink: 0;
+}
+
+.primary,
+.secondary {
+  height: 28px;
+  padding: 0 var(--sp-12);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.primary {
+  border: 0;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.primary:hover {
+  background: var(--text-muted);
+}
+
+.secondary {
+  border: var(--hairline) solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.secondary:hover {
+  background: var(--surface-hover);
+}
+
+.primary:focus-visible,
+.secondary:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}
+
+.withIcon {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  height: 32px;
+  font-weight: var(--fw-medium);
+}
+
+.withIcon svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+}
