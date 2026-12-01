@@ -15,18 +15,12 @@ import {
 } from '../buckets/liquids';
 import { resolveBuckets } from '../buckets/rules';
 import { buildDatasetIndex, type DatasetIndex } from '../datasets/file';
-import { createDatasetResolver, describeProvenance, type OverrideLayer } from '../datasets/resolve';
+import { createDatasetResolver, type OverrideLayer } from '../datasets/resolve';
 import { fmtSig } from '../geometry/format';
-import { primitiveGeometry, sumLineMass } from '../geometry/primitives';
+import { sumLineMass } from '../geometry/primitives';
 import { materialCatalogFromDataset } from '../materials/dataset';
 import { createMaterialLibrary, type MaterialCatalog, type MaterialLibrary } from '../materials/library';
-import {
-  createMaterialResolver,
-  materialGeometryContext,
-  primitiveMaterialRequest,
-  type MaterialRequest,
-  type MaterialResolution,
-} from '../materials/resolve';
+import { createMaterialResolver } from '../materials/resolve';
 import type { Equipment } from '../model/equipment';
 import type {
   Diagnostic,
@@ -45,6 +39,7 @@ import type { CompiledPart } from '../parts/compile';
 import { partLineItem, type BindingValues, type ExpandedPart } from '../parts/expand';
 import { createPartLibrary, findPart, type LibraryPart, type PartLibrary } from '../parts/library';
 import { bodyBindings, elementBindings } from './bindings';
+import { evaluatePrimitive, localPrimitiveId, type PrimitiveDeps } from './primitive';
 import {
   BUILDER_SECTIONS,
   builderMissing,
@@ -214,11 +209,6 @@ interface Slot {
 const provKey = (p: Provenance): string =>
   `${p.source ?? ''}\u0000${p.datasetVersion ?? ''}\u0000${p.rowId ?? ''}\u0000${p.layer ?? ''}`;
 
-/** Local name of a derived primitive id for the line basis: `<lineId>:web` → `web`. */
-function localId(lineId: string, primitiveId: string): string {
-  return primitiveId.startsWith(`${lineId}:`) ? primitiveId.slice(lineId.length + 1) : primitiveId;
-}
-
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e);
 }
@@ -235,11 +225,11 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
   const settings = resolveSettings(project.settings, equipment.settingsOverride);
   // 2. materials, datasets
   const datasets = createDatasetResolver(ctx.datasetIndex, ctx.datasetLayers);
-  const geometryResolvers = datasets.geometryResolvers();
   const resolveMaterial = createMaterialResolver(ctx.materials, {
     project: project.settings.formDefaults,
     equipment: equipment.formDefaultsOverride,
   });
+  const primitiveDeps: PrimitiveDeps = { resolveMaterial, resolvers: datasets.geometryResolvers() };
   const rules = { project: project.settings.ruleMatrix, equipment: equipment.settingsOverride?.ruleMatrix };
 
   const head: Diagnostic[] = [];
@@ -301,20 +291,13 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     let orderedSum = 0;
     let densityKgM3: number | undefined;
     for (const p of line.primitives) {
-      const req: MaterialRequest = primitiveMaterialRequest(p);
-      let mat: MaterialResolution | undefined;
-      if (req.form !== undefined || req.ref !== undefined) {
-        mat = resolveMaterial(req);
-        diagnostics.push(...mat.diagnostics);
-      }
-      const m = mat?.material;
-      if (densityKgM3 === undefined && m?.densityKgM3 !== undefined) densityKgM3 = m.densityKgM3;
-      const g = primitiveGeometry(p, { ...materialGeometryContext(m), ...geometryResolvers });
-      diagnostics.push(...g.diagnostics);
-      const prov = [...g.provenance, ...(primitiveProvenance?.[p.id] ?? [])];
-      prov.forEach(addProv);
-      const basis = prov.length ? `${g.basis} [${prov.map(describeProvenance).join('; ')}]` : g.basis;
-      bases.push(basis);
+      const o = evaluatePrimitive(p, line.id, primitiveDeps, primitiveProvenance?.[p.id] ?? []);
+      const g = o.geometry;
+      diagnostics.push(...o.diagnostics);
+      if (densityKgM3 === undefined && o.material?.densityKgM3 !== undefined)
+        densityKgM3 = o.material.densityKgM3;
+      o.provenance.forEach(addProv);
+      bases.push(o.result.basis);
       kgs.push(g.finishedKg);
       if (g.areaM2 !== undefined) area = (area ?? 0) + g.areaM2;
       if (g.solidVolumeM3 !== undefined) solid = (solid ?? 0) + g.solidVolumeM3;
@@ -329,21 +312,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
         liquid = (liquid ?? 0) + v * p.qty;
       if (g.orderedKg !== undefined) ordered = true;
       orderedSum += g.orderedKg ?? g.finishedKg;
-      const pr: PrimitiveResult = {
-        lineId: line.id,
-        id: p.id,
-        kind: p.kind,
-        qty: p.qty,
-        finishedKg: g.finishedKg,
-        basis,
-      };
-      if (g.areaM2 !== undefined) pr.areaM2 = g.areaM2;
-      if (g.solidVolumeM3 !== undefined) pr.solidVolumeM3 = g.solidVolumeM3;
-      if (g.lengthM !== undefined) pr.lengthM = g.lengthM;
-      if (g.kgPerM !== undefined) pr.kgPerM = g.kgPerM;
-      if (g.orderedKg !== undefined) pr.orderedKg = g.orderedKg;
-      if (m) pr.material = { specId: m.specId, specName: m.specName, familyId: m.familyId, form: m.form };
-      primitives.push(pr);
+      primitives.push(o.result);
     }
     const sum = sumLineMass(line.id, kgs);
     diagnostics.push(...sum.diagnostics);
@@ -352,7 +321,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     if (bases.length === 0) basis = 'no primitives → 0 kg';
     else if (bases.length === 1) basis = bases[0]!;
     else
-      basis = `${line.primitives.map((p, i) => `${localId(line.id, p.id)}: ${bases[i]}`).join('; ')} ⇒ ${fmtSig(finishedKg)} kg`;
+      basis = `${line.primitives.map((p, i) => `${localPrimitiveId(line.id, p.id)}: ${bases[i]}`).join('; ')} ⇒ ${fmtSig(finishedKg)} kg`;
     const ev: EvaluatedLine = {
       ...line,
       finishedKg,

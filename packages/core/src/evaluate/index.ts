@@ -71,5 +71,12 @@ export {
   type EvaluationContext,
   type EvaluationEnvironment,
 } from './equipment';
+export { evaluatePart, type PartEvaluation, type PartEvaluationOptions } from './part';
+export {
+  evaluatePrimitive,
+  localPrimitiveId,
+  type PrimitiveDeps,
+  type PrimitiveOutcome,
+} from './primitive';
 export { evaluateProject, type ProjectResult, type SoftItem } from './project';
 export { resolveSettings } from './settings';
