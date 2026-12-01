@@ -156,6 +156,37 @@ describe('environment loading (bin/env.ts)', () => {
     expect(r.diagnostics.map((d) => [d.code, d.severity])).toEqual([['cli.dataset-unreadable', 'error']]);
   });
 
+  it('loads datasets/parts/*.json as built-in parts; a part the kernel refuses is cli.part-invalid', () => {
+    expect(loadDatasetsDir(datasets).parts).toEqual([]);
+    mkdirSync(join(datasets, 'parts'));
+    const part: Part = {
+      id: 'builtin.plate',
+      name: 'Plate',
+      version: '1.0.0',
+      scope: 'builtin',
+      inputs: [{ name: 'n', unit: 'count', default: 2 }],
+      primitives: [{ id: 'p', kind: 'plate-rect', params: { w: 100, h: 100, t: 10 }, qty: 'n' }],
+      category: 'welded-external',
+      tags: [],
+    };
+    writeJson(join(datasets, 'parts', 'plate.json'), part);
+    writeJson(join(datasets, 'parts', 'typo.json'), {
+      ...part,
+      id: 'builtin.typo',
+      primitives: [{ ...part.primitives[0], qty: 'm' }],
+    });
+    const r = loadDatasetsDir(datasets);
+    expect(r.parts.map((p) => p.id)).toEqual(['builtin.plate']);
+    expect(r.diagnostics.map((d) => [d.code, d.path])).toEqual([['cli.part-invalid', 'parts/typo.json']]);
+    expect(r.diagnostics[0]!.message).toContain('expr.unknown-identifier');
+  });
+
+  it('the vendored datasets/ loads its built-in parts with no diagnostics', () => {
+    const r = loadDatasetsDir(DEFAULT_DATASETS_DIR);
+    expect(r.diagnostics).toEqual([]);
+    expect(r.parts.length).toBe(18);
+  });
+
   it('reads a materials catalogue { families, specs } and refuses a malformed one', () => {
     const ok = loadMaterialsFile(materials);
     expect(ok.ok).toBe(true);

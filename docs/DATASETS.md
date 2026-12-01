@@ -48,6 +48,7 @@ Rules:
 | `heads.blank` | preset | Blank diameter and thinning factors by head type/forming | reviewed with citation |
 | `stress.sec2d-small` | transcribed | Few common specs × few temperatures | spot-check |
 | `materials` | transcribed | Family/spec/form/density | reviewed |
+| `parts/*.json` (built-in parts) | parametric `Part` JSON (DATA-MODEL §6, schema v2) | `scripts/parts/generate.py` from templates; KERNEL §4 rule values read from `rules.supports`; vendored to `datasets/parts/`, loaded as the `builtin` part layer (ADR-0025) | every part loads with no diagnostics; a hand-derived weight test per part (`packages/core/test/parts/builtin.test.ts`); defaults without a source in a needs-human review issue |
 
 Transcription work is done by Claude Code threads following `oet-datasets/CONTRIBUTING.md`: extract from the PDF with code, never type values from memory, and generate the spot-check sample for a human to verify. A dataset PR is not merged until its spot-check rows carry `verifiedBy`.
 
