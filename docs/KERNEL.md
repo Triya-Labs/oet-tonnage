@@ -199,3 +199,50 @@ All quantities except `linearMass` and `arealMass` are settings `RoundingQuantit
 - Error codes: `empty`, `syntax`, `unit` (unknown or wrong dimension), `ambiguous-unit` (`ton`, `tons`, `gal`).
 
 Property (tested): for every quantity, system and option set, `parse(display(x).text)` lands within half a step of `x` in the display unit.
+
+## 14. Materials (`materials/`, PRD §14, ADR-0014)
+
+Materials are family → spec × form. A **family** (carbon steel, 316 type, titanium…) groups the MTO and the rate card and carries the default density; a **spec** (`MaterialSpec`, DATA-MODEL §1) has one product form and may carry its own density. Families come from the `materials` dataset (already override-layered by `datasets/`) and are not part of the persisted project; specs come from three layers.
+
+### 14.1 Library
+
+`createMaterialLibrary({ families, builtin, library, project, datasetVersion, source })`:
+
+- Families: `{ id, name, density?, aliases?, provenance? }` (`MaterialFamilySchema`), density in kg/m³. A family may have no density (nickel alloys, PRD §14 "per spec"); its specs then need their own. Duplicate id → first kept, `material.duplicate-family` warning.
+- Specs layer `builtin ← library ← project` by id: a higher layer replaces a lower one (that is how a user overrides a built-in's density; reset = delete the copy) and keeps the built-in's listing position; a duplicate inside one layer keeps the first (`material.duplicate-spec`). A spec naming an unknown family is kept (`material.family-unknown`). Packs carry no specs.
+- Provenance per spec: `{ layer, rowId: spec id }`, plus `datasetVersion`/`source` for built-ins. Family rows use their own `provenance`, else `{ layer: 'builtin', rowId: 'family:<id>', datasetVersion, source }`.
+- `listFamilies`, `listSpecs({ familyId?, form? })` (the three-click picker), `specById`, `familyById`.
+
+### 14.2 Names, aliases, equivalents
+
+`normalizeMaterialName`: NFKC, upper case, remove whitespace, `-` and the Unicode hyphens/dashes/minus, `_`, `.`; everything else (e.g. `/`) is kept. `SA-516 Gr.70` and `sa516 gr 70` are the same name; `SA-516-70` is a different one unless listed as an alias.
+
+A reference (`ref`) is looked up for a requested form in this order:
+
+1. **Exact id** → that spec, as given. A different form is used anyway with `material.form-mismatch` (an id is a deliberate pick).
+2. **Spec name** (normalised id, name or alias): candidates of the requested form; if none and all candidates are in one family, that family's specs of the form (**equivalent**, `material.equivalent` info: `F316L` asked for a pipe → `SA-312 TP316L`); else all candidates with `material.form-mismatch`.
+3. **Family name** (normalised id, name or alias, e.g. `CS`, `SS316L`): the family's specs of the form; if none, all its specs with `material.form-mismatch`.
+
+Ties among candidates: the **effective form-default** for that form if it is a candidate (so `CS` means the project's chosen carbon-steel plate), else the only one, else the highest layer (project > library > builtin), else the first in listing order with a `material.ambiguous` warning naming the tied ids.
+
+### 14.3 Resolution order and density
+
+`resolveMaterial(library, { ref?, form?, sourceId?, path? }, { project: formDefaults, equipment?: formDefaultsOverride })` → `{ material?, diagnostics }`:
+
+```
+spec = lookup(item ref)                         via 'item'
+     ?? lookup(equipment.formDefaultsOverride[form])  via 'equipment'
+     ?? lookup(project.settings.formDefaults[form])   via 'project'
+density (kg/m³) = spec.density ?? family.density
+```
+
+- Unknown item ref → `material.unknown` warning, falls back to the default (the basis string then names the default spec). Unknown equipment default → `material.default-unknown` warning, falls back to the project's. Unknown project default → `material.default-unknown` **error** and no material. Default diagnostics appear only when the default is used.
+- No density on spec or family → `material.density-missing` error, material without density; geometry then reports `geometry.density-missing` and weighs 0. Unknown family with a spec density → `material.family-unknown` warning.
+- Without a `form` (rate primitives carrying a spec for the MTO) the spec's own form is used and defaults are not consulted.
+- Diagnostics carry the request's `sourceId`; their `path` is the request's `path` for the item ref and `formDefaultsOverride.<form>` / `formDefaults.<form>` for defaults.
+- `ResolvedMaterial`: `specId`, `specName` (printed in the basis, §11), `familyId`, `familyName?`, `form` (asked; MTO groups family × form), `specForm`, `densityKgM3?`, `densityFrom`, `via`, `matchedBy` (`id` | `alias` | `family` | `equivalent`), `layer`, `provenance` (spec row, then family row when it gave the density).
+- `createMaterialResolver(library, defaults)` memoises by (form, ref) for one equipment; `effectiveFormDefaults` merges equipment over project.
+
+### 14.4 Primitives
+
+`primitiveMaterialRequest(p)` asks for `p.materialSpecId` as `p.form ?? defaultFormForKind(p.kind, p.params)`: plate kinds, `cylinder`, `cone`, `sphere-zone`, `annulus` → plate; `pipe`, `torus` → pipe; `tube` → tube; `section` → section; `revolve`/`extrude` → forging when solid (no `t`), plate when thin-walled; `fixed`/`area`/`volume` → none (no density needed). `materialGeometryContext(material)` supplies `densityKgM3` and `specLabel` to `primitiveGeometry` (§1.1).

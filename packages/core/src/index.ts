@@ -241,6 +241,36 @@ export {
   type SectionRow,
 } from './geometry/primitives';
 
+// ── materials/: family → spec × form, form-defaults, equivalents, resolution (docs/KERNEL.md §14) ──
+export {
+  MATERIAL_DIAGNOSTIC_CODES,
+  MATERIAL_LAYERS,
+  MaterialFamilySchema,
+  createMaterialLibrary,
+  createMaterialResolver,
+  defaultFormForKind,
+  effectiveFormDefaults,
+  familyById,
+  listFamilies,
+  listSpecs,
+  materialGeometryContext,
+  normalizeMaterialName,
+  primitiveMaterialRequest,
+  resolveMaterial,
+  specById,
+  type LibrarySpec,
+  type MaterialCatalog,
+  type MaterialDefaults,
+  type MaterialDiagnosticCode,
+  type MaterialFamily,
+  type MaterialLayer,
+  type MaterialLibrary,
+  type MaterialMatch,
+  type MaterialRequest,
+  type MaterialResolution,
+  type ResolvedMaterial,
+} from './materials/index';
+
 // ── datasets/: dataset files, natural keys, override layering, lazy registry (docs/DATASETS.md §3) ──
 export {
   DATASET_GROUPS,
