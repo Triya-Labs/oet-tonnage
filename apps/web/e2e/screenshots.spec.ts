@@ -370,3 +370,21 @@ for (const size of SIZES) {
     });
   }
 }
+
+// Sample project with the tour's first step (M3 item 10).
+for (const size of SIZES) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`sample-tour ${size.width}x${size.height} ${theme}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      await page.getByRole('main').getByRole('button', { name: 'Open sample project', exact: true }).click();
+      if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await expect(page.getByTestId('totals-strip').locator('dd[data-live="true"]')).toHaveCount(5);
+      await expect(page.getByTestId('tour-card')).toBeVisible();
+      await page.mouse.move(size.width - 1, 0);
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({ path: `screenshots/sample-tour-${size.width}x${size.height}-${theme}.png` });
+    });
+  }
+}

@@ -1,0 +1,73 @@
+.card {
+  position: fixed;
+  left: var(--sp-16);
+  bottom: var(--sp-16);
+  z-index: 40;
+  width: min(340px, calc(100vw - 2 * var(--sp-16)));
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  padding: var(--sp-16);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-panel);
+  background: var(--surface-raised);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--fs-13);
+}
+
+.progress {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+  font-variant-numeric: tabular-nums;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-14);
+  font-weight: var(--fw-semibold);
+}
+
+.body {
+  margin: 0;
+  line-height: var(--lh-normal);
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  margin-top: var(--sp-4);
+}
+
+.spacer {
+  flex: 1;
+}
+
+.primary,
+.plain {
+  height: 28px;
+  padding: 0 var(--sp-12);
+  border-radius: var(--radius-control);
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+
+.primary {
+  border: 0;
+  background: var(--text);
+  color: var(--bg);
+}
+
+.plain {
+  border: var(--hairline) solid var(--border);
+  background: transparent;
+  color: var(--text);
+}
+
+.primary:focus-visible,
+.plain:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+}

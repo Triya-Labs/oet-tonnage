@@ -7,6 +7,7 @@ import { packageStrings } from '../package/strings.en';
 import { reportStrings } from '../reports/strings.en';
 import { revisionStrings } from '../revisions/strings.en';
 import { homeStrings } from '../home/strings.en';
+import { tourStrings } from '../tour/strings.en';
 import { en } from './strings.en';
 
 const strings = {
@@ -17,6 +18,7 @@ const strings = {
   ...sectionStrings,
   ...nozzleTabStrings,
   ...homeStrings,
+  ...tourStrings,
   ...internalsStrings,
 };
 

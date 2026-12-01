@@ -2,6 +2,7 @@
 import { useEffect } from 'react';
 import { QuickStartDialog } from '../builders/QuickStartDialog';
 import { HomeScreen } from '../home/HomeScreen';
+import { TourCard } from '../tour/TourCard';
 import { SettingsDialog } from '../settings/SettingsDialog';
 import { selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
@@ -52,6 +53,7 @@ export function Workbench() {
   const quickStart = useUiStore((s) => s.quickStart);
   const settingsOpen = useUiStore((s) => s.settingsOpen);
   const homeOpen = useUiStore((s) => s.homeOpen);
+  const touring = useUiStore((s) => s.tourStep !== null);
   const hasProject = useProjectStore((s) => selectDoc(s) !== null);
   useUndoShortcuts();
 
@@ -78,6 +80,7 @@ export function Workbench() {
       )}
       <LivePanel id={LIVE_PANEL_ID} className={styles.live} />
       {settingsOpen && <SettingsDialog />}
+      {touring && hasProject && !homeOpen && <TourCard />}
       {quickStart && <QuickStartDialog key={quickStart.subCategoryId ?? ''} />}
       {(livePanelOpen || treeOpen) && (
         <div

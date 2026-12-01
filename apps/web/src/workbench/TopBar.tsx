@@ -119,7 +119,7 @@ export function TopBar({ className }: { className?: string | undefined }) {
           {t('topbar.issue')}
         </a>
       </nav>
-      <IconButton label={t('topbar.settings')} onClick={() => setSettingsOpen(true)}>
+      <IconButton label={t('topbar.settings')} onClick={() => setSettingsOpen(true)} data-tour="settings">
         <Settings />
       </IconButton>
       <IconButton

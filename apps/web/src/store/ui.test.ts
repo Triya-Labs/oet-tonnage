@@ -40,8 +40,40 @@ describe('useUiStore', () => {
       version: number;
     };
     expect(saved).toEqual({
-      state: { theme: 'dark', defaultUnitSystem: 'metric' },
+      state: { theme: 'dark', defaultUnitSystem: 'metric', tourDone: false },
       version: UI_SCHEMA_VERSION,
     });
+  });
+});
+
+describe('tour state', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useUiStore.setState({ tourDone: false, tourStep: null, homeOpen: true });
+  });
+  it('starts at the first step and leaves Home', () => {
+    useUiStore.getState().startTour();
+    expect(useUiStore.getState()).toMatchObject({ tourStep: 0, homeOpen: false });
+  });
+  it('moves between steps, never below the first', () => {
+    useUiStore.getState().startTour();
+    useUiStore.getState().goToTourStep(2, 6);
+    expect(useUiStore.getState().tourStep).toBe(2);
+    useUiStore.getState().goToTourStep(-1, 6);
+    expect(useUiStore.getState().tourStep).toBe(0);
+  });
+  it('finishing past the last step marks the tour as seen', () => {
+    useUiStore.getState().startTour();
+    useUiStore.getState().goToTourStep(6, 6);
+    expect(useUiStore.getState()).toMatchObject({ tourStep: null, tourDone: true });
+  });
+  it('dismissing marks it as seen and that survives a reload', () => {
+    useUiStore.getState().startTour();
+    useUiStore.getState().endTour();
+    expect(useUiStore.getState()).toMatchObject({ tourStep: null, tourDone: true });
+    const saved = JSON.parse(localStorage.getItem(UI_STORAGE_KEY) ?? 'null') as {
+      state: { tourDone: boolean };
+    };
+    expect(saved.state.tourDone).toBe(true);
   });
 });

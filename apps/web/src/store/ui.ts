@@ -24,6 +24,10 @@ interface UiState {
   defaultUnitSystem: DefaultUnitSystem;
   /** The Home screen is shown over the open project (with no project open it is always shown). Not persisted. */
   homeOpen: boolean;
+  /** The guided tour has been finished or dismissed; it is offered again only on request. */
+  tourDone: boolean;
+  /** Step of the running tour, or null. Not persisted. */
+  tourStep: number | null;
   /** Settings dialog (gear icon). Not persisted. */
   settingsOpen: boolean;
   /** Quick-start dialog: open with the sub-category the equipment goes to (undefined → the default). */
@@ -35,6 +39,11 @@ interface UiState {
   setDefaultUnitSystem: (system: DefaultUnitSystem) => void;
   setHomeOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
+  startTour: () => void;
+  /** Goes to `step`; past the last step (or below 0 → 0) ends the tour. */
+  goToTourStep: (step: number, stepCount: number) => void;
+  /** Closes the tour and remembers that it was seen. */
+  endTour: () => void;
   openQuickStart: (subCategoryId?: string) => void;
   closeQuickStart: () => void;
   setHoveredRowId: (id: string | undefined) => void;
@@ -54,6 +63,8 @@ export const useUiStore = create<UiState>()(
       defaultUnitSystem: 'metric',
       homeOpen: false,
       settingsOpen: false,
+      tourDone: false,
+      tourStep: null,
       livePanelOpen: false,
       treeOpen: false,
       quickStart: null,
@@ -66,6 +77,10 @@ export const useUiStore = create<UiState>()(
       setHomeOpen: (homeOpen) =>
         set(homeOpen ? { homeOpen, treeOpen: false, livePanelOpen: false } : { homeOpen }),
       setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
+      startTour: () => set({ tourStep: 0, homeOpen: false, treeOpen: false, livePanelOpen: false }),
+      goToTourStep: (step, stepCount) =>
+        set(step >= stepCount ? { tourStep: null, tourDone: true } : { tourStep: Math.max(0, step) }),
+      endTour: () => set({ tourStep: null, tourDone: true }),
       toggleTheme: (systemPrefersDark) =>
         set((s) => ({ theme: resolveTheme(s.theme, systemPrefersDark) === 'dark' ? 'light' : 'dark' })),
       setLivePanelOpen: (open) => set({ livePanelOpen: open, ...(open ? { treeOpen: false } : {}) }),
@@ -75,7 +90,11 @@ export const useUiStore = create<UiState>()(
       name: UI_STORAGE_KEY,
       version: UI_SCHEMA_VERSION,
       storage: createJSONStorage(() => localStorage),
-      partialize: (s) => ({ theme: s.theme, defaultUnitSystem: s.defaultUnitSystem }),
+      partialize: (s) => ({
+        theme: s.theme,
+        defaultUnitSystem: s.defaultUnitSystem,
+        tourDone: s.tourDone,
+      }),
     },
   ),
 );
