@@ -56,17 +56,18 @@ function run(piping: PipingItem[], patch: Partial<Equipment> = {}) {
   return evaluateEquipment(createEvaluationContext(project([eq]), ENV), eq).result;
 }
 
-const coil = (patch: Partial<Extract<PipingItem, { kind: 'coil' }>> = {}): PipingItem => ({
-  id: P1,
-  kind: 'coil',
-  location: 'internal',
-  shopFitted: true,
-  nps: 6,
-  schedule: '40',
-  meanDiameter: 1000,
-  turns: 10,
-  ...patch,
-});
+const coil = (patch: Partial<Record<string, unknown>> = {}): PipingItem =>
+  ({
+    id: P1,
+    kind: 'coil',
+    location: 'internal',
+    shopFitted: true,
+    nps: 6,
+    schedule: '40',
+    meanDiameter: 1000,
+    turns: 10,
+    ...patch,
+  }) as PipingItem;
 const line = (r: ReturnType<typeof run>, id: string) => r.lines.find((l) => l.id === id)!;
 
 // Coil NPS 6 SCH 40 (OD 100, wall 10), Dm 1000, pitch omitted → OD + 50 = 150, 10 turns:

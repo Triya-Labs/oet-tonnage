@@ -64,7 +64,7 @@ export function decimalColumn<R>(spec: {
     set: spec.set,
     format: (v) => (typeof v === 'number' ? (spec.format ? spec.format(v) : String(v)) : '—'),
     parse: (text) => {
-      const s = text.trim().replace(/[,  ]/g, '');
+      const s = text.trim().replace(/[,\s]/g, '');
       if (s === '') return { ok: true, value: null };
       if (!/^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(s)) {
         return { ok: false, message: tf('section.error.number', { text: text.trim() }) };

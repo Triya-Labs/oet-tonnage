@@ -187,7 +187,7 @@ describe('bodyBindings / elementBindings (values parts bind to)', () => {
 });
 
 describe('builders registry', () => {
-  it('lists every section in pipeline order; the defaults cover every section but piping and lining', () => {
+  it('lists every section in pipeline order; the defaults cover every section but lining', () => {
     expect(BUILDER_SECTIONS).toEqual([
       'body',
       'nozzles',
@@ -205,6 +205,7 @@ describe('builders registry', () => {
       'insulation',
       'internals',
       'nozzles',
+      'piping',
       'platforms',
       'supports',
     ]);
@@ -621,23 +622,13 @@ describe('evaluateEquipment: diagnostics flow into the result', () => {
             davit: false,
           },
         ],
-        piping: [
-          {
-            id: uid('i1'),
-            kind: 'run',
-            location: 'external',
-            shopFitted: true,
-            nps: 2,
-            schedule: '40',
-            length: 3000,
-          },
-        ],
+        lining: [{ id: uid('i1'), elementIds: [], thickness: 3, density: 7850 }],
       }),
     );
-    // Nozzle rows and internals have builders now (nozzles.test.ts, internals.test.ts); piping does not.
+    // Nozzle rows and internals have builders now (nozzles.test.ts, internals.test.ts, piping.test.ts); lining does not.
     const missing = result.diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
-    expect(missing.map((d) => d.path)).toEqual(['piping']);
-    expect(missing[0]!.message).toContain('1 piping item');
+    expect(missing.map((d) => d.path)).toEqual(['lining']);
+    expect(missing[0]!.message).toContain('1 lining layer');
   });
 
   it('maturity warnings: detailed vessel without nozzles or supports', () => {
