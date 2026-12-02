@@ -1,6 +1,13 @@
-import { bodyLayout, type WeightTriple } from '@oet/tonnage-core';
+import {
+  bodyLayout,
+  createDatasetResolver,
+  tankInsulationThickness,
+  tankSketchStairRules,
+  type WeightTriple,
+} from '@oet/tonnage-core';
 import { useMemo } from 'react';
 import { t, type StringKey } from '../app/i18n';
+import { TankSketch } from '../sketch/TankSketch';
 import { VesselSketch } from '../sketch/VesselSketch';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { selectDoc, selectEquipment, useProjectStore } from '../store/project';
@@ -17,6 +24,7 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
   const equipment = useProjectStore(selectEquipment);
   const envStatus = useEvaluationStore((s) => s.envStatus);
   const envError = useEvaluationStore((s) => s.envError);
+  const env = useEvaluationStore((s) => s.env);
   const result = useEvaluationStore((s) => (s.evaluated === doc ? s.result : null));
   const eq = equipment ? equipmentResult(result, equipment.id) : null;
   const unitSystem = doc?.unitSystem ?? 'metric';
@@ -30,6 +38,11 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
     () =>
       stack && stack.elements.length > 0 ? bodyLayout(stack, { plateSeriesMm: plateSeriesMm ?? [] }) : null,
     [stack, plateSeriesMm],
+  );
+
+  const stairRules = useMemo(
+    () => (env?.datasets ? tankSketchStairRules(createDatasetResolver(env.datasets)) : undefined),
+    [env],
   );
 
   // Exchangers add the bundle weight (per unit, KERNEL §6.6) under the five weights: the kernel's number.
@@ -55,7 +68,16 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
         <h2 id="live-sketch-h" className={styles.heading}>
           {t('live.sketch')}
         </h2>
-        {layout && equipment ? (
+        {body?.kind === 'tank' && equipment ? (
+          <TankSketch
+            equipmentId={equipment.id}
+            tag={equipment.tag}
+            body={body}
+            unitSystem={unitSystem}
+            insulationMm={tankInsulationThickness(equipment)}
+            stairRules={stairRules}
+          />
+        ) : layout && equipment ? (
           <VesselSketch
             layout={layout}
             tag={equipment.tag}

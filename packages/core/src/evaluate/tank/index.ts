@@ -52,6 +52,19 @@ export { girderItems, tankCurbAngleLineId, tankWindGirderLineId } from './girder
 export { pendingTankAreas } from './pending';
 export { tankRingAt, type TankRingGeometry } from './ring';
 export {
+  SKETCH_DOME_SEGMENTS,
+  SKETCH_LADDER_OFFSET_MM,
+  tankSketch,
+  tankSketchStairRules,
+  type TankSketchStairRules,
+  type TankSketchCourse,
+  type TankSketchData,
+  type TankSketchGirder,
+  type TankSketchPoint,
+  type TankSketchRoof,
+  type TankSketchStairs,
+} from './sketch';
+export {
   SECTION_GRID_MAX_MEMBERS,
   sectionArrayPrimitive,
   sectionGridItem,
