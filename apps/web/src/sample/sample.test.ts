@@ -4,6 +4,8 @@ import columnExpected from '../../../../reference-cases/column-trays-ss/expected
 import customExpected from '../../../../reference-cases/custom-lump/expected.json';
 import drumExpected from '../../../../reference-cases/drum-horizontal-cs/expected.json';
 import exchangerExpected from '../../../../reference-cases/exchanger-aes/expected.json';
+import kettleCase from '../../../../reference-cases/kettle-reboiler/case.json';
+import kettleExpected from '../../../../reference-cases/kettle-reboiler/expected.json';
 import hairpinExpected from '../../../../reference-cases/hairpin-double-pipe/expected.json';
 import reactorExpected from '../../../../reference-cases/jacketed-reactor/expected.json';
 import siloExpected from '../../../../reference-cases/silo-hopper/expected.json';
@@ -27,6 +29,7 @@ const EXPECTED = {
   'C-101': columnExpected,
   'R-301': reactorExpected,
   'E-201': exchangerExpected,
+  [SAMPLE_KETTLE_TAG]: kettleExpected,
   'E-401': hairpinExpected,
   'T-301': tankExpected,
   'TK-501': sphereExpected,
@@ -110,7 +113,7 @@ describe('createSampleProject', () => {
     );
   });
 
-  it('weighs what the reference cases weigh (±0.5 %): the sample adds no numbers of its own', async () => {
+  it('weighs what the reference cases weigh (±0.5 %), all ten: the sample adds no numbers of its own', async () => {
     const { env } = await loadEnvironment();
     const doc = await sample();
     const result = evaluateProject(doc, env);
@@ -134,20 +137,22 @@ describe('createSampleProject', () => {
     }
   });
 
-  it('builds the kettle from the quick-start (no reference case yet): a TEMA K exchanger that weighs without errors', async () => {
-    const { env } = await loadEnvironment();
+  it('builds the kettle from the quick-start exactly as its reference case (kettle-reboiler) has it, ids aside', async () => {
     const doc = await sample();
     const kettle = doc.equipment.find((e) => e.tag === SAMPLE_KETTLE_TAG)!;
     expect(kettle.body.kind).toBe('exchanger');
     if (kettle.body.kind !== 'exchanger') return;
     expect(kettle.body.tema.shell).toBe('K');
-    expect(kettle.liquids).toHaveLength(1);
-    const eq = evaluateProject(doc, env).equipment.find((e) => e.result.equipmentId === kettle.id)!.result;
-    expect(eq.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
-    const w = (k: 'fabrication' | 'operating' | 'siteHydro') => eq.weights[k]?.total ?? 0;
-    expect(w('fabrication')).toBeGreaterThan(0);
-    // The shell-side liquid and the test water add weight over the fabrication weight.
-    expect(w('operating')).toBeGreaterThan(w('fabrication'));
-    expect(w('siteHydro')).toBeGreaterThan(w('fabrication'));
+    // Ids are minted per copy: number them by first appearance, then the two must be the same equipment.
+    const normalise = (e: object) => {
+      const seen = new Map<string, string>();
+      return JSON.parse(
+        JSON.stringify({ ...e, subCategoryId: undefined }).replace(
+          /[0-9a-f]{8}-[0-9a-f]{4}-7[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/g,
+          (id) => seen.get(id) ?? (seen.set(id, `id-${seen.size}`), `id-${seen.size - 1}`),
+        ),
+      ) as unknown;
+    };
+    expect(normalise(kettle)).toEqual(normalise(kettleCase.equipment[0]!));
   });
 });

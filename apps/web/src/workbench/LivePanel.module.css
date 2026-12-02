@@ -48,7 +48,7 @@
 .weight {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  grid-template-rows: auto var(--sp-12) auto;
+  grid-template-rows: auto var(--sp-8) auto;
   padding: var(--sp-8) 0;
   border-top: var(--hairline) solid var(--border);
 }
@@ -110,6 +110,30 @@
   color: var(--accent);
 }
 
+.figure {
+  position: relative;
+  display: inline-block;
+}
+
+/* The weight ticks to its new value (R6): the real figure stays in the DOM and keeps the width, the moving one
+   is drawn over it from `data-tick`, with an empty alternative so assistive tech never reads it. */
+.figure[data-tick] {
+  color: transparent;
+}
+
+.figure[data-tick]::after {
+  content: attr(data-tick);
+  content: attr(data-tick) / '';
+  position: absolute;
+  inset: 0;
+  text-align: right;
+  color: var(--text);
+}
+
+.weight[data-headline='true'] .figure[data-tick]::after {
+  color: var(--accent);
+}
+
 .unit {
   margin-left: 2px;
   font-size: var(--fs-12);
@@ -144,11 +168,15 @@
   left: 0;
   width: calc(var(--f) * 100%);
   background: var(--text);
+  transition: width var(--dur) var(--ease-out);
 }
 
 .bar::after {
   left: calc((var(--f) - var(--a)) * 100%);
   width: calc(var(--a) * 100%);
+  transition:
+    left var(--dur) var(--ease-out),
+    width var(--dur) var(--ease-out);
   background: repeating-linear-gradient(45deg, var(--surface) 0 1.5px, var(--text) 1.5px 3px);
 }
 
@@ -245,13 +273,40 @@
   --m: var(--maturity-vendor);
 }
 
-/* Slot for the fabrication delta chip (R6 fills it): fixed width, so showing it moves nothing. */
+/* Fabrication delta chip (R6): fixed-width slot, so showing it moves nothing. It shows for `--dur-delta` after an
+   edit (the hook removes it); under reduced motion it stays until the next edit and nothing animates. */
 .delta {
-  min-width: 6ch;
+  flex: none;
+  width: 9ch;
   font-family: var(--font-mono);
   font-size: var(--fs-12);
   color: var(--accent);
   text-align: right;
+}
+
+/* A zero-width space keeps the slot one line tall when empty, so showing the chip changes no box. */
+.delta::before {
+  content: '\200b';
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .delta:not([data-delta='']) {
+    animation:
+      delta-in var(--dur) var(--ease-out),
+      delta-out var(--dur-fast) var(--ease-out) calc(var(--dur-delta) - var(--dur-fast)) forwards;
+  }
+}
+
+@keyframes delta-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes delta-out {
+  to {
+    opacity: 0;
+  }
 }
 
 .hint {
