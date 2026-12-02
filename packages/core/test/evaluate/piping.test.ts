@@ -11,7 +11,7 @@ import {
   type EvaluationEnvironment,
   type PipingItem,
 } from '../../src/index';
-import { FITTING, PIPE } from '../datasets/fixtures';
+import { BOLTING, FITTING, FLANGE, PIPE } from '../datasets/fixtures';
 import { equipment, project, uid } from '../fixtures/evaluate';
 import { BUILTIN_SPECS, FAMILIES } from '../fixtures/materials';
 
@@ -29,7 +29,8 @@ const FITTINGS = {
 
 const ENV: EvaluationEnvironment = {
   materials: { families: FAMILIES, builtin: BUILTIN_SPECS, datasetVersion: '0.0.0-test' },
-  datasets: buildDatasetIndex([PIPE, FITTINGS]).index,
+  // The piping builder reads flanges from the default catalogue, flange.texasflange (6|150|WN 10 kg here).
+  datasets: buildDatasetIndex([PIPE, FITTINGS, { ...FLANGE, name: 'flange.texasflange' }, BOLTING]).index,
 };
 
 const EQ = uid('e0');
@@ -227,5 +228,119 @@ describe('piping builder: pipe run with fittings', () => {
 
   it('is deterministic', () => {
     expect(run([item])).toEqual(run([item]));
+  });
+});
+
+// Flanges on a run (ADR-0087): NPS 6 class 150 WN = 10 kg (synthetic catalogue row), bolting 6|150 = 8 studs Ø20 × 100,
+// heavy hex nuts AF 30 × H 20 (synthetic, test/datasets/fixtures.ts), all ρ 7850:
+//   stud V = π/4 × 20² × 100 = 10000π mm³; nut V = (√3/2 × 30² − π/4 × 20²) × 20 = (450√3 − 100π) × 20 mm³
+//   one bolting set = 8 studs + 16 nuts = (80000π + 16 × 20 × (450√3 − 100π)) mm³ × 1e-9 × 7850 kg
+// Run L 3000 (21.195π kg) with 2 flanges and 1 flange pair:
+//   flanges 2 × 10 = 20; pair 2 × 10 = 20 + one bolting set
+const BOLT_SET_KG = (80000 * PI + 16 * 20 * (450 * Math.sqrt(3) - 100 * PI)) * 1e-9 * 7850;
+describe('piping builder: flanges on a run (ADR-0087)', () => {
+  const item: PipingItem = {
+    id: P1,
+    kind: 'run',
+    location: 'external',
+    shopFitted: true,
+    nps: 6,
+    schedule: '40',
+    length: 3000,
+    fittings: { flange: 2, flangePair: 1 },
+    flange: { cls: 150, type: 'WN' },
+  };
+
+  it('mass = pipe 21.195π + 2 × 10 + pair (2 × 10 + 8 studs + 16 nuts)', () => {
+    const q = run([item]);
+    close(line(q, `${P1}:piping`).finishedKg, 21.195 * PI + 40 + BOLT_SET_KG);
+    expect(q.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+  });
+
+  it('primitives: flanges as forgings, the pair as two flanges, studs and nuts as bolting', () => {
+    const q = run([item]);
+    const ps = q.primitives!.filter((p) => p.lineId === `${P1}:piping`);
+    expect(ps.map((p) => p.id)).toEqual([
+      `${P1}:piping:pipe`,
+      `${P1}:piping:flange`,
+      `${P1}:piping:flangePair`,
+      `${P1}:piping:flangePair:studs`,
+      `${P1}:piping:flangePair:nuts`,
+    ]);
+    expect(ps.find((p) => p.id.endsWith(':flange'))!.basis).toMatch(/flange\.texasflange/);
+  });
+
+  it('flanges without a class and type: piping.flange-missing warning, left out', () => {
+    const { flange: _drop, ...bare } = item as Extract<PipingItem, { kind: 'run' }>;
+    const q = run([bare]);
+    expect(q.diagnostics.filter((d) => d.code === 'piping.flange-missing').map((d) => d.path)).toEqual([
+      'piping.0.fittings.flange',
+      'piping.0.fittings.flangePair',
+    ]);
+    close(line(q, `${P1}:piping`).finishedKg, 21.195 * PI);
+  });
+
+  it('a class the catalogue lacks is the dataset diagnostic on the flange path', () => {
+    const q = run([{ ...item, flange: { cls: 600, type: 'WN' } }]);
+    expect(q.diagnostics.find((d) => d.path === 'piping.0.flange')?.code).toMatch(/^dataset\./);
+    close(line(q, `${P1}:piping`).finishedKg, 21.195 * PI);
+  });
+});
+
+// Closures (ADR-0087): flat rings of the run's OD round the inner run's OD; without an inner run a full disc.
+// Outer NPS 6 (OD 100), inner NPS 1-1/4 SCH 80 (OD 40), 4 closures t 10, ρ 7850:
+//   ring = π/4 × (100² − 40²) × 10 mm³ = 21000π mm³ → × 1e-9 × 7850 = 0.164850π kg; × 4 = 0.659400π kg
+//   disc = π/4 × 100² × 10 = 25000π mm³ → 0.196250π kg; × 4 = 0.785π kg
+describe('piping builder: closures (ADR-0087)', () => {
+  const P2 = uid('p2');
+  const inner: PipingItem = {
+    id: P2,
+    kind: 'run',
+    location: 'external',
+    shopFitted: true,
+    nps: 1.25,
+    schedule: '80',
+    length: 1000,
+  };
+  const outer: PipingItem = {
+    id: P1,
+    kind: 'run',
+    location: 'external',
+    shopFitted: true,
+    nps: 6,
+    schedule: '40',
+    length: 1000,
+    annulusOf: P2,
+    closures: { count: 4, thickness: 10 },
+  };
+
+  it('4 rings Ø100/Ø40 × 10 = 0.6594π kg on top of the pipe (7.065π)', () => {
+    const q = run([inner, outer]);
+    close(line(q, `${P1}:piping`).finishedKg, 7.065 * PI + 0.6594 * PI);
+    const c = q.primitives!.find((p) => p.id === `${P1}:piping:closures`)!;
+    expect(c.kind).toBe('annulus');
+    expect(c.basis).toContain('Ø100/Ø40');
+  });
+
+  it('without an inner run the closures are full discs Ø100 × 10 = 0.785π kg', () => {
+    const { annulusOf: _drop, ...alone } = outer as Extract<PipingItem, { kind: 'run' }>;
+    const q = run([alone]);
+    close(line(q, `${P1}:piping`).finishedKg, 7.065 * PI + 0.785 * PI);
+  });
+
+  it('an annulusOf that names no run: piping.annulus-unknown error, closures as discs', () => {
+    const q = run([{ ...outer, annulusOf: uid('zz') }]);
+    expect(q.diagnostics.find((d) => d.code === 'piping.annulus-unknown')).toMatchObject({
+      severity: 'error',
+      path: 'piping.0.annulusOf',
+    });
+  });
+
+  it('an inner pipe no smaller than the outer bore: piping.annulus-invalid error', () => {
+    const q = run([{ ...inner, nps: 6, schedule: '40' }, outer]);
+    expect(q.diagnostics.find((d) => d.code === 'piping.annulus-invalid')).toMatchObject({
+      severity: 'error',
+      path: 'piping.1.annulusOf',
+    });
   });
 });
