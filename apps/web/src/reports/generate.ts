@@ -1,9 +1,13 @@
 // Report generation entry (PRD §19, ADR-0004). The UI loads this module with a dynamic import, so jsPDF, the
 // workbook writer and the fonts stay out of the initial bundle. Kernel report models in, file bytes out.
 import {
+  equipmentCost,
   equipmentReport,
   projectCode,
+  projectCost,
   projectReport,
+  snapshotCost,
+  type EquipmentCost,
   type EngineerProfile,
   type ProjectDoc,
   type ProjectResult,
@@ -11,6 +15,7 @@ import {
 } from '@oet/tonnage-core';
 import { t } from '../app/i18n';
 import { equipmentPdf, projectMtoPdf, projectSummaryPdf, type PdfFonts } from './pdf/pdf';
+import { equipmentCostTables, projectCostTables, type CostPage } from './cost';
 import type { ReportContext } from './tables';
 import { bomCsv, equipmentWorkbook, projectMtoWorkbook, projectWorkbook } from './workbooks';
 
@@ -49,6 +54,11 @@ export interface ReportRequest {
   familyNames?: Readonly<Record<string, string>>;
   /** `rules.tank` stair rows for a tank's elevation (the stairway's turns); a spiral is a stand-in without them. */
   stairRules?: TankSketchStairRules | undefined;
+  /**
+   * "Strip cost data" (PRD §16, ADR-0092): leave the cost pages out. Without it a cost page is added exactly when the
+   * project (or, for an issued revision, the snapshot) carries a rate card.
+   */
+  stripCost?: boolean | undefined;
 }
 
 const PDF = 'application/pdf';
@@ -102,6 +112,20 @@ export async function generateReport(
       if (!evaluation || (ids && !ids.includes(e.id))) return [];
       return [equipmentReport(req.project, { equipment: e, evaluation }, options)];
     });
+  // Cost pages (ADR-0092): from the kernel's cost functions, only with a rate card and not stripped.
+  const card = req.stripCost ? undefined : req.project.settings.rateCard;
+  const costPage = (cost: EquipmentCost | undefined): CostPage | undefined =>
+    cost ? { currency: cost.currency, tables: equipmentCostTables(cost, ctx) } : undefined;
+  const workingCost = (equipmentId: string): EquipmentCost | undefined => {
+    const i = req.project.equipment.findIndex((e) => e.id === equipmentId);
+    const e = req.project.equipment[i];
+    const evaluation = req.result.equipment[i];
+    if (!card || !e || !evaluation) return undefined;
+    return equipmentCost(e, evaluation.result, card, {
+      scrapPct: e.settingsOverride?.scrapPct ?? req.project.settings.scrapPct,
+    });
+  };
+  const snapshotOf = () => req.project.snapshots.find((s) => s.id === req.snapshotId);
   const code = projectCode(req.project);
   const snapshotReport = () => {
     const snapshot = req.project.snapshots.find((s) => s.id === req.snapshotId);
@@ -114,13 +138,22 @@ export async function generateReport(
       ? [snapshotReport()]
       : equipmentReports(req.equipmentId ? [req.equipmentId] : []);
     if (!rep) throw new Error(`No evaluated equipment ${req.equipmentId ?? '(none given)'}.`);
+    // An issued revision is priced with the card it froze; the working state with the project's.
+    const snapshot = req.snapshotId ? snapshotOf() : undefined;
+    const cost = costPage(
+      snapshot ? (req.stripCost ? undefined : snapshotCost(snapshot)) : workingCost(req.equipmentId ?? ''),
+    );
     return kind === 'equipment-pdf'
       ? {
           name: safeFileName(rep.header.docNumber, 'pdf'),
           mime: PDF,
-          bytes: equipmentPdf(rep, ctx, await fonts()),
+          bytes: equipmentPdf(rep, ctx, await fonts(), cost ? { cost } : {}),
         }
-      : { name: safeFileName(rep.header.docNumber, 'xlsx'), mime: XLSX, bytes: equipmentWorkbook(rep, ctx) };
+      : {
+          name: safeFileName(rep.header.docNumber, 'xlsx'),
+          mime: XLSX,
+          bytes: equipmentWorkbook(rep, ctx, cost),
+        };
   }
   if (kind === 'bom-csv') {
     const reps = req.snapshotId
@@ -134,18 +167,32 @@ export async function generateReport(
     };
   }
   const project = projectReport(req.project, req.result, options);
+  const pc = card ? projectCost(req.project, req.result) : undefined;
+  const projectPage: CostPage | undefined = pc
+    ? { currency: pc.currency, tables: projectCostTables(pc, ctx) }
+    : undefined;
   switch (kind) {
     case 'project-pdf':
       return {
         name: safeFileName(`${code} ${t('report.projectSummary')}`, 'pdf'),
         mime: PDF,
-        bytes: projectSummaryPdf(project, ctx, await fonts()),
+        bytes: projectSummaryPdf(project, ctx, await fonts(), projectPage),
       };
     case 'project-xlsx':
       return {
         name: safeFileName(`${code} ${t('report.projectSummary')}`, 'xlsx'),
         mime: XLSX,
-        bytes: projectWorkbook(project, equipmentReports(), ctx),
+        bytes: projectWorkbook(
+          project,
+          equipmentReports(),
+          ctx,
+          pc && projectPage
+            ? {
+                project: projectPage,
+                equipment: pc.equipment.map((e) => equipmentCostTables(e.cost, ctx)),
+              }
+            : undefined,
+        ),
       };
     case 'project-mto-pdf':
       return {

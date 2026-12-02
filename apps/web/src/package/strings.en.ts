@@ -23,6 +23,7 @@ export const packageStrings = {
   'export.stripCost': 'Strip cost data',
   'export.stripCostHint':
     'Sends weights without the project rate card, as an EPC does with a vendor enquiry.',
+  'export.stripCostNone': 'This project has no rate card, so there is no cost data to strip.',
   'export.sender': 'Sender',
   'export.preparedBy': 'Prepared by',
   'export.company': 'Company',

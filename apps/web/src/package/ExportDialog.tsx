@@ -30,6 +30,8 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
   const [done, setDone] = useState<{ fileName?: string; diagnostics: Diagnostic[] } | null>(null);
 
   if (!doc) return null;
+  // Nothing to strip without a rate card in the project or in an issued revision (ADR-0092).
+  const hasCost = !!doc.settings.rateCard || doc.snapshots.some((s) => !!s.resolved.settings.rateCard);
   const equipmentIds = doc.equipment.filter((e) => chosen.has(e.id)).map((e) => e.id);
   const tags = doc.equipment.filter((e) => chosen.has(e.id)).map((e) => e.tag);
   const fileName = packageFileName(doc, kind, kind === 'equipment' ? tags : []);
@@ -51,7 +53,11 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       const files = projectFiles();
       await files?.saveProfile(sender);
       const { env } = await loadEnvironment();
-      const r = await buildPackageFile(doc, { kind, equipmentIds, stripCost, sender, now: Date.now() }, env);
+      const r = await buildPackageFile(
+        doc,
+        { kind, equipmentIds, stripCost: hasCost && stripCost, sender, now: Date.now() },
+        env,
+      );
       if (!r.ok) {
         setDone({ diagnostics: r.diagnostics });
         return;
@@ -153,10 +159,15 @@ export function ExportDialog({ onClose }: { onClose: () => void }) {
       </fieldset>
       <div className={styles.fieldset}>
         <label className={styles.choice}>
-          <input type="checkbox" checked={stripCost} onChange={(e) => setStripCost(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={hasCost && stripCost}
+            disabled={!hasCost}
+            onChange={(e) => setStripCost(e.target.checked)}
+          />
           {t('export.stripCost')}
         </label>
-        <p className={styles.hint}>{t('export.stripCostHint')}</p>
+        <p className={styles.hint}>{hasCost ? t('export.stripCostHint') : t('export.stripCostNone')}</p>
       </div>
       <fieldset className={styles.fieldset}>
         <legend className={styles.legend}>{t('export.sender')}</legend>

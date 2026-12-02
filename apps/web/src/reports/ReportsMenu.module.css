@@ -122,3 +122,34 @@
     transition: none;
   }
 }
+
+/* A decorative check box: the button carries the role and aria-checked. */
+.check {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  margin: 0 var(--sp-8) -2px 0;
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: 3px;
+  background: var(--surface);
+  vertical-align: baseline;
+}
+
+.check[data-checked='true'] {
+  position: relative;
+  border-color: var(--accent);
+  background: var(--accent);
+}
+
+/* The tick, drawn with borders: the CSP allows no data: images. */
+.check[data-checked='true']::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 1px;
+  width: 4px;
+  height: 8px;
+  border: solid #fff;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
