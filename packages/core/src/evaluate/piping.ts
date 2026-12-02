@@ -124,13 +124,23 @@ export const pipingBuilder: Builder = ({ equipment, datasets }) => {
 
     // coil / limpet
     const half = it.kind === 'limpet';
+    const tank = equipment.body.kind === 'tank';
     const placement = {
-      ...(it.elementId !== undefined && { elementId: it.elementId }),
+      ...(it.elementId !== undefined && !tank && { elementId: it.elementId }),
       ...(it.elevation !== undefined && {
         levelRangeMm: { from: it.elevation, to: it.elevation + (it.height ?? 0) },
       }),
     };
-    if (it.elementId !== undefined) {
+    if (it.elementId !== undefined && tank) {
+      // A tank has no elements (ADR-0076): its coils are placed by elevation, from the top of the bottom plate.
+      diagnostics.push({
+        severity: 'warning',
+        code: 'evaluate.element-unknown',
+        message: `${what}: a tank body has no elements; the coil is placed by its elevation.`,
+        sourceId: it.id,
+        path: `${path}.elementId`,
+      });
+    } else if (it.elementId !== undefined) {
       // An unknown element is reported; the coil still counts (it only places it for liquids and the sketch).
       hostElement(
         equipment,

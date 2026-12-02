@@ -461,6 +461,10 @@ export const InsulationLayerSchema = z.object({
   claddingKgPerM2: NonNegSchema,
   /** Extra area for nozzles/attachments, fraction. */
   extraPct: FractionSchema,
+  /**
+   * Tank bodies only: the surfaces the layer covers (a tank has no element ids, ADR-0076); omitted → shell and roof.
+   */
+  tankSurfaces: z.array(z.enum(['shell', 'roof'])).optional(),
 });
 export type InsulationLayer = z.infer<typeof InsulationLayerSchema>;
 
