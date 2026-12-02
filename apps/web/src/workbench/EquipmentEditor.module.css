@@ -34,12 +34,22 @@
 .status {
   display: flex;
   align-items: center;
-  height: 28px;
-  padding: 0 var(--sp-16);
-  border-top: var(--hairline) solid var(--border);
+  justify-content: space-between;
+  gap: var(--sp-16);
+  flex: none;
+  height: 30px;
+  padding: 0 var(--sp-20);
+  border-top: var(--hairline) solid var(--border-strong);
   background: var(--surface);
-  color: var(--text-muted);
+  color: var(--text-faint);
   font-size: var(--fs-12);
+}
+
+.sheetNo {
+  font-size: 11px;
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .totals {
@@ -51,7 +61,7 @@
   .totals {
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    border-top: var(--hairline) solid var(--border);
+    border-top: var(--hairline) solid var(--border-strong);
     background: var(--surface);
   }
 }
@@ -80,8 +90,10 @@
 
 .total dd {
   margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
   font-size: var(--fs-13);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-medium);
   color: var(--text-faint);
 }
 
@@ -119,48 +131,87 @@
   background: var(--surface-hover);
 }
 
-.header {
+/* Title block (UI-DESIGN §3): cells on a 1 px rule-strong grid inside a 1.5 px ink outline. The grid is the gap
+   showing the container background, so it stays correct when the cells wrap at narrow widths. */
+.titleBlock {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-start;
-  gap: var(--sp-12);
-  padding: var(--sp-12) var(--sp-16);
-  border-bottom: var(--hairline) solid var(--border);
+  flex: none;
+  gap: var(--hairline);
+  margin: var(--sp-16) var(--sp-20) 0;
+  border: var(--rule-frame) solid var(--text);
+  border-radius: var(--radius-frame);
+  background: var(--border-strong);
+}
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  flex: 0 0 auto;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px var(--sp-12) 6px;
   background: var(--surface);
 }
 
-.headerSpacer {
-  flex: 1;
+.cell[data-size='s'] {
+  width: 5.5rem;
 }
 
-.field,
+.cell[data-size='m'] {
+  width: 10rem;
+}
+
+.cell[data-size='l'] {
+  flex: 1 1 8rem;
+}
+
+.cell[data-grow='true'] {
+  flex: 1 1 8rem;
+}
+
 .readonly {
-  display: flex;
-  flex-direction: column;
-  gap: var(--sp-4);
   min-width: 0;
-  max-width: 100%;
 }
 
 .fieldLabel {
-  color: var(--text-muted);
-  font-size: var(--fs-12);
+  display: block;
+  font-size: 9.5px;
+  line-height: 1.2;
 }
 
 .input {
   height: 28px;
+  margin: 0 calc(-1 * var(--sp-8));
   padding: 0 var(--sp-8);
-  border: var(--hairline) solid var(--border-strong);
+  border: var(--hairline) solid transparent;
   border-radius: var(--radius-control);
-  background: var(--bg);
+  background: transparent;
   color: var(--text);
   font: inherit;
-  font-size: var(--fs-13);
-  transition: border-color var(--dur-fast) var(--ease-out);
+  font-size: var(--fs-15);
+  font-weight: var(--fw-medium);
+  min-width: 0;
+  transition:
+    border-color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+
+.input[data-variant='tag'] {
+  font-family: var(--font-mono);
+  font-size: var(--fs-19);
+  font-weight: var(--fw-semibold);
+  letter-spacing: 0.02em;
+}
+
+.input:hover {
+  border-color: var(--border-strong);
 }
 
 .input:focus {
   border-color: var(--accent);
+  background: var(--bg);
 }
 
 .input[aria-invalid='true'] {
@@ -172,37 +223,137 @@
   font-size: var(--fs-12);
 }
 
+.cellRow {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-12);
+}
+
 .readonlyValue {
   display: flex;
   align-items: center;
   height: 28px;
-  font-size: var(--fs-13);
+  font-size: var(--fs-15);
+  font-weight: var(--fw-medium);
+}
+
+/* Revisions sit beside the rev letter in its cell; the trigger's own top margin aligned it under a label. */
+.cellRow > button {
+  margin-top: 0;
+  height: 24px;
+  font-size: var(--fs-12);
+}
+
+.actions {
+  flex: 1 0 auto;
+  width: auto;
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-8);
+}
+
+.actions > button:first-child {
+  margin-top: 0;
+}
+
+/* Maturity as an outlined tag with a diamond, in the maturity's colour (token); text stays the select's. */
+.maturity {
+  --maturity-color: var(--maturity-datasheet);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  height: 24px;
+  margin: 2px 0;
+  color: var(--maturity-color);
+  border: var(--hairline) solid currentColor;
+  border-radius: 2px;
+}
+
+.maturity[data-maturity='preliminary'] {
+  --maturity-color: var(--maturity-preliminary);
+}
+
+.maturity[data-maturity='detailed'] {
+  --maturity-color: var(--maturity-detailed);
+}
+
+.maturity[data-maturity='vendor-verified'] {
+  --maturity-color: var(--maturity-vendor);
+}
+
+.maturity::before {
+  content: '';
+  position: absolute;
+  left: 7px;
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+
+.maturitySelect {
+  height: 100%;
+  padding: 0 var(--sp-8) 0 22px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+}
+
+.maturitySelect:focus-visible {
+  outline: var(--focus-outline) solid var(--focus-ring);
+  outline-offset: 3px;
+}
+
+.maturitySelect option {
+  color: var(--text);
+  background: var(--surface);
 }
 
 .tabs {
   display: flex;
-  gap: var(--sp-4);
-  padding: 0 var(--sp-12);
-  border-bottom: var(--hairline) solid var(--border);
-  background: var(--surface);
-  overflow-x: auto;
+  gap: 2px;
   flex: none;
+  margin: var(--sp-16) var(--sp-20) 0;
+  border-bottom: var(--hairline) solid var(--border-strong);
+  overflow-x: auto;
 }
 
 .tab {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
   flex: none;
   height: 36px;
-  padding: 0 var(--sp-8);
+  padding: 0 var(--sp-12);
   border: 0;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--text-muted);
   font: inherit;
   font-size: var(--fs-13);
+  font-weight: var(--fw-medium);
+  line-height: 34px;
   cursor: pointer;
   transition:
     color var(--dur-fast) var(--ease-out),
     border-color var(--dur-fast) var(--ease-out);
+}
+
+.tab::before {
+  /* The sheet number is drawing furniture, drawn as generated content so the tab's text and name stay its title. */
+  content: attr(data-no);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-medium);
+  color: var(--text-faint);
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 .tab:hover {
@@ -211,8 +362,11 @@
 
 .tab[aria-selected='true'] {
   color: var(--text);
-  border-bottom-color: var(--accent);
-  font-weight: var(--fw-medium);
+  border-bottom-color: var(--text);
+}
+
+.tab[aria-selected='true']::before {
+  color: var(--accent);
 }
 
 .panel {
@@ -221,23 +375,11 @@
   overflow: auto;
   display: flex;
   flex-direction: column;
-  padding: var(--sp-16);
+  padding: var(--sp-16) var(--sp-20);
 }
 
 .tabHint {
   max-width: 60ch;
   color: var(--text-faint);
   font-size: var(--fs-13);
-}
-
-.field[data-size='s'] {
-  width: 5rem;
-}
-
-.field[data-size='m'] {
-  width: 10rem;
-}
-
-.field[data-size='l'] {
-  width: 16rem;
 }

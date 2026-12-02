@@ -38,6 +38,7 @@ export const en = {
   'save.saved': 'Saved in this browser',
   'save.error': 'Not saved: {reason}',
   'save.unavailable': 'Not saved: this browser blocks local storage. Export the project to keep it.',
+  'equipment.titleBlock': 'Equipment title block',
   'equipment.tag': 'Tag',
   'equipment.service': 'Service',
   'equipment.qty': 'Qty',
@@ -284,6 +285,7 @@ export const en = {
   'editor.emptyHint':
     'Open an equipment from the project tree to edit its elements, nozzles, supports, internals, piping, platforms and insulation.',
   'editor.status': 'No equipment open',
+  'editor.sheet': 'Sheet {n} / {total}',
   'live.title': 'Live panel',
   'live.sketch': 'Sketch',
   'live.sketchHint': 'The elevation sketch appears here.',

@@ -38,7 +38,7 @@ export function ProjectTree({ className }: { className?: string | undefined }) {
     <nav id={TREE_ID} className={`${styles.tree} ${className ?? ''}`} aria-label={t('tree.title')}>
       <div className={styles.header} title={t('tree.title')}>
         <FolderTree aria-hidden="true" />
-        <h2 className={styles.title}>{t('tree.title')}</h2>
+        <h2 className={`label ${styles.title}`}>{t('tree.title')}</h2>
       </div>
       {!doc && (
         <div className={styles.content}>
@@ -56,9 +56,12 @@ export function ProjectTree({ className }: { className?: string | undefined }) {
             return (
               <section key={g.id} className={styles.group} aria-labelledby={headingId}>
                 <div className={styles.groupHeader}>
-                  <h3 id={headingId} className={styles.groupName}>
+                  <h3 id={headingId} className={`label ${styles.groupName}`}>
                     {g.name}
                   </h3>
+                  <span className={`mono ${styles.count}`} aria-hidden="true">
+                    {items.length}
+                  </span>
                   <button
                     type="button"
                     className={styles.add}
@@ -93,7 +96,7 @@ export function ProjectTree({ className }: { className?: string | undefined }) {
                             }}
                           >
                             <MaturityDot maturity={e.maturity} />
-                            <span className={styles.tag}>{e.tag}</span>
+                            <span className={`mono ${styles.tag}`}>{e.tag}</span>
                             <span className={`num ${styles.weight}`} title={t('tree.fabricationTitle')}>
                               {fab.text} {fab.unit}
                             </span>
