@@ -14,7 +14,7 @@ Order is deliberate: the kernel and datasets first so that the data model never 
 | M3 Vessel builder end-to-end | Complete | Cloudflare Pages setup (project, secrets, DNS) is deferred to the end of the roadmap; deploy code is merged (ADR-0044). |
 | M4 Custom parts and packs | Complete | Acceptance: `reactor-internals` passes from a package authored in the UI (`apps/web/e2e/reactor-internals.spec.ts`, ADR-0054); an installed pack overrides support defaults (`apps/web/e2e/packs.spec.ts`, ADR-0053). `pnpm check` green on `main`. |
 | M5 Exchanger builder | All items merged, acceptance pending #102 | Both reference cases (`exchanger-beu`, `exchanger-aes`) pass and `pnpm check` is green on `main`. The tube-count acceptance (±2 % of every published row) is not reachable from the published table; the replacement rule is the maintainer's decision in #102. |
-| M6 Tank builder | Not started | |
+| M6 Tank builder | Complete | Acceptance: `tank-api650-cone` passes (`pnpm test:ref`, ADR-0075 liquids, hand calculation in `reference-cases/tank-api650-cone/hand_calc.py`); the tank PDF renders the roof, structure and access sections (`TankReport`, ADR-0079; `apps/web/e2e/tank-report.spec.ts`, `reports/tank-tables.test.ts`). `pnpm check` green on `main`. |
 | M7 Templates, helper, costing, diff | Not started | |
 | M8 Polish and release 1.0 | Not started | |
 
