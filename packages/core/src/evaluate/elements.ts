@@ -28,6 +28,9 @@ import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines
 import type { ProjectSettings } from '../model/settings';
 import { type Builder, type BuiltItem, customBodyBuilder } from './builders';
 import { jacketItems } from './jackets';
+import { sphereCompartment } from '../geometry/sphere';
+import { bodyLayout } from './layout';
+import { sphereSupportItems } from './sphere';
 import { tankBodyBuilder, tankCompartment } from './tank/index';
 
 /** Display names of element types, for line labels (PRD §8.2). */
@@ -192,11 +195,11 @@ function elementPrimitives(
   }
 }
 
-/** The stack segment of an element inside the pressure envelope, or `undefined` (skirt, girth flange). */
-function segmentOf(e: Element): StackSegment | undefined | 'unsupported' {
+/** The stack segment of an element inside the pressure envelope, `'sphere'` for a sphere shell (its own compartment, KERNEL §2.2), or `undefined` (skirt, girth flange). */
+function segmentOf(e: Element): StackSegment | undefined | 'sphere' {
   if (OUTSIDE_ENVELOPE.has(e.type) || e.type === 'girth-flange') return undefined;
   if (isHead(e.type)) return { kind: 'head', head: headInput(e as Element & { type: HeadType }) };
-  if (e.type === 'sphere-shell') return 'unsupported';
+  if (e.type === 'sphere-shell') return 'sphere';
   const base = {
     diameter: e.diameter,
     basis: e.diameterBasis,
@@ -263,6 +266,12 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
     );
   });
 
+  if (body.kind === 'vessel') {
+    const sphere = sphereSupportItems(equipment);
+    items.push(...sphere.items);
+    diagnostics.push(...sphere.diagnostics);
+  }
+
   if (body.kind === 'exchanger') {
     diagnostics.push(...temaDiagnostics(body, equipment.id));
     const tb = tubeBundleItems(ctx);
@@ -296,7 +305,7 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
 
   const whole = vesselStackCompartment(equipment, settings, diagnostics);
   const compartments = compartmentResolver(body, settings, whole);
-  // A stack with no volume model (sphere shell, stack error, no elements): evaluate/ reports
+  // A stack with no volume model (a sphere shell with other elements, stack error, no elements): evaluate/ reports
   // `evaluate.volume-missing` for liquids and hydrotest.
   if (!whole) return { items, diagnostics };
   return { items, diagnostics, compartments };
@@ -316,7 +325,11 @@ function compartmentResolver(
     const e = body.elements.find((x) => x.id === q.elementId);
     const seg = e ? segmentOf(e) : undefined;
     let c: VesselCompartment | undefined;
-    if (seg && seg !== 'unsupported') {
+    if (seg === 'sphere') {
+      // A sphere shell alone, levels from its own outside bottom (vertical) or the bottom of its ID (horizontal).
+      const { id, t } = elementDiameters(e!);
+      c = sphereCompartment(id, body.orientation === 'vertical' ? t : 0, `element ${q.elementId}`);
+    } else if (seg) {
       c = vesselCompartment(
         { orientation: body.orientation, segments: [seg], label: `element ${q.elementId}` },
         { sourceId: e!.id, head: { plateSeriesMm: settings.plateSeriesMm } },
@@ -331,7 +344,7 @@ function compartmentResolver(
  * The liquid compartment a vessel body offers for a query (whole vessel, or one element), exactly what the
  * evaluation uses for operating liquids and test water (KERNEL §8.1), so the UI can show the valid level range
  * and the full volume without computing geometry itself. `undefined` for a body with no volume model
- * (custom, sphere shells, an invalid stack). Tanks: `tankCompartment` (KERNEL §7), whole tank only. `settings` are the effective settings. Exchangers (KERNEL §6.6):
+ * (custom, a sphere shell with other elements, an invalid stack). Tanks: `tankCompartment` (KERNEL §7), whole tank only. `settings` are the effective settings. Exchangers (KERNEL §6.6):
  * `side` `shell` (also when omitted) or `tube`, gross (the bundle displaces in the liquid lines, not here); the tube
  * side needs `datasets` for the tube count, and is `undefined` without them.
  */
@@ -424,7 +437,7 @@ function exchangerSides(
     const used: number[] = [];
     for (const i of index) {
       const seg = segmentOf(body.elements[i]!);
-      if (seg === 'unsupported') return undefined;
+      if (seg === 'sphere') return undefined;
       if (seg) {
         segments.push(seg);
         used.push(i);
@@ -480,6 +493,23 @@ function exchangerSides(
 }
 
 /**
+ * The whole-vessel compartment of a body whose only element inside the envelope is the sphere shell at `index`
+ * (KERNEL §2.2, ADR-0082). Vertical: levels are body-layout elevations (KERNEL §16.8), so the inside runs from the
+ * shell's start + t to start + t + ID and internals, coils and nozzles share the datum; horizontal: 0 … ID from the
+ * bottom of the inside diameter, as for any horizontal vessel. `undefined` for a sphere without a diameter.
+ */
+function sphereStackCompartment(
+  body: Extract<Equipment['body'], { kind: 'vessel' }>,
+  index: number,
+  settings: ProjectSettings,
+): VesselCompartment | undefined {
+  const { id, t } = elementDiameters(body.elements[index]!);
+  if (body.orientation === 'horizontal') return sphereCompartment(id, 0, 'whole vessel');
+  const start = bodyLayout(body, settings).elements[index]!.start;
+  return sphereCompartment(id, start + t, 'whole vessel');
+}
+
+/**
  * The whole-vessel compartment of a vessel body, or `undefined` (pushing `geometry.stack-invalid` with the
  * element path). Missing dimensions are already reported by the element primitives, so only stack problems
  * are added here.
@@ -493,21 +523,24 @@ function vesselStackCompartment(
   if (body.kind !== 'vessel') return undefined;
   const segments: StackSegment[] = [];
   const index: number[] = [];
-  let unsupported = false;
+  const spheres: number[] = [];
   body.elements.forEach((e, i) => {
     const seg = segmentOf(e);
-    if (seg === 'unsupported') unsupported = true;
+    if (seg === 'sphere') spheres.push(i);
     else if (seg) {
       segments.push(seg);
       index.push(i);
     }
   });
-  if (unsupported) {
+  if (spheres.length > 0) {
+    if (spheres.length === 1 && segments.length === 0)
+      return sphereStackCompartment(body, spheres[0]!, settings);
     diagnostics.push({
       severity: 'info',
       code: 'element.volume-unsupported',
       message:
-        'A sphere shell has no liquid volume model yet (M7 sphere template); liquids and test water are not computed.',
+        'A sphere shell holds liquid only as the one element inside the envelope (KERNEL §2.2); with other ' +
+        'shells, heads, cones or spools (or a second sphere) liquids and test water are not computed.',
       sourceId: equipment.id,
       path: 'body.elements',
     });

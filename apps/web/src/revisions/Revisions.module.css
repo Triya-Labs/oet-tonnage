@@ -275,19 +275,6 @@
   max-width: 100%;
 }
 
-.compareGrids {
-  display: grid;
-  grid-template-columns: minmax(0, 456px) minmax(0, 1fr);
-  gap: var(--sp-12);
-  align-items: start;
-}
-
-@media (max-width: 1366px) {
-  .compareGrids {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .trigger,
   .button,

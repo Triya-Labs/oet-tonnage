@@ -1,0 +1,115 @@
+.root {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  min-width: 0;
+  padding-bottom: var(--sp-16);
+  margin-bottom: var(--sp-16);
+  border-bottom: var(--hairline) solid var(--border);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+.intro {
+  max-width: 80ch;
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--fs-12);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 180px));
+  gap: var(--sp-8) var(--sp-16);
+  align-items: end;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.label {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.unit {
+  color: var(--text-faint);
+}
+
+.input {
+  height: 30px;
+  min-width: 0;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-13);
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+
+.input::placeholder {
+  color: var(--text-faint);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.error {
+  color: var(--error);
+  font-size: var(--fs-12);
+}
+
+.weight {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding-bottom: 6px;
+}
+
+.button {
+  height: 30px;
+  padding: 0 var(--sp-12);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+
+.button:disabled {
+  cursor: default;
+  opacity: 0.5;
+}
+
+.diagnostics {
+  margin: 0;
+  padding-left: var(--sp-16);
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+}
+
+.diagnostics li[data-severity='error'] {
+  color: var(--error);
+}
+
+.diagnostics li[data-severity='warning'] {
+  color: var(--warning, var(--text-muted));
+}

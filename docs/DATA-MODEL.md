@@ -144,6 +144,15 @@ interface VesselBody {
   orientation: 'vertical' | 'horizontal';
   elements: Element[];                 // ordered bottom→top or left→right
   jackets?: VesselJacket[];            // ADR-0085; omitted → none
+  sphere?: SphereSupports;             // storage sphere columns and bracing (KERNEL §4.1, ADR-0083)
+}
+
+interface SphereSupports {
+  equatorHeight: number;                                // mm, sphere centre above the column bases
+  columns: { sectionId: string; count: number; length?: number };   // section.* designation; length each, omitted → equatorHeight
+  bracing?: { sectionId: string; bays?: number; height?: number; length?: number };
+                                                        // X per bay (2 diagonals); bays ?? column count; height ?? H_e − chord/2;
+                                                        // length each ?? √(chord² + height²)
 }
 
 interface VesselJacket {               // heating/cooling jacket round the stack (KERNEL §16.12, ADR-0085)

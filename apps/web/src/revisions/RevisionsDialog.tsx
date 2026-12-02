@@ -2,20 +2,21 @@
 // revisions with their content hash checked, print an issued revision (PDF/XLSX carrying its rev and hash), and
 // compare any two of {issued revisions, working state}. Every number shown comes from the kernel: the frozen
 // snapshot results and `diffEquipmentResults`; the dialog only formats.
-import { display, type Bucket, type Equipment, type UnitSystem, type RoundingTable } from '@oet/tonnage-core';
+import type { Equipment } from '@oet/tonnage-core';
 import { History } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { t, type StringKey } from '../app/i18n';
 import { APP_VERSION } from '../app/version';
 import { computedColumn, EditableTable, type Column } from '../components/table';
+import { gridHeight } from '../compare/diffRows';
+import { EquipmentDiffTables } from '../compare/DiffTables';
+import { mass, type Fmt } from '../compare/format';
 import { loadEnvironment, type LoadedEnvironment } from '../datasets/environment';
 import { familyNames } from '../reports/families';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { projectFiles, useProjectFilesStore } from '../store/projectFiles';
 import { mintId, selectDoc, useProjectStore } from '../store/project';
-import { formatSummaryMass } from '../workbench/format';
-import { WEIGHT_KINDS } from '../workbench/weights';
 import {
   cleanProfile,
   compareRevisions,
@@ -40,29 +41,6 @@ export interface RevisionsDialogProps {
   loadEnv?: () => Promise<LoadedEnvironment>;
   /** Clock, ms since the epoch (tests). */
   now?: () => number;
-}
-
-interface Fmt {
-  system: UnitSystem;
-  rounding: RoundingTable | undefined;
-}
-
-function mass(kg: number | undefined, f: Fmt): string {
-  const d = formatSummaryMass(kg, f.system, f.rounding);
-  return `${d.text} ${d.unit}`;
-}
-
-/** A signed change: "+0.60 t", "−0.12 t", "0.00 t". Formatting only; the delta is the kernel's. */
-function signed(kg: number, quantity: 'summaryMass' | 'itemMass', f: Fmt): string {
-  const d = display(Math.abs(kg), quantity, f.system, f.rounding ? { rounding: f.rounding } : {});
-  const sign = d.value === 0 ? '' : kg > 0 ? '+' : '−';
-  return `${sign}${d.text} ${d.unit}`;
-}
-
-function item(kg: number | undefined, f: Fmt): string {
-  if (kg === undefined) return '—';
-  const d = display(kg, 'itemMass', f.system, f.rounding ? { rounding: f.rounding } : {});
-  return `${d.text} ${d.unit}`;
 }
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
@@ -326,11 +304,6 @@ function listColumns(f: Fmt): Column<RevisionRow>[] {
   ];
 }
 
-/** Box height for a read-only grid of `n` ≥ 1 rows: header (two lines) + dense rows (≤ max) + status strip. */
-function gridHeight(n: number, max: number): number {
-  return 46 + 28 * Math.min(n, max) + 36;
-}
-
 function PrintControls({ rows, equipmentId }: { rows: RevisionRow[]; equipmentId: string }) {
   const [selected, setSelected] = useState(rows[0]?.id ?? '');
   const [busy, setBusy] = useState<'equipment-pdf' | 'equipment-xlsx' | null>(null);
@@ -412,127 +385,6 @@ function PrintControls({ rows, equipmentId }: { rows: RevisionRow[]; equipmentId
 
 // ── compare ─────────────────────────────────────────────────────────────────────────────────────
 
-interface WeightRow {
-  id: Bucket;
-  label: string;
-  a: number;
-  b: number;
-  delta: number;
-  basis: string;
-}
-
-interface LineRow {
-  id: string;
-  kind: 'added' | 'removed' | 'changed';
-  label: string;
-  category: string;
-  a: number | undefined;
-  b: number | undefined;
-  delta: number;
-  fields: string;
-  basisA: string | undefined;
-  basisB: string | undefined;
-}
-
-function weightColumns(f: Fmt): Column<WeightRow>[] {
-  return [
-    {
-      ...computedColumn<WeightRow>({
-        id: 'weight',
-        header: t('rev.col.weight'),
-        width: 140,
-        get: (r) => r.label,
-        basis: () => undefined,
-      }),
-      align: 'start' as const,
-    },
-    computedColumn<WeightRow>({
-      id: 'from',
-      header: t('rev.col.from'),
-      width: 104,
-      get: (r) => mass(r.a, f),
-      basis: () => undefined,
-    }),
-    computedColumn<WeightRow>({
-      id: 'to',
-      header: t('rev.col.to'),
-      width: 104,
-      get: (r) => mass(r.b, f),
-      basis: () => undefined,
-    }),
-    computedColumn<WeightRow>({
-      id: 'delta',
-      header: t('rev.col.delta'),
-      width: 104,
-      get: (r) => signed(r.delta, 'summaryMass', f),
-      basis: (r) => r.basis,
-    }),
-  ];
-}
-
-function lineColumns(f: Fmt): Column<LineRow>[] {
-  const start = <T,>(c: Column<T>): Column<T> => ({ ...c, align: 'start' });
-  return [
-    start(
-      computedColumn<LineRow>({
-        id: 'change',
-        header: t('rev.col.change'),
-        width: 88,
-        get: (r) => t(`rev.change.${r.kind}`),
-        basis: () => undefined,
-      }),
-    ),
-    start(
-      computedColumn<LineRow>({
-        id: 'line',
-        header: t('rev.col.line'),
-        width: 220,
-        get: (r) => r.label,
-        basis: () => undefined,
-      }),
-    ),
-    start(
-      computedColumn<LineRow>({
-        id: 'category',
-        header: t('rev.col.category'),
-        width: 120,
-        get: (r) => r.category,
-        basis: () => undefined,
-      }),
-    ),
-    computedColumn<LineRow>({
-      id: 'from',
-      header: t('rev.col.from'),
-      width: 96,
-      get: (r) => item(r.a, f),
-      basis: (r) => r.basisA,
-    }),
-    computedColumn<LineRow>({
-      id: 'to',
-      header: t('rev.col.to'),
-      width: 96,
-      get: (r) => item(r.b, f),
-      basis: (r) => r.basisB,
-    }),
-    computedColumn<LineRow>({
-      id: 'delta',
-      header: t('rev.col.delta'),
-      width: 96,
-      get: (r) => signed(r.delta, 'itemMass', f),
-      basis: () => undefined,
-    }),
-    start(
-      computedColumn<LineRow>({
-        id: 'fields',
-        header: t('rev.col.fields'),
-        width: 200,
-        get: (r) => r.fields,
-        basis: () => undefined,
-      }),
-    ),
-  ];
-}
-
 function CompareSection({ equipment, rows, f }: { equipment: Equipment; rows: RevisionRow[]; f: Fmt }) {
   const doc = useProjectStore(selectDoc)!;
   const result = useEvaluationStore((s) => s.result);
@@ -554,8 +406,6 @@ function CompareSection({ equipment, rows, f }: { equipment: Equipment; rows: Re
     () => (sides ? compareRevisions(doc, working, sides.a, sides.b) : null),
     [doc, working, sides],
   );
-  const wCols = useMemo(() => weightColumns(f), [f]);
-  const lCols = useMemo(() => lineColumns(f), [f]);
   if (!sides) return null;
 
   const sideLabel = (rev: string, isWorking: boolean) =>
@@ -572,58 +422,26 @@ function CompareSection({ equipment, rows, f }: { equipment: Equipment; rows: Re
   else {
     const from = sideLabel(comparison.revA, comparison.workingA);
     const to = sideLabel(comparison.revB, comparison.workingB);
-    const d = comparison.diff;
-    const weightRows: WeightRow[] = WEIGHT_KINDS.map((k) => ({
-      id: k.id,
-      label: t(k.label),
-      a: d.weights[k.id].a.total,
-      b: d.weights[k.id].b.total,
-      delta: d.weights[k.id].delta.total,
-      basis: `${t('rev.compare.weights', { from, to })}: ${signed(d.weights[k.id].delta.modelled, 'summaryMass', f)} modelled, ${signed(d.weights[k.id].delta.allowance, 'summaryMass', f)} allowance`,
-    }));
-    const lineRows: LineRow[] = d.lines.map((l) => ({
-      id: l.lineId,
-      kind: l.kind,
-      label: l.kind === 'removed' ? l.a.label : l.b.label,
-      category: l.kind === 'removed' ? l.a.category : l.b.category,
-      a: l.kind === 'added' ? undefined : l.a.finishedKg,
-      b: l.kind === 'removed' ? undefined : l.b.finishedKg,
-      delta: l.deltaKg,
-      fields: l.kind === 'changed' ? l.fields.map((x) => t(`rev.field.${x}`)).join(', ') : '—',
-      basisA: l.kind === 'added' ? undefined : l.a.basis,
-      basisB: l.kind === 'removed' ? undefined : l.b.basis,
-    }));
+    const costNote = comparison.costDiagnostics[0];
     body = (
-      <>
-        <p className={styles.summary} role="status">
-          {comparison.inputs.length > 0
-            ? t('rev.compare.inputs', { fields: comparison.inputs.map(inputLabel).join(', ') })
-            : t('rev.compare.noInputs')}{' '}
-          {t('rev.compare.lines', d.counts)}
-        </p>
-        <div className={styles.compareGrids}>
-          <div className={styles.gridBox} style={{ height: gridHeight(weightRows.length, 5) }}>
-            <EditableTable<WeightRow>
-              label={t('rev.compare.weights', { from, to })}
-              columns={wCols}
-              rows={weightRows}
-              getRowId={(r) => r.id}
-            />
-          </div>
-          {lineRows.length > 0 ? (
-            <div className={styles.gridBox} style={{ height: gridHeight(lineRows.length, 8) }}>
-              <EditableTable<LineRow>
-                label={t('rev.compare.changes', { from, to })}
-                columns={lCols}
-                rows={lineRows}
-                getRowId={(r) => r.id}
-              />
-            </div>
-          ) : (
-            <p className={styles.empty}>{t('rev.compare.noChanges')}</p>
-          )}
-        </div>
-      </>
+      <EquipmentDiffTables
+        diff={comparison.diff}
+        cost={comparison.cost}
+        from={from}
+        to={to}
+        f={f}
+        summary={
+          <>
+            <p className={styles.summary} role="status">
+              {comparison.inputs.length > 0
+                ? t('rev.compare.inputs', { fields: comparison.inputs.map(inputLabel).join(', ') })
+                : t('rev.compare.noInputs')}{' '}
+              {t('rev.compare.lines', comparison.diff.counts)}
+            </p>
+            {costNote && <p className={styles.muted}>{costNote.message}</p>}
+          </>
+        }
+      />
     );
   }
 

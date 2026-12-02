@@ -30,7 +30,7 @@ Required set (create as the builders land):
 | `tank-api650-cone` | 20 m D × 12 m H, 5 courses, supported cone roof, wind girder, spiral stair | hand calculation (`hand_calc.py`); the lines below the hydro buckets' tolerance (access steel, column displacement, liquid and test water) are also checked line by line in `packages/core/test/cli.test.ts` |
 | `custom-lump` | Custom equipment (air cooler AC-101): a lump weight per bucket at maturity datasheet | hand calculation (`hand_calc.py`: lump × 1.18) |
 | `reactor-internals` | 4000 ID with internal dome (R 8000, 2000 hole), packing support ring, vortex breaker — custom parts | hand calculation (exercises revolve + expressions + lookup tables) |
-| `sphere-storage` | 12 m sphere on 8 legs | hand calculation |
+| `sphere-storage` | 12 m ID × 40 sphere on 8 ISHB 450 columns with X-bracing in every bay, LPG-like liquid to 85 %, site test full | hand calculation (`hand_calc.py`); columns, bracing, liquid and test-water lines are also checked line by line in `packages/core/test/cli.test.ts` |
 | `silo-hopper` | cylinder + 60° hopper cone, flat roof, legs, stored bulk solid | hand calculation (`hand_calc.py`); the stored-material and test-water lines are also checked in `packages/core/test/cli.test.ts` |
 | `jacketed-reactor` | 2400 ID × 14 × 3600 TL, 2:1 heads, conventional jacket round the bottom head with a closure ring, jacket fluid and test water, agitator nozzle, agitator and drive as loose weights | hand calculation (`hand_calc.py`); the jacket steel, fluid and test-water lines are also checked in `packages/core/test/cli.test.ts` |
 

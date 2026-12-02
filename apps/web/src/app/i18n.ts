@@ -8,6 +8,7 @@ import { nozzleTabStrings } from '../builders/strings.nozzles.en';
 import { sectionStrings } from '../builders/sectionStrings.en';
 import { packageStrings } from '../package/strings.en';
 import { reportStrings } from '../reports/strings.en';
+import { compareStrings } from '../compare/strings.en';
 import { revisionStrings } from '../revisions/strings.en';
 import { homeStrings } from '../home/strings.en';
 import { libraryStrings } from '../library/strings.en';
@@ -22,6 +23,7 @@ const strings = {
   ...reportStrings,
   ...packageStrings,
   ...revisionStrings,
+  ...compareStrings,
   ...sectionStrings,
   ...nozzleTabStrings,
   ...homeStrings,
