@@ -6,6 +6,7 @@
 //
 //   pnpm exec playwright install firefox webkit      # once, plus `playwright install-deps` on a bare machine
 //   node scripts/motion/dash-check.mjs               # PLAYWRIGHT_CHROMIUM_EXECUTABLE=<path> for a preinstalled Chromium
+/* global Image, document -- used inside page.evaluate, which runs in the browser */
 import { createRequire } from 'node:module';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 

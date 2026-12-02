@@ -38,18 +38,18 @@ export function useDrawIn(root: RefObject<HTMLElement | null>, equipmentId: stri
       if (length !== undefined) node.style.setProperty('--len', `${length.toFixed(2)}px`);
     }
     // Restart: a second switch within the first one's run must replay from the start.
-    delete el.dataset['draw'];
+    el.removeAttribute('data-draw');
     void el.getBoundingClientRect();
-    el.dataset['draw'] = 'on';
+    el.setAttribute('data-draw', 'on');
     const timer = setTimeout(
       () => {
-        delete el.dataset['draw'];
+        el.removeAttribute('data-draw');
       },
       total + DRAW_STAGGER_CAP * tokenMs('--draw-stagger') + 60,
     );
     return () => {
       clearTimeout(timer);
-      delete el.dataset['draw'];
+      el.removeAttribute('data-draw');
     };
   }, [root, equipmentId]);
 }

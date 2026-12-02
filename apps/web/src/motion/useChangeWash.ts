@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { userHasActed } from './motion';
 
 /**
@@ -12,12 +12,10 @@ export function useChangeWash<T>(
   value: T,
   { from }: { from?: (prev: T) => boolean } = {},
 ): 'a' | 'b' | undefined {
-  const prev = useRef(value);
-  const [n, setN] = useState(0);
-  if (value !== undefined && prev.current !== value) {
-    const before = prev.current;
-    prev.current = value;
-    if (before !== undefined && (from?.(before) ?? true) && userHasActed()) setN((k) => k + 1);
+  const [state, setState] = useState<{ last: T; n: number }>({ last: value, n: 0 });
+  if (value !== undefined && state.last !== value) {
+    const washed = state.last !== undefined && (from?.(state.last) ?? true) && userHasActed();
+    setState({ last: value, n: washed ? state.n + 1 : state.n });
   }
-  return n === 0 ? undefined : n % 2 === 1 ? 'a' : 'b';
+  return state.n === 0 ? undefined : state.n % 2 === 1 ? 'a' : 'b';
 }
