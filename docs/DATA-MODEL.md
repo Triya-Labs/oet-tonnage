@@ -186,7 +186,8 @@ interface TankBody {
                                                         // lapAllowancePct.bottom; double = extra upper floor (KERNEL §7.2)
   roof: { type: 'cone-self' | 'cone-supported' | 'dome' | 'flat';
           thickness: number; slope?: number; domeRadius?: number; lapPct?: number;
-          rafters?: SectionArray; girders?: SectionArray; columns?: SectionArray; stiffeners?: SectionGrid };
+          rafters?: SectionArray; girders?: SectionArray; columns?: SectionArray; stiffeners?: SectionGrid };   // over D + 2·t_top; lapPct ?? settings
+                                                        // lapAllowancePct.roof; slope cones, domeRadius dome, stiffeners flat (KERNEL §7.6)
   curbAngle?: { sectionId: string };
   windGirders: { elevation: number; sectionId?: string; builtUp?: Primitive[] }[];
   stairs?: { type: 'spiral' | 'ladder'; kgPerM?: number; height: number; handrailKgPerM?: number; cageKgPerM?: number;

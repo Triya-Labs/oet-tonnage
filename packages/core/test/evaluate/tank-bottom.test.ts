@@ -213,7 +213,7 @@ describe('tank bottom lines through evaluateEquipment', () => {
     expect(p.material?.form).toBe('plate');
   });
 
-  it('lines follow the shell courses: annular ring, sketch plates, upper floor', () => {
+  it('lines follow the shell courses: annular ring, sketch plates, upper floor (then the roof, ADR-0071)', () => {
     const r = run(body({ type: 'double', annularWidth: 600, annularThickness: 12 }));
     expect(r.lines.map((l) => l.id)).toEqual([
       `${EQ}:course:0`,
@@ -221,6 +221,7 @@ describe('tank bottom lines through evaluateEquipment', () => {
       `${EQ}:bottom:annular`,
       `${EQ}:bottom:sketch`,
       `${EQ}:bottom:upper`,
+      `${EQ}:roof:plate`,
       `${EQ}:test-water:site`,
     ]);
     expect(line(r, 'annular')!.label).toBe('Bottom annular ring');
@@ -278,10 +279,10 @@ describe('tank bottom lines through evaluateEquipment', () => {
     );
   });
 
-  it('no bottom area is "not evaluated" any more (stiffener grid: ADR-0068); only the roof is', () => {
+  it('no bottom area is "not evaluated" any more (stiffener grid: ADR-0068; the roof: ADR-0071)', () => {
     for (const b of [body(), body({ stiffeners: { sectionId: 'ISMC 100', spacing: 1000 } })]) {
       const missing = run(b).diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
-      expect(missing.map((d) => d.path)).toEqual(['body.roof']);
+      expect(missing.map((d) => d.path)).toEqual([]);
     }
   });
 

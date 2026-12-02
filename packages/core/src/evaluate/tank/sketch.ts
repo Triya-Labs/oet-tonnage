@@ -10,6 +10,7 @@ import { STAIR_RULES, spiralStairGeometry } from './access';
 import { tankBottom } from './bottom';
 import { tankCourses, tankShellHeightMm } from './courses';
 import { tankRingAt } from './ring';
+import { tankRoof } from './roof';
 
 /** Sample points per half-profile of a dome (the cap is drawn as a polyline). */
 export const SKETCH_DOME_SEGMENTS = 24;
@@ -114,41 +115,33 @@ function roofSketch(
   body: Pick<TankBody, 'diameter' | 'courses' | 'roof'>,
   shellHeightMm: number,
 ): TankSketchRoof {
-  const roof = body.roof;
-  const tTop = body.courses[body.courses.length - 1]?.thickness ?? 0;
-  const Rr = (body.diameter + 2 * tTop) / 2;
+  // Edge radius and rise from the roof builder's geometry (KERNEL §7.6, `tankRoof`); the lap does not matter here.
+  const g = tankRoof(body, { lapPct: 0 });
+  const Rr = g.radiusMm;
   const out: TankSketchRoof = {
-    type: roof.type,
+    type: g.type,
     edgeRadiusMm: Rr,
     riseMm: 0,
     profile: [
       { r: Rr, z: shellHeightMm },
       { r: 0, z: shellHeightMm },
     ],
-    schematic: false,
-    thicknessMm: roof.thickness,
+    // A cone without a slope or a dome without a radius ≥ Rr has no area (an error on the roof line).
+    schematic: g.areaM2 === undefined,
+    thicknessMm: g.thicknessMm,
   };
-  if (roof.type === 'cone-self' || roof.type === 'cone-supported') {
-    if (roof.slope === undefined) {
-      out.schematic = true;
-    } else {
-      // KERNEL §7.6: rise = slope × Rr.
-      out.riseMm = roof.slope * Rr;
-      out.profile[1] = { r: 0, z: shellHeightMm + out.riseMm };
-    }
-  } else if (roof.type === 'dome') {
-    const Rd = roof.domeRadius;
-    if (Rd === undefined || !(Rd >= Rr)) {
-      out.schematic = true;
-    } else {
-      // Spherical cap: z(r) = √(Rd² − r²) − √(Rd² − Rr²) over the edge; rise = Rd − √(Rd² − Rr²).
-      const base = Math.sqrt(Rd * Rd - Rr * Rr);
-      out.riseMm = Rd - base;
-      out.profile = Array.from({ length: SKETCH_DOME_SEGMENTS + 1 }, (_, i) => {
-        const r = Rr * (1 - i / SKETCH_DOME_SEGMENTS);
-        return { r, z: shellHeightMm + Math.sqrt(Math.max(0, Rd * Rd - r * r)) - base };
-      });
-    }
+  if (out.schematic || g.riseMm === undefined) return out;
+  out.riseMm = g.riseMm;
+  const Rd = body.roof.domeRadius;
+  if (g.type === 'dome' && Rd !== undefined) {
+    // Spherical cap: z(r) = √(Rd² − r²) − √(Rd² − Rr²) over the edge.
+    const base = Rd - g.riseMm;
+    out.profile = Array.from({ length: SKETCH_DOME_SEGMENTS + 1 }, (_, i) => {
+      const r = Rr * (1 - i / SKETCH_DOME_SEGMENTS);
+      return { r, z: shellHeightMm + Math.sqrt(Math.max(0, Rd * Rd - r * r)) - base };
+    });
+  } else {
+    out.profile[1] = { r: 0, z: shellHeightMm + g.riseMm };
   }
   return out;
 }

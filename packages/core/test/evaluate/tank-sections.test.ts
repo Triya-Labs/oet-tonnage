@@ -216,10 +216,16 @@ describe('bottom stiffeners through evaluateEquipment', () => {
   /**
    * With the bottom plates (ADR-0067): sketch t 8 over Db = 10 000 + 2 × 10 + 2 × 50 = 10 120, lap 0 (fixture):
    * π/4 × 10.12² × 0.008 = 0.2048288π m³ × 7850 = 1607.90608π kg.
+   * With the roof (ADR-0071): cone 1:16, t 6 over Dr = 10 000 + 2 × 10 = 10 020, lap 0: π/4 × 10.02² ×
+   * √(257/256) m² × 0.006 × 7850 = 25.1001 × 47.1 / 16 · √257 · π = 73.888419375·√257·π kg.
    */
-  it('the stiffeners count in fabrication after the course and bottom: course + 1607.90608π + 440 + 80√21 kg', () => {
+  it('the stiffeners count in fabrication with the course, bottom and roof: course + 1607.90608π + roof + 440 + 80√21 kg', () => {
     const course = result.lines.find((l) => l.id === `${EQ}:course:0`)!;
-    close(result.weights.fabrication.modelled, course.finishedKg + 1607.90608 * Math.PI + 440 + 80 * SQRT21);
+    const roof = 73.888419375 * Math.sqrt(257) * Math.PI;
+    close(
+      result.weights.fabrication.modelled,
+      course.finishedKg + 1607.90608 * Math.PI + roof + 440 + 80 * SQRT21,
+    );
   });
 
   it('each primitive basis names the designation, the cut length and the kg/m', () => {
