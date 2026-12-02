@@ -1,4 +1,4 @@
-// Tank bottom, M6 item 2 (docs/KERNEL.md §7.4, PRD §10, ADR-0067): sketch plates, annular ring, lap allowance and
+// Tank bottom, M6 item 2 (docs/KERNEL.md §7.5, PRD §10, ADR-0067): sketch plates, annular ring, lap allowance and
 // the double bottom's upper floor. Expected values are derived by hand in the comments; carbon steel ρ 7850 kg/m³
 // (SA-516 Gr.70, the plate form-default of the materials fixture).
 //
@@ -66,7 +66,7 @@ function run(b: TankBody, lapSetting = 0) {
 const line = (r: ReturnType<typeof run>, part: string) =>
   r.lines.find((l) => l.id === `${EQ}:bottom:${part}`);
 
-describe('tankBottom: geometry for the bottom form and the BOM (KERNEL §7.4)', () => {
+describe('tankBottom: geometry for the bottom form and the BOM (KERNEL §7.5)', () => {
   it('default projection is 50 mm beyond the outside of the bottom course', () => {
     expect(DEFAULT_TANK_BOTTOM_PROJECTION_MM).toBe(50);
   });
