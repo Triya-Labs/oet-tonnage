@@ -3,6 +3,11 @@ import { describe, expect, it } from 'vitest';
 import { columnName, sheetNames, writeXlsx, xmlText } from './writer';
 
 const text = (b: Uint8Array | undefined): string => new TextDecoder().decode(b);
+function files(bytes: Uint8Array) {
+  const zip = readZip(bytes);
+  if (!zip.ok) throw new Error('not a zip');
+  return zip.files;
+}
 
 describe('xlsx writer helpers', () => {
   it('column names', () => {
@@ -87,8 +92,44 @@ describe('writeXlsx', () => {
     expect(s).toMatch(/<col min="1" max="1" width="\d+" customWidth="1"\/>/);
   });
 
-  it('declares 13 cell formats (3 text + 2 × 5 number)', () => {
-    expect(text(f['xl/styles.xml'])).toContain('<cellXfs count="13">');
+  it('declares 18 cell formats (3 text + 2 × 5 number + 5 Drafting sheet text styles)', () => {
+    expect(text(f['xl/styles.xml'])).toContain('<cellXfs count="18">');
+  });
+
+  it('styles in the Drafting sheet look (ADR-0102): Plex fonts, ink rules on the head, title-block cells', () => {
+    const styles = text(f['xl/styles.xml']);
+    expect(styles).toContain('<name val="IBM Plex Sans"/>');
+    expect(styles).toContain('<name val="IBM Plex Mono"/>');
+    expect(styles).not.toContain('Calibri');
+    // The head border: a medium (2 px) ink rule above, a thin one below; ink is #121a26.
+    expect(styles).toContain('<top style="medium"><color rgb="FF121A26"/></top>');
+    expect(styles).toContain('<fgColor rgb="FFF6F7F3"/>');
+    const out = writeXlsx(
+      [
+        {
+          name: 'S',
+          rows: [
+            [
+              { v: 'TAG', style: 'label' },
+              { v: 'KG', style: 'headRight' },
+            ],
+            [
+              { v: 'V-101', style: 'tag' },
+              { v: 'x', style: 'block' },
+              { v: 'Weight', style: 'head' },
+            ],
+          ],
+        },
+      ],
+      {},
+    );
+    const sheet = text(files(out)['xl/worksheets/sheet1.xml']);
+    // Style indexes: head 13, headRight 14, label 15, tag 16, block 17 (after 3 text + 10 number styles).
+    expect(sheet).toContain('<c r="A1" t="inlineStr" s="15">');
+    expect(sheet).toContain('<c r="B1" t="inlineStr" s="14">');
+    expect(sheet).toContain('<c r="A2" t="inlineStr" s="16">');
+    expect(sheet).toContain('<c r="B2" t="inlineStr" s="17">');
+    expect(sheet).toContain('<c r="C2" t="inlineStr" s="13">');
   });
 
   it('is deterministic', () => {

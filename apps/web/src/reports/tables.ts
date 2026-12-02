@@ -130,6 +130,67 @@ function profileText(p: { name: string; company?: string | undefined } | undefin
   return p.company ? `${p.name}, ${p.company}` : p.name;
 }
 
+/** A title-block cell: a small capital label over its value. `width` is relative; the cells share the sheet width. */
+export interface TitleCell {
+  label: string;
+  value: string;
+  width: number;
+  /** `tag`: large mono semibold; `mono`: mono; `maturity`: outlined tag with a diamond; default: Plex Sans. */
+  kind?: 'tag' | 'mono' | 'maturity';
+}
+
+/** Header rows that the title block already shows (matched by their printed label). */
+export const TITLE_BLOCK_EQUIPMENT: readonly StringKey[] = [
+  'report.field.tag',
+  'report.field.service',
+  'report.field.qty',
+  'report.field.type',
+  'report.field.maturity',
+  'report.field.docNo',
+  'report.field.rev',
+];
+export const TITLE_BLOCK_PROJECT: readonly StringKey[] = [
+  'report.field.project',
+  'report.field.client',
+  'report.field.enquiryNo',
+  'report.field.jobNo',
+  'report.field.date',
+];
+
+/** A header table without the rows whose label is one of `keys`. */
+export function omitRows(tb: ReportTable, keys: readonly StringKey[]): ReportTable {
+  const labels = new Set(keys.map((k) => t(k)));
+  return { ...tb, rows: tb.rows.filter((r) => !labels.has(cellText(r[0]))) };
+}
+
+/** The equipment title block (ADR-0100, ADR-0102): tag, service, qty, maturity, rev, type, doc no. */
+export function equipmentTitleBlock(rep: EquipmentReport): TitleCell[] {
+  const h = rep.header;
+  const rev = h.working ? `${t('report.field.rev')} (${t('report.working')})` : t('report.field.rev');
+  return [
+    { label: t('report.field.tag'), value: h.tag, width: 30, kind: 'tag' },
+    { label: t('report.field.service'), value: h.service ?? '', width: 36 },
+    { label: t('report.field.qty'), value: String(h.qty), width: 12, kind: 'mono' },
+    { label: t('report.field.maturity'), value: maturityText(h.maturity), width: 30, kind: 'maturity' },
+    { label: rev, value: h.rev, width: 20, kind: 'mono' },
+    { label: t('report.field.type'), value: h.type ?? '', width: 30 },
+    { label: t('report.field.docNo'), value: h.docNumber, width: 24, kind: 'mono' },
+  ];
+}
+
+/** The project title block: project, client, enquiry and job numbers and the date (when given). */
+export function projectTitleBlock(rep: ProjectReport): TitleCell[] {
+  const h = rep.header;
+  const cells: TitleCell[] = [
+    { label: t('report.field.project'), value: h.projectName, width: 52 },
+    { label: t('report.field.client'), value: h.client ?? '', width: 34 },
+    { label: t('report.field.enquiryNo'), value: h.enquiryNo ?? '', width: 24, kind: 'mono' },
+    { label: t('report.field.jobNo'), value: h.jobNo ?? '', width: 24, kind: 'mono' },
+    { label: t('report.field.date'), value: h.date.slice(0, 10), width: 22, kind: 'mono' },
+  ];
+  return cells.filter((c) => c.value !== '' || c.label === t('report.field.project'));
+}
+
 /** Five weights as modelled / allowance / total rows. */
 export function weightsTable(
   weights: Record<Bucket, WeightTriple>,

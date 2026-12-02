@@ -49,6 +49,8 @@ export const reportStrings = {
   'report.projectMto': 'Project material take-off',
   'report.estimate': 'Estimate',
   'report.working': 'working',
+  'report.sheetNo': 'Sheet',
+  'report.scaleNts': 'NTS',
   'report.sheet.summary': 'Summary',
   'report.sheet.bom': 'BOM',
   'report.sheet.nozzles': 'Nozzles',
