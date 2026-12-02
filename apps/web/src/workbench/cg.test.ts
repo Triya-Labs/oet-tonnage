@@ -70,10 +70,10 @@ describe('cgLine', () => {
   it('another bucket on request', () => {
     const cg: Cg = {
       orientation: 'vertical',
-      buckets: { hydrotest: bucket(100, [0, 0]) },
+      buckets: { siteHydro: bucket(100, [0, 0]) },
       unplacedLineIds: [],
     };
     expect(cgLine(cg)).toBeUndefined();
-    expect(cgLine(cg, 'hydrotest')?.axialMm).toBe(100);
+    expect(cgLine(cg, 'siteHydro')?.axialMm).toBe(100);
   });
 });
