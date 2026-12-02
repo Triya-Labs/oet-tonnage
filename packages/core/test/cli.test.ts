@@ -682,7 +682,7 @@ describe('shipped reference cases', () => {
   type Evaluated = {
     equipment: {
       result: {
-        lines: { id: string; label?: string; finishedKg: number }[];
+        lines: { id: string; label?: string; finishedKg: number; displacedM3?: number }[];
         bundle?: { total: number; lineIds: string[] };
         diagnostics: { severity: string; code: string }[];
       };
@@ -739,5 +739,30 @@ describe('shipped reference cases', () => {
     expect(doc.scoped.datasetOverrides.map((o) => `${o.dataset}|${o.key}`)).toEqual([
       'preset.otl-clearance|SPLIT-RING',
     ]);
+  });
+
+  // Tank case (M6 item 13, TESTING §2), worked in tank-api650-cone/README.md and repeated by its hand_calc.py
+  // (plain Python from KERNEL §7, §8). Preliminary maturity, 10 %: structure 102 073.218 kg → fabrication = empty
+  // = shop hydro (no shop test) 112 280.54 kg. In operating and site hydro the liquid dominates, so ±0.5 % (±15 t,
+  // ±19 t) does not reach the access steel or the columns' displacement; they are pinned here line by line:
+  //   stairway: stringers ISMC 150 16.8 kg/m × (18.764962 + 19.660469 m) = 645.547 kg; treads ⌈12000/200⌉ − 1 = 59
+  //     × 0.8 × 0.25 m × 27.5 kg/m² = 324.5 kg; outer handrail 19.660469 m × 9.859 = 193.833 kg → 1163.880 kg
+  //   roof handrail 90/360 × π × 20.016 m × 9.859 kg/m = 154.989 kg
+  //   columns ISMB 200 24.2 kg/m × (12.6255 + 4 × 12.31275 m) = 1497.411 kg → 1497.411 / 7850 = 0.190753 m³
+  //   liquid π/4 × 20² × 11 = 3455.7519 m³ − 0.190753 × 11000/12625.5 = 3455.5857 m³ × 850 = 2 937 247.866 kg
+  //   site test π/4 × 20² × 12 = 3769.9112 m³ − 0.190753 × 12000/12625.5 = 3769.7299 m³ × 1000 = 3 769 729.882 kg
+  it('tank-api650-cone passes ref, and the lines below its hydro tolerance match the hand calculation', () => {
+    const c = capture();
+    expect(run(['ref', join(ROOT, 'tank-api650-cone')], c.io), c.err.join('\n')).toBe(0);
+    const r = evaluated('tank-api650-cone');
+    expect(r.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+    const kg = (id: string) => r.lines.find((l) => tail(l.id) === id)?.finishedKg;
+    expect(kg('stairs')).toBeCloseTo(1163.88, 2);
+    expect(kg('roof-handrail')).toBeCloseTo(154.989, 2);
+    expect(kg('roof:columns')).toBeCloseTo(1497.411, 2);
+    expect(r.lines.find((l) => tail(l.id) === 'roof:columns')?.displacedM3).toBeCloseTo(0.190753, 5);
+    expect(kg('liquid:0')).toBeCloseTo(2937247.866, 1);
+    expect(kg('test-water:site')).toBeCloseTo(3769729.882, 1);
+    expect(r.lines.some((l) => tail(l.id).startsWith('test-water:shop'))).toBe(false);
   });
 });
