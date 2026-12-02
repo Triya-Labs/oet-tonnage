@@ -671,6 +671,7 @@ export {
 
 // Report models (KERNEL §19, ADR-0029)
 export {
+  tankReport,
   BOM_SECTIONS,
   BOM_SECTION_OF,
   MTO_EXCLUDED_CATEGORIES,
@@ -704,4 +705,10 @@ export {
   type ReportHeader,
   type RuleRowInForce,
   type StockSize,
+  type TankReport,
+  type TankReportCourse,
+  type TankReportLine,
+  type TankReportMember,
+  type TankReportOptions,
+  type TankReportWindGirder,
 } from './outputs/index';
