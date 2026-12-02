@@ -216,7 +216,7 @@ function Body({
         </dd>
       </dl>
 
-      <div className={styles.grid}>
+      <div className={styles.grid4}>
         <Field
           id={ids.pressure}
           label={t('helper.pressure')}
@@ -281,106 +281,107 @@ function Body({
         </Field>
       </div>
 
-      <fieldset className={dialog.fieldset}>
-        <legend className={dialog.legend}>{t('helper.stress')}</legend>
-        <div className={styles.segmented} role="radiogroup" aria-label={t('helper.stress')}>
-          {(['table', 'typed'] as const).map((m) => (
-            <label key={m}>
-              <input
-                type="radio"
-                name={ids.stress}
-                checked={form.stressMode === m}
-                disabled={m === 'table' && specs.length === 0}
-                onChange={() => set({ stressMode: m })}
-              />
-              {t(m === 'table' ? 'helper.stressTable' : 'helper.stressTyped')}
-            </label>
-          ))}
-        </div>
-        {form.stressMode === 'table' ? (
-          <div className={styles.inline}>
-            <label className={dialog.field} htmlFor={ids.spec}>
-              {t('helper.stressSpec')}
-              <select
-                id={ids.spec}
-                className={styles.input}
-                value={form.spec}
-                onChange={(e) => {
-                  set({ spec: e.target.value });
-                  touch('stress');
+      <div className={styles.grid}>
+        <fieldset className={dialog.fieldset}>
+          <legend className={dialog.legend}>{t('helper.stress')}</legend>
+          <div className={styles.segmented} role="radiogroup" aria-label={t('helper.stress')}>
+            {(['table', 'typed'] as const).map((m) => (
+              <label key={m}>
+                <input
+                  type="radio"
+                  name={ids.stress}
+                  checked={form.stressMode === m}
+                  disabled={m === 'table' && specs.length === 0}
+                  onChange={() => set({ stressMode: m })}
+                />
+                {t(m === 'table' ? 'helper.stressTable' : 'helper.stressTyped')}
+              </label>
+            ))}
+          </div>
+          {form.stressMode === 'table' ? (
+            <div className={styles.inline}>
+              <label className={dialog.field} htmlFor={ids.spec}>
+                {t('helper.stressSpec')}
+                <select
+                  id={ids.spec}
+                  className={styles.input}
+                  value={form.spec}
+                  onChange={(e) => {
+                    set({ spec: e.target.value });
+                    touch('stress');
+                  }}
+                >
+                  <option value="">{t('helper.stressPick')}</option>
+                  {specs.map((s) => (
+                    <option key={s} value={s}>
+                      {s}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                className={dialog.secondary}
+                onClick={() => {
+                  onClose();
+                  setActiveTab('settings');
                 }}
               >
-                <option value="">{t('helper.stressPick')}</option>
-                {specs.map((s) => (
-                  <option key={s} value={s}>
-                    {s}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <button
-              type="button"
-              className={dialog.secondary}
-              onClick={() => {
-                onClose();
-                setActiveTab('settings');
-              }}
-            >
-              {t('helper.openTable')}
-            </button>
-          </div>
-        ) : (
-          <Field
-            id={ids.stress + 't'}
-            label={t('helper.stressTypedLabel')}
-            unit={t('helper.stressTypedUnit')}
-            error={shown('stress')}
-          >
-            <input
+                {t('helper.openTable')}
+              </button>
+            </div>
+          ) : (
+            <Field
               id={ids.stress + 't'}
+              label={t('helper.stressTypedLabel')}
+              unit={t('helper.stressTypedUnit')}
+              error={shown('stress')}
+            >
+              <input
+                id={ids.stress + 't'}
+                className={styles.input}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={form.stressTyped}
+                aria-invalid={shown('stress') ? true : undefined}
+                onChange={(e) => set({ stressTyped: e.target.value })}
+                onBlur={() => touch('stress')}
+              />
+            </Field>
+          )}
+          {form.stressMode === 'table' && shown('stress') && <p className={styles.error}>{errors.stress}</p>}
+        </fieldset>
+        <div className={styles.millCol}>
+          <label className={dialog.field} htmlFor={ids.mill}>
+            {t('helper.mill')}
+            <select
+              id={ids.mill}
               className={styles.input}
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              value={form.stressTyped}
-              aria-invalid={shown('stress') ? true : undefined}
-              onChange={(e) => set({ stressTyped: e.target.value })}
-              onBlur={() => touch('stress')}
-            />
-          </Field>
-        )}
-        {form.stressMode === 'table' && shown('stress') && <p className={styles.error}>{errors.stress}</p>}
-      </fieldset>
-
-      <div className={styles.grid}>
-        <label className={dialog.field} htmlFor={ids.mill}>
-          {t('helper.mill')}
-          <select
-            id={ids.mill}
-            className={styles.input}
-            value={form.millKind}
-            onChange={(e) => set({ millKind: e.target.value as MillKind })}
-          >
-            <option value="plate">{t('helper.mill.plate')}</option>
-            <option value="pipe">{t('helper.mill.pipe')}</option>
-            <option value="other">{t('helper.mill.other')}</option>
-          </select>
-        </label>
-        {form.millKind === 'other' && (
-          <Field id={ids.millPct} label={t('helper.millPct')} error={shown('mill')}>
-            <input
-              id={ids.millPct}
-              className={styles.input}
-              type="text"
-              inputMode="decimal"
-              autoComplete="off"
-              value={form.millPct}
-              aria-invalid={shown('mill') ? true : undefined}
-              onChange={(e) => set({ millPct: e.target.value })}
-              onBlur={() => touch('mill')}
-            />
-          </Field>
-        )}
+              value={form.millKind}
+              onChange={(e) => set({ millKind: e.target.value as MillKind })}
+            >
+              <option value="plate">{t('helper.mill.plate')}</option>
+              <option value="pipe">{t('helper.mill.pipe')}</option>
+              <option value="other">{t('helper.mill.other')}</option>
+            </select>
+          </label>
+          {form.millKind === 'other' && (
+            <Field id={ids.millPct} label={t('helper.millPct')} error={shown('mill')}>
+              <input
+                id={ids.millPct}
+                className={styles.input}
+                type="text"
+                inputMode="decimal"
+                autoComplete="off"
+                value={form.millPct}
+                aria-invalid={shown('mill') ? true : undefined}
+                onChange={(e) => set({ millPct: e.target.value })}
+                onBlur={() => touch('mill')}
+              />
+            </Field>
+          )}
+        </div>
       </div>
 
       <section

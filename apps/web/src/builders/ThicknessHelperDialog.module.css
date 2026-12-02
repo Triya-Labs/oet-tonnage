@@ -16,6 +16,25 @@
   gap: var(--sp-12) var(--sp-16);
 }
 
+.grid4 {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-12) var(--sp-16);
+}
+
+.millCol {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+}
+
+@media (max-width: 760px) {
+  .grid4,
+  .grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .inline {
   display: flex;
   align-items: flex-end;

@@ -1,5 +1,6 @@
 // M7 item 6 (ADR-0089): the quick-thickness helper from the Elements thickness cell, the "from helper" flag,
 // the maturity hint and the S table editor in the Settings tab. Every number is the kernel's.
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
 async function quickStartDrum(page: Page) {
@@ -143,3 +144,22 @@ test('s-table-row-can-be-added-for-a-new-material', async ({ page }) => {
   await form.getByRole('textbox', { name: /S \(MPa\)/ }).press('Enter');
   await expect(form).toContainText('Enter a temperature in °C');
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`helper-dialog-and-s-table-no-axe-violations-${theme}`, async ({ page }) => {
+    await quickStartDrum(page);
+    if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+    const helper = await openHelper(page);
+    await helper.getByRole('textbox', { name: /Design pressure/ }).fill('1.5');
+    await helper.getByRole('textbox', { name: /Design temperature/ }).fill('200');
+    await helper.getByLabel('Material in the S table').selectOption('SA-516 Gr.70');
+    await expect(helper.getByTestId('helper-selected')).toBeVisible();
+    const dialog = await new AxeBuilder({ page }).include('[data-testid="thickness-helper"]').analyze();
+    expect(dialog.violations).toEqual([]);
+    await page.keyboard.press('Escape');
+    await page.getByRole('tab', { name: 'Settings' }).click();
+    await expect(page.getByTestId('stress-table').getByRole('grid')).toBeVisible();
+    const table = await new AxeBuilder({ page }).include('[data-testid="stress-table"]').analyze();
+    expect(table.violations).toEqual([]);
+  });
+}
