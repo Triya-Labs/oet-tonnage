@@ -143,6 +143,7 @@ interface VesselBody {
   kind: 'vessel';                      // discriminator (ADR-0010)
   orientation: 'vertical' | 'horizontal';
   elements: Element[];                 // ordered bottom→top or left→right
+  jackets?: VesselJacket[];            // ADR-0085; omitted → none
   sphere?: SphereSupports;             // storage sphere columns and bracing (KERNEL §4.1, ADR-0083)
 }
 
@@ -152,6 +153,19 @@ interface SphereSupports {
   bracing?: { sectionId: string; bays?: number; height?: number; length?: number };
                                                         // X per bay (2 diagonals); bays ?? column count; height ?? H_e − chord/2;
                                                         // length each ?? √(chord² + height²)
+}
+
+interface VesselJacket {               // heating/cooling jacket round the stack (KERNEL §16.12, ADR-0085)
+  id: string; kind: 'conventional' | 'dimple' | 'limpet'; label?: string;
+  bottom?: number; top: number;        // band, mm from the datum; bottom unused with bottomHead
+  bottomHead?: boolean;                // the jacket also covers the first (dished) head
+  gap?: number;                        // conventional: annular gap; dimple/limpet: mean channel depth, mm
+  thickness?: number;                  // conventional jacket shell and head
+  closureThickness?: number;           // closure rings; omitted → thickness
+  kgPerM2?: number;                    // dimple/limpet: entered mass per covered area (no preset.dimple yet)
+  materialSpecId?: string;
+  fluidDensity?: number;               // jacket fluid in operating, kg/m³, the jacket full
+  testFill?: 'full' | 'none';          // jacket test water in the hydrotest buckets; omitted → full
 }
 
 type ElementType =
