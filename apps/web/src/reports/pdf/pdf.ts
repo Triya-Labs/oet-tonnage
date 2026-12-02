@@ -232,10 +232,19 @@ class Writer {
         this.font(c.value, true, bold);
         const max = c.kind === 'tag' ? 14 : 7.5;
         // Shrink to fit the cell: mono is 0.6 em wide, 1 pt = 0.3528 mm.
-        const fit = inner / (Math.max(1, c.value.length) * 0.6 * 0.3528);
-        const size = Math.max(5, Math.min(max, fit));
-        doc.setFontSize(size);
-        doc.text(c.value, x + 1.8, top + (c.kind === 'tag' ? 10.4 : 8.6));
+        const mmPerPt = 0.6 * 0.3528;
+        const fit = inner / (Math.max(1, c.value.length) * mmPerPt);
+        if (fit >= 5.5) {
+          doc.setFontSize(Math.min(max, fit));
+          doc.text(c.value, x + 1.8, top + (c.kind === 'tag' ? 10.4 : 8.6));
+        } else {
+          // Too long even at 5.5 pt (e.g. a doc. no. built from a long project name): wrap onto two lines, cut with an ellipsis.
+          const per = Math.max(1, Math.floor(inner / (5.5 * mmPerPt)));
+          const lines = [c.value.slice(0, per), c.value.slice(per, 2 * per)];
+          if (c.value.length > 2 * per) lines[1] = `${lines[1]!.slice(0, -1)}…`;
+          doc.setFontSize(5.5);
+          doc.text(lines, x + 1.8, top + 7.4, { lineHeightFactor: 1.2 });
+        }
       } else {
         doc.setFont(SANS, 'normal');
         doc.setFontSize(8.5);
