@@ -1,4 +1,4 @@
-// Tank curb angle and wind girders, M6 item 6 (docs/KERNEL.md §7.2, ADR-0069): a ring of the entered section
+// Tank curb angle and wind girders, M6 item 6 (docs/KERNEL.md §7.3, ADR-0069): a ring of the entered section
 // rolled round the shell outside diameter at its elevation, plus any built-up primitives. Expected values are
 // derived by hand in the comments. The section rows are a SYNTHETIC test fixture (round kg/m chosen for easy
 // hand arithmetic), not data from any catalogue; carbon steel plate ρ 7850 kg/m³ (materials fixture).

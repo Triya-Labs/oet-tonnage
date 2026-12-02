@@ -1,4 +1,4 @@
-// Tank curb angle and wind girders (docs/KERNEL.md §7.2, PRD §10, ADR-0069): a ring of the entered section
+// Tank curb angle and wind girders (docs/KERNEL.md §7.3, PRD §10, ADR-0069): a ring of the entered section
 // rolled round the shell outside diameter at its elevation (section kg/m × π·OD), plus any built-up primitives
 // the user entered for a wind girder. No default section table: no public source has been found, so sizes are
 // entered (a later dataset may supply defaults). The builder never weighs: geometry/ does, with the section
@@ -9,7 +9,7 @@ import type { Diagnostic, LineItem, Primitive } from '../../model/lines';
 import type { BuilderContext, BuiltItem } from '../builders';
 import { tankShellHeightMm } from './courses';
 
-/** Where a ring (curb angle, wind girder) sits on the shell (KERNEL §7.2). Lengths mm. */
+/** Where a ring (curb angle, wind girder) sits on the shell (KERNEL §7.3). Lengths mm. */
 export interface TankRingGeometry {
   /** Course the ring is welded to (0 = bottom course). */
   courseIndex: number;
@@ -25,7 +25,7 @@ export interface TankRingGeometry {
 
 /**
  * The course a ring at `elevationMm` (from the top of the bottom plate) is welded to and its rolled length
- * (KERNEL §7.2): the course with bottom ≤ elevation < top (a ring on a seam goes on the upper course), the top
+ * (KERNEL §7.3): the course with bottom ≤ elevation < top (a ring on a seam goes on the upper course), the top
  * course at or above the top of the shell; length = π·(ID + 2·t). Pure; mm in, mm out.
  */
 export function tankRingAt(
@@ -98,7 +98,7 @@ function ringLine(id: string, equipmentId: string, label: string, primitives: Pr
 }
 
 /**
- * Curb angle and wind girder lines (KERNEL §7.2), after the courses: line `<eq>:curb-angle` (label `Curb angle`)
+ * Curb angle and wind girder lines (KERNEL §7.3), after the courses: line `<eq>:curb-angle` (label `Curb angle`)
  * with one `section` primitive `:section` (designation = `curbAngle.sectionId`, L = π × top-course OD); per wind
  * girder line `<eq>:wind-girder:<i>` (label `Wind girder <i+1>`) with that section ring at the girder's elevation
  * when `sectionId` is given, plus each built-up primitive as `:built-up:<id>` unchanged. All `welded-external`,
