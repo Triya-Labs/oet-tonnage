@@ -1,0 +1,82 @@
+name: Validation case
+description: Contribute an anonymised real item with its as-built weight so we can measure accuracy
+title: "Validation case: "
+labels: ["type:validation-case", "needs-human"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Validation cases are the most valuable contribution to Tonnage: they are how its accuracy is measured and improved.
+
+        Please anonymise before you post. Leave out project and client names, tag numbers and any drawing with a title block. A case that carries them will be edited or closed. Everything you post here is public.
+  - type: checkboxes
+    id: anonymised
+    attributes:
+      label: Anonymisation
+      options:
+        - label: This case contains no client, project or tag names and no drawing with a title block, and I am free to share it publicly.
+          required: true
+  - type: dropdown
+    id: equipment-type
+    attributes:
+      label: Equipment type
+      options:
+        - Vertical vessel or column
+        - Horizontal vessel or drum
+        - Shell-and-tube exchanger
+        - Atmospheric tank
+        - Sphere, silo or hopper
+        - Reactor
+        - Hairpin or double-pipe exchanger
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: inputs
+    attributes:
+      label: Inputs
+      description: |
+        Attach a `.tonnage.zip` you modelled (Package → Export package…; tick "Strip cost data"), or list the inputs below.
+      placeholder: |
+        Main dimensions and thicknesses:
+        Heads / supports:
+        Nozzle list (NPS, class, type, qty, projection):
+        Internals / externals / piping / platforms / insulation:
+        Materials:
+    validations:
+      required: true
+  - type: input
+    id: fabrication-weight
+    attributes:
+      label: Fabrication weight and unit
+      description: As-built or vendor final, for example `12 450 kg`.
+    validations:
+      required: true
+  - type: textarea
+    id: other-weights
+    attributes:
+      label: Other known weights
+      description: Empty, operating and hydrotest weights, if you have them.
+  - type: input
+    id: weight-source
+    attributes:
+      label: Source of the weight
+      description: Vendor drawing, weighbridge ticket, PV-Elite report, or similar.
+    validations:
+      required: true
+  - type: dropdown
+    id: maturity
+    attributes:
+      label: Maturity at which you would tag this
+      options:
+        - Datasheet
+        - Preliminary
+        - Detailed
+        - Vendor-verified
+    validations:
+      required: true
+  - type: input
+    id: app-version
+    attributes:
+      label: Tonnage version
+      description: Optional. The version you used, if you modelled the case in the app.

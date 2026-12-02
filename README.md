@@ -4,7 +4,7 @@
 
 Part of [Open Engineering Tools](https://openengtools.com). No login, no cookies, no telemetry; everything runs locally and installs as an offline PWA.
 
-> Status: pre-release. Follow `docs/ROADMAP.md`. Public beta at https://tonnage.openengtools.com once M3 lands.
+> Status: pre-release. Follow `docs/ROADMAP.md`.
 
 ## What it does
 
@@ -14,6 +14,24 @@ Part of [Open Engineering Tools](https://openengtools.com). No login, no cookies
 - Lets you build **any custom shape** from parametric primitives (plate, ring, cylinder, cone, sphere zone, torus, revolve, extrude) with a tiny expression language and lookup tables, and save it to a library or a shareable standard pack.
 - Produces per-equipment A4 PDF reports, XLSX/CSV, project summaries, material take-offs by family × form and spec × form × thickness, and optional rate-card costing.
 - Exchanges self-contained `.tonnage.zip` packages between EPCs and vendors, with revision snapshots and a diff view.
+
+## Quick start
+
+Open the app (https://tonnage.openengtools.com once it is live, or run it yourself, see Develop) in a current desktop browser (Chrome or Edge also let a project link to a local file). There is nothing to install or sign in to.
+
+1. On Home, choose **Open sample project** for a modelled example, or **New project**.
+2. Press **+** beside a group in the project tree to open the **New equipment** form. Fill in the datasheet values and choose **Create**: the elements, supports and defaults are generated.
+3. Work through the tabs (Elements, Nozzles, Supports, Internals, Piping/coils, Platforms, Insulation/lining, Attachments, Settings). The live panel on the right shows fabrication, empty, operating and hydrotest weights as you type, each as modelled + allowance + total.
+4. Set the equipment's **maturity** so that the allowance matches how much you have modelled.
+5. **Reports** makes the PDF, workbook, BOM and material take-off. **Package** exports a `.tonnage.zip` that opens on any machine, which is also your backup.
+
+**Help** (the question-mark button in the top bar, or the link on Home) explains each tab, the keyboard shortcuts of the tables, revisions, cost, packages and the library. It is part of the app and works offline; it opens at the page of the tab you are on. The design and data model behind it are in `docs/`.
+
+### Offline use and your data
+
+- Tonnage is an installable PWA. After the first visit the app, the datasets and the report generators are stored in the browser, so it works with no connection. Use your browser's install option if you want it as a desktop app.
+- No account, no analytics, no network requests while you work. Projects, your library and settings live in this browser (IndexedDB and local storage). Clearing site data or using a private window removes them, so export a package of anything you need to keep.
+- A new version shows a "reload" banner; it never reloads while you are editing.
 
 ## Repository map
 
@@ -38,7 +56,7 @@ pnpm check
 
 ## Contribute
 
-See `CONTRIBUTING.md`. Dataset corrections and standard packs go to `oet-datasets`. Real-world validation cases (anonymised datasheet + as-built weight) are the most valuable contribution — use the "Validation case" issue template.
+See `CONTRIBUTING.md`. Dataset corrections and standard packs go to `oet-datasets`. Real-world validation cases (anonymised datasheet + as-built weight) are the most valuable contribution — use the "Validation case" issue form (it asks for an anonymised datasheet or `.tonnage.zip`, the as-built weight and its source).
 
 ## License
 
