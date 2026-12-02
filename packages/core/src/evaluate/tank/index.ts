@@ -14,9 +14,10 @@ import { pendingTankAreas } from './pending';
 import { bottomStiffenerItems } from './stiffeners';
 
 export {
-  DEFAULT_STAIR_ANGLE_DEG,
+  STAIR_RULES,
   accessItems,
   spiralStairGeometry,
+  spiralStairTreads,
   tankRoofHandrailLineId,
   tankStairsLineId,
   type SpiralStairGeometry,

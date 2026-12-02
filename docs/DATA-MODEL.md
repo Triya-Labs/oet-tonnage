@@ -189,8 +189,10 @@ interface TankBody {
           rafters?: SectionArray; girders?: SectionArray; columns?: SectionArray; stiffeners?: SectionGrid };
   curbAngle?: { sectionId: string };
   windGirders: { elevation: number; sectionId?: string; builtUp?: Primitive[] }[];
-  stairs?: { type: 'spiral' | 'ladder'; kgPerM: number; height: number; handrailKgPerM?: number; cageKgPerM?: number;
-            turns?: number; clearance?: number; width?: number };   // spiral only: revolutions, gap to shell mm, width mm (ADR-0070)
+  stairs?: { type: 'spiral' | 'ladder'; kgPerM?: number; height: number; handrailKgPerM?: number; cageKgPerM?: number;
+            cage?: boolean;                                         // ladder: kg/m and cage default from preset.ladder
+            turns?: number; clearance?: number; width?: number;    // spiral: revolutions, gap to shell mm, width mm
+            stringerSectionId?: string; treadKgPerM2?: number; treadPresetId?: string };  // spiral by geometry (ADR-0070)
   roofHandrail?: { spanDeg: number; kgPerM?: number };              // along the roof edge (top-course OD), ADR-0070
 }
 
@@ -254,7 +256,7 @@ type PipingItem = { id: string; location: 'internal' | 'external'; shopFitted: b
 interface PlatformItem  { id: string; elevation: number; spanDeg: number; width: number; presetId: string;
                           clearance?: number /* mm beyond shell OD + insulation; default 50 (ADR-0027) */;
                           handrailKgPerM?: number /* default preset.handrail row; 0 = none */;
-                          ladder?: { height: number; kgPerM: number; cageKgPerM?: number }; clips?: PartInstance }
+                          ladder?: { height: number; kgPerM?: number; cageKgPerM?: number; cage?: boolean }; clips?: PartInstance }
 interface InsulationLayer { id: string; elementIds: string[]; kind: 'hot' | 'cold'; thickness: number; density: number; claddingKgPerM2: number; extraPct: number }
 interface LiningLayer     { id: string; elementIds: string[]; thickness?: number; density?: number; kgPerM2?: number; materialSpecId?: string }
 interface AttachmentItem  { id: string; part?: PartInstance; loose?: { description: string; kg: number; bucket: 'operating' | 'empty' } } // exactly one
