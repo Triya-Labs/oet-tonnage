@@ -23,6 +23,7 @@ import { formatSummaryMass } from './format';
 import { IconButton } from './IconButton';
 import { RevisionsButton } from '../revisions/RevisionsButton';
 import { SaveTemplateButton } from '../templates/user/SaveTemplateButton';
+import { SampleNote } from '../sample/SampleNote';
 import { WEIGHT_KINDS } from './weights';
 import styles from './EquipmentEditor.module.css';
 
@@ -249,6 +250,7 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
             id={`tabpanel-${activeTab}`}
             aria-labelledby={`tab-${activeTab}`}
           >
+            <SampleNote projectName={doc.name} tag={equipment.tag} tab={activeTab} />
             {activeTab === 'elements' ? (
               <BodyTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'exchanger' ? (

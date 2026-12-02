@@ -28,7 +28,7 @@
 .title {
   margin: 0;
   padding: var(--sp-16) var(--sp-24) var(--sp-8);
-  font-size: var(--fs-16);
+  font-size: var(--fs-15);
   font-weight: var(--fw-semibold);
 }
 

@@ -15,7 +15,7 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-sans);
-  font-size: var(--fs-14);
+  font-size: var(--fs-13);
   line-height: var(--lh-normal);
   -webkit-font-smoothing: antialiased;
   /* No page-level horizontal scroll, ever (docs/UI-DESIGN.md §2); panes scroll internally. */
@@ -39,7 +39,7 @@ a {
 }
 
 :focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: var(--focus-outline) solid var(--focus-ring);
   outline-offset: 2px;
 }
 
@@ -49,6 +49,18 @@ a {
 
 .mono {
   font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Column heads, title-block labels and short section names: Plex Sans on its 85 % width axis, capitals, tracked.
+   Never for sentences (docs/UI-DESIGN.md §3). Styles change the case, width and tracking through tokens. */
+.label {
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-tracking);
+  font-size: var(--fs-label);
+  font-weight: var(--label-weight);
+  color: var(--text-faint);
 }
 
 .visually-hidden {
