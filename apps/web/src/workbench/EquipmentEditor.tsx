@@ -16,6 +16,7 @@ import { PipingTab } from '../builders/PipingTab';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { useUiStore } from '../store/ui';
 import { ExchangerTab } from '../builders/ExchangerTab';
+import { TankTab } from '../builders/TankTab';
 import { selectDoc, selectEquipment, tabsFor, useProjectStore, type EditorTab } from '../store/project';
 import { formatSummaryMass } from './format';
 import { IconButton } from './IconButton';
@@ -213,8 +214,8 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
   const equipment = useProjectStore(selectEquipment);
   const storedTab = useProjectStore((s) => s.activeTab);
   const tabs = tabsFor(equipment);
-  // The Exchanger tab exists only for exchangers; another equipment falls back to Elements.
-  const activeTab: EditorTab = tabs.includes(storedTab) ? storedTab : 'elements';
+  // The Exchanger and Tank tabs exist only for their equipment; another equipment falls back to its first tab.
+  const activeTab: EditorTab = tabs.includes(storedTab) ? storedTab : (tabs[0] ?? 'elements');
   const setActiveTab = useProjectStore((s) => s.setActiveTab);
   const openQuickStart = useUiStore((s) => s.openQuickStart);
   const result = useEvaluationStore((s) => (s.evaluated === doc ? s.result : null));
@@ -249,6 +250,8 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
               <BodyTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'exchanger' ? (
               <ExchangerTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'tank' ? (
+              <TankTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'internals' ? (
               <InternalsTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'platforms' ? (
