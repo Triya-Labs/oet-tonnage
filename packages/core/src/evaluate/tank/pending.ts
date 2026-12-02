@@ -11,10 +11,7 @@ interface PendingArea {
   what: string;
 }
 
-const PENDING: readonly PendingArea[] = [
-  { path: 'body.bottom', present: () => true, what: 'The tank bottom (sketch and annular plates)' },
-  { path: 'body.roof', present: () => true, what: 'The tank roof' },
-];
+const PENDING: readonly PendingArea[] = [{ path: 'body.roof', present: () => true, what: 'The tank roof' }];
 
 /** `evaluate.builder-missing` warnings for the tank areas present in `body` that no builder weighs yet. */
 export function pendingTankAreas(equipmentId: string, body: TankBody): Diagnostic[] {

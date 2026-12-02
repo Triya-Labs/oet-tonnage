@@ -165,11 +165,12 @@ describe('wind girders: one line per girder at its own course OD', () => {
     }),
   );
 
-  it('lines after the courses, in entered order, labelled Wind girder 1, 2', () => {
+  it('lines after the courses and the bottom (ADR-0067), in entered order, labelled Wind girder 1, 2', () => {
     expect(r.lines.map((x) => x.id).filter((id) => !id.includes(':test-water:'))).toEqual([
       `${EQ}:course:0`,
       `${EQ}:course:1`,
       `${EQ}:course:2`,
+      `${EQ}:bottom:sketch`,
       WG(0),
       WG(1),
     ]);
@@ -195,7 +196,7 @@ describe('wind girders: one line per girder at its own course OD', () => {
   });
 
   it('wind girders are no longer reported as not evaluated; no warnings for girders on the shell', () => {
-    expect(missingPaths(r)).toEqual(['body.bottom', 'body.roof']);
+    expect(missingPaths(r)).toEqual(['body.roof']);
     expect(r.diagnostics.filter((d) => d.code.startsWith('tank.'))).toEqual([]);
   });
 
