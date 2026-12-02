@@ -234,6 +234,10 @@
   font-variant-numeric: tabular-nums;
 }
 
+.rowNo::before {
+  content: attr(data-no);
+}
+
 .rowTitle {
   display: flex;
   align-items: center;

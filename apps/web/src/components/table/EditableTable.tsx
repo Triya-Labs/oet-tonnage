@@ -591,7 +591,9 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       data-schedule=""
       data-density={props.density ?? 'default'}
     >
-      <div className={styles.scroller}>
+      {/* An empty table has no focusable cell; if its box still scrolls, the box itself must be reachable (axe
+          scrollable-region-focusable). With rows, the grid's own roving tab stop does that. */}
+      <div className={styles.scroller} tabIndex={rows.length === 0 ? 0 : undefined}>
         <table
           ref={tableRef}
           role="grid"
