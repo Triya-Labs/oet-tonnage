@@ -3,8 +3,8 @@
 
    Structure. Style-independent tokens live in the first `:root` block. Each style has one block per theme,
    selected by `:root[data-style='…'][data-theme='…']`; Drafting sheet is the default style, so its blocks also match
-   when `data-style` is absent. The Instrument panel and Workshop ticket blocks are empty until their skins land
-   (M8 items 9b and 10, which only fill their own blocks); until then `data-style` is never set to them.
+   when `data-style` is absent. The Instrument panel block is empty until its skin lands (M8 item 9b); the Workshop ticket blocks are filled
+   (M8 item 10), each skin only filling its own blocks.
    Contrast (WCAG AA) of every text/background pair of every filled block is checked by `tokens.test.ts`.
 
    Drafting sheet: light is "paper", dark is "blueprint", designed rather than inverted. One accent, used only for
@@ -20,6 +20,11 @@
   --fs-15: 15px;
   --fs-19: 19px;
   --fs-22: 22px;
+  /* The live-panel totals: a style may set them in another face and size (Workshop ticket: serif). */
+  --font-figure: var(--font-mono);
+  --fs-total: var(--fs-22);
+  --fw-total: var(--fw-medium);
+  --font-unit: var(--font-mono);
   --lh-tight: 1.25;
   --lh-normal: 1.45;
   --fw-regular: 400;
@@ -46,6 +51,8 @@
   --rule-head: 1px;
   --rule-schedule: 2px;
   --rule-frame: 1.5px;
+  /* Row stripe of the ruled schedules (a style may tint every other row). */
+  --zebra: transparent;
   --accent-tick: 3px;
   --focus-outline: 1.5px;
   --row-dense: 28px;
@@ -153,12 +160,96 @@
 :root[data-style='instrument'][data-theme='dark'] {
 }
 
-/* ---- Workshop ticket (M8 10 fills these) ---- */
+/* ---- Workshop ticket (M8 10) ----
+   Warm paper and a rust accent. Archivo (75 % width capitals for headings, labels and tabs), Source Serif 4 for the
+   live-panel totals, JetBrains Mono for ids, numbers and units; 4–6 px radii; faint zebra rows. The theme-free block
+   sets type and shape; the two theme blocks set colour. The riveted nameplate, the weight ticket, the stamp and the
+   underline swipe are drawn by `:global(:root[data-style='workshop'])` rules next to the components they dress.
+   Warnings are ochre (`--warning`) and always carry their icon. */
+
+:root[data-style='workshop'] {
+  --font-sans: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono:
+    'JetBrains Mono Variable', 'Archivo Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --font-figure: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
+  --fs-total: 26px;
+  --fw-total: var(--fw-semibold);
+  --font-unit: var(--font-sans);
+  --label-stretch: 75%;
+  --label-tracking: 0.09em;
+  --label-weight: 700;
+  --radius-control: 4px;
+  --radius-panel: 6px;
+  --radius-frame: 6px;
+  --rule-schedule: 1.5px;
+  --rule-frame: 1.5px;
+  --accent-tick: 3px;
+}
 
 :root[data-style='workshop'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #efe9de;
+  --surface: #fffcf5;
+  --surface-raised: #fffcf5;
+  --surface-sunken: #f7f2e8;
+  --surface-hover: #f1eadc;
+  --zebra: #faf6ee;
+  --border: #e2d8c6;
+  --border-strong: #b9aa90;
+  --grid: #e8dfcd;
+  --grid-major: #d9ccb4;
+  --text: #1f1b16;
+  --text-muted: #4f473c;
+  --text-faint: #6b6152;
+  --accent: #b53a08;
+  --accent-strong: #9a3207;
+  --accent-soft: #fbe6d6;
+  --on-accent: #ffffff;
+  --focus-ring: #b53a08;
+  --warning: #8a6100;
+  --error: #b3261e;
+  --success: #2a7236;
+  --maturity-datasheet: #6b6152;
+  --maturity-preliminary: #2c5aa0;
+  --maturity-detailed: #0b6e6e;
+  --maturity-vendor: #6b3fa0;
+  --sk-line: #3a3229;
+  --sk-fill: #f3ece0;
+  --shadow-popover: 0 8px 24px rgb(31 27 22 / 0.16), 0 1px 3px rgb(31 27 22 / 0.12);
+  --scrim: rgb(31 27 22 / 0.32);
 }
 
 :root[data-style='workshop'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #171512;
+  --surface: #211e1a;
+  --surface-raised: #211e1a;
+  --surface-sunken: #1c1a17;
+  --surface-hover: #2a2621;
+  --zebra: #24211d;
+  --border: #34302a;
+  --border-strong: #5a5247;
+  --grid: #2a2621;
+  --grid-major: #38332c;
+  --text: #f1ebe1;
+  --text-muted: #c8bfb1;
+  --text-faint: #a59b8b;
+  --accent: #ff8f57;
+  --accent-strong: #ffad84;
+  --accent-soft: #3d2618;
+  --on-accent: #1a0d05;
+  --focus-ring: #ff8f57;
+  --warning: #e7b24c;
+  --error: #f38b80;
+  --success: #7cc98b;
+  --maturity-datasheet: #a59b8b;
+  --maturity-preliminary: #8fb4f0;
+  --maturity-detailed: #5fd3c4;
+  --maturity-vendor: #c3a6f5;
+  --sk-line: #d9cfbf;
+  --sk-fill: #2a2621;
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.55), 0 1px 3px rgb(0 0 0 / 0.45);
+  --scrim: rgb(8 6 4 / 0.62);
 }
 
 @media (min-width: 1920px) {

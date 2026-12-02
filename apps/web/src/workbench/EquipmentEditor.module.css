@@ -155,6 +155,22 @@
   background: var(--surface);
 }
 
+/* Workshop ticket: the tag cell is a riveted nameplate (four rivets drawn in the cell's own background, so no
+   element or box changes) and the frame's corners are clipped to its radius. */
+:global(:root[data-style='workshop']) .titleBlock {
+  overflow: hidden;
+}
+
+:global(:root[data-style='workshop']) .cell:first-child {
+  --rivet: radial-gradient(circle, var(--border-strong) 0 2.5px, transparent 3px);
+  background:
+    var(--rivet) 4px 4px / 7px 7px no-repeat,
+    var(--rivet) calc(100% - 4px) 4px / 7px 7px no-repeat,
+    var(--rivet) 4px calc(100% - 4px) / 7px 7px no-repeat,
+    var(--rivet) calc(100% - 4px) calc(100% - 4px) / 7px 7px no-repeat,
+    var(--surface);
+}
+
 .cell[data-size='s'] {
   width: 5.5rem;
 }
@@ -294,6 +310,22 @@
   pointer-events: none;
 }
 
+/* Workshop ticket: the maturity chip is a tinted tag, no diamond. */
+:global(:root[data-style='workshop']) .maturity {
+  border-color: transparent;
+  border-radius: var(--radius-control);
+  background: color-mix(in srgb, var(--maturity-color) 14%, transparent);
+}
+
+:global(:root[data-style='workshop']) .maturity::before {
+  display: none;
+}
+
+:global(:root[data-style='workshop']) .maturitySelect {
+  padding-left: var(--sp-8);
+  font-weight: var(--fw-semibold);
+}
+
 .maturitySelect {
   height: 100%;
   padding: 0 var(--sp-8) 0 22px;
@@ -354,6 +386,20 @@
   font-weight: var(--fw-medium);
   color: var(--text-faint);
   transition: color var(--dur-fast) var(--ease-out);
+}
+
+/* Workshop ticket: tabs are condensed capitals with a 3 px accent underline on the active one. */
+:global(:root[data-style='workshop']) .tab {
+  font-stretch: var(--label-stretch);
+  font-weight: var(--label-weight);
+  letter-spacing: var(--label-tracking);
+  text-transform: uppercase;
+}
+
+:global(:root[data-style='workshop']) .tab[aria-selected='true'] {
+  border-bottom-color: var(--accent);
+  border-bottom-width: var(--accent-tick);
+  margin-bottom: -1px;
 }
 
 .tab:hover {

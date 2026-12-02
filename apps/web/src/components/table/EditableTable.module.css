@@ -101,6 +101,11 @@
   transition: background-color var(--dur-fast) var(--ease-out);
 }
 
+/* Stripe: transparent in Drafting sheet, a faint tint in Workshop ticket (token). */
+.tr:nth-child(even) {
+  background: var(--zebra);
+}
+
 .tr:hover,
 .tr[data-highlighted] {
   background: var(--surface-hover);
