@@ -166,14 +166,20 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
     const ids = (o: ReturnType<typeof tankBodyBuilder>) =>
       o.items.map((i) => ('line' in i ? i.line.id : i.part.id));
     expect(ids(DEFAULT_BUILDERS.body!(ctx))).toEqual(ids(tankBodyBuilder(ctx)));
-    expect(ids(tankBodyBuilder(ctx))).toEqual([`${EQ}:course:0`, `${EQ}:course:1`, `${EQ}:course:2`]);
+    expect(ids(tankBodyBuilder(ctx))).toEqual([
+      `${EQ}:course:0`,
+      `${EQ}:course:1`,
+      `${EQ}:course:2`,
+      `${EQ}:roof:plate`,
+    ]);
   });
 
-  it('one pressure line per course, bottom first, then the liquid and the site test', () => {
+  it('one pressure line per course, bottom first, then the roof, the liquid and the site test', () => {
     expect(result.lines.map((l) => l.id)).toEqual([
       `${EQ}:course:0`,
       `${EQ}:course:1`,
       `${EQ}:course:2`,
+      `${EQ}:roof:plate`,
       `${EQ}:liquid:0`,
       `${EQ}:test-water:site`,
     ]);
@@ -224,8 +230,16 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
     expect(b).toContain('ordered');
   });
 
-  it('fabrication = Σ courses = (1571.57 + 1257.0048 + 720.432)π kg (bottom and roof not built yet)', () => {
-    close(result.weights.fabrication.modelled, (1571.57 + 1257.0048 + 720.432) * PI);
+  /**
+   * Roof (ADR-0071): self-supported cone 1:16, t 6, over Dr = 10 000 + 2 × 6 (top course) = 10 012, Rr 5.006 m,
+   * lap 0 (fixture settings): area π·Rr²·√(1 + 1/256) = 25.060036π·√257/16 m²; × 0.006 × 7850 = 47.1 →
+   * 25.060036 × 47.1 / 16 = 73.770480975 → 73.770480975·√257·π kg ≈ 3715.4 kg. The bottom is not built yet.
+   */
+  it('fabrication = Σ courses + roof = (1571.57 + 1257.0048 + 720.432 + 73.770480975·√257)π kg', () => {
+    close(
+      result.weights.fabrication.modelled,
+      (1571.57 + 1257.0048 + 720.432 + 73.770480975 * Math.sqrt(257)) * PI,
+    );
   });
 
   it('operating liquid at 3000 mm: 75π m³ × 900 = 67 500π kg', () => {
@@ -253,14 +267,14 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
   it('no volume-missing; the areas later M6 items build are reported as not evaluated yet', () => {
     expect(codes(result.diagnostics)).not.toContain('evaluate.volume-missing');
     const missing = result.diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
-    expect(missing.map((d) => d.path)).toEqual(['body.bottom', 'body.roof']);
+    expect(missing.map((d) => d.path)).toEqual(['body.bottom']);
     for (const d of missing) {
       expect(d.severity).toBe('warning');
       expect(d.sourceId).toBe(EQ);
     }
   });
 
-  it('curb angle, wind girders and stairs are reported when entered (bottom stiffeners are built, M6.3)', () => {
+  it('curb angle, wind girders and stairs are reported when entered (bottom stiffeners M6.3 and roof M6.4 are built)', () => {
     const r = run(
       tank({
         body: body({
@@ -274,7 +288,6 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
     const missing = r.diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
     expect(missing.map((d) => d.path)).toEqual([
       'body.bottom',
-      'body.roof',
       'body.curbAngle',
       'body.windGirders',
       'body.stairs',

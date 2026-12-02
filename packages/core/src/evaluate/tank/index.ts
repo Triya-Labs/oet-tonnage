@@ -1,11 +1,13 @@
 // Tank body builder (docs/KERNEL.md §7, PRD §10, ADR-0066). One file per area so the M6 items can be built in
 // parallel: courses.ts (shell courses, plate count, ordered weight), compartment.ts (liquid volume); bottom,
-// section grids/arrays (sections.ts, bottom stiffeners in stiffeners.ts); roof, girders and access follow as their own files, each removing its entry from pending.ts.
+// section grids/arrays (sections.ts, bottom stiffeners in stiffeners.ts), roof.ts (roof plates, flat-roof
+// stiffeners); girders and access follow as their own files, each removing its entry from pending.ts.
 import type { Builder, BuiltItem } from '../builders';
 import type { Diagnostic } from '../../model/lines';
 import { tankCompartment } from './compartment';
 import { courseItems } from './courses';
 import { pendingTankAreas } from './pending';
+import { roofItems } from './roof';
 import { bottomStiffenerItems } from './stiffeners';
 
 export { tankCompartment } from './compartment';
@@ -18,6 +20,7 @@ export {
   type TankCourseGeometry,
 } from './courses';
 export { pendingTankAreas } from './pending';
+export { roofItems, tankRoof, tankRoofLineId, type TankRoofGeometry } from './roof';
 export {
   SECTION_GRID_MAX_MEMBERS,
   sectionArrayPrimitive,
@@ -39,7 +42,7 @@ export const tankBodyBuilder: Builder = (ctx) => {
   if (body.kind !== 'tank') return { items: [], diagnostics: [] };
   const items: BuiltItem[] = [];
   const diagnostics: Diagnostic[] = [];
-  for (const area of [courseItems, bottomStiffenerItems]) {
+  for (const area of [courseItems, bottomStiffenerItems, roofItems]) {
     const out = area(ctx);
     items.push(...out.items);
     diagnostics.push(...out.diagnostics);
