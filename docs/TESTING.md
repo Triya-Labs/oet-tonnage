@@ -32,6 +32,7 @@ Required set (create as the builders land):
 | `reactor-internals` | 4000 ID with internal dome (R 8000, 2000 hole), packing support ring, vortex breaker — custom parts | hand calculation (exercises revolve + expressions + lookup tables) |
 | `sphere-storage` | 12 m ID × 40 sphere on 8 ISHB 450 columns with X-bracing in every bay, LPG-like liquid to 85 %, site test full | hand calculation (`hand_calc.py`); columns, bracing, liquid and test-water lines are also checked line by line in `packages/core/test/cli.test.ts` |
 | `silo-hopper` | cylinder + 60° hopper cone, flat roof, legs, stored bulk solid | hand calculation (`hand_calc.py`); the stored-material and test-water lines are also checked in `packages/core/test/cli.test.ts` |
+| `hairpin-double-pipe` | one double-pipe hairpin over the piping list: NPS 2 inner pipe with a return bend, flanges and bolted flange pairs, NPS 4 outer pipe as the annulus with four closure rings, annulus nozzles and crossover; oil tube side, water shell side, shop and site test full (ADR-0087) | hand calculation (`hand_calc.py`); the inner-pipe line and both sides are also checked in `packages/core/test/cli.test.ts` |
 
 Tolerance: ±0.5 % on modelled weights (these are deterministic formulas), ±2 % on tube count estimate vs published tables. Community-contributed real items go in `reference-cases/community/<slug>/` with `expected.json` from as-built weights and a looser tolerance (±3 % at Detailed).
 

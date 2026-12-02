@@ -132,8 +132,10 @@ type SettingsOverride = Partial<Omit<ProjectSettings, 'allowanceMatrix' | 'formD
   & { ruleMatrix?: Partial<RuleMatrix> };
 
 // Body kind per equipment type (BODY_KIND_BY_TYPE); vessel-vertical/-horizontal also fix body.orientation.
-// vessel-vertical, vessel-horizontal, sphere, silo, reactor → 'vessel'; exchanger, hairpin → 'exchanger';
-// tank → 'tank'; custom → 'custom'.
+// vessel-vertical, vessel-horizontal, sphere, silo, reactor, hairpin → 'vessel'; exchanger → 'exchanger';
+// tank → 'tank'; custom → 'custom'. A hairpin is a template over the piping list (PRD §9.7, ADR-0087): a vessel
+// body, usually with no elements; a hairpin with an exchanger body written before ADR-0087 stays valid
+// (LEGACY_BODY_KINDS) and is evaluated as that shell-and-tube body.
 ```
 
 ### 3. Bodies
@@ -252,7 +254,7 @@ type InternalItem = { id: string; shopFitted?: boolean; installedDuringTest?: bo
       welded?: boolean; elementId?: string; elevation?: number }
   | { kind: 'part'; part: PartInstance });
 
-type FittingKind = 'elbow90' | 'elbow45' | 'tee' | 'reducer' | 'cap' | 'returnBend' | 'flangePair';
+type FittingKind = 'elbow90' | 'elbow45' | 'tee' | 'reducer' | 'cap' | 'returnBend' | 'flange' | 'flangePair';
 type PipingItem = { id: string; location: 'internal' | 'external'; shopFitted: boolean; materialSpecId?: string } & (
   | { kind: 'coil' | 'limpet';                          // limpet = half of the given pipe
       nps: number; schedule: string; meanDiameter: number;
@@ -261,7 +263,11 @@ type PipingItem = { id: string; location: 'internal' | 'external'; shopFitted: b
       elementId?: string; elevation?: number;
       fluidDensity?: number }                           // coil fluid in operating weight, kg/m³
   | { kind: 'run'; label?: string; nps: number; schedule: string; length: number;
-      fittings?: Partial<Record<FittingKind, number>> });
+      fittings?: Partial<Record<FittingKind, number>>;
+      flange?: { cls: number; type: 'WN' | 'SO' | 'LJ' | 'TH' | 'SW' };   // class/type of `flange` and `flangePair` fittings (ADR-0087)
+      side?: 'shell' | 'tube';                          // hairpin: the side whose fluid fills this run (KERNEL §16.13)
+      annulusOf?: string;                               // hairpin: id of the run inside this one; the fluid space is the annulus
+      closures?: { count: number; thickness: number; materialSpecId?: string } });  // flat end rings OD → annulusOf OD (a disc without it)
 
 interface PlatformItem  { id: string; elevation: number; spanDeg: number; width: number; presetId: string;
                           clearance?: number /* mm beyond shell OD + insulation; default 50 (ADR-0027) */;
