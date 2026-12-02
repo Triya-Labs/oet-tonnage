@@ -23,6 +23,7 @@ import { t } from '../../app/i18n';
 import { CellEditor, type EditMode, type EditorExit } from './CellEditor';
 import {
   columnAlign,
+  EMPTY_TEXT,
   editText,
   formatCell,
   isEditable,
@@ -64,8 +65,8 @@ export interface EditableTableProps<R extends RowData> {
   createRow?: () => R;
   /** A copy of the row with a fresh id. Absent → no duplicate action. */
   duplicateRow?: (row: R) => R;
-  /** Row height: dense 28 px (default) or comfortable 34 px. */
-  density?: 'dense' | 'comfortable';
+  /** Row height: dense 28 px, default 30 px (ruled schedule, ADR-0100) or comfortable 34 px. */
+  density?: 'dense' | 'default' | 'comfortable';
   /** One-line hint for the empty state. */
   emptyHint?: string;
   /** Row to highlight because the user hovers it elsewhere (the sketch). */
@@ -583,7 +584,11 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   const tabbable: CellPos = activePos ?? { row: 0, col: 0 };
 
   return (
-    <div className={`${styles.root} ${props.className ?? ''}`} data-density={props.density ?? 'dense'}>
+    <div
+      className={`${styles.root} ${props.className ?? ''}`}
+      data-schedule=""
+      data-density={props.density ?? 'default'}
+    >
       <div className={styles.scroller}>
         <table
           ref={tableRef}
@@ -847,7 +852,9 @@ function RowView<R>(p: RowProps<R>) {
                 <span className="visually-hidden">{formatCell(c, row)}</span>
               </span>
             ) : (
-              <span className={styles.text}>{formatCell(c, row)}</span>
+              <span className={styles.text} data-empty={formatCell(c, row) === EMPTY_TEXT || undefined}>
+                {formatCell(c, row)}
+              </span>
             )}
             {c.action && !editing && (c.action.available?.(row) ?? true) && (
               <button

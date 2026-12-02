@@ -462,3 +462,46 @@ describe('EditableTable with fixedRows', () => {
     expect(changes).toEqual([{ type: 'paste', rowIds: ['n-c'] }]);
   });
 });
+
+describe('ruled schedule (ADR-0100, M8 R3)', () => {
+  it('marks the table as a schedule at the default 30 px density', () => {
+    const { grid } = setup();
+    const root = grid.closest('[data-schedule]');
+    expect(root).not.toBeNull();
+    expect(root!.getAttribute('data-density')).toBe('default');
+  });
+
+  it('puts the unit on its own line under a head and keeps the label alone in the first', () => {
+    const { grid } = setup();
+    const head = grid.querySelector<HTMLElement>('thead th[aria-colindex="7"]')!;
+    expect(head.children).toHaveLength(2);
+    expect(head.children[0]!.textContent).toBe('Projection');
+    expect(head.children[1]!.textContent).toBe('mm');
+    // A column without a unit has the label line only.
+    expect(grid.querySelector('thead th[aria-colindex="1"]')!.children).toHaveLength(1);
+  });
+
+  it('flags the dash of a not-applicable value and no other text', () => {
+    const { grid } = setup([{ ...sampleNozzles()[0]!, projection: null }, sampleNozzles()[1]!]);
+    const dashes = grid.querySelectorAll('[data-empty]');
+    expect(dashes.length).toBeGreaterThan(0);
+    for (const d of dashes) expect(d.textContent).toBe('—');
+  });
+
+  it('honours the dense and comfortable densities', () => {
+    cleanup();
+    for (const density of ['dense', 'comfortable'] as const) {
+      const { container, unmount } = render(
+        <EditableTable<SampleNozzle>
+          label={`Nozzles ${density}`}
+          columns={columns}
+          rows={sampleNozzles()}
+          getRowId={(r) => r.id}
+          density={density}
+        />,
+      );
+      expect(container.querySelector('[data-schedule]')!.getAttribute('data-density')).toBe(density);
+      unmount();
+    }
+  });
+});
