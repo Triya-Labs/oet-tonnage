@@ -1210,3 +1210,27 @@ Context: ADR-0100 chose the Drafting sheet look, with IBM Plex as the default ty
 
 Consequences: no persisted shape change. Inter (≈67 kB) is replaced by Plex (≈139 kB); initial load stays far under the 2 MB budget (686 kB gz, 919 kB with the projected faces). Components still carry their old geometry until the R2–R7 items restyle them.
 
+
+## ADR-0106 — Built-in ring girder support part (`builtin.ring-girder` 1.0.0) (2026-12-02, accepted)
+
+Context: issue #169 (found in the add-element audit, ADR-0098). PRD §8.5 lists "skirt, saddles, legs, lug/bracket supports, ring girder" as generic parametric supports, but the built-in parts (ADR-0025) had no ring girder; a user could only author one as a custom part. Tall columns and vessels that stand in a structure are carried on a ring girder: a ring welded round the shell that bears on the steelwork. No public source gives generic proportions, so the defaults are estimating choices, as for the support lugs.
+
+Decision (KERNEL §4):
+
+- **Authored in oet-datasets** like every built-in part (`scripts/parts/templates/ring-girder.json` → `parts/ring-girder.json`, vendored by `pnpm sync:datasets`), category `support`, tags `support`, `ring-girder`, so the Supports tab picker lists it with no web change.
+- **Geometry**: a top and a bottom ring plate (`annulus`, shell OD → OD + 2·b, t_r) joined by vertical gussets (`plate-rect`, b wide, h high, t_g); `web = 1` adds an outer web plate (`cylinder`, outside diameter OD + 2·b, basis OD, height h, t_w) closing a box girder, and the gussets narrow by t_w to fit inside it. h is the clear height between the rings. One instance is the whole girder.
+- **Gusset count scales with the OD**: by default (`n_g = 0`) the gussets are at most `s_g` apart on the outer edge, rounded up to a multiple of 4 for symmetry: 4·⌈π·(D + 2·b)/(4·s_g)⌉ (8 at OD 1000, 16 at 2000, 20 at 3000, 36 at 6000 with the defaults). An entered `n_g` wins. Expressed with the fixed grammar (`if(n_g > 0, n_g, …)`, ADR-0006), so no kernel change.
+- **Defaults**: b 250, h 300, t_r 20, t_g 12, s_g 600, open girder (web 0), t_w 12. No public source; listed in oet-datasets `scripts/parts/REVIEW.md` and raised as a `needs-human` Review issue. Holding-down bolts (anchor bolts are excluded by PRD §8.5), shims and weld metal are not modelled.
+
+Consequences: no persisted shape change, no migration, no kernel code change. Tests: `packages/core/test/parts/builtin.test.ts` (open girder 942.799 kg and box girder 1245.686 kg at OD 3000, gusset count by OD and entered), new reference case `column-ring-girder` (box girder on an ID 2000 column, pinned line by line in `packages/core/test/cli.test.ts`). Closes #169.
+
+## ADR-0107 — Ring girder in the vessel quick-start and the sketch (2026-12-02, accepted)
+
+Context: ADR-0106 adds the part; a user starting a column should be able to pick it as they pick a skirt, legs or lugs, and see it on the sketch.
+
+Decision:
+
+- **Quick-start**: vertical vessels offer a fifth support, "Ring girder" (`QuickStartSupport` `'ring-girder'` → `builtin.ring-girder`), after lugs; the default stays the skirt. The instance gets no elevation (the user sets EL on the Supports tab). Horizontal vessels are unchanged (saddles). The reactor and silo forms keep their own lists.
+- **Sketch**: on a vertical vessel the girder is drawn **to its entered size**, unlike the schematic lug glyphs: a box b beyond the shell outside radius and h + 2·t_r deep on both sides, from its elevation upward; without an elevation it sits 15 % up the tangent-to-tangent span (as the lugs). Not drawn on horizontal vessels.
+
+Consequences: UI-only, no shape change. `apps/web` tests: `src/builders/quickstart.test.ts`, `src/sketch/fittings.test.ts`.

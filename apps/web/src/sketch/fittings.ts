@@ -287,6 +287,28 @@ export function sketchFittings(layout: BodyLayout, input: FittingsInput): Fittin
         );
         ext.add(x + side * 0.16 * r, -z + 0.22 * r);
       }
+    } else if (id === 'builtin.ring-girder' && vertical) {
+      // Drawn to its entered size (ADR-0107): b beyond the shell, h + 2·t_r deep, from its elevation up.
+      const z = s.part.elevation ?? tl0 + 0.15 * (tl1 - tl0);
+      const r = radiusAt(layout, z) ?? R;
+      const b = num(s, 'b', 250);
+      const depth = num(s, 'h', 300) + 2 * num(s, 't_r', 20);
+      for (const side of [-1, 1]) {
+        const x = side * r;
+        shapes.push(
+          poly(
+            [
+              [x, -z],
+              [x + side * b, -z],
+              [x + side * b, -(z + depth)],
+              [x, -(z + depth)],
+            ],
+            true,
+          ),
+        );
+        ext.add(x + side * b, -z);
+        ext.add(x + side * b, -(z + depth));
+      }
     }
     if (shapes.length > 0) supports.push({ itemId: s.id, partId: id, d: shapes.join(' ') });
   }

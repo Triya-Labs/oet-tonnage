@@ -134,6 +134,27 @@ describe('support marks', () => {
   });
 });
 
+describe('ring girder mark (ADR-0107)', () => {
+  it('a box b wide and h + 2·t_r deep on both sides of the shell at its elevation, vertical vessels only', () => {
+    // Defaults b 250, h 300, t_r 20 → depth 340; radius 510 at z 1000: x ±510 … ±760, y −1000 … −1340.
+    const [s] = fit(vertical, [], [support('builtin.ring-girder', { elevation: 1000 })]).supports;
+    expect(s!.partId).toBe('builtin.ring-girder');
+    expect(s!.d).toBe(
+      'M-510 -1000 L-760 -1000 L-760 -1340 L-510 -1340 Z M510 -1000 L760 -1000 L760 -1340 L510 -1340 Z',
+    );
+    expect(fit(horizontal, [], [support('builtin.ring-girder')]).supports).toEqual([]);
+  });
+  it('without an elevation it sits 15 % up the tangent-to-tangent span and uses entered sizes', () => {
+    // Span 0 … 2000 → z 300; b 400, h 500, t_r 25 → depth 550: x 510 … 910, y −300 … −850.
+    const [s] = fit(
+      vertical,
+      [],
+      [support('builtin.ring-girder', { inputValues: { b: 400, h: 500, t_r: 25 } })],
+    ).supports;
+    expect(s!.d).toContain('M510 -300 L910 -300 L910 -850 L510 -850 Z');
+  });
+});
+
 describe('the view grows to hold the marks', () => {
   it('adds the extra bounds with a margin and never shrinks the body view', () => {
     const plain = sketchGeometry(vertical);
