@@ -171,7 +171,9 @@ describe('equipmentCost', () => {
   it('the forging spec row does not price another forging spec', () => {
     const r = costResult();
     r.primitives = r.primitives!.map((p) =>
-      p.id === 'N1:flange' ? { ...p, material: { ...p.material!, specId: 'a-350-lf2', specName: 'A350 LF2' } } : p,
+      p.id === 'N1:flange'
+        ? { ...p, material: { ...p.material!, specId: 'a-350-lf2', specName: 'A350 LF2' } }
+        : p,
     );
     const c = equipmentCost(HORIZONTAL, r, CARD, { scrapPct: SCRAP })!;
     expect(c.unpriced.material).toEqual([{ familyId: 'cs', form: 'forging', specId: 'a-350-lf2', kg: 11.8 }]);
@@ -190,7 +192,10 @@ describe('equipmentCost', () => {
     // + loose 50 kg in fabrication, no material: 4442.8 + 50 = 4492.8 kg × 4 = 17 971.2
     const r = costResult();
     r.lines = [...r.lines, line('Y', 'loose', 50, { buckets: FAB_ONLY })];
-    r.primitives = [...r.primitives!, { lineId: 'Y', id: 'Y:kg', kind: 'fixed', qty: 1, finishedKg: 50, basis: '' }];
+    r.primitives = [
+      ...r.primitives!,
+      { lineId: 'Y', id: 'Y:kg', kind: 'fixed', qty: 1, finishedKg: 50, basis: '' },
+    ];
     const c = equipmentCost(HORIZONTAL, r, CARD, { scrapPct: SCRAP })!;
     expect(c.fabrication.rows[0]!.kg).toBeCloseTo(4492.8, 9);
     expect(c.fabrication.rows[0]!.cost.modelled).toBeCloseTo(17971.2, 9);
@@ -200,7 +205,9 @@ describe('equipmentCost', () => {
     const r = {
       equipmentId: uid('e2'),
       lines: [line('Y', 'loose', 50, { buckets: FAB_ONLY })],
-      primitives: [{ lineId: 'Y', id: 'Y:kg', kind: 'fixed', qty: 1, finishedKg: 50, basis: '' } as PrimitiveResult],
+      primitives: [
+        { lineId: 'Y', id: 'Y:kg', kind: 'fixed', qty: 1, finishedKg: 50, basis: '' } as PrimitiveResult,
+      ],
     };
     const c = equipmentCost({ type: 'custom' }, r, CARD)!;
     expect(c.unpriced.fabrication).toEqual([{ equipmentClass: 'custom', kg: 50 }]);
@@ -256,10 +263,29 @@ describe('equipmentCost', () => {
     // S shell 1000 kg cs plate; T tubes 600 kg ss316 tube, the bundle
     const r = {
       equipmentId: uid('e4'),
-      lines: [line('S', 'pressure', 1000, { buckets: FAB_ONLY }), line('T', 'pressure', 600, { buckets: FAB_ONLY })],
+      lines: [
+        line('S', 'pressure', 1000, { buckets: FAB_ONLY }),
+        line('T', 'pressure', 600, { buckets: FAB_ONLY }),
+      ],
       primitives: [
-        { lineId: 'S', id: 'S:p', kind: 'cylinder', qty: 1, finishedKg: 1000, basis: '', material: plate('cs', 'plate') },
-        { lineId: 'T', id: 'T:p', kind: 'tube', qty: 1, finishedKg: 600, basis: '', material: plate('ss316', 'tube') },
+        {
+          lineId: 'S',
+          id: 'S:p',
+          kind: 'cylinder',
+          qty: 1,
+          finishedKg: 1000,
+          basis: '',
+          material: plate('cs', 'plate'),
+        },
+        {
+          lineId: 'T',
+          id: 'T:p',
+          kind: 'tube',
+          qty: 1,
+          finishedKg: 600,
+          basis: '',
+          material: plate('ss316', 'tube'),
+        },
       ] as PrimitiveResult[],
       bundle: { modelled: 600, allowance: 0, total: 600, lineIds: ['T'] },
     };
@@ -293,7 +319,9 @@ describe('equipmentCost', () => {
         fabrication: [{ equipmentClass: 'exchanger', familyId: 'cs', ratePerKg: 3 }],
       };
       const c = equipmentCost({ type: 'exchanger' }, r, card)!;
-      expect(c.fabrication.rows.map((x) => [x.equipmentClass, x.familyId, x.kg])).toEqual([['exchanger', 'cs', 1600]]);
+      expect(c.fabrication.rows.map((x) => [x.equipmentClass, x.familyId, x.kg])).toEqual([
+        ['exchanger', 'cs', 1600],
+      ]);
       expect(c.fabrication.cost.modelled).toBeCloseTo(4800, 9);
     });
   });
@@ -318,7 +346,9 @@ describe('projectCost', () => {
   const result = { equipment: [{ result: costResult() }, { result: costResult() }] };
 
   it('is undefined without a project rate card', () => {
-    expect(projectCost({ settings: { scrapPct: SCRAP } as never, equipment: [eqA, eqB] }, result)).toBeUndefined();
+    expect(
+      projectCost({ settings: { scrapPct: SCRAP } as never, equipment: [eqA, eqB] }, result),
+    ).toBeUndefined();
   });
 
   const pc = projectCost({ settings: { scrapPct: SCRAP, rateCard: CARD }, equipment: [eqA, eqB] }, result)!;
@@ -370,7 +400,10 @@ describe('projectCost', () => {
   it('an equipment scrap override is used for its material', () => {
     // B with no scrap: cs plate 3600 + 1000 + 15 − 4 = 4611 kg × 2 = 9222 instead of 10 144.2
     const noScrap = { ...eqB, settingsOverride: { scrapPct: {} } };
-    const p = projectCost({ settings: { scrapPct: SCRAP, rateCard: CARD }, equipment: [eqA, noScrap] }, result)!;
+    const p = projectCost(
+      { settings: { scrapPct: SCRAP, rateCard: CARD }, equipment: [eqA, noScrap] },
+      result,
+    )!;
     const plate = p.equipment[1]!.cost.material.rows.find((r) => r.form === 'plate')!;
     expect(plate.cost.modelled).toBeCloseTo(9222, 9);
   });
@@ -438,6 +471,9 @@ describe('cost of an evaluated project', () => {
     expect(c.fabrication.cost.modelled).toBeCloseTo(r.weights.fabrication.modelled * 7, 6);
     // allowance of the fabrication cost = fabrication allowance weight × rate (every fabrication line priced)
     expect(c.fabrication.cost.allowance).toBeCloseTo(r.weights.fabrication.allowance * 7, 6);
-    expect(pc.total.modelled).toBeCloseTo(3 * (fam.procurementKg * 2 + r.weights.fabrication.modelled * 7), 6);
+    expect(pc.total.modelled).toBeCloseTo(
+      3 * (fam.procurementKg * 2 + r.weights.fabrication.modelled * 7),
+      6,
+    );
   });
 });
