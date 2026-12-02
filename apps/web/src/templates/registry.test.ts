@@ -15,6 +15,7 @@ describe('template registry', () => {
       'filter-housing',
       'sphere',
       'reactor',
+      'silo',
       'hairpin',
       'custom',
       'my-templates',
@@ -35,6 +36,7 @@ describe('template registry', () => {
         'exchanger',
         'hairpin',
         'reactor',
+        'silo',
         'sphere',
         'tank',
         'vessel-horizontal',
@@ -62,6 +64,12 @@ describe('template registry', () => {
     // "Hairpin exchangers" matches the exchanger template too; the hairpin has the higher priority.
     expect(pick('Hairpin exchangers')).toBe('hairpin');
     expect(pick('Double-pipe coolers')).toBe('hairpin');
+    expect(pick('Silos')).toBe('silo');
+    expect(pick('Hoppers and bins')).toBe('silo');
+    expect(pick('Bins')).toBe('silo');
+    // "Silo tanks" matches both; the silo template has the higher priority. "Cabinets" is not a bin.
+    expect(pick('Silo tanks')).toBe('silo');
+    expect(pick('Cabinets')).toBe('vessel');
   });
 
   it('breaks a tie of group priorities by picker order and never fails with no match', () => {
@@ -88,6 +96,7 @@ describe('template registry', () => {
       'Filter housing',
       'Storage sphere',
       'Jacketed reactor',
+      'Silo / hopper',
       'Hairpin / double pipe',
       'Custom',
       'My templates',

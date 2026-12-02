@@ -117,24 +117,24 @@ export function validateSiloQuickStart(input: SiloQuickStartInput): SiloQuickSta
   if (!(Number.isFinite(input.clearance) && input.clearance >= 0))
     errors.clearance = t('quickstart.error.notNegative');
   if (!(Number.isFinite(input.fillPct) && input.fillPct >= 0 && input.fillPct <= 100))
-    errors.fillPct = t('quickstart.silo.error.fill');
+    errors.fillPct = t('template.silo.error.fill');
   if (input.bottom === 'cone') {
     if (!(Number.isFinite(input.hopperAngleDeg) && input.hopperAngleDeg > 0 && input.hopperAngleDeg < 90))
-      errors.hopperAngleDeg = t('quickstart.silo.error.angle');
+      errors.hopperAngleDeg = t('template.silo.error.angle');
     positive('outletDiameter', input.outletDiameter);
     if (
       errors.outletDiameter === undefined &&
       errors.insideDiameter === undefined &&
       !(input.outletDiameter < input.insideDiameter)
     )
-      errors.outletDiameter = tf('quickstart.silo.error.outlet', { max: input.insideDiameter });
+      errors.outletDiameter = tf('template.silo.error.outlet', { max: input.insideDiameter });
   }
   if (
     input.roof === 'cone' &&
     errors.insideDiameter === undefined &&
     !(input.insideDiameter > SILO_ROOF_OPENING_MM)
   )
-    errors.roof = tf('quickstart.silo.error.coneRoof', { min: SILO_ROOF_OPENING_MM });
+    errors.roof = tf('template.silo.error.coneRoof', { min: SILO_ROOF_OPENING_MM });
   if (!SILO_BOTTOMS.includes(input.bottom)) errors.bottom = t('quickstart.error.positive');
   if (!SILO_ROOFS.includes(input.roof)) errors.roof = t('quickstart.error.positive');
   if (!SILO_SUPPORTS.includes(input.support)) errors.support = t('quickstart.error.support');
