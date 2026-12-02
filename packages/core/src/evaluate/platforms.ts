@@ -3,10 +3,11 @@
 // part instance. Rates come from the item or a preset row (grating kg/m², handrail kg/m), which travels with
 // its provenance. Lengths mm, areas m², masses kg.
 import { fmtDim, fmtSig } from '../geometry/format';
-import type { Equipment } from '../model/equipment';
+import type { Equipment, PlatformItem } from '../model/equipment';
 import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
 import type { Builder, BuiltItem } from './builders';
 import { hostElement, presetNumber } from './internals';
+import { tankShellOdAtMm } from './tank/courses';
 
 /** Gap between the shell (or its insulation) and the platform's inner edge when the item gives none, mm. */
 export const DEFAULT_PLATFORM_CLEARANCE_MM = 50;
@@ -27,8 +28,42 @@ export function insulationThicknessOn(equipment: Equipment, elementId: string, e
   return t;
 }
 
+/** Σ insulation thickness on a tank shell, mm: the layers naming no elements (a tank body has no elements). */
+export function tankInsulationThickness(equipment: Equipment): number {
+  return insulationThicknessOn(equipment, '', 'shell');
+}
+
 /**
- * Platforms builder (KERNEL §5, §16.7). Per platform, on the first shell of the body:
+ * The shell a platform stands off: a tank's course at the platform's elevation (`tankShellOdAtMm`, ADR-0070),
+ * else the first shell element of a vessel or exchanger (`hostElement`; none → `platform.shell-missing`).
+ * OD, insulation thickness on it, mm.
+ */
+function platformHost(
+  equipment: Equipment,
+  p: PlatformItem,
+  i: number,
+  diagnostics: Diagnostic[],
+): { od: number; tIns: number; elementId?: string } | undefined {
+  const body = equipment.body;
+  if (body.kind === 'tank')
+    return { od: tankShellOdAtMm(body, p.elevation), tIns: tankInsulationThickness(equipment) };
+  const host = hostElement(
+    equipment,
+    undefined,
+    { sourceId: p.id, path: `platforms.${i}`, what: `Platform ${i + 1}`, code: 'platform.shell-missing' },
+    diagnostics,
+  );
+  if (!host) return undefined;
+  return {
+    od: host.od,
+    tIns: insulationThicknessOn(equipment, host.element.id, host.element.type),
+    elementId: host.element.id,
+  };
+}
+
+/**
+ * Platforms builder (KERNEL §5, §16.7). Per platform, on the first shell of the body (a tank: the course at the
+ * platform's elevation, ADR-0070):
  * - D_in = shell OD + 2 · insulation thickness on that shell + 2 · clearance (default 50 mm);
  *   D_out = D_in + 2 · width;
  * - line `<itemId>:platform`, category `platform`:
@@ -45,16 +80,10 @@ export const platformsBuilder: Builder = ({ equipment, datasets }) => {
   const diagnostics: Diagnostic[] = [];
   equipment.platforms.forEach((p, i) => {
     const path = `platforms.${i}`;
-    const host = hostElement(
-      equipment,
-      undefined,
-      { sourceId: p.id, path, what: `Platform ${i + 1}`, code: 'platform.shell-missing' },
-      diagnostics,
-    );
+    const host = platformHost(equipment, p, i, diagnostics);
     if (host) {
-      const tIns = insulationThicknessOn(equipment, host.element.id, host.element.type);
       const clearance = p.clearance ?? DEFAULT_PLATFORM_CLEARANCE_MM;
-      const dIn = host.od + 2 * tIns + 2 * clearance;
+      const dIn = host.od + 2 * host.tIns + 2 * clearance;
       const dOut = dIn + 2 * p.width;
       const frac = p.spanDeg / 360;
       const id = `${p.id}:platform`;
@@ -124,7 +153,11 @@ export const platformsBuilder: Builder = ({ equipment, datasets }) => {
           primitives,
           flags: {},
         };
-        items.push({ line, provenance, elementId: host.element.id });
+        items.push({
+          line,
+          provenance,
+          ...(host.elementId === undefined ? {} : { elementId: host.elementId }),
+        });
       }
     }
     if (p.clips) {
@@ -137,7 +170,7 @@ export const platformsBuilder: Builder = ({ equipment, datasets }) => {
           path: `${path}.clips`,
           label: `Platform clips (platform ${i + 1})`,
         },
-        elementId: p.clips.elementId ?? host?.element.id,
+        elementId: p.clips.elementId ?? host?.elementId,
       });
     }
   });

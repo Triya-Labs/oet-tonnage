@@ -481,6 +481,7 @@ export {
   nozzleItems,
   pipingBuilder,
   platformsBuilder,
+  tankInsulationThickness,
   presetNumber,
   projectionFor,
   resolveSettings,

@@ -63,6 +63,7 @@ export {
   DEFAULT_PLATFORM_CLEARANCE_MM,
   insulationThicknessOn,
   platformsBuilder,
+  tankInsulationThickness,
 } from './platforms';
 export {
   createEvaluationContext,

@@ -33,15 +33,18 @@ export function TankSketch({
   tag,
   body,
   unitSystem,
+  insulationMm = 0,
 }: {
   equipmentId: string;
   tag: string;
   body: TankBody;
   unitSystem: UnitSystem;
+  /** Shell insulation thickness, mm (the stairway stands off it, as the access builder measures). */
+  insulationMm?: number;
 }) {
   const hovered = useUiStore((s) => s.hoveredRowId);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
-  const sketch = useMemo(() => tankSketch(body), [body]);
+  const sketch = useMemo(() => tankSketch(body, { insulationMm }), [body, insulationMm]);
   const view = useMemo(() => tankSketchView(equipmentId, sketch), [equipmentId, sketch]);
   const len = (v: number) => display(v, 'length', unitSystem).text;
   const unit = unitLabel('length', unitSystem);

@@ -79,6 +79,7 @@ describe('tank sketch view', () => {
     expect(v.shapes.find((s) => s.kind === 'roof')!.schematic).toBe(true);
     const spiral = v.shapes.find((s) => s.kind === 'stairs')!;
     expect(spiral.d.startsWith('M')).toBe(true);
-    expect(spiral.d.split(' L')).toHaveLength(25); // 24 segments
+    // D_h = 1020 + 2 × 50 = 1120; turns = 3000 / (π × 1120) = 0.8526; segments = ceil(0.8526 × 48) = 41 → 42 points.
+    expect(spiral.d.split(' L')).toHaveLength(42);
   });
 });

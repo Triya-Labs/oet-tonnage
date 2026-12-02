@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import {
   SKETCH_BOTTOM_PROJECTION_MM,
   SKETCH_DOME_SEGMENTS,
-  SKETCH_STAIR_OFFSET_MM,
+  SKETCH_LADDER_OFFSET_MM,
   tankSketch,
   type TankBody,
 } from '../../src/index';
@@ -120,16 +120,28 @@ describe('tankSketch', () => {
     expect(tankSketch(tank()).curbAngle).toBeUndefined();
   });
 
-  it('places a ladder and a spiral stairway off the shell OD', () => {
-    // Ladder: radius 5004 + 500 = 5504, no turns.
+  it('places a ladder off the shell OD and a spiral stairway on the access builder helix', () => {
+    // Ladder: bottom-course OD radius 5004 + 300 drawing offset = 5304; 100 insulation moves it to 5404.
     const ladder = tankSketch(tank({ stairs: { type: 'ladder', kgPerM: 14, height: 5000 } }));
-    expect(SKETCH_STAIR_OFFSET_MM).toBe(500);
-    expect(ladder.stairs).toEqual({ type: 'ladder', heightMm: 5000, radiusMm: 5504, turns: 0 });
-    expect(ladder.maxRadiusMm).toBe(5504);
-    // Spiral at 45°: run = 5000 / tan 45° = 5000; one turn = 2π·5504 = 34581.8 → turns = 5000 / 34581.8.
+    expect(SKETCH_LADDER_OFFSET_MM).toBe(300);
+    expect(ladder.stairs).toEqual({ type: 'ladder', heightMm: 5000, radiusMm: 5304, turns: 0 });
+    expect(ladder.maxRadiusMm).toBe(5304);
+    expect(
+      tankSketch(tank({ stairs: { type: 'ladder', kgPerM: 14, height: 5000 } }), { insulationMm: 100 })
+        .stairs!.radiusMm,
+    ).toBe(5404);
+    // Spiral, no turns: D_h = OD 10008 + 2 × 50 clearance = 10108 → radius 5054; the 45° default gives
+    // run = 5000 / tan 45° = 5000 and turns = 5000 / (π × 10108) = 0.15745.
     const spiral = tankSketch(tank({ stairs: { type: 'spiral', kgPerM: 40, height: 5000 } }));
-    expect(spiral.stairs!.turns).toBeCloseTo(5000 / (2 * Math.PI * 5504), 12);
-    expect(spiral.stairs!.turns).toBeCloseTo(0.14458, 5);
+    expect(spiral.stairs!.radiusMm).toBe(5054);
+    expect(spiral.stairs!.turns).toBeCloseTo(5000 / (Math.PI * 10108), 12);
+    expect(spiral.stairs!.turns).toBeCloseTo(0.15745, 5);
+    // Entered turns, clearance, width and insulation: D_h = 10008 + 2 × 100 + 2 × 80 + 600 = 10968, radius 5484.
+    const entered = tankSketch(
+      tank({ stairs: { type: 'spiral', kgPerM: 40, height: 5000, turns: 0.75, clearance: 80, width: 600 } }),
+      { insulationMm: 100 },
+    );
+    expect(entered.stairs).toEqual({ type: 'spiral', heightMm: 5000, radiusMm: 5484, turns: 0.75 });
   });
 
   it('is deterministic and never throws on a single thin course', () => {
