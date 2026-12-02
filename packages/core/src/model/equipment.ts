@@ -458,7 +458,10 @@ export const InternalItemSchema = z.discriminatedUnion('kind', [
 ]);
 export type InternalItem = z.infer<typeof InternalItemSchema>;
 
-/** Fitting counts on a piping run (B16.9 and flange pairs; return bends for hairpins). */
+/**
+ * Fitting counts on a piping run (B16.9 fittings, return bends for hairpins; flanges and flange pairs from the flange
+ * catalogue with the run's `flange` class and type, ADR-0087).
+ */
 export const FITTING_KINDS = [
   'elbow90',
   'elbow45',
@@ -466,10 +469,19 @@ export const FITTING_KINDS = [
   'reducer',
   'cap',
   'returnBend',
+  'flange',
   'flangePair',
 ] as const;
 export const FittingKindSchema = z.enum(FITTING_KINDS);
 export type FittingKind = z.infer<typeof FittingKindSchema>;
+
+/** Flange class and type of a piping run's flanges (catalogue `flange(nps, cls, type)`, ADR-0087). */
+export const PipingFlangeSchema = z.object({
+  /** Pressure class (150, 300 …); never converted. */
+  cls: PositiveCountSchema,
+  type: z.enum(['WN', 'SO', 'LJ', 'TH', 'SW']),
+});
+export type PipingFlange = z.infer<typeof PipingFlangeSchema>;
 
 const pipingCommon = {
   id: IdSchema,
@@ -505,6 +517,19 @@ export const PipingItemSchema = z.discriminatedUnion('kind', [
     schedule: LabelSchema,
     length: NonNegSchema,
     fittings: z.partialRecord(FittingKindSchema, CountSchema).optional(),
+    /** Class and type of the run's `flange` and `flangePair` fittings (catalogue rows, ADR-0087). */
+    flange: PipingFlangeSchema.optional(),
+    /** Hairpin (ADR-0087): the exchanger side whose fluid fills this run's bore (or its annulus). */
+    side: z.enum(['shell', 'tube']).optional(),
+    /** Hairpin (ADR-0087): id of the run inside this one; this run's fluid space is the annulus around it. */
+    annulusOf: IdSchema.optional(),
+    /**
+     * Hairpin (ADR-0087): end closures, each a flat ring of this pipe's OD round the `annulusOf` pipe's OD (a full
+     * disc without `annulusOf`), `thickness` mm, form `plate`.
+     */
+    closures: z
+      .object({ count: PositiveCountSchema, thickness: PositiveSchema, materialSpecId: RefSchema.optional() })
+      .optional(),
   }),
 ]);
 export type PipingItem = z.infer<typeof PipingItemSchema>;
@@ -594,9 +619,18 @@ export const BODY_KIND_BY_TYPE: Readonly<Record<EquipmentType, BodyKind>> = {
   silo: 'vessel',
   reactor: 'vessel',
   exchanger: 'exchanger',
-  hairpin: 'exchanger',
+  // A hairpin is a template over the piping list (PRD §9.7, ADR-0087): a vessel body, usually with no elements.
+  hairpin: 'vessel',
   tank: 'tank',
   custom: 'custom',
+};
+
+/**
+ * Body kinds an equipment type also accepts because documents written before a decision used them: a hairpin with an
+ * exchanger body (before ADR-0087) stays valid and is evaluated as that shell-and-tube body.
+ */
+export const LEGACY_BODY_KINDS: Readonly<Partial<Record<EquipmentType, readonly BodyKind[]>>> = {
+  hairpin: ['exchanger'],
 };
 
 export const EquipmentSchema = z
@@ -634,7 +668,8 @@ export const EquipmentSchema = z
   })
   .superRefine((e, ctx) => {
     const kind = BODY_KIND_BY_TYPE[e.type];
-    if (e.body.kind !== kind) {
+    const legacy = LEGACY_BODY_KINDS[e.type]?.includes(e.body.kind) ?? false;
+    if (e.body.kind !== kind && !legacy) {
       ctx.addIssue({
         code: 'custom',
         path: ['body', 'kind'],

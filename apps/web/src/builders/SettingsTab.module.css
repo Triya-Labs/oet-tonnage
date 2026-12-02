@@ -110,3 +110,27 @@
   outline: 2px solid var(--focus-ring);
   outline-offset: 1px;
 }
+
+/* Rate card editor (RateCardSection, ADR-0091). */
+.csvText {
+  width: 100%;
+  max-width: 70ch;
+  padding: var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--fs-12);
+  resize: vertical;
+}
+
+.csvText:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.addButton:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

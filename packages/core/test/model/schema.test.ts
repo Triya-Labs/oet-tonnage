@@ -5,6 +5,7 @@ import {
   AllowanceMatrixSchema,
   AttachmentItemSchema,
   BODY_KIND_BY_TYPE,
+  LEGACY_BODY_KINDS,
   CATEGORIES,
   CURRENT_SCHEMA_VERSION,
   EquipmentSchema,
@@ -97,10 +98,23 @@ describe('EquipmentSchema', () => {
       silo: 'vessel',
       reactor: 'vessel',
       exchanger: 'exchanger',
-      hairpin: 'exchanger',
+      hairpin: 'vessel',
       tank: 'tank',
       custom: 'custom',
     });
+  });
+
+  it('a hairpin takes a vessel body (ADR-0087) and still accepts the exchanger body written before it', () => {
+    const e = drum();
+    e.type = 'hairpin';
+    expect(EquipmentSchema.safeParse(e).success).toBe(true);
+    expect(LEGACY_BODY_KINDS).toEqual({ hairpin: ['exchanger'] });
+    const legacy = { ...fixture().equipment[2]!, type: 'hairpin' as const };
+    expect(EquipmentSchema.parse(legacy).body.kind).toBe('exchanger');
+    const t = drum();
+    t.type = 'hairpin';
+    t.body = { kind: 'tank' } as never;
+    expect(EquipmentSchema.safeParse(t).success).toBe(false);
   });
 
   it('rejects a body whose kind does not match the equipment type', () => {

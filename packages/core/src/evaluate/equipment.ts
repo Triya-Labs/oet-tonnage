@@ -599,7 +599,8 @@ function maturityDiagnostics(e: Equipment): Diagnostic[] {
       path,
     });
   };
-  if (e.nozzles.length === 0) warn('nozzles', 'nozzles');
+  // A hairpin's connections are the flanges on its piping runs (ADR-0087), not nozzle rows.
+  if (e.nozzles.length === 0 && e.type !== 'hairpin') warn('nozzles', 'nozzles');
   if (e.body.kind !== 'tank' && e.supports.length === 0) warn('supports', 'supports');
   return out;
 }

@@ -822,4 +822,22 @@ describe('shipped reference cases', () => {
     expect(kg('jacket:test-water:site')).toBeCloseTo(2221.0653, 3);
     expect(r.lines.filter((l) => tail(l.id).endsWith('loose')).map((l) => l.finishedKg)).toEqual([1200, 900]);
   });
+
+  // Hairpin case (M7 item 4, TESTING §2, ADR-0087), worked in hairpin-double-pipe/README.md and repeated by its
+  // hand_calc.py (plain Python from KERNEL §1, §3, §16.9, §16.13). Below the ±0.5 % tolerance, pinned here:
+  //   inner pipe 12.6 × 5.441971 + bend 1.4515 + 2 × 2.722 + 2 × (2 × 2.722 + bolting 0.973228) = 88.2988 kg
+  //   tube side π/4 × 52.5018² × 12 600 + 1.4515/7850 × 3.122854 = 0.027855197 m³ × 870 = 24.2340 kg
+  //   shell side 0.064258926 + 0.001298941 + 0.000577430 = 0.066135297 m³ → test water 66.1353 kg per test
+  it('hairpin-double-pipe passes ref; its inner pipe and both sides match the hand calculation', () => {
+    const c = capture();
+    expect(run(['ref', join(ROOT, 'hairpin-double-pipe')], c.io), c.err.join('\n')).toBe(0);
+    const r = evaluated('hairpin-double-pipe');
+    expect(r.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+    const kg = (id: string) => r.lines.find((l) => tail(l.id) === id)?.finishedKg;
+    const inner = r.lines.find((l) => l.id === '0190a1b2-0000-7000-8000-0000000009a1:piping');
+    expect(inner?.finishedKg).toBeCloseTo(88.2988, 3);
+    expect(kg('liquid:0')).toBeCloseTo(24.234, 3);
+    expect(kg('test-water:shop:shell')).toBeCloseTo(66.1353, 3);
+    expect(kg('test-water:site:tube')).toBeCloseTo(27.8552, 3);
+  });
 });

@@ -446,7 +446,9 @@ export function pipingColumns(o: PipingColumnsOptions): Column<PipingItem>[] {
         validate: (value, row) => {
           if (typeof value === 'number' && value > 0) {
             if (row.kind !== 'run') return notUsed(row, 'length', `piping.fitting.short.${k}` as StringKey);
-            if (!FITTING_KINDS_WITH_DATA.includes(k))
+            if (k === 'flange' || k === 'flangePair') {
+              if (!row.flange) return tf('piping.fitting.noFlange', { name: fittingName(k).toLowerCase() });
+            } else if (!FITTING_KINDS_WITH_DATA.includes(k))
               return tf('piping.fitting.noData', { name: fittingName(k).toLowerCase() });
           }
           return kernel(row, `fittings.${k}`);

@@ -177,12 +177,24 @@ describe('piping columns', () => {
     expect(elbow.get(coil)).toBeNull();
   });
 
-  it('reducers and flange pairs warn that they have no weight data', () => {
+  it('reducers warn that they have no weight data', () => {
     const reducer = columns()('fit.reducer');
     expect(validateCell(reducer, { ...run, fittings: { reducer: 2 } }, [])).toBe(
       'No weight data for reducers; the kernel leaves them out. Use a loose attachment.',
     );
     expect(validateCell(columns()('fit.cap'), { ...run, fittings: { cap: 1 } }, [])).toBeUndefined();
+  });
+
+  it('flanges and flange pairs ask for the class and type until the row has them (ADR-0087)', () => {
+    for (const k of ['flange', 'flangePair'] as const) {
+      const col = columns()(`fit.${k}`);
+      expect(validateCell(col, { ...run, fittings: { [k]: 2 } }, [])).toMatch(
+        /^Give the flange class and type/,
+      );
+      expect(
+        validateCell(col, { ...run, fittings: { [k]: 2 }, flange: { cls: 150, type: 'WN' } }, []),
+      ).toBeUndefined();
+    }
   });
 
   it('kernel diagnostics show on the cell by path', () => {
