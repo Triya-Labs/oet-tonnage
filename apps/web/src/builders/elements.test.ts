@@ -4,7 +4,10 @@ import { bodyLayout, type Element, type EvaluatedLine } from '@oet/tonnage-core'
 import { describe, expect, it } from 'vitest';
 import { parseCell, validateCell, formatCell, type Column } from '../components/table/columns';
 import {
+  ADDABLE_ELEMENT_TYPES,
+  NEW_HEAD_FLANGE_MM,
   NEW_SHELL_LENGTH_MM,
+  addElement,
   elementColumns,
   elementDiagnostics,
   newShell,
@@ -173,5 +176,44 @@ describe('element columns', () => {
     expect(formatCell(col('weight'), shell)).toBe('2678');
     expect(col('weight').basis!(shell)).toBe('cylinder …');
     expect(formatCell(col('weight'), head)).toBe('—');
+  });
+});
+
+describe('addElement (the "Add element" picker, ADR-0098)', () => {
+  const stack: Element[] = [
+    { ...head, id: 'h1' },
+    { ...shell, id: 's1' },
+    { ...head, id: 'h2' },
+  ];
+  const order = (els: readonly Element[]) => els.map((e) => e.type);
+
+  it('puts a cone and a shell between the heads, sized like the nearest shell', () => {
+    const cone = addElement(stack, 'cone', 'n1');
+    expect(order(cone.elements)).toEqual(['head-ellip', 'shell', 'cone', 'head-ellip']);
+    expect(cone.index).toBe(2);
+    // Hand check: shell Ø1800 × 10 → cone big end 1800, small end = 1800 (user edits it), length 1000.
+    expect(cone.elements[2]).toMatchObject({
+      diameter: 1800,
+      thickness: 10,
+      diameter2: 1800,
+      length: NEW_SHELL_LENGTH_MM,
+    });
+    const again = addElement(cone.elements, 'shell', 'n2');
+    expect(order(again.elements)).toEqual(['head-ellip', 'shell', 'cone', 'shell', 'head-ellip']);
+  });
+
+  it('puts a skirt first and a head last, and gives a head its straight flange', () => {
+    expect(addElement(stack, 'skirt', 'k').index).toBe(0);
+    const top = addElement(stack.slice(0, 2), 'head-hemi', 'x');
+    expect(top.index).toBe(2);
+    expect(top.elements[2]).toMatchObject({ type: 'head-hemi', straightFlange: NEW_HEAD_FLANGE_MM });
+    expect(top.elements[2]).not.toHaveProperty('length');
+  });
+
+  it('appends to an empty stack or one that does not end in a head, and never offers a sphere shell', () => {
+    expect(addElement([], 'shell', 'a')).toMatchObject({ index: 0 });
+    expect(addElement([{ ...shell, id: 's' }], 'cone', 'b').index).toBe(1);
+    expect(ADDABLE_ELEMENT_TYPES).not.toContain('sphere-shell');
+    expect(ADDABLE_ELEMENT_TYPES).toContain('girth-flange');
   });
 });

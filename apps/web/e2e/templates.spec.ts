@@ -14,7 +14,7 @@ async function openDialog(page: Page) {
 
 test('picker-lists-every-template', async ({ page }) => {
   const dialog = await openDialog(page);
-  await expect(dialog.getByRole('radio')).toHaveCount(10 + 2); // 10 templates + the Vertical / Horizontal radios
+  await expect(dialog.getByRole('radio')).toHaveCount(13 + 2); // 13 templates + the Vertical / Horizontal radios
   for (const name of [
     'Vessel',
     'Exchanger',
@@ -24,8 +24,11 @@ test('picker-lists-every-template', async ({ page }) => {
     'KO drum',
     'Filter housing',
     'Storage sphere',
+    'Jacketed reactor',
     'Silo / hopper',
+    'Hairpin / double pipe',
     'Custom',
+    'My templates',
   ]) {
     await expect(dialog.getByRole('radio', { name, exact: true })).toHaveCount(1);
   }

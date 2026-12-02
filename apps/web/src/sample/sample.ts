@@ -3,29 +3,11 @@
 // The app writes no weights of its own. Each call returns a fresh editable copy with new ids, so "Open
 // sample project" doubles as the template the PRD asks for (ADR-0047).
 import { migrate, type ProjectDoc } from '@oet/tonnage-core';
+import { remapIds } from '../store/ids';
 import columnCase from '../../../../reference-cases/column-trays-ss/case.json';
 import drumCase from '../../../../reference-cases/drum-horizontal-cs/case.json';
 
 export const SAMPLE_PROJECT_NAME = 'Sample project: drum and column';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-/** `value` with every UUID string replaced by a fresh id (the same old id always maps to the same new one). */
-function remapIds<T>(value: T, newId: () => string, map = new Map<string, string>()): T {
-  const walk = (v: unknown): unknown => {
-    if (typeof v === 'string') {
-      if (!UUID.test(v)) return v;
-      if (!map.has(v)) map.set(v, newId());
-      return map.get(v);
-    }
-    if (Array.isArray(v)) return v.map(walk);
-    if (v && typeof v === 'object') {
-      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
-    }
-    return v;
-  };
-  return walk(value) as T;
-}
 
 export interface SampleOptions {
   newId: () => string;

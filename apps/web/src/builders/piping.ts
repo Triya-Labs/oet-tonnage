@@ -56,6 +56,10 @@ export const PIPING_FIELDS = [
   'elevation',
   'fluidDensity',
   'length',
+  'flange',
+  'side',
+  'annulusOf',
+  'closures',
 ] as const;
 export type PipingField = (typeof PIPING_FIELDS)[number];
 
@@ -70,6 +74,10 @@ export const FIELD_USE: Readonly<Record<PipingField, readonly PipingKind[]>> = {
   elevation: COILS,
   fluidDensity: COILS,
   length: ['run'],
+  flange: ['run'],
+  side: ['run'],
+  annulusOf: ['run'],
+  closures: ['run'],
 };
 export const usesField = (kind: PipingKind, field: PipingField): boolean => FIELD_USE[field].includes(kind);
 
@@ -205,7 +213,17 @@ export interface PipingColumnsOptions {
   results: PipingResults;
   /** From `pipingDiagnostics`. */
   kernel: ReadonlyMap<string, ReadonlyMap<string, string>>;
+  /** The table's rows (the annulus column offers the other runs). */
+  rows?: readonly PipingItem[];
 }
+
+/** Flange types a run's flanges can take (the catalogue's B16.5 types, ADR-0087). */
+export const RUN_FLANGE_TYPES = ['WN', 'SO', 'LJ', 'TH', 'SW'] as const;
+/** Class of a run's flanges when a flange count is entered without one (a product choice, editable). */
+export const NEW_FLANGE_CLASS = 150;
+
+type Run = Extract<PipingItem, { kind: 'run' }>;
+const asRun = (row: PipingItem): Run | undefined => (row.kind === 'run' ? row : undefined);
 
 const kindName = (kind: PipingKind) => t(`piping.kind.${kind}` as StringKey);
 const fittingName = (k: FittingKind) => t(`piping.fitting.${k}` as StringKey);
@@ -224,6 +242,12 @@ export const COLUMN_ORDER = [
   'height',
   'length',
   ...FITTING_KINDS.map((k) => `fit.${k}`),
+  'flangeClass',
+  'flangeType',
+  'closures',
+  'closureThickness',
+  'side',
+  'annulusOf',
   'elementId',
   'elevation',
   'fluidDensity',
@@ -281,6 +305,17 @@ export function pipingColumns(o: PipingColumnsOptions): Column<PipingItem>[] {
     label: s.name,
     aliases: [...s.aliases],
   }));
+  const runOptions: SelectOption[] = (o.rows ?? []).flatMap((r, i) =>
+    r.kind === 'run'
+      ? [
+          {
+            value: r.id,
+            label: r.label ?? tf('piping.annulus.row', { n: i + 1 }),
+            aliases: [r.id, String(i + 1)],
+          },
+        ]
+      : [],
+  );
   const elementOptions: SelectOption[] = o.elements.map((e, i) => ({
     value: e.id,
     label: `${t(`element.${e.type}` as StringKey)} ${i + 1}`,
@@ -446,13 +481,163 @@ export function pipingColumns(o: PipingColumnsOptions): Column<PipingItem>[] {
         validate: (value, row) => {
           if (typeof value === 'number' && value > 0) {
             if (row.kind !== 'run') return notUsed(row, 'length', `piping.fitting.short.${k}` as StringKey);
-            if (!FITTING_KINDS_WITH_DATA.includes(k))
+            if (k === 'flange' || k === 'flangePair') {
+              if (!row.flange) return tf('piping.fitting.noFlange', { name: fittingName(k).toLowerCase() });
+            } else if (!FITTING_KINDS_WITH_DATA.includes(k))
               return tf('piping.fitting.noData', { name: fittingName(k).toLowerCase() });
           }
           return kernel(row, `fittings.${k}`);
         },
       };
     }),
+    {
+      ...integerColumn<PipingItem>({
+        id: 'flangeClass',
+        field: 'nps' as never,
+        header: t('piping.col.flangeClass'),
+        description: t('piping.col.flangeClassHelp'),
+        width: 64,
+        min: 1,
+        aliases: ['class', 'rating', 'flange class'],
+      }),
+      get: (row) => asRun(row)?.flange?.cls ?? null,
+      set: (row, value) => {
+        const r = asRun(row);
+        if (!r) return row;
+        if (typeof value !== 'number' || !(value > 0)) return without(r, 'flange');
+        return { ...r, flange: { cls: value, type: r.flange?.type ?? 'WN' } };
+      },
+      validate: (value, row) =>
+        value !== null && row.kind !== 'run'
+          ? notUsed(row, 'flange', 'piping.col.flangeClass')
+          : kernel(row, 'flange'),
+    },
+    {
+      ...selectColumn<PipingItem>({
+        id: 'flangeType',
+        field: 'nps' as never,
+        header: t('piping.col.flangeType'),
+        description: t('piping.col.flangeTypeHelp'),
+        width: 64,
+        options: RUN_FLANGE_TYPES.map((x) => ({ value: x, label: x, aliases: [x.toLowerCase()] })),
+        aliases: ['flange type'],
+      }),
+      get: (row) => asRun(row)?.flange?.type ?? null,
+      set: (row, value) => {
+        const r = asRun(row);
+        if (!r) return row;
+        if (typeof value !== 'string' || !(RUN_FLANGE_TYPES as readonly string[]).includes(value))
+          return without(r, 'flange');
+        return {
+          ...r,
+          flange: {
+            cls: r.flange?.cls ?? NEW_FLANGE_CLASS,
+            type: value as (typeof RUN_FLANGE_TYPES)[number],
+          },
+        };
+      },
+      validate: (value, row) =>
+        value !== null && row.kind !== 'run' ? notUsed(row, 'flange', 'piping.col.flangeType') : undefined,
+    },
+    {
+      ...integerColumn<PipingItem>({
+        id: 'closures',
+        field: 'nps' as never,
+        header: t('piping.col.closures'),
+        description: t('piping.col.closuresHelp'),
+        width: 80,
+        aliases: ['end closures', 'end plates'],
+      }),
+      get: (row) => asRun(row)?.closures?.count ?? null,
+      set: (row, value) => {
+        const r = asRun(row);
+        if (!r) return row;
+        if (typeof value !== 'number' || !(value > 0)) return without(r, 'closures');
+        return { ...r, closures: { ...r.closures, count: value, thickness: r.closures?.thickness ?? 10 } };
+      },
+      validate: (value, row) =>
+        typeof value === 'number' && value > 0 && row.kind !== 'run'
+          ? notUsed(row, 'closures', 'piping.col.closures')
+          : undefined,
+    },
+    {
+      ...quantityColumn<PipingItem>({
+        id: 'closureThickness',
+        field: 'nps' as never,
+        header: t('piping.col.closureThickness'),
+        description: t('piping.col.closureThicknessHelp'),
+        width: 72,
+        quantity: 'thickness',
+        unitSystem,
+        ...(rounding && { rounding }),
+        aliases: ['closure t'],
+        validate: (value, row) => {
+          const r = asRun(row);
+          if (value !== null && !r?.closures) return t('piping.error.closureCount');
+          if (typeof value === 'number' && !(value > 0))
+            return tf('table.error.above', { min: 0, unit: '' }).trim();
+          return undefined;
+        },
+      }),
+      get: (row) => asRun(row)?.closures?.thickness ?? null,
+      set: (row, value) => {
+        const r = asRun(row);
+        if (!r?.closures || typeof value !== 'number' || !(value > 0)) return row;
+        return { ...r, closures: { ...r.closures, thickness: value } };
+      },
+    },
+    {
+      ...selectColumn<PipingItem>({
+        id: 'side',
+        field: 'nps' as never,
+        header: t('piping.col.side'),
+        description: t('piping.col.sideHelp'),
+        width: 76,
+        options: (['tube', 'shell'] as const).map((x) => ({
+          value: x,
+          label: t(`liquids.side.${x}`),
+          aliases: [x, x === 'tube' ? 'inner' : 'annulus'],
+        })),
+        aliases: ['fluid side'],
+      }),
+      get: (row) => asRun(row)?.side ?? null,
+      set: (row, value) => {
+        const r = asRun(row);
+        if (!r) return row;
+        return value === 'shell' || value === 'tube' ? { ...r, side: value } : without(r, 'side');
+      },
+      validate: (value, row) =>
+        value !== null && row.kind !== 'run' ? notUsed(row, 'side', 'piping.col.side') : undefined,
+    },
+    {
+      ...selectColumn<PipingItem>({
+        id: 'annulusOf',
+        field: 'nps' as never,
+        header: t('piping.col.annulusOf'),
+        description: t('piping.col.annulusOfHelp'),
+        width: 150,
+        options: runOptions,
+        aliases: ['annulus', 'inner pipe', 'around'],
+        validate: (value, row) =>
+          value !== null && row.kind !== 'run'
+            ? notUsed(row, 'annulusOf', 'piping.col.annulusOf')
+            : value === row.id
+              ? t('piping.error.annulusSelf')
+              : kernel(row, 'annulusOf'),
+      }),
+      get: (row) => asRun(row)?.annulusOf ?? null,
+      set: (row, value) => {
+        const r = asRun(row);
+        if (!r) return row;
+        return typeof value === 'string' && value !== ''
+          ? { ...r, annulusOf: value }
+          : without(r, 'annulusOf');
+      },
+      format: (value) =>
+        typeof value === 'string'
+          ? (runOptions.find((x) => x.value === value)?.label ?? t('piping.annulus.unknown'))
+          : '—',
+    },
     {
       ...selectColumn<PipingItem>({
         id: 'elementId',

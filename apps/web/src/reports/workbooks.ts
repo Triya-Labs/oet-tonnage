@@ -21,7 +21,16 @@ import {
   type ReportContext,
   type ReportTable,
 } from './tables';
+import { costNote, type CostPage } from './cost';
 import { writeXlsx, type Cell, type Sheet } from './xlsx/writer';
+
+/** A cost sheet: title, the estimate note, then the cost tables (ADR-0092). */
+function costSheet(currency: string, tables: readonly ReportTable[]): Sheet {
+  return {
+    name: t('cost.sheet'),
+    rows: [[{ v: t('cost.title'), style: 'title' }], [costNote(currency)], [], ...stackTables(tables)],
+  };
+}
 
 /** Stack tables on one sheet: optional title row, bold header row, rows, one blank row between tables. */
 export function stackTables(tables: readonly ReportTable[]): Cell[][] {
@@ -60,7 +69,7 @@ function equipmentSummaryRows(rep: EquipmentReport, ctx: ReportContext): Cell[][
 }
 
 /** Sheets of the per-equipment workbook (PRD §19): Summary, BOM, Nozzles, MTO, Notes. */
-export function equipmentSheets(rep: EquipmentReport, ctx: ReportContext): Sheet[] {
+export function equipmentSheets(rep: EquipmentReport, ctx: ReportContext, cost?: CostPage): Sheet[] {
   const sheets: Sheet[] = [
     { name: t('report.sheet.summary'), rows: equipmentSummaryRows(rep, ctx), widths: [24, 18, 18, 18] },
     tableSheet(t('report.sheet.bom'), flatBomTable(rep, ctx)),
@@ -70,6 +79,7 @@ export function equipmentSheets(rep: EquipmentReport, ctx: ReportContext): Sheet
     name: t('report.sheet.mto'),
     rows: stackTables([mtoFamilyTable(rep.mto, ctx), mtoSpecTable(rep.mto, ctx)]),
   });
+  if (cost) sheets.push(costSheet(cost.currency, cost.tables));
   sheets.push({
     name: t('report.sheet.notes'),
     rows: stackTables([diagnosticsTable(rep), ...appendixTables(rep)]),
@@ -78,8 +88,8 @@ export function equipmentSheets(rep: EquipmentReport, ctx: ReportContext): Sheet
 }
 
 /** Per-equipment workbook (`.xlsx` bytes). Deterministic for the same report. */
-export function equipmentWorkbook(rep: EquipmentReport, ctx: ReportContext): Uint8Array {
-  return writeXlsx(equipmentSheets(rep, ctx), {
+export function equipmentWorkbook(rep: EquipmentReport, ctx: ReportContext, cost?: CostPage): Uint8Array {
+  return writeXlsx(equipmentSheets(rep, ctx, cost), {
     title: `${rep.header.tag} ${t('report.equipmentReport')}`,
     date: rep.header.date,
     creator: 'Tonnage',
@@ -94,6 +104,7 @@ export function projectWorkbook(
   rep: ProjectReport,
   equipment: readonly EquipmentReport[],
   ctx: ReportContext,
+  cost?: { project: CostPage; equipment: readonly (readonly ReportTable[] | undefined)[] },
 ): Uint8Array {
   const summary: Sheet = {
     name: t('report.sheet.summary'),
@@ -108,14 +119,16 @@ export function projectWorkbook(
       ]),
     ],
   };
-  const perEquipment: Sheet[] = equipment.map((e) => ({
+  const perEquipment: Sheet[] = equipment.map((e, i) => ({
     name: e.header.tag,
     rows: stackTables([
       weightsTable(e.weights, 'totalMass', ctx, `${e.header.tag} — ${t('report.weightsPerUnit')}`),
       { ...flatBomTable(e, ctx), title: t('report.sheet.bom') },
+      ...(cost?.equipment[i] ?? []),
     ]),
   }));
-  return writeXlsx([summary, ...perEquipment, ...mtoSheets(rep, ctx)], {
+  const costSheets = cost ? [costSheet(cost.project.currency, cost.project.tables)] : [];
+  return writeXlsx([summary, ...costSheets, ...perEquipment, ...mtoSheets(rep, ctx)], {
     title: `${rep.header.projectName} ${t('report.projectSummary')}`,
     date: rep.header.date,
     creator: 'Tonnage',

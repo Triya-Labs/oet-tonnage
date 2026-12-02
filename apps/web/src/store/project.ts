@@ -6,7 +6,10 @@ import {
   type DatasetOverride,
   type Element,
   type Equipment,
+  type MaterialSpec,
+  type Part,
   type ProjectDoc,
+  type RateCard,
 } from '@oet/tonnage-core';
 import { create } from 'zustand';
 import { createEquipment, createProject, nextTag } from './defaults';
@@ -101,7 +104,11 @@ export interface ProjectState {
   /** Adds a blank equipment (to `subCategoryId`, else the selected equipment's, else the first) and selects it. */
   addEquipment: (subCategoryId?: string) => string;
   /** Appends a complete equipment (the quick-start dialog), selects it and opens its Elements tab. */
-  insertEquipment: (equipment: Equipment) => void;
+  /** Adds an equipment (one undo step), with project-scoped parts and specs it needs (a user template's). */
+  insertEquipment: (
+    equipment: Equipment,
+    scoped?: { parts?: readonly Part[]; specs?: readonly MaterialSpec[] },
+  ) => void;
   updateEquipment: (id: string, patch: Partial<Omit<Equipment, 'id'>>, key?: string) => void;
   /**
    * Replaces one equipment with `recipe(equipment)` as one undo step (the Nozzles, Supports and Settings
@@ -123,6 +130,11 @@ export interface ProjectState {
    * ADR-0089) as one undo step. The same array changes nothing.
    */
   setDatasetOverrides: (overrides: readonly DatasetOverride[], key?: string) => void;
+  /**
+   * Sets the project's rate card (`settings.rateCard`, ADR-0091) as one undo step; `undefined` removes it (the key is
+   * deleted, never stored as undefined). The same card changes nothing.
+   */
+  setRateCard: (card: RateCard | undefined, key?: string) => void;
   removeEquipment: (id: string) => void;
   selectEquipment: (id: string | null) => void;
   setActiveTab: (tab: EditorTab) => void;
@@ -217,8 +229,20 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       set({ selectedEquipmentId: id });
       return id;
     },
-    insertEquipment: (equipment) => {
-      edit((doc) => ({ ...doc, equipment: [...doc.equipment, equipment] }));
+    insertEquipment: (equipment, scoped) => {
+      edit((doc) => ({
+        ...doc,
+        equipment: [...doc.equipment, equipment],
+        ...(scoped?.parts?.length || scoped?.specs?.length
+          ? {
+              scoped: {
+                ...doc.scoped,
+                parts: [...doc.scoped.parts, ...(scoped.parts ?? [])],
+                specs: [...doc.scoped.specs, ...(scoped.specs ?? [])],
+              },
+            }
+          : {}),
+      }));
       set({ selectedEquipmentId: equipment.id, activeTab: 'elements' });
     },
     setElements: (id, elements, key) => {
@@ -287,6 +311,16 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
             ? doc
             : { ...doc, scoped: { ...doc.scoped, datasetOverrides: [...overrides] } },
         key && `scoped:datasetOverrides:${key}`,
+      );
+    },
+    setRateCard: (card, key) => {
+      edit(
+        (doc) => {
+          if (doc.settings.rateCard === card) return doc;
+          const { rateCard: _drop, ...rest } = doc.settings;
+          return { ...doc, settings: card === undefined ? rest : { ...rest, rateCard: card } };
+        },
+        key && `settings:rateCard:${key}`,
       );
     },
     removeEquipment: (id) => {

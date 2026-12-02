@@ -177,12 +177,73 @@ describe('piping columns', () => {
     expect(elbow.get(coil)).toBeNull();
   });
 
-  it('reducers and flange pairs warn that they have no weight data', () => {
+  it('reducers warn that they have no weight data', () => {
     const reducer = columns()('fit.reducer');
     expect(validateCell(reducer, { ...run, fittings: { reducer: 2 } }, [])).toBe(
       'No weight data for reducers; the kernel leaves them out. Use a loose attachment.',
     );
     expect(validateCell(columns()('fit.cap'), { ...run, fittings: { cap: 1 } }, [])).toBeUndefined();
+  });
+
+  it('flanges and flange pairs ask for the class and type until the row has them (ADR-0087)', () => {
+    for (const k of ['flange', 'flangePair'] as const) {
+      const col = columns()(`fit.${k}`);
+      expect(validateCell(col, { ...run, fittings: { [k]: 2 } }, [])).toMatch(
+        /^Give the flange class and type/,
+      );
+      expect(
+        validateCell(col, { ...run, fittings: { [k]: 2 }, flange: { cls: 150, type: 'WN' } }, []),
+      ).toBeUndefined();
+    }
+  });
+
+  it('flange class and type write run.flange; clearing either removes it (ADR-0087)', () => {
+    const cols = columns();
+    const withClass = cols('flangeClass').set!(run, 300);
+    expect(withClass).toMatchObject({ flange: { cls: 300, type: 'WN' } });
+    expect(cols('flangeType').set!(withClass, 'SO')).toMatchObject({ flange: { cls: 300, type: 'SO' } });
+    expect(cols('flangeType').set!(run, 'LJ')).toMatchObject({ flange: { cls: 150, type: 'LJ' } });
+    expect(cols('flangeClass').set!(withClass, null)).not.toHaveProperty('flange');
+    expect(cols('flangeClass').get(coil)).toBeNull();
+    expect(cols('flangeClass').set!(coil, 150)).toBe(coil);
+  });
+
+  it('closures: a count adds rings 10 mm thick, the thickness needs a count, clearing removes them', () => {
+    const cols = columns();
+    const closed = cols('closures').set!(run, 4);
+    expect(closed).toMatchObject({ closures: { count: 4, thickness: 10 } });
+    expect(cols('closureThickness').set!(closed, 12)).toMatchObject({
+      closures: { count: 4, thickness: 12 },
+    });
+    expect(cols('closureThickness').set!(run, 12)).toBe(run);
+    expect(validateCell(cols('closureThickness'), run, [])).toBeUndefined();
+    expect(cols('closures').set!(closed, null)).not.toHaveProperty('closures');
+  });
+
+  it('side and annulus: the annulus column offers the other runs by description', () => {
+    const inner: PipingItem = { ...run, id: 'r0', label: 'Inner pipe' };
+    const rows = [inner, run, coil];
+    const cols = columns({ rows });
+    expect(cols('side').set!(run, 'tube')).toMatchObject({ side: 'tube' });
+    expect(cols('side').set!({ ...run, side: 'tube' }, null)).not.toHaveProperty('side');
+    const around = cols('annulusOf');
+    expect(around.set!(run, 'r0')).toMatchObject({ annulusOf: 'r0' });
+    expect(formatCell(around, { ...run, annulusOf: 'r0' })).toBe('Inner pipe');
+    expect(formatCell(around, { ...inner, annulusOf: 'r1' })).toBe('Run 2');
+    expect(validateCell(around, { ...run, annulusOf: 'r1' }, rows)).toBe('A run cannot be inside itself.');
+    expect(around.set!({ ...run, annulusOf: 'r0' }, null)).not.toHaveProperty('annulusOf');
+  });
+
+  it('a run turned into a coil drops its hairpin fields', () => {
+    const r: PipingItem = {
+      ...run,
+      side: 'shell',
+      annulusOf: 'x',
+      flange: { cls: 150, type: 'WN' },
+      closures: { count: 4, thickness: 10 },
+    };
+    const c = withKind(r, 'coil', [shell]);
+    for (const f of ['side', 'annulusOf', 'flange', 'closures']) expect(c).not.toHaveProperty(f);
   });
 
   it('kernel diagnostics show on the cell by path', () => {

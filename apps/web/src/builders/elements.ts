@@ -81,6 +81,38 @@ export function newShell(id: string, elements: readonly Element[]): Element {
   };
 }
 
+/** Element types the "Add element" picker offers: everything but the sphere shell (that has its own template). */
+export const ADDABLE_ELEMENT_TYPES: readonly ElementType[] = ELEMENT_TYPES.filter(
+  (e) => e !== 'sphere-shell',
+);
+
+/** Straight flange of a head added from the picker, mm (the quick-start's own value; visible and editable in the row). */
+export const NEW_HEAD_FLANGE_MM = 50;
+
+/**
+ * The stack with one new element of `type` added (the "Add element" picker, ADR-0098): sized like the nearest shell
+ * (`newShell` + `withType`, so a cone gets a small end, a head gets a straight flange). A skirt goes first (it stands
+ * at the base), a head last, anything else just before a closing head (so a cone or shell lands between the heads),
+ * else at the end.
+ */
+export function addElement(
+  elements: readonly Element[],
+  type: ElementType,
+  id: string,
+): { elements: Element[]; index: number } {
+  const base = withType(newShell(id, elements), type);
+  const isHead = HEADS.includes(type);
+  if (isHead && base.straightFlange === undefined) base.straightFlange = NEW_HEAD_FLANGE_MM;
+  const last = elements[elements.length - 1];
+  const index =
+    type === 'skirt'
+      ? 0
+      : isHead || !last || !HEADS.includes(last.type) || elements.length === 1
+        ? elements.length
+        : elements.length - 1;
+  return { elements: [...elements.slice(0, index), base, ...elements.slice(index)], index };
+}
+
 /** Kernel diagnostics of the body by element id and field (`body.elements.<i>.<field>` paths, KERNEL §16.6). */
 export function elementDiagnostics(
   diagnostics: readonly Diagnostic[],

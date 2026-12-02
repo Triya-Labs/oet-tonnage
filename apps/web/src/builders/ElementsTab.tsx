@@ -5,18 +5,19 @@
 import {
   bodyLayout,
   type Element,
+  type ElementType,
   type EquipmentResult,
   type EvaluatedLine,
   type Equipment,
   type ProjectDoc,
 } from '@oet/tonnage-core';
 import { useMemo } from 'react';
-import { t } from '../app/i18n';
+import { t, type StringKey } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
 import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
-import { elementColumns, elementDiagnostics, newShell } from './elements';
+import { ADDABLE_ELEMENT_TYPES, addElement, elementColumns, elementDiagnostics, newShell } from './elements';
 import styles from './ElementsTab.module.css';
 import { specChoices } from '../library/available';
 import { settleHelperFlags } from './thicknessHelper';
@@ -91,19 +92,46 @@ export function ElementsTab({
     return <p className={styles.hint}>{t('elements.notVessel')}</p>;
   }
   return (
-    <EditableTable<Element>
-      label={t('elements.label')}
-      columns={columns}
-      rows={elements}
-      getRowId={(r) => r.id}
-      onChange={(rows, change) =>
-        setElements(equipment.id, settleHelperFlags(elements, rows), changeKey(change))
-      }
-      createRow={() => newShell(newId(), elements)}
-      duplicateRow={(r) => ({ ...r, id: newId() })}
-      emptyHint={t('elements.empty')}
-      highlightRowId={hovered}
-      onRowHover={setHovered}
-    />
+    <div className={styles.tab}>
+      <div className={styles.toolbar}>
+        <label className={styles.addLabel}>
+          <span>{t('elements.addElement')}</span>
+          <select
+            className={styles.addSelect}
+            value=""
+            title={t('elements.addElementHint')}
+            aria-label={t('elements.addElement')}
+            onChange={(e) => {
+              const type = e.target.value as ElementType;
+              if (!type) return;
+              setElements(equipment.id, addElement(elements, type, newId()).elements);
+            }}
+          >
+            <option value="">{t('elements.addElementChoose')}</option>
+            {ADDABLE_ELEMENT_TYPES.map((type) => (
+              <option key={type} value={type}>
+                {t(`element.${type}` as StringKey)}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className={styles.table}>
+        <EditableTable<Element>
+          label={t('elements.label')}
+          columns={columns}
+          rows={elements}
+          getRowId={(r) => r.id}
+          onChange={(rows, change) =>
+            setElements(equipment.id, settleHelperFlags(elements, rows), changeKey(change))
+          }
+          createRow={() => newShell(newId(), elements)}
+          duplicateRow={(r) => ({ ...r, id: newId() })}
+          emptyHint={t('elements.empty')}
+          highlightRowId={hovered}
+          onRowHover={setHovered}
+        />
+      </div>
+    </div>
   );
 }

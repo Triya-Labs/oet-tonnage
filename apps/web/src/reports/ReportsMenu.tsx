@@ -28,6 +28,8 @@ export function ReportsMenu() {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<ReportKind | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // "Strip cost data" (ADR-0092): offered only when the project has a rate card, off by default, kept for the session.
+  const [stripCost, setStripCost] = useState(false);
   const menuId = useId();
   const buttonRef = useRef<HTMLButtonElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -39,10 +41,11 @@ export function ReportsMenu() {
   // The equipment must exist in the evaluated document, so the report matches the numbers on screen.
   const equipmentReady = !!equipment && !!evaluated?.equipment.some((e) => e.id === equipment.id);
   const ready = !!result && !!evaluated;
+  const hasRateCard = !!evaluated?.settings.rateCard;
 
   useEffect(() => {
     if (!open) return;
-    const first = menuRef.current?.querySelector<HTMLButtonElement>('[role="menuitem"]:not([disabled])');
+    const first = menuRef.current?.querySelector<HTMLButtonElement>('[role^="menuitem"]:not([disabled])');
     first?.focus();
     const onDown = (e: PointerEvent) => {
       if (!menuRef.current?.contains(e.target as Node) && !buttonRef.current?.contains(e.target as Node))
@@ -73,6 +76,7 @@ export function ReportsMenu() {
         appVersion: APP_VERSION,
         generatedAt: new Date().toISOString(),
         familyNames: names,
+        stripCost: hasRateCard && stripCost,
         ...(stairs ? { stairRules: stairs } : {}),
       });
       gen.downloadReport(file);
@@ -86,7 +90,7 @@ export function ReportsMenu() {
 
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const items = [
-      ...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role="menuitem"]:not([disabled])') ?? []),
+      ...(menuRef.current?.querySelectorAll<HTMLButtonElement>('[role^="menuitem"]:not([disabled])') ?? []),
     ];
     const i = items.indexOf(document.activeElement as HTMLButtonElement);
     const move = (to: number) => {
@@ -156,6 +160,24 @@ export function ReportsMenu() {
             </div>
             {PROJECT_ITEMS.map((x) => item(x, true))}
           </div>
+          {hasRateCard && (
+            <div className={styles.group} role="presentation">
+              <button
+                type="button"
+                role="menuitemcheckbox"
+                aria-checked={stripCost}
+                className={styles.item}
+                data-testid="strip-cost"
+                title={t('reports.stripCostHint')}
+                onClick={() => setStripCost(!stripCost)}
+              >
+                <span>
+                  <span className={styles.check} data-checked={stripCost} aria-hidden="true" />
+                  {t('reports.stripCost')}
+                </span>
+              </button>
+            </div>
+          )}
           {error && (
             <p className={styles.error} role="alert">
               {error}

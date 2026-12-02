@@ -132,8 +132,10 @@ type SettingsOverride = Partial<Omit<ProjectSettings, 'allowanceMatrix' | 'formD
   & { ruleMatrix?: Partial<RuleMatrix> };
 
 // Body kind per equipment type (BODY_KIND_BY_TYPE); vessel-vertical/-horizontal also fix body.orientation.
-// vessel-vertical, vessel-horizontal, sphere, silo, reactor → 'vessel'; exchanger, hairpin → 'exchanger';
-// tank → 'tank'; custom → 'custom'.
+// vessel-vertical, vessel-horizontal, sphere, silo, reactor, hairpin → 'vessel'; exchanger → 'exchanger';
+// tank → 'tank'; custom → 'custom'. A hairpin is a template over the piping list (PRD §9.7, ADR-0087): a vessel
+// body, usually with no elements; a hairpin with an exchanger body written before ADR-0087 stays valid
+// (LEGACY_BODY_KINDS) and is evaluated as that shell-and-tube body.
 ```
 
 ### 3. Bodies
@@ -143,6 +145,7 @@ interface VesselBody {
   kind: 'vessel';                      // discriminator (ADR-0010)
   orientation: 'vertical' | 'horizontal';
   elements: Element[];                 // ordered bottom→top or left→right
+  jackets?: VesselJacket[];            // ADR-0085; omitted → none
   sphere?: SphereSupports;             // storage sphere columns and bracing (KERNEL §4.1, ADR-0083)
 }
 
@@ -152,6 +155,20 @@ interface SphereSupports {
   bracing?: { sectionId: string; bays?: number; height?: number; length?: number };
                                                         // X per bay (2 diagonals); bays ?? column count; height ?? H_e − chord/2;
                                                         // length each ?? √(chord² + height²)
+}
+
+interface VesselJacket {               // heating/cooling jacket round the stack (KERNEL §16.12, ADR-0085)
+  id: string; kind: 'conventional' | 'dimple' | 'limpet'; label?: string;
+  bottom?: number; top: number;        // band, mm from the datum; bottom unused with bottomHead
+  bottomHead?: boolean;                // the jacket also covers the first (dished) head
+  gap?: number;                        // conventional: annular gap; dimple/limpet: mean channel depth, mm
+  thickness?: number;                  // conventional jacket shell and head; dimple: jacket sheet thickness
+  closureThickness?: number;           // closure rings; omitted → thickness
+  kgPerM2?: number;                    // dimple/limpet: entered mass per covered area (wins; limpet requires it)
+  presetId?: string;                   // dimple: preset.dimple row for the sheet thickness; omitted → DIMPLE JACKET 14 GA (ADR-0097)
+  materialSpecId?: string;
+  fluidDensity?: number;               // jacket fluid in operating, kg/m³, the jacket full
+  testFill?: 'full' | 'none';          // jacket test water in the hydrotest buckets; omitted → full
 }
 
 type ElementType =
@@ -252,7 +269,7 @@ type InternalItem = { id: string; shopFitted?: boolean; installedDuringTest?: bo
       welded?: boolean; elementId?: string; elevation?: number }
   | { kind: 'part'; part: PartInstance });
 
-type FittingKind = 'elbow90' | 'elbow45' | 'tee' | 'reducer' | 'cap' | 'returnBend' | 'flangePair';
+type FittingKind = 'elbow90' | 'elbow45' | 'tee' | 'reducer' | 'cap' | 'returnBend' | 'flange' | 'flangePair';
 type PipingItem = { id: string; location: 'internal' | 'external'; shopFitted: boolean; materialSpecId?: string } & (
   | { kind: 'coil' | 'limpet';                          // limpet = half of the given pipe
       nps: number; schedule: string; meanDiameter: number;
@@ -261,7 +278,11 @@ type PipingItem = { id: string; location: 'internal' | 'external'; shopFitted: b
       elementId?: string; elevation?: number;
       fluidDensity?: number }                           // coil fluid in operating weight, kg/m³
   | { kind: 'run'; label?: string; nps: number; schedule: string; length: number;
-      fittings?: Partial<Record<FittingKind, number>> });
+      fittings?: Partial<Record<FittingKind, number>>;
+      flange?: { cls: number; type: 'WN' | 'SO' | 'LJ' | 'TH' | 'SW' };   // class/type of `flange` and `flangePair` fittings (ADR-0087)
+      side?: 'shell' | 'tube';                          // hairpin: the side whose fluid fills this run (KERNEL §16.13)
+      annulusOf?: string;                               // hairpin: id of the run inside this one; the fluid space is the annulus
+      closures?: { count: number; thickness: number; materialSpecId?: string } });  // flat end rings OD → annulusOf OD (a disc without it)
 
 interface PlatformItem  { id: string; elevation: number; spanDeg: number; width: number; presetId: string;
                           clearance?: number /* mm beyond shell OD + insulation; default 50 (ADR-0027) */;
@@ -398,7 +419,7 @@ The hash is computed by `snapshotContentHash` (KERNEL §17.1, ADR-0019): RFC 878
 
 ### 8. Versioning and migrations
 
-- `schemaVersion` on `ProjectDoc`, `Snapshot`, library records, settings, and the package manifest.
+- `schemaVersion` on `ProjectDoc`, `Snapshot`, library records, user template records (ADR-0095: `meta['template:<id>']` holds `{ schemaVersion, template: { id, name, description?, savedAt, equipment, parts, specs } }`, a browser-local record that is not part of `ProjectDoc` or a package), settings, and the package manifest.
 - `core/model/migrations/index.ts` exports `migrate(input: unknown) → { ok: true; doc: ProjectDoc; fromVersion; applied } | { ok: false; error: { code, message, issues? } }`. It deep-copies the input, applies `v1→v2`, `v2→v3`… in order from the document's `schemaVersion` (registry `MIGRATIONS`, contiguous, append-only), then validates against the current `ProjectDocSchema`. It never throws on bad input; error codes: `not-an-object`, `bad-schema-version`, `newer-version` (written by a newer app: refused, never stripped), `no-migration-path`, `migration-failed`, `invalid` (with dotted issue paths). Each migration is a pure function with a test and an archived input fixture under `reference-cases/fixtures/schema/vN/`; a test migrates every archived fixture of every version on each run. Schema history: v1 is the first schema (`reference-cases/fixtures/schema/v1/project.json`); v2 lets a part primitive's `qty` be an expression (ADR-0024), with a no-op v1 → v2 migration (`…/v2/project.json`).
 - Never change the meaning of an existing field; add a new one and migrate. Never remove a migration.
 - Package manifest:

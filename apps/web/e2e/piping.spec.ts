@@ -25,7 +25,7 @@ async function weightOf(loc: Locator): Promise<number> {
 }
 
 // Column indexes of the Piping grid (COLUMN_ORDER in builders/piping.ts).
-const C = { kind: 0, nps: 4, meanDiameter: 6, turns: 8, length: 10, fluid: 20, weight: 22, fluidWeight: 23 };
+const C = { kind: 0, nps: 4, meanDiameter: 6, turns: 8, length: 10, fluid: 27, weight: 29, fluidWeight: 30 };
 
 test('piping-coil-and-run-by-keyboard', async ({ page }) => {
   await column(page);

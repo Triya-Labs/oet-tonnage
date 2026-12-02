@@ -70,17 +70,29 @@ export function LiquidsPanel({
   const isExchanger = equipment.body.kind === 'exchanger';
   // A silo stores a bulk material through the same liquids model (ADR-0084): only the wording changes.
   const stored = equipment.type === 'silo';
+  // A hairpin's sides are its piping runs (ADR-0087): shell and tube like an exchanger, no element scopes.
+  const isHairpin = equipment.type === 'hairpin' && equipment.body.kind === 'vessel';
+  const sided = isExchanger || isHairpin;
   const compartment = (scope: string, side?: 'shell' | 'tube') =>
     bodyCompartment(
       equipment,
       settings,
-      isExchanger && side === 'tube' ? { side } : scope === WHOLE ? {} : { elementId: scope },
+      isHairpin
+        ? { side: side ?? 'shell' }
+        : isExchanger && side === 'tube'
+          ? { side }
+          : scope === WHOLE
+            ? {}
+            : { elementId: scope },
       datasets,
     );
-  const whole = useMemo(() => bodyCompartment(equipment, settings), [equipment, settings]);
+  const whole = useMemo(
+    () => bodyCompartment(equipment, settings, {}, isHairpin ? datasets : undefined),
+    [equipment, settings, isHairpin, datasets],
+  );
   const tubeSide = useMemo(
-    () => (isExchanger ? bodyCompartment(equipment, settings, { side: 'tube' }, datasets) : undefined),
-    [isExchanger, equipment, settings, datasets],
+    () => (sided ? bodyCompartment(equipment, settings, { side: 'tube' }, datasets) : undefined),
+    [sided, equipment, settings, datasets],
   );
 
   const lines = useMemo(() => {
@@ -112,7 +124,7 @@ export function LiquidsPanel({
         unitSystem,
         rounding,
         scopes,
-        exchanger: equipment.body.kind === 'exchanger',
+        exchanger: sided,
         stored,
         compartment,
         lines,
@@ -164,12 +176,12 @@ export function LiquidsPanel({
       <h2 className={styles.title}>{t(stored ? 'template.silo.liquids.title' : 'liquids.title')}</h2>
       {whole && (
         <p className={styles.summary} data-testid="liquids-full-volume">
-          {t(isExchanger ? 'liquids.fullVolumeShell' : 'liquids.fullVolume')}:{' '}
+          {t(sided ? 'liquids.fullVolumeShell' : 'liquids.fullVolume')}:{' '}
           <span className="num">
             {display(whole.fullVolumeM3, 'volume', unitSystem, { rounding }).text}{' '}
             {unitLabel('volume', unitSystem)}
           </span>
-          {isExchanger && (
+          {sided && (
             <>
               {' · '}
               {t('liquids.fullVolumeTube')}:{' '}

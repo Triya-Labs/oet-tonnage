@@ -7,6 +7,7 @@ import {
   headGeometry,
   headHorizontalVolumeM3,
   headVolumeFromApexM3,
+  horizontalConcentricFrustumVolumeM3,
   horizontalFrustumVolumeM3,
   vesselCompartment,
   type HeadInput,
@@ -406,6 +407,54 @@ describe('horizontalFrustumVolumeM3 (axis horizontal, bottom line level: an ecce
   });
 });
 
+describe('horizontalConcentricFrustumVolumeM3 (axis horizontal, concentric: a reducer in a horizontal vessel)', () => {
+  // Level y from the bottom of the larger end; the axis is at R = max(r1, r2), s = y − R. Cross-sections are circles
+  // of radius r(x), linear in x, centred on the axis, so V = L/(r2 − r1)·∫ A(r, s) dr, A = r²·acos(−s/r) + s·√(r² − s²).
+  // Antiderivative (by parts on r²·acos(−s/r), then ∫ r²/√w and ∫ √w, w = r² − s²):
+  //   H(r) = (r³/3)·acos(−s/r) + (2s/3)·r·√w − (s³/3)·ln((r + √w)/|s|)   for r > |s|,
+  //   G(r) = πr³/3 (s > 0) or 0 (s < 0) for r ≤ |s| (circle wholly below / above the level); continuous at r = |s|.
+  // Worked in metres below (r 0.5 → 1, L 1, so L/(r2 − r1) = 2).
+  it('r 500 → 1000 over 1000, level at the axis (1000): half the frustum', () => {
+    // s = 0: H(r) = (r³/3)(π/2) → V = 2 × (π/6)(1 − 0.125) = 0.2916667π m³ (= ½ × 0.5833333π)
+    rel(horizontalConcentricFrustumVolumeM3(500, 1000, 1000, 1000), (7 / 24) * PI, 1e-12);
+  });
+
+  it('level 500 (s = −0.5: the small end just dry)', () => {
+    // G(0.5) = 0 (r = |s|). H(1): acos(0.5) = π/3, √w = √0.75 = 0.8660254, ln((1 + 0.8660254)/0.5) = ln(2 + √3)
+    //   = (1/3)(π/3) + (−1/3)(0.8660254) + (0.125/3)·ln(2 + √3) = π/9 − √3/6 + ln(2 + √3)/24
+    // V = 2·H(1) = 2π/9 − √3/3 + ln(2 + √3)/12 = 0.6981317 − 0.5773503 + 0.1097465 = 0.2305279 m³
+    const v = (2 * PI) / 9 - Math.sqrt(3) / 3 + Math.log(2 + Math.sqrt(3)) / 12;
+    rel(horizontalConcentricFrustumVolumeM3(500, 1000, 1000, 500), v, 1e-12);
+    rel(v, 0.230527923019, 1e-10);
+  });
+
+  it('level 400 (below the small end: s = −0.6)', () => {
+    // H(1): acos(0.6) = 0.9272952, √w = 0.8, ln((1 + 0.8)/0.6) = ln 3 = 1.0986123
+    //   = 0.3090984 − 0.4 × 0.8 + 0.072 × 1.0986123 = 0.3090984 − 0.32 + 0.0791001 = 0.0681985; V = 2 × that
+    rel(horizontalConcentricFrustumVolumeM3(500, 1000, 1000, 400), 0.136396981569, 1e-10);
+  });
+
+  it('level 1500 (s = +0.5) is the full frustum less the level-500 volume (symmetry about the axis)', () => {
+    // G(0.5) = π/24. H(1): acos(−0.5) = 2π/3 → 2π/9 + √3/6 − ln(2 + √3)/24
+    // V = 2 × (2π/9 + √3/6 − ln(2 + √3)/24 − π/24) = 13π/36 + √3/3 − ln(2 + √3)/12 = 1.6020678 m³
+    //   and 0.5833333π − 0.2305279 = 1.8325957 − 0.2305279 = 1.6020678 ✓
+    const v = (13 * PI) / 36 + Math.sqrt(3) / 3 - Math.log(2 + Math.sqrt(3)) / 12;
+    rel(horizontalConcentricFrustumVolumeM3(500, 1000, 1000, 1500), v, 1e-12);
+    rel(v + 0.230527923019, 0.583333333333 * PI, 1e-10);
+  });
+
+  it("full at or above the large end's top, empty at or below 0, either way round; equal radii is a cylinder", () => {
+    // full: π·L·(r1² + r1·r2 + r2²)/3 = 0.5833333π m³
+    rel(horizontalConcentricFrustumVolumeM3(500, 1000, 1000, 2000), 0.583333333333 * PI, 1e-12);
+    rel(horizontalConcentricFrustumVolumeM3(500, 1000, 1000, 2600), 0.583333333333 * PI, 1e-12);
+    expect(horizontalConcentricFrustumVolumeM3(500, 1000, 1000, 0)).toBe(0);
+    expect(horizontalConcentricFrustumVolumeM3(500, 1000, 1000, -5)).toBe(0);
+    rel(horizontalConcentricFrustumVolumeM3(1000, 500, 1000, 500), 0.230527923019, 1e-10);
+    // r 1000, level 500: segment 0.614184849 m² × 2 m
+    rel(horizontalConcentricFrustumVolumeM3(1000, 1000, 2000, 500), 0.614184849 * 2, 1e-8);
+  });
+});
+
 describe('vesselCompartment', () => {
   it('horizontal drum: 2:1 heads (sf 50) + shell 4000', () => {
     const c = vesselCompartment({
@@ -573,24 +622,122 @@ describe('vesselCompartment', () => {
     for (const y of [0, 333, 1000, 1700, 2000]) rel(b.volumeAtLevelM3(y), a.volumeAtLevelM3(y), 1e-12);
   });
 
-  it('refuses stacks it cannot model', () => {
-    const mid = vesselCompartment({
+  // Horizontal concentric reducer (issue #168, ADR-0099): hemi Ø2000 – shell Ø2000 × 2000 – cone Ø2000 → Ø1000 over
+  // 1000 – shell Ø1000 × 1000 – hemi Ø1000, all ID basis, one axis; levels 0 … 2000 from the bottom of the largest ID.
+  // A smaller element's own level is y − (1000 − its R).
+  const REDUCER = [
+    { kind: 'head' as const, head: HEMI },
+    { kind: 'cylinder' as const, diameter: 2000, thickness: 10, length: 2000 },
+    { kind: 'cone' as const, diameter: 2000, diameter2: 1000, thickness: 10, length: 1000 },
+    { kind: 'cylinder' as const, diameter: 1000, thickness: 10, length: 1000 },
+    { kind: 'head' as const, head: { type: 'head-hemi' as const, diameter: 1000, thickness: 10 } },
+  ];
+  it('horizontal with a concentric cone: elements on one axis, levels from the bottom of the largest ID', () => {
+    const c = vesselCompartment({ orientation: 'horizontal', segments: REDUCER });
+    expect(c.diagnostics).toEqual([]);
+    const comp = c.compartment!;
+    expect(comp.levelRangeMm).toEqual({ min: 0, max: 2000 });
+    // full = hemi 2π/3 + π·1²·2 + cone 0.5833333π + π·0.5²·1 + hemi (2π/3)·0.125
+    //      = π × (0.6666667 + 2 + 0.5833333 + 0.25 + 0.0833333) = 3.5833333π m³
+    rel(comp.fullVolumeM3, 3.583333333333 * PI);
+    // level 1000 (the common axis): every element half full → 1.7916667π
+    rel(comp.volumeAtLevelM3(1000), 1.791666666667 * PI, 1e-12);
+    // level 500: big hemi πy²(3R − y)/6 = π × 0.25 × 2.5/6 = 0.1041667π; big shell segment 0.614184849 m² × 2 m;
+    //   cone 0.2305279 (concentric case above, ends reversed); small shell and hemi at their own level 0 → 0
+    const v500 = 0.104166666667 * PI + 0.614184849 * 2 + 0.230527923019;
+    rel(comp.volumeAtLevelM3(500), v500, 1e-8);
+    // level 1500 = full − level 500 (symmetry about the axis); the small shell (own level 1000) and hemi are full
+    rel(comp.volumeAtLevelM3(1500), 3.583333333333 * PI - v500, 1e-8);
+    expect(comp.volumeAtLevelM3(0)).toBe(0);
+  });
+
+  it('a horizontal cone alone: levels 0 … its larger ID', () => {
+    const c = vesselCompartment({
+      orientation: 'horizontal',
+      segments: [{ kind: 'cone', diameter: 2000, diameter2: 1000, thickness: 10, length: 1000 }],
+    }).compartment!;
+    expect(c.levelRangeMm).toEqual({ min: 0, max: 2000 });
+    rel(c.fullVolumeM3, 0.583333333333 * PI, 1e-12);
+    rel(c.volumeAtLevelM3(500), 0.230527923019, 1e-10);
+  });
+
+  it('a flat bottom keeps a horizontal cone eccentric (kettle), unlike the concentric default', () => {
+    // Same full volume (Cavalieri); at level 1000 the eccentric cone (r 500 → 1000 on one bottom line) holds
+    // 0.25π + 4/9 (case above), the concentric one half its volume, 0.2916667π.
+    const segs = [{ kind: 'cone' as const, diameter: 1000, diameter2: 2000, thickness: 10, length: 1000 }];
+    const a = vesselCompartment({ orientation: 'horizontal', segments: segs }).compartment!;
+    const b = vesselCompartment({ orientation: 'horizontal', bottom: 'flat', segments: segs }).compartment!;
+    rel(a.volumeAtLevelM3(1000), (7 / 24) * PI, 1e-12);
+    rel(b.volumeAtLevelM3(1000), 0.25 * PI + 4 / 9, 1e-12);
+  });
+
+  // Mid-stack heads (issue #168, ADR-0099): a head between other segments divides the stack. It faces +z like a top
+  // head (straight flange, then dish, KERNEL §16.8): its dish closes the compartment before it; the next segment
+  // starts at its outside apex (depth + t), and the head's metal holds nothing.
+  it('vertical: a 2:1 head in mid-stack divides two compartments; the next shell starts at its outside apex', () => {
+    const c = vesselCompartment({
+      orientation: 'vertical',
+      segments: [
+        { kind: 'cylinder', diameter: 2000, thickness: 12, length: 1000 },
+        { kind: 'head', head: ELLIP },
+        { kind: 'cylinder', diameter: 2000, thickness: 12, length: 1000 },
+      ],
+    });
+    expect(c.diagnostics).toEqual([
+      expect.objectContaining({ severity: 'info', code: 'geometry.stack-divider', path: 'segments.1' }),
+    ]);
+    const comp = c.compartment!;
+    // shell 0 … 1000; straight flange 1000 … 1050; dish 1050 … 1550 inside apex, 1562 outside (t 12); shell 1562 … 2562
+    expect(comp.levelRangeMm).toEqual({ min: 0, max: 2562 });
+    // full = π·1²·(1.0 + 0.05) + π/3 + π·1²·1.0 = 2.3833333π m³
+    rel(comp.fullVolumeM3, 2.383333333333 * PI);
+    // level 1300, 250 above the head's tangent line: π × 1.05 + (π/3 − cap(250)),
+    //   cap(z) = π·a²·z²(3b − z)/(3b²) = π × 0.0625 × 1.25/0.75 = 0.1041667π → 1.05π + 0.2291667π = 1.2791667π
+    rel(comp.volumeAtLevelM3(1300), 1.279166666667 * PI);
+    // level 1556 (in the head's metal): the lower compartment full, 1.3833333π; the upper one empty
+    rel(comp.volumeAtLevelM3(1556), 1.383333333333 * PI);
+    // level 2000: + π·1²·(2.000 − 1.562) = 0.438π → 1.8213333π
+    rel(comp.volumeAtLevelM3(2000), 1.821333333333 * PI);
+  });
+
+  it('vertical: a flat head in mid-stack is a partition plate t thick', () => {
+    const c = vesselCompartment({
       orientation: 'vertical',
       segments: [
         { kind: 'cylinder', diameter: 2000, thickness: 10, length: 1000 },
-        { kind: 'head', head: ELLIP },
+        { kind: 'head', head: { type: 'head-flat', diameter: 2000, thickness: 20 } },
         { kind: 'cylinder', diameter: 2000, thickness: 10, length: 1000 },
       ],
     });
-    expect(mid.compartment).toBeUndefined();
-    expect(mid.diagnostics[0]).toMatchObject({ code: 'geometry.stack-invalid', path: 'segments.1' });
+    const comp = c.compartment!;
+    // 0 … 1000 liquid, 1000 … 1020 plate, 1020 … 2020 liquid: full 2π; level 1010 → π; 1520 → 1.5π
+    expect(comp.levelRangeMm).toEqual({ min: 0, max: 2020 });
+    rel(comp.fullVolumeM3, 2 * PI);
+    rel(comp.volumeAtLevelM3(1010), PI);
+    rel(comp.volumeAtLevelM3(1520), 1.5 * PI);
+  });
 
-    const cone = vesselCompartment({
+  it('horizontal: a mid-stack dished partition adds its dish and straight flange at every level', () => {
+    const c = vesselCompartment({
       orientation: 'horizontal',
-      segments: [{ kind: 'cone', diameter: 2000, diameter2: 1000, thickness: 10, length: 1000 }],
+      segments: [
+        { kind: 'head', head: ELLIP },
+        { kind: 'cylinder', diameter: 2000, thickness: 12, length: 1000 },
+        { kind: 'head', head: ELLIP },
+        { kind: 'cylinder', diameter: 2000, thickness: 12, length: 1000 },
+        { kind: 'head', head: ELLIP },
+      ],
     });
-    expect(cone.diagnostics[0]?.code).toBe('geometry.stack-invalid');
+    expect(c.diagnostics.map((d) => d.code)).toEqual(['geometry.stack-divider']);
+    const comp = c.compartment!;
+    // full = 3 dishes π/3 + π·1²·(2 × 1.0 + 3 × 0.05) = (1 + 2.15)π = 3.15π m³
+    rel(comp.fullVolumeM3, 3.15 * PI);
+    // level 500: 3 × 0.0520833π (one 2:1 dish at 500, drum case) + 0.614184849 m² × 2.15 m
+    rel(comp.volumeAtLevelM3(500), 3 * 0.0520833333333 * PI + 0.614184849 * 2.15, 1e-8);
+  });
 
+  it('refuses stacks it cannot model', () => {
+    // A horizontal stack must meet at each joint: a change of diameter needs a cone.
     const mismatch = vesselCompartment({
       orientation: 'horizontal',
       segments: [
@@ -598,7 +745,16 @@ describe('vesselCompartment', () => {
         { kind: 'cylinder', diameter: 2100, thickness: 10, length: 1000 },
       ],
     });
+    expect(mismatch.compartment).toBeUndefined();
     expect(mismatch.diagnostics[0]).toMatchObject({ code: 'geometry.stack-invalid', path: 'segments.1' });
+    const jump = vesselCompartment({
+      orientation: 'horizontal',
+      segments: [
+        { kind: 'cone', diameter: 2000, diameter2: 1000, thickness: 10, length: 1000 },
+        { kind: 'cylinder', diameter: 1200, thickness: 10, length: 1000 },
+      ],
+    });
+    expect(jump.diagnostics[0]).toMatchObject({ code: 'geometry.stack-invalid', path: 'segments.1' });
 
     const empty = vesselCompartment({ orientation: 'vertical', segments: [] });
     expect(empty.compartment).toBeUndefined();

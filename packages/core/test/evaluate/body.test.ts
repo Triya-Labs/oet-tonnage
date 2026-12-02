@@ -339,7 +339,7 @@ describe('element-stack body builder: compartments and problems', () => {
     expect(codes(r.diagnostics).filter((c) => c === 'liquid.compartment-missing')).toHaveLength(2);
   });
 
-  it('a head in the middle of the stack: geometry.stack-invalid on that element, no liquid volume', () => {
+  it('a head in the middle of the stack divides it (ADR-0099): info on that element, liquids and test water computed', () => {
     const eq = equipment({
       id: EQ,
       type: 'vessel-vertical',
@@ -352,12 +352,46 @@ describe('element-stack body builder: compartments and problems', () => {
           el(E3, { type: 'shell', length: 1000 }),
         ],
       },
+      liquids: [{ levelMm: 1200, density: 1000 }],
+      hydrotest: { shopFill: 'full', siteFill: 'full' },
     });
     const r = run(eq);
-    const d = r.diagnostics.find((x) => x.code === 'geometry.stack-invalid')!;
-    expect(d.path).toBe('body.elements.1');
-    expect(codes(r.diagnostics)).toContain('evaluate.volume-missing');
+    expect(codes(r.diagnostics)).not.toContain('geometry.stack-invalid');
+    expect(codes(r.diagnostics)).not.toContain('evaluate.volume-missing');
+    const d = r.diagnostics.find((x) => x.code === 'geometry.stack-divider')!;
+    expect(d).toMatchObject({ severity: 'info', sourceId: E2, path: 'body.elements.1' });
     expect(r.lines.filter((l) => l.source === 'elements')).toHaveLength(3); // the weights still count
+    // Shell 0 … 1000 (ID 1000); hemi R 500: dish 1000 … 1500, metal to 1510; shell 1510 … 2510.
+    // Level 1200: π·0.5²·1 = 0.25π + the hemi 200 above its tangent line = (2/3)π·0.5³ − cap(0.3),
+    //   cap(z) = πz²(3R − z)/3 = π × 0.09 × 1.2/3 = 0.036π → 0.0833333π − 0.036π = 0.0473333π;
+    //   total 0.2973333π m³ × 1000 = 297.3333π kg
+    close(r.lines.find((l) => l.id === `${EQ}:liquid:0`)!.finishedKg, 297.333333333 * PI);
+    // Full: 0.25π + 0.0833333π + 0.25π = 0.5833333π m³ × 1000 = 583.3333π kg
+    close(r.lines.find((l) => l.id === `${EQ}:test-water:shop`)!.finishedKg, 583.333333333 * PI);
+  });
+
+  it('a horizontal vessel with a concentric cone gets liquids and test water (ADR-0099)', () => {
+    const eq = equipment({
+      id: EQ,
+      type: 'vessel-horizontal',
+      body: {
+        kind: 'vessel',
+        orientation: 'horizontal',
+        elements: [
+          el(E1, { type: 'shell', length: 1000 }),
+          el(E2, { type: 'cone', diameter2: 600, length: 400 }),
+          el(E3, { type: 'shell', diameter: 600, length: 500 }),
+        ],
+      },
+      liquids: [{ levelPct: 0.5, density: 1000 }],
+      hydrotest: { shopFill: 'full', siteFill: 'full' },
+    });
+    const r = run(eq);
+    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    // full = π·0.25·1 + π·0.4·(0.25 + 0.15 + 0.09)/3 + π·0.09·0.5 = (0.25 + 0.0653333 + 0.045)π = 0.3603333π m³
+    close(r.lines.find((l) => l.id === `${EQ}:test-water:shop`)!.finishedKg, 360.333333333 * PI);
+    // 50 % = level 500, the common axis: every element half full → 180.1666667π kg
+    close(r.lines.find((l) => l.id === `${EQ}:liquid:0`)!.finishedKg, 180.166666667 * PI);
   });
 
   it('a shell without a length: the cylinder reports geometry.param-missing and weighs 0', () => {

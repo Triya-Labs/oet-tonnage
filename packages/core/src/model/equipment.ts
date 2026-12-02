@@ -123,6 +123,48 @@ const vesselFields = {
   elements: z.array(ElementSchema),
 };
 
+export const JACKET_KINDS = ['conventional', 'dimple', 'limpet'] as const;
+export type JacketKind = (typeof JACKET_KINDS)[number];
+
+/**
+ * A heating/cooling jacket round a vessel (PRD §8.7, §11 reactor row; KERNEL §16.12, ADR-0085). `conventional`:
+ * a jacket shell of ID = host shell OD + 2·gap and thickness t over the band, closed by flat closure rings, or
+ * continued round the first head by a jacket head (`bottomHead`). `dimple` / `limpet`: the covered outside area ×
+ * an entered kg/m² (no dataset yet; a geometric half-pipe coil is a Piping/coils `limpet` item instead). The band
+ * is in mm from the datum (bottom tangent line); `bottom` is not used with `bottomHead`. Additive optional field
+ * on the vessel body, no migration.
+ */
+export const VesselJacketSchema = z.object({
+  id: IdSchema,
+  kind: z.enum(JACKET_KINDS),
+  label: LabelSchema.optional(),
+  /** Lower end of the jacketed band, mm from the datum; ignored with `bottomHead`. */
+  bottom: FiniteSchema.optional(),
+  /** Upper end of the jacketed band, mm from the datum. */
+  top: FiniteSchema,
+  /** Conventional: the jacket also covers the first head of the stack with a jacket head of the same type. */
+  bottomHead: z.boolean().optional(),
+  /** Conventional: annular gap, mm; dimple/limpet: mean channel depth, mm (fluid and test volume ≈ area × gap). */
+  gap: NonNegSchema.optional(),
+  /**
+   * Conventional: jacket shell and head thickness, mm. Dimple: the jacket sheet thickness, mm (weighed as covered area
+   * × t × the material density when no kg/m² is entered; omitted → `preset.dimple` row `presetId`, ADR-0097).
+   */
+  thickness: NonNegSchema.optional(),
+  /** Closure ring thickness, mm; omitted → the jacket thickness. */
+  closureThickness: NonNegSchema.optional(),
+  /** Dimple/limpet: mass per covered outside area, kg/m² (user-entered; wins over a dimple's sheet thickness). */
+  kgPerM2: NonNegSchema.optional(),
+  /** Dimple: `preset.dimple` row giving the sheet thickness when neither kg/m² nor thickness is entered (ADR-0097). */
+  presetId: z.string().min(1).optional(),
+  materialSpecId: RefSchema.optional(),
+  /** Jacket fluid in operating, kg/m³; the jacket runs full. Omitted → no fluid. */
+  fluidDensity: NonNegSchema.optional(),
+  /** Whether the jacket is full of test water in the hydrotest buckets; omitted → full. */
+  testFill: z.enum(['full', 'none']).optional(),
+});
+export type VesselJacket = z.infer<typeof VesselJacketSchema>;
+
 /**
  * Columns and bracing of a storage sphere (KERNEL §4.1, ADR-0083): `count` vertical columns of one section, their
  * centrelines on the sphere's outside radius, from the base plates to the equator; X-bracing of two diagonals in
@@ -151,6 +193,8 @@ export type SphereSupports = z.infer<typeof SphereSupportsSchema>;
 export const VesselBodySchema = z.object({
   kind: z.literal('vessel'),
   ...vesselFields,
+  /** Jackets round the stack (ADR-0085); omitted → none. */
+  jackets: z.array(VesselJacketSchema).optional(),
   /** Storage sphere columns and bracing (equipment type `sphere`, ADR-0083); additive, optional. */
   sphere: SphereSupportsSchema.optional(),
 });
@@ -414,7 +458,10 @@ export const InternalItemSchema = z.discriminatedUnion('kind', [
 ]);
 export type InternalItem = z.infer<typeof InternalItemSchema>;
 
-/** Fitting counts on a piping run (B16.9 and flange pairs; return bends for hairpins). */
+/**
+ * Fitting counts on a piping run (B16.9 fittings, return bends for hairpins; flanges and flange pairs from the flange
+ * catalogue with the run's `flange` class and type, ADR-0087).
+ */
 export const FITTING_KINDS = [
   'elbow90',
   'elbow45',
@@ -422,10 +469,19 @@ export const FITTING_KINDS = [
   'reducer',
   'cap',
   'returnBend',
+  'flange',
   'flangePair',
 ] as const;
 export const FittingKindSchema = z.enum(FITTING_KINDS);
 export type FittingKind = z.infer<typeof FittingKindSchema>;
+
+/** Flange class and type of a piping run's flanges (catalogue `flange(nps, cls, type)`, ADR-0087). */
+export const PipingFlangeSchema = z.object({
+  /** Pressure class (150, 300 …); never converted. */
+  cls: PositiveCountSchema,
+  type: z.enum(['WN', 'SO', 'LJ', 'TH', 'SW']),
+});
+export type PipingFlange = z.infer<typeof PipingFlangeSchema>;
 
 const pipingCommon = {
   id: IdSchema,
@@ -461,6 +517,19 @@ export const PipingItemSchema = z.discriminatedUnion('kind', [
     schedule: LabelSchema,
     length: NonNegSchema,
     fittings: z.partialRecord(FittingKindSchema, CountSchema).optional(),
+    /** Class and type of the run's `flange` and `flangePair` fittings (catalogue rows, ADR-0087). */
+    flange: PipingFlangeSchema.optional(),
+    /** Hairpin (ADR-0087): the exchanger side whose fluid fills this run's bore (or its annulus). */
+    side: z.enum(['shell', 'tube']).optional(),
+    /** Hairpin (ADR-0087): id of the run inside this one; this run's fluid space is the annulus around it. */
+    annulusOf: IdSchema.optional(),
+    /**
+     * Hairpin (ADR-0087): end closures, each a flat ring of this pipe's OD round the `annulusOf` pipe's OD (a full
+     * disc without `annulusOf`), `thickness` mm, form `plate`.
+     */
+    closures: z
+      .object({ count: PositiveCountSchema, thickness: PositiveSchema, materialSpecId: RefSchema.optional() })
+      .optional(),
   }),
 ]);
 export type PipingItem = z.infer<typeof PipingItemSchema>;
@@ -550,9 +619,18 @@ export const BODY_KIND_BY_TYPE: Readonly<Record<EquipmentType, BodyKind>> = {
   silo: 'vessel',
   reactor: 'vessel',
   exchanger: 'exchanger',
-  hairpin: 'exchanger',
+  // A hairpin is a template over the piping list (PRD §9.7, ADR-0087): a vessel body, usually with no elements.
+  hairpin: 'vessel',
   tank: 'tank',
   custom: 'custom',
+};
+
+/**
+ * Body kinds an equipment type also accepts because documents written before a decision used them: a hairpin with an
+ * exchanger body (before ADR-0087) stays valid and is evaluated as that shell-and-tube body.
+ */
+export const LEGACY_BODY_KINDS: Readonly<Partial<Record<EquipmentType, readonly BodyKind[]>>> = {
+  hairpin: ['exchanger'],
 };
 
 export const EquipmentSchema = z
@@ -590,7 +668,8 @@ export const EquipmentSchema = z
   })
   .superRefine((e, ctx) => {
     const kind = BODY_KIND_BY_TYPE[e.type];
-    if (e.body.kind !== kind) {
+    const legacy = LEGACY_BODY_KINDS[e.type]?.includes(e.body.kind) ?? false;
+    if (e.body.kind !== kind && !legacy) {
       ctx.addIssue({
         code: 'custom',
         path: ['body', 'kind'],
