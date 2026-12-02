@@ -9,11 +9,11 @@ Every PR must keep `pnpm check` green: typecheck, lint, unit tests, reference ca
 | Kernel unit | vitest | `packages/core/test/**` | every primitive formula, head geometry, partial volumes, expression language, buckets, allowance, builders, parts, package round-trip, migrations, diff |
 | Dataset | vitest | `packages/core/test/datasets/**` | schema, uniqueness, sanity, spot-checks vs second source, provenance presence |
 | Reference cases | vitest + CLI | `reference-cases/**` | whole-equipment expected weights with tolerances |
-| Benchmarks | vitest bench + a budget test | `packages/core/test/bench/**` | 300-line equipment < 50 ms (`evaluate-budget.test.ts` gates `pnpm check`; `pnpm bench` reports) |
+| Benchmarks | vitest bench + budget tests | `packages/core/test/bench/**`, `apps/web/src/perf/**` | 300-line equipment < 50 ms (`evaluate-budget.test.ts` gates `pnpm check`; `pnpm bench` reports); `evaluateProject` on the whole sample project < 50 ms and its largest equipment (E-201) < 20 ms |
 | UI unit | vitest + testing-library | `apps/web/src/**/*.test.ts(x)` | editable table behaviour, unit display, store, migrations glue |
 | E2E | Playwright (Chromium) | `apps/web/e2e/**` | quick-start → five weights; paste 300 nozzle rows; export → import round-trip → identical hash; PDF/XLSX produced; offline reload works; theme toggle |
 | Visual | Playwright screenshots | `apps/web/e2e/visual/**` | workbench at 1366×768 and 1920×1080, light and dark |
-| Size | script | `scripts/size-budget.ts` | initial gzip < 2 MB |
+| Performance | script + Playwright | `scripts/size-budget.mjs`, `e2e/perf.spec.ts` | first visit (everything precached: all three styles, datasets, reports) < 2 MB gz; nothing lazy on the critical path; interaction to live-panel update < 100 ms (200 ms on CI); faces per style and the report generator load on demand (ADR-0109) |
 
 ## 2. Reference cases
 

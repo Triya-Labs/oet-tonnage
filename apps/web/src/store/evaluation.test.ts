@@ -155,4 +155,27 @@ describe('live evaluation', () => {
     expect(kg()).toBe(100);
     expect(e().result!.diagnostics.map((d) => d.code)).toContain('evaluate.pack-missing');
   });
+
+  it('evaluates an edit after a quiet spell at once, so the panel never shows a stale "—" (M8 P, ADR-0109)', async () => {
+    stop = startEvaluation({ delayMs: 40, load: async () => ({ env: {}, diagnostics: [] }) });
+    p().newProject('P');
+    const id = p().addEquipment();
+    await tick(60);
+    const kg = () => equipmentResult(e().result, id)?.weights.fabrication?.modelled;
+    const current = () => e().evaluated === p().history!.present;
+
+    // After 60 ms of quiet the edit is evaluated in the committing call: no await between edit and result.
+    p().updateEquipment(id, { body: { kind: 'custom', lump: { fabrication: 100 } } });
+    expect(current()).toBe(true);
+    expect(kg()).toBe(100);
+
+    // A second edit inside the 40 ms window joins a trailing run (a burst is one evaluation).
+    p().updateEquipment(id, { body: { kind: 'custom', lump: { fabrication: 200 } } });
+    p().updateEquipment(id, { body: { kind: 'custom', lump: { fabrication: 300 } } });
+    expect(current()).toBe(false);
+    expect(kg()).toBe(100);
+    await tick(60);
+    expect(current()).toBe(true);
+    expect(kg()).toBe(300);
+  });
 });

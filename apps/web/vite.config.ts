@@ -139,7 +139,7 @@ export default defineConfig({
       input: { main: 'index.html', lab: 'lab.html' },
       output: {
         // Vendored datasets and built-in parts are lazy chunks named `chunk-ds-*`: loaded after the shell
-        // paints, precached for offline use, and outside the initial-bundle budget (scripts/size-budget.mjs).
+        // paints, precached for offline use, off the critical path (scripts/size-budget.mjs checks both, ADR-0109).
         chunkFileNames: (chunk) =>
           chunk.facadeModuleId?.includes('/datasets/')
             ? 'assets/chunk-ds-[name]-[hash].js'
