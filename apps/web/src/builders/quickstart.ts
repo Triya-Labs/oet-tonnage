@@ -22,7 +22,7 @@ import { lengthText } from '../app/unitText';
 import { tf } from '../components/table/text';
 
 export type Orientation = 'vertical' | 'horizontal';
-export type QuickStartSupport = 'skirt' | 'legs' | 'lugs' | 'saddles' | 'none';
+export type QuickStartSupport = 'skirt' | 'legs' | 'lugs' | 'ring-girder' | 'saddles' | 'none';
 
 /** The ≤10 fields of the quick-start form (UI-DESIGN §4). Lengths mm. */
 export interface QuickStartInput {
@@ -46,7 +46,7 @@ export type QuickStartErrors = Partial<Record<QuickStartField, string>>;
 
 /** Supports offered per orientation; the first is the default. */
 export const SUPPORTS_BY_ORIENTATION: Readonly<Record<Orientation, readonly QuickStartSupport[]>> = {
-  vertical: ['skirt', 'legs', 'lugs', 'none'],
+  vertical: ['skirt', 'legs', 'lugs', 'ring-girder', 'none'],
   horizontal: ['saddles', 'none'],
 };
 
@@ -73,6 +73,7 @@ export const SUPPORT_PARTS: Readonly<Record<QuickStartSupport, readonly string[]
   skirt: ['builtin.base-ring', 'builtin.anchor-chairs'],
   legs: ['builtin.leg-set'],
   lugs: ['builtin.support-lugs'],
+  'ring-girder': ['builtin.ring-girder'],
   saddles: ['builtin.saddle-set'],
   none: [],
 };
