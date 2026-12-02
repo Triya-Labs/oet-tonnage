@@ -1,0 +1,63 @@
+/* Motion layer (ADR-0103, UI-DESIGN §3). Everything here answers a user action: the hooks in `src/motion/` mark
+   an element (`data-wash`, `data-draw`) only after the person has pressed a key or clicked, so nothing moves on
+   page load. Durations and easing are the tokens; `prefers-reduced-motion` zeroes them (tokens.css) and the hooks
+   skip their own work. No layout properties are animated: washes touch background, the draw-in touches strokes. */
+
+/* Accent wash on a changed table cell or weight row: from the accent tint to whatever the element normally shows.
+   The hook alternates a/b so every change restarts the animation without re-mounting. */
+[data-wash='a'] {
+  animation: wash-a var(--dur-wash) var(--ease-out);
+}
+
+[data-wash='b'] {
+  animation: wash-b var(--dur-wash) var(--ease-out);
+}
+
+@keyframes wash-a {
+  from {
+    background-color: var(--accent-soft);
+  }
+}
+
+@keyframes wash-b {
+  from {
+    background-color: var(--accent-soft);
+  }
+}
+
+/* Sketch draw-in on opening or switching equipment. Remove this block (or set SKETCH_DRAW_IN to false in
+   motion/motion.ts) to drop it, review issue #173. The strokes are `non-scaling-stroke`, and with that effect
+   `pathLength` does not give a dash that matches the path in any of Chromium, Firefox and WebKit (the dash is
+   measured in screen px but scaled by the pathLength ratio, and Firefox differs from the other two), so the
+   sketch paths carry no `pathLength` and the hook sets each line's screen length in `--len` (px): a dash of
+   that length with an offset from `--len` to 0 draws it the same in all three (e2e/motion.spec.ts). Dashed lines
+   (centre line, tangent lines, insulation), dimension text, balloons and the CG mark fade in instead, since a
+   dash pattern would replace theirs. The stagger step `--i` is set per element by the hook. */
+[data-draw] :is(.sk-line, .sk-ext, .sk-dim line) {
+  animation: sk-draw var(--dur-draw) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--draw-stagger));
+}
+
+[data-draw] :is(.sk-cl, .sk-tl, .sk-ins, .sk-bal, .sk-cg, .sk-dim > :not(.sk-ext, line)) {
+  animation: sk-fade var(--dur-draw) var(--ease-out) backwards;
+  animation-delay: calc(var(--i, 0) * var(--draw-stagger));
+}
+
+@keyframes sk-draw {
+  from {
+    stroke-dasharray: var(--len) calc(var(--len) * 2);
+    stroke-dashoffset: var(--len);
+    fill-opacity: 0;
+  }
+
+  to {
+    stroke-dasharray: var(--len) calc(var(--len) * 2);
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes sk-fade {
+  from {
+    opacity: 0;
+  }
+}

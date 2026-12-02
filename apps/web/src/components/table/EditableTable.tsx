@@ -16,10 +16,12 @@ import {
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
+  type TdHTMLAttributes,
 } from 'react';
 import { tableFeatures, useTable, type ColumnDef, type RowData } from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, Calculator, Check, Copy, Keyboard, Plus, Trash2 } from 'lucide-react';
 import { t } from '../../app/i18n';
+import { useChangeWash } from '../../motion/useChangeWash';
 import { CellEditor, type EditMode, type EditorExit } from './CellEditor';
 import {
   columnAlign,
@@ -807,6 +809,19 @@ interface RowProps<R> {
   handlers: RowHandlers;
 }
 
+/**
+ * A table cell that washes in the accent when the text it shows changes after an edit (UI-DESIGN §3, `.td`, the
+ * wash of `styles/motion.css`). `shown` is the displayed text, undefined while the cell is being edited.
+ */
+function WashTd({ shown, ...rest }: TdHTMLAttributes<HTMLTableCellElement> & { shown: string | undefined }) {
+  const wash = useChangeWash(shown);
+  return <td data-wash={wash} {...rest} />;
+}
+
+function cellText<R>(c: Column<R>, row: R): string {
+  return c.kind === 'checkbox' ? String(c.get(row) === true) : formatCell(c, row);
+}
+
 function RowView<R>(p: RowProps<R>) {
   const { row, index, columns, errors, activeCol } = p;
   return (
@@ -828,8 +843,9 @@ function RowView<R>(p: RowProps<R>) {
         const tipId = `${p.uid}-tip-${index}-${col}`;
         const tip = error ?? basis;
         return (
-          <td
+          <WashTd
             key={c.id}
+            shown={editing ? undefined : cellText(c, row)}
             role="gridcell"
             aria-colindex={col + 1}
             data-cell={`${index}:${col}`}
@@ -878,7 +894,7 @@ function RowView<R>(p: RowProps<R>) {
                 {error ?? `${t('table.basis')}: ${basis}`}
               </span>
             )}
-          </td>
+          </WashTd>
         );
       })}
       {p.actions && (
