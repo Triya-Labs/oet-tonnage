@@ -194,8 +194,8 @@ interface TankBody {
 
 interface CustomBody { kind: 'custom'; lump: Partial<Record<Bucket, number>>; description?: string }
 
-interface SectionArray { sectionId: string; count: number; length?: number }   // length each, mm; omitted → from geometry
-interface SectionGrid  { sectionId: string; spacing: number }                   // grid at `spacing` mm both ways
+interface SectionArray { sectionId: string; count: number; length?: number }   // sectionId = section.* designation; length each, mm; omitted → from geometry (KERNEL §7.2)
+interface SectionGrid  { sectionId: string; spacing: number }                   // square grid at `spacing` mm both ways, centred on the tank axis (KERNEL §7.2)
 
 interface ThicknessHelperRecord {                       // PRD §15; pressure MPa (N/mm²), temperature °C, stress MPa, mm
   component: 'cylinder' | 'head-hemi' | 'head-ellip' | 'head-tori' | 'cone';

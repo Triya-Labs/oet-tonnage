@@ -270,7 +270,7 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
     }
   });
 
-  it('curb angle, wind girders, stairs and bottom stiffeners are reported when entered', () => {
+  it('curb angle, wind girders and stairs are reported when entered (bottom stiffeners are built, M6.3)', () => {
     const r = run(
       tank({
         body: body({
@@ -283,7 +283,6 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
     );
     const missing = r.diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
     expect(missing.map((d) => d.path)).toEqual([
-      'body.bottom.stiffeners',
       'body.roof',
       'body.curbAngle',
       'body.windGirders',

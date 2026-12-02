@@ -1,4 +1,4 @@
-// Tank bottom (docs/KERNEL.md §7.2, PRD §10, ADR-0067): sketch plates over a disc that projects beyond the shell,
+// Tank bottom (docs/KERNEL.md §7.3, PRD §10, ADR-0067): sketch plates over a disc that projects beyond the shell,
 // an optional annular ring under the shell at the bottom's edge, the lap-weld allowance on lapped plates, and the
 // upper floor of a double bottom. Lengths mm, areas m², volumes m³. The builder never weighs: geometry/ does,
 // with the material evaluate/ resolves (the plate form-default; the bottom has no material field).
@@ -40,7 +40,7 @@ export interface TankBottomAnnular {
   volumeM3: number;
 }
 
-/** Geometry of a tank bottom (KERNEL §7.2), as the bottom form and the BOM show it. */
+/** Geometry of a tank bottom (KERNEL §7.3), as the bottom form and the BOM show it. */
 export interface TankBottomGeometry {
   /** Lap allowance in force: `bottom.lapPct` ?? the project's `lapAllowancePct.bottom` (fraction). */
   lapPct: number;
@@ -65,7 +65,7 @@ function disc(diameterMm: number, thicknessMm: number, lapPct: number): TankBott
 }
 
 /**
- * Tank bottom geometry (KERNEL §7.2), pure: Db = D + 2·t1 + 2·projection (projection
+ * Tank bottom geometry (KERNEL §7.3), pure: Db = D + 2·t1 + 2·projection (projection
  * `DEFAULT_TANK_BOTTOM_PROJECTION_MM`); with `annularWidth` w a butt-welded ring Db … Db − 2w of `annularThickness`
  * (else the sketch thickness, warning) and sketch plates over the disc inside it; without, sketch plates over the
  * whole Db. Sketch plates (and a double bottom's upper floor, a disc of D) × (1 + lap). A thickness without a
@@ -143,7 +143,7 @@ export function tankBottomLineId(equipmentId: string, part: 'annular' | 'sketch'
 const pct = (f: number) => `${fmtSig(f * 100, 4)} %`;
 
 /**
- * Tank bottom lines (KERNEL §7.2): `<eq>:bottom:annular` (when a ring is entered), `<eq>:bottom:sketch`, and
+ * Tank bottom lines (KERNEL §7.3): `<eq>:bottom:annular` (when a ring is entered), `<eq>:bottom:sketch`, and
  * `<eq>:bottom:upper` (double bottom), each one solid `volume` primitive `:plate` (form `plate`, the plate
  * form-default; source `elements`, sourceId the equipment, category `pressure`): volumeM3 = plate volume, areaM2 =
  * covered area. The note gives diameters, widths, thickness and lap so the basis can be recomputed by hand.

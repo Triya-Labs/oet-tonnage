@@ -1,4 +1,4 @@
-// Tank bottom, M6 item 2 (docs/KERNEL.md §7.2, PRD §10, ADR-0067): sketch plates, annular ring, lap allowance and
+// Tank bottom, M6 item 2 (docs/KERNEL.md §7.3, PRD §10, ADR-0067): sketch plates, annular ring, lap allowance and
 // the double bottom's upper floor. Expected values are derived by hand in the comments; carbon steel ρ 7850 kg/m³
 // (SA-516 Gr.70, the plate form-default of the materials fixture).
 //
@@ -66,7 +66,7 @@ function run(b: TankBody, lapSetting = 0) {
 const line = (r: ReturnType<typeof run>, part: string) =>
   r.lines.find((l) => l.id === `${EQ}:bottom:${part}`);
 
-describe('tankBottom: geometry for the bottom form and the BOM (KERNEL §7.2)', () => {
+describe('tankBottom: geometry for the bottom form and the BOM (KERNEL §7.3)', () => {
   it('default projection is 50 mm beyond the outside of the bottom course', () => {
     expect(DEFAULT_TANK_BOTTOM_PROJECTION_MM).toBe(50);
   });
@@ -278,15 +278,11 @@ describe('tank bottom lines through evaluateEquipment', () => {
     );
   });
 
-  it('the bottom is no longer "not evaluated"; the stiffener grid still is when entered (M6 item 4)', () => {
-    const plain = run(body());
-    expect(plain.diagnostics.filter((d) => d.code === 'evaluate.builder-missing').map((d) => d.path)).toEqual(
-      ['body.roof'],
-    );
-    const stiff = run(body({ stiffeners: { sectionId: 'ISMC 100', spacing: 1000 } }));
-    expect(stiff.diagnostics.filter((d) => d.code === 'evaluate.builder-missing').map((d) => d.path)).toEqual(
-      ['body.bottom.stiffeners', 'body.roof'],
-    );
+  it('no bottom area is "not evaluated" any more (stiffener grid: ADR-0068); only the roof is', () => {
+    for (const b of [body(), body({ stiffeners: { sectionId: 'ISMC 100', spacing: 1000 } })]) {
+      const missing = run(b).diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
+      expect(missing.map((d) => d.path)).toEqual(['body.roof']);
+    }
   });
 
   it('the result validates against EquipmentResultSchema', () => {
