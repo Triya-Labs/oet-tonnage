@@ -8,7 +8,7 @@
 .svg {
   display: block;
   width: 100%;
-  height: clamp(220px, 36vh, 420px);
+  height: clamp(220px, 32vh, 420px);
   /* Drawing sheet grid (ADR-0104): 12 px cells, every fifth line heavier; screen units, not mm. */
   background-color: var(--surface);
   background-image:
