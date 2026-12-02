@@ -34,6 +34,7 @@ export function PackageMenu() {
       onSelect: () => openDialog('export'),
     },
     { key: 'import', label: t('package.import'), onSelect: () => openDialog('import') },
+    { key: 'compare', label: t('compare.menu'), onSelect: () => openDialog('compare') },
     link
       ? {
           key: 'unlink',

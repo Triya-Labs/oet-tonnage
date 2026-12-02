@@ -1,0 +1,142 @@
+/* Diff tables and the compare dialog (PRD §18, ADR-0094). Tokens only (docs/UI-DESIGN.md §3). */
+.gridBox {
+  min-height: 0;
+  max-width: 100%;
+}
+
+.compareGrids {
+  display: grid;
+  grid-template-columns: minmax(0, 536px) minmax(0, 1fr);
+  gap: var(--sp-12);
+  align-items: start;
+}
+
+@media (max-width: 1366px) {
+  .compareGrids {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.stack {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  min-width: 0;
+}
+
+.empty {
+  padding: var(--sp-12) var(--sp-16);
+  border: var(--hairline) dashed var(--border-strong);
+  border-radius: var(--radius-panel);
+  color: var(--text-muted);
+}
+
+.muted {
+  color: var(--text-muted);
+  margin: 0;
+}
+
+.summary {
+  margin: 0;
+  color: var(--text);
+}
+
+.sides {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: var(--sp-16);
+}
+
+@media (max-width: 760px) {
+  .sides {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  min-width: 0;
+  margin: 0;
+  padding: var(--sp-12);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-panel);
+}
+
+.side legend {
+  padding: 0 var(--sp-4);
+  font-weight: var(--fw-semibold);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.fieldLabel {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.select,
+.file {
+  min-height: 28px;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-13);
+  max-width: 100%;
+}
+
+.file {
+  padding: var(--sp-4) var(--sp-8);
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.options {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8) var(--sp-24);
+}
+
+.heading {
+  margin: 0;
+  font-size: var(--fs-14);
+  font-weight: var(--fw-semibold);
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  min-width: 0;
+}
+
+.notes {
+  margin: 0;
+  padding-left: var(--sp-16);
+  color: var(--text-muted);
+}
+
+.warn {
+  color: var(--warning);
+}
+
+.error {
+  padding: var(--sp-8) var(--sp-12);
+  border: var(--hairline) solid var(--error);
+  border-radius: var(--radius-control);
+  color: var(--error);
+}

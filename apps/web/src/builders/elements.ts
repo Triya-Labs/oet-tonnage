@@ -6,6 +6,7 @@
 import {
   ELEMENT_TYPES,
   display,
+  thicknessHelperGeometry,
   unitLabel,
   type BodyLayout,
   type Diagnostic,
@@ -125,6 +126,8 @@ export interface ElementColumnsOptions {
   lines: ReadonlyMap<string, EvaluatedLine>;
   /** From `elementDiagnostics`. */
   kernel: ReadonlyMap<string, ReadonlyMap<string, string>>;
+  /** Opens the quick-thickness helper (PRD §15) for a row; without it the thickness cell has no button. */
+  onCalculate?: ((row: Element) => void) | undefined;
 }
 
 const typeName = (type: ElementType) => t(`element.${type}` as StringKey);
@@ -279,13 +282,24 @@ export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
       width: 80,
       aliases: ['d2', 'small end', 'end diameter'],
     }),
-    lengthCol('thickness', {
-      header: 'elements.col.thickness',
-      description: 'elements.col.thicknessDescription',
-      width: 80,
-      required: true,
-      aliases: ['t', 'thk'],
-    }),
+    {
+      ...lengthCol('thickness', {
+        header: 'elements.col.thickness',
+        description: 'elements.col.thicknessDescription',
+        width: 80,
+        required: true,
+        aliases: ['t', 'thk'],
+      }),
+      ...(o.onCalculate && {
+        action: {
+          label: t('helper.open'),
+          available: (row: Element) => thicknessHelperGeometry(row).ok,
+          active: (row: Element) => row.thicknessFromHelper !== undefined,
+          activeLabel: t('helper.openActive'),
+          run: o.onCalculate,
+        },
+      }),
+    },
     lengthCol('length', {
       header: 'elements.col.length',
       description: 'elements.col.lengthDescription',

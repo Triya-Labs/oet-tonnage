@@ -1,6 +1,7 @@
 // The three-pane workbench (PRD §22, docs/UI-DESIGN.md §2): project tree · equipment editor · live panel.
 import { Suspense, lazy, useEffect } from 'react';
 import { QuickStartDialog } from '../builders/QuickStartDialog';
+import { ThicknessHelperDialog } from '../builders/ThicknessHelperDialog';
 import { HomeScreen } from '../home/HomeScreen';
 import { TourCard } from '../tour/TourCard';
 import { LibraryDialog } from '../library/LibraryDialog';
@@ -93,6 +94,7 @@ export function Workbench() {
       {packsOpen && <PacksDialog />}
       {touring && hasProject && !homeOpen && <TourCard />}
       {quickStart && <QuickStartDialog key={quickStart.subCategoryId ?? ''} />}
+      <ThicknessHelperDialog />
       {(livePanelOpen || treeOpen) && (
         <div
           className={styles.scrim}

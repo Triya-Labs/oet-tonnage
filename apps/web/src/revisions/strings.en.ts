@@ -67,6 +67,7 @@ export const revisionStrings = {
   'rev.col.from': 'From',
   'rev.col.to': 'To',
   'rev.col.delta': 'Change',
+  'rev.col.modelled': 'Modelled',
   'rev.col.change': 'Change',
   'rev.col.line': 'Line',
   'rev.col.category': 'Category',

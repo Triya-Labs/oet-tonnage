@@ -363,6 +363,25 @@ describe('clipboard', () => {
   });
 });
 
+describe('row tone (diff views)', () => {
+  it('marks rows with the tone the caller gives, and leaves the others plain', () => {
+    const rows = sampleNozzles();
+    render(
+      <EditableTable<SampleNozzle>
+        label="Changes"
+        columns={columns}
+        rows={rows}
+        getRowId={(r) => r.id}
+        rowTone={(r) => (r.id === rows[0]!.id ? 'added' : r.id === rows[1]!.id ? 'removed' : undefined)}
+      />,
+    );
+    const body = screen.getByRole('grid', { name: 'Changes' }).querySelectorAll('tbody tr');
+    expect(body[0]!.getAttribute('data-tone')).toBe('added');
+    expect(body[1]!.getAttribute('data-tone')).toBe('removed');
+    expect(body[2]!.getAttribute('data-tone')).toBeNull();
+  });
+});
+
 describe('read-only grid (no onChange)', () => {
   function setupReadOnly() {
     render(
