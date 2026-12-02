@@ -17,6 +17,7 @@ import { tableEditorStrings } from '../tables/strings.en';
 import { packStrings } from '../packs/strings.en';
 import { tourStrings } from '../tour/strings.en';
 import { partStrings } from '../parts/strings.en';
+import { helpStrings } from '../help/strings.en';
 import { en } from './strings.en';
 
 const strings = {
@@ -38,6 +39,7 @@ const strings = {
   ...tankStrings,
   ...helperStrings,
   ...rateStrings,
+  ...helpStrings,
 };
 
 // Template strings (ADR-0081): each template adds `templates/strings/<id>.en.ts` and nothing else shared. Their keys are
