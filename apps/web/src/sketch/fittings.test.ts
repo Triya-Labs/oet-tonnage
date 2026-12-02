@@ -86,11 +86,16 @@ describe('nozzle marks', () => {
     expect(fit(vertical, [nozzle({ elevation: 5000 })]).nozzles).toEqual([]);
     expect(fit(bodyLayout({ orientation: 'vertical', elements: [] }), [nozzle()]).nozzles).toEqual([]);
   });
-  it('the bounds hold the tick, the cap and the label', () => {
+  it('the bounds hold the tick and the cap (balloons are placed by draft.ts)', () => {
     const f = fit(vertical, [nozzle({ elevation: 1000, orientationDeg: 90 })]);
-    expect(f.bounds!.maxX).toBeGreaterThan(710);
+    expect(f.bounds!.maxX).toBe(710);
     expect(f.bounds!.minY).toBeCloseTo(-1000 - 114.3 - 0, 0);
     expect(fit(vertical, []).bounds).toBeUndefined();
+  });
+  it('a mark carries the end of its tick and the box of tick and cap, for the balloon', () => {
+    const [m] = fit(vertical, [nozzle({ elevation: 1000, orientationDeg: 90 })]).nozzles;
+    expect(m!.tip).toEqual({ x: 710, y: -1000 });
+    expect(m!.box).toEqual({ minX: 510, minY: -1114.3, maxX: 710, maxY: -885.7 });
   });
 });
 

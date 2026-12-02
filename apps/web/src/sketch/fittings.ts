@@ -26,6 +26,10 @@ export interface NozzleMark {
   label: { x: number; y: number; anchor: 'start' | 'middle' | 'end'; text: string };
   /** Direction of the tick (unit vector in sketch coordinates). */
   dir: { x: number; y: number };
+  /** End of the tick, where the drafting layer's balloon leader starts. */
+  tip: { x: number; y: number };
+  /** What the tick and its cap occupy. */
+  box: Bounds;
 }
 
 export interface SupportMark {
@@ -163,18 +167,17 @@ export function sketchFittings(layout: BodyLayout, input: FittingsInput): Fittin
       d,
       label: { ...label, x: r1(label.x), y: r1(label.y), text: row.mark },
       dir,
+      tip: { x: r1(tip[0]), y: r1(tip[1]) },
+      box: {
+        minX: Math.min(origin[0], tip[0] - cap[0]!, tip[0] + cap[0]!),
+        minY: Math.min(origin[1], tip[1] - cap[1]!, tip[1] + cap[1]!),
+        maxX: Math.max(origin[0], tip[0] - cap[0]!, tip[0] + cap[0]!),
+        maxY: Math.max(origin[1], tip[1] - cap[1]!, tip[1] + cap[1]!),
+      },
     });
+    // The balloon is placed by the drafting layer (draft.ts), which grows the view for it.
     ext.add(tip[0] - cap[0]!, tip[1] - cap[1]!);
     ext.add(tip[0] + cap[0]!, tip[1] + cap[1]!);
-    // Label width ≈ 0.62 em per character.
-    const w = row.mark.length * labelSize * 0.62;
-    if (label.anchor === 'start') ext.add(label.x + w, label.y - labelSize);
-    else if (label.anchor === 'end') ext.add(label.x - w, label.y - labelSize);
-    else {
-      ext.add(label.x - w / 2, label.y - labelSize);
-      ext.add(label.x + w / 2, label.y + labelSize * 0.3);
-    }
-    ext.add(label.x, label.y + labelSize * 0.3);
   });
 
   const supports: SupportMark[] = [];

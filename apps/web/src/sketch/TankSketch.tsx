@@ -14,7 +14,10 @@ import { useMemo } from 'react';
 import { t, type StringKey } from '../app/i18n';
 import { tf } from '../components/table/text';
 import { useUiStore } from '../store/ui';
+import type { DimKind } from './draft';
+import { SketchFrame } from './SketchFrame';
 import {
+  tankDraft,
   tankRoofPlanView,
   tankSketchView,
   type TankRoofPlanShape,
@@ -71,72 +74,125 @@ export function TankSketch({
     () => tankSketch(body, { insulationMm, ...(stairRules ? { stairRules } : {}) }),
     [body, insulationMm, stairRules],
   );
-  const view = useMemo(() => tankSketchView(equipmentId, sketch), [equipmentId, sketch]);
+  const len = (v: number) => display(v, 'length', unitSystem).text;
+  const unit = unitLabel('length', unitSystem);
+  const draft = useMemo(
+    () =>
+      tankDraft(sketch, body.diameter, (kind: DimKind, v: number) =>
+        tf(`sketch.dim.${kind}` as StringKey, { v: display(v, 'length', unitSystem).text, unit }),
+      ),
+    [sketch, body.diameter, unitSystem, unit],
+  );
+  const view = useMemo(
+    () => tankSketchView(equipmentId, sketch, draft.bounds),
+    [equipmentId, sketch, draft.bounds],
+  );
   const plan = useMemo(
     () => (sketch.roofPlan ? tankRoofPlanView(equipmentId, sketch.roofPlan) : undefined),
     [equipmentId, sketch],
   );
-  const len = (v: number) => display(v, 'length', unitSystem).text;
-  const unit = unitLabel('length', unitSystem);
   const hasMarks = view.shapes.some((s) => s.schematic && s.kind !== 'roof');
 
   return (
     <figure className={styles.figure}>
-      <svg
-        className={styles.svg}
-        viewBox={view.viewBox}
-        preserveAspectRatio="xMidYMid meet"
-        role="img"
-        aria-label={tf('sketch.tankLabel', { tag })}
-        data-testid="tank-sketch"
-        onMouseLeave={() => setHovered(undefined)}
-      >
-        <line className={styles.axis} {...view.axis} vectorEffect="non-scaling-stroke" />
-        <line className={styles.tl} {...view.datum} vectorEffect="non-scaling-stroke" />
-        {view.shapes.map((s, i) => (
-          <path
-            key={`${s.id}:${s.kind}:${i}`}
-            d={s.d}
-            className={styles.shape}
-            data-role={s.kind === 'bottom' ? 'support' : 'pressure'}
-            data-tank-part={s.kind}
-            data-schematic={s.schematic ? 'true' : undefined}
-            data-valid="true"
-            data-hovered={s.id === hovered ? 'true' : undefined}
-            data-element-id={s.id}
-            fill={s.kind === 'stairs' || s.kind === 'ladder' ? 'none' : undefined}
-            vectorEffect="non-scaling-stroke"
-            onMouseEnter={() => setHovered(s.id)}
-          >
-            <title>{title(s, sketch.roof.type)}</title>
-          </path>
-        ))}
-      </svg>
-      {plan && sketch.roofPlan && (
+      <SketchFrame title="elevation" tag={tag}>
         <svg
-          className={`${styles.svg} ${styles.plan}`}
-          viewBox={plan.viewBox}
+          className={styles.svg}
+          viewBox={view.viewBox}
           preserveAspectRatio="xMidYMid meet"
           role="img"
-          aria-label={tf('sketch.tankPlanLabel', { tag })}
-          data-testid="tank-roof-plan"
+          aria-label={tf('sketch.tankLabel', { tag })}
+          data-testid="tank-sketch"
           onMouseLeave={() => setHovered(undefined)}
         >
-          {plan.shapes.map((s) => (
+          <line
+            className={`sk-cl ${styles.axis}`}
+            {...view.axis}
+            vectorEffect="non-scaling-stroke"
+            pathLength={1}
+          />
+          <line
+            className={`sk-tl ${styles.tl}`}
+            {...view.datum}
+            vectorEffect="non-scaling-stroke"
+            pathLength={1}
+          />
+          {view.shapes.map((s, i) => (
             <path
-              key={s.kind}
+              key={`${s.id}:${s.kind}:${i}`}
               d={s.d}
-              className={styles.shape}
-              data-plan-part={s.kind}
+              className={`sk-line ${styles.shape}`}
+              pathLength={1}
+              data-role={s.kind === 'bottom' ? 'support' : 'pressure'}
+              data-tank-part={s.kind}
+              data-schematic={s.schematic ? 'true' : undefined}
+              data-valid="true"
               data-hovered={s.id === hovered ? 'true' : undefined}
               data-element-id={s.id}
+              fill={s.kind === 'stairs' || s.kind === 'ladder' ? 'none' : undefined}
               vectorEffect="non-scaling-stroke"
               onMouseEnter={() => setHovered(s.id)}
             >
-              <title>{t(PLAN_TITLE[s.kind])}</title>
+              <title>{title(s, sketch.roof.type)}</title>
             </path>
           ))}
+          {draft.dims.map((d) => (
+            <g
+              key={d.kind}
+              className={`sk-dim ${styles.dim}`}
+              data-testid="sketch-dimension"
+              data-kind={d.kind}
+            >
+              <path
+                d={d.ext}
+                className={`sk-ext ${styles.ext}`}
+                vectorEffect="non-scaling-stroke"
+                pathLength={1}
+              />
+              <line {...d.line} className={styles.dimLine} vectorEffect="non-scaling-stroke" pathLength={1} />
+              <path d={d.arrows} className={styles.arrow} />
+              <text
+                x={d.label.x}
+                y={d.label.y}
+                fontSize={d.label.fontSize}
+                textAnchor="middle"
+                transform={d.label.rotate ? `rotate(${d.label.rotate} ${d.label.x} ${d.label.y})` : undefined}
+                className={styles.dimText}
+              >
+                {d.text}
+              </text>
+            </g>
+          ))}
         </svg>
+      </SketchFrame>
+      {plan && sketch.roofPlan && (
+        <SketchFrame title="plan" tag={tag}>
+          <svg
+            className={`${styles.svg} ${styles.plan}`}
+            viewBox={plan.viewBox}
+            preserveAspectRatio="xMidYMid meet"
+            role="img"
+            aria-label={tf('sketch.tankPlanLabel', { tag })}
+            data-testid="tank-roof-plan"
+            onMouseLeave={() => setHovered(undefined)}
+          >
+            {plan.shapes.map((s) => (
+              <path
+                key={s.kind}
+                d={s.d}
+                className={`sk-line ${styles.shape}`}
+                pathLength={1}
+                data-plan-part={s.kind}
+                data-hovered={s.id === hovered ? 'true' : undefined}
+                data-element-id={s.id}
+                vectorEffect="non-scaling-stroke"
+                onMouseEnter={() => setHovered(s.id)}
+              >
+                <title>{t(PLAN_TITLE[s.kind])}</title>
+              </path>
+            ))}
+          </svg>
+        </SketchFrame>
       )}
       <figcaption className={`num ${styles.caption}`}>
         {tf('sketch.tankCaption', {
