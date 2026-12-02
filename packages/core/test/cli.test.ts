@@ -875,4 +875,23 @@ describe('shipped reference cases', () => {
     expect(kg('test-water:shop')).toBeCloseTo(12908.176, 2);
     expect(kg('test-water:site')).toBeCloseTo(12908.176, 2);
   });
+
+  // Ring girder column (issue #169, ADR-0106), worked in column-ring-girder/README.md and repeated by its
+  // hand_calc.py (KERNEL §4). D = shell OD 2024, outer edge 2624, b 300, h 400, web 1, defaults t_r 20, t_g 12, s_g 600:
+  //   rings   2 × π/4 × (2.624² − 2.024²) × 0.020 × 7850 = 2 × 343.880 = 687.760 kg
+  //   gussets 4 × ceil(π × 2624/2400) = 16 × 0.288 × 0.400 × 0.012 × 7850 = 16 × 10.85184 = 173.629 kg
+  //   web     π × 2.612 × 0.400 × 0.012 × 7850 = 309.196 kg; girder Σ 1170.585 kg, category support
+  it('column-ring-girder passes ref; the girder line matches the hand calculation', () => {
+    const c = capture();
+    expect(run(['ref', join(ROOT, 'column-ring-girder')], c.io), c.err.join('\n')).toBe(0);
+    const r = evaluated('column-ring-girder');
+    expect(r.diagnostics).toEqual([]);
+    const line = (t: string) => r.lines.find((l) => tail(l.id) === t);
+    const girder = r.lines.find((l) => l.label === 'Ring girder support')!;
+    expect(girder.category).toBe('support');
+    expect(girder.finishedKg).toBeCloseTo(1170.585, 2);
+    const p = (id: string) => girder.primitives.find((x) => x.id.endsWith(`:part:${id}`))!;
+    expect([p('ring').qty, p('gusset').qty, p('web').qty]).toEqual([2, 16, 1]);
+    expect(line('test-water:shop')?.finishedKg).toBeCloseTo(27478.464, 2);
+  });
 });

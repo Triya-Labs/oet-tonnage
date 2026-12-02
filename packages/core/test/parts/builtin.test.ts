@@ -64,7 +64,7 @@ function weigh(id: string, inputValues: Record<string, number> = {}, bindings: B
 }
 
 describe('vendored built-in parts', () => {
-  it('ships the 18 parts of PRD §12.6 (+ KERNEL §4 lugs), ids builtin.<file>, scope builtin', () => {
+  it('ships the 18 parts of PRD §12.6 (+ KERNEL §4 lugs) and the ring girder (ADR-0106), ids builtin.<file>, scope builtin', () => {
     expect(FILES.map((f) => f.replace(/\.json$/, ''))).toEqual([
       'anchor-chairs',
       'backing-ring',
@@ -78,6 +78,7 @@ describe('vendored built-in parts', () => {
       'leg-set',
       'lifting-lug',
       'packing-support-ring',
+      'ring-girder',
       'saddle-set',
       'support-lugs',
       'tailing-lug',
@@ -172,6 +173,41 @@ describe('supports (KERNEL §4)', () => {
     // gusset 0.2 × 0.3 × 0.016 × 7850 = 7.536 × 8 = 60.288; base 0.25 × 0.2 × 0.02 × 7850 = 7.85 × 4 = 31.4
     // top 0.25 × 0.15 × 0.016 × 7850 = 4.71 × 4 = 18.84; Σ = 110.528 kg
     close(weigh('builtin.support-lugs').kg, 110.528);
+  });
+
+  it('ring girder: two rings b 250 beyond OD 3000 + 20 gussets at ≤ 600 on the outer edge = 942.799 kg', () => {
+    // ADR-0106. rings  od = 3000 + 2·250 = 3500, id = 3000, t 20:
+    //        π/4·(3500² − 3000²) = π/4·3 250 000 = 2 552 544.031 mm² × 0.020 m × 1e-6 × 7850 = 400.749413 kg × 2
+    //                                                                                  = 801.498826
+    //   gussets qty = 4·ceil(π·3500/(4·600)) = 4·ceil(4.581489) = 20; 0.25 × 0.3 × 0.012 × 7850 = 7.065 × 20 = 141.3
+    //   web    qty = web = 0 (open girder)
+    //   Σ = 801.498826 + 141.3 = 942.798826 kg
+    const w = weigh('builtin.ring-girder');
+    expect(w.qty).toEqual({ ring: 2, gusset: 20, web: 0 });
+    close(w.kg, 942.798825747096);
+    expect(w.expansion.basis).toContain(
+      'gusset.qty = if(n_g > 0, n_g, 4*ceil(PI*(D + 2*b)/(4*s_g))) = if(0 > 0, 0, 4*ceil(PI*(3000 + 2*250)/(4*600))) = 20',
+    );
+  });
+
+  it('ring girder: web = 1 closes a box (outer web, gussets narrowed by t_w) = 1245.686 kg', () => {
+    // web    cylinder d = 3500 (OD basis), Dm = 3500 − 12 = 3488, L = h = 300, t 12:
+    //        π × 3.488 × 0.3 × 0.012 × 7850 = 309.669552 kg
+    //   gussets w = 250 − 12 = 238: 0.238 × 0.3 × 0.012 × 7850 = 6.72588 × 20 = 134.5176
+    //   Σ = 801.498826 + 309.669552 + 134.5176 = 1245.685978 kg
+    const w = weigh('builtin.ring-girder', { web: 1 });
+    expect(w.qty).toEqual({ ring: 2, gusset: 20, web: 1 });
+    close(w.kg, 1245.685978212977);
+  });
+
+  it('ring girder: gusset count follows the OD (multiples of 4); an entered n_g wins', () => {
+    // 4·ceil(π·(OD + 500)/2400): OD 1000 → ceil(1.963) = 2 → 8; 2000 → ceil(3.272) → 16; 6000 → ceil(8.508) → 36
+    const n = (od: number) => weigh('builtin.ring-girder', {}, { 'shell.OD': od }).qty.gusset;
+    expect([n(1000), n(2000), n(3000), n(6000)]).toEqual([8, 16, 20, 36]);
+    // n_g 16 at OD 3000: 801.498826 + 16 × 7.065 = 914.538826 kg
+    const fixed = weigh('builtin.ring-girder', { n_g: 16 });
+    expect(fixed.qty.gusset).toBe(16);
+    close(fixed.kg, 914.538825747096);
   });
 });
 
