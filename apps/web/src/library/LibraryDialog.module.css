@@ -11,7 +11,7 @@
 .search input {
   height: 32px;
   padding: 0 var(--sp-8);
-  border: var(--hairline) solid var(--border-strong);
+  border: var(--hairline) solid var(--text-faint);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);

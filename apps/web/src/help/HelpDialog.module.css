@@ -11,7 +11,7 @@
   gap: var(--sp-12);
   min-width: 0;
   padding-right: var(--sp-12);
-  border-right: var(--hairline) solid var(--border);
+  border-right: var(--hairline) solid var(--border-strong);
   overflow: auto;
   max-height: calc(100dvh - 240px);
 }
@@ -20,7 +20,7 @@
   width: 100%;
   height: 32px;
   padding: 0 var(--sp-8);
-  border: var(--hairline) solid var(--border-strong);
+  border: var(--hairline) solid var(--text-faint);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
@@ -43,9 +43,12 @@
 
 .group {
   margin: 0 0 var(--sp-4);
-  color: var(--text-muted);
-  font-size: var(--fs-12);
-  font-weight: var(--fw-semibold);
+  color: var(--text-faint);
+  font-size: var(--fs-label);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-tracking);
 }
 
 .topics {
@@ -69,14 +72,19 @@
   cursor: pointer;
 }
 
+.topic {
+  border-radius: 0;
+}
+
 .topic:hover {
   background: var(--surface-hover);
 }
 
+/* The current topic is the schedule's current row: accent tick and a soft wash. */
 .topic[aria-current='page'] {
-  background: var(--surface-hover);
+  background: var(--accent-soft);
   font-weight: var(--fw-semibold);
-  box-shadow: inset 2px 0 0 var(--accent);
+  box-shadow: inset var(--accent-tick) 0 0 var(--accent);
 }
 
 .topic:focus-visible {
@@ -101,6 +109,8 @@
 
 .pageTitle {
   margin: 0;
+  padding-bottom: var(--sp-8);
+  border-bottom: var(--rule-head) solid var(--text);
   font-size: var(--fs-15);
   font-weight: var(--fw-semibold);
 }

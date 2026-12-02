@@ -60,13 +60,17 @@
   min-width: 0;
   margin: 0;
   padding: var(--sp-12);
-  border: var(--hairline) solid var(--border);
+  border: var(--hairline) solid var(--border-strong);
   border-radius: var(--radius-panel);
 }
 
 .side legend {
   padding: 0 var(--sp-4);
-  font-weight: var(--fw-semibold);
+  font-size: var(--fs-13);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: 0.08em;
 }
 
 .field {
@@ -77,15 +81,19 @@
 }
 
 .fieldLabel {
-  color: var(--text-muted);
-  font-size: var(--fs-12);
+  color: var(--text-faint);
+  font-size: var(--fs-label);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-tracking);
 }
 
 .select,
 .file {
   min-height: 28px;
   padding: 0 var(--sp-8);
-  border: var(--hairline) solid var(--border-strong);
+  border: var(--hairline) solid var(--text-faint);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
@@ -114,7 +122,10 @@
 .heading {
   margin: 0;
   font-size: var(--fs-13);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: 0.08em;
 }
 
 .section {

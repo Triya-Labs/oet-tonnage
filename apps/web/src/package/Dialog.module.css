@@ -1,13 +1,13 @@
-/* Package dialogs (docs/UI-DESIGN.md §3: radius 10 for panels, shadows only for popovers). */
+/* A dialog is a drawing sheet laid on the desk (docs/UI-DESIGN.md §3, ADR-0100): a 1.5 px ink frame, a title strip
+   ruled underneath like a title block, a ruled foot for the actions, no shadow (only menus and popovers have one). */
 .dialog {
   width: min(560px, calc(100vw - 2 * var(--sp-16)));
   max-height: calc(100dvh - 2 * var(--sp-32));
   padding: 0;
-  border: var(--hairline) solid var(--border);
-  border-radius: var(--radius-panel);
+  border: var(--rule-frame) solid var(--text);
+  border-radius: var(--radius-frame);
   background: var(--surface-raised);
   color: var(--text);
-  box-shadow: var(--shadow-popover);
   font-size: var(--fs-13);
   line-height: var(--lh-normal);
 }
@@ -27,16 +27,21 @@
 
 .title {
   margin: 0;
-  padding: var(--sp-16) var(--sp-24) var(--sp-8);
-  font-size: var(--fs-15);
-  font-weight: var(--fw-semibold);
+  padding: var(--sp-12) var(--sp-24);
+  border-bottom: var(--rule-head) solid var(--text);
+  background: var(--surface-sunken);
+  font-size: var(--fs-13);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: 0.08em;
 }
 
 .body {
   display: flex;
   flex-direction: column;
   gap: var(--sp-16);
-  padding: var(--sp-8) var(--sp-24) var(--sp-16);
+  padding: var(--sp-16) var(--sp-24);
   overflow: auto;
   min-height: 0;
 }
@@ -47,7 +52,8 @@
   justify-content: flex-end;
   gap: var(--sp-8);
   padding: var(--sp-12) var(--sp-24);
-  border-top: var(--hairline) solid var(--border);
+  border-top: var(--hairline) solid var(--border-strong);
+  background: var(--surface-sunken);
 }
 
 .footerNote {
@@ -70,10 +76,16 @@
   min-width: 0;
 }
 
+/* Short captions (group names, field names) are title-block labels: condensed capitals. */
 .legend {
   padding: 0;
   margin-bottom: var(--sp-4);
-  font-weight: var(--fw-medium);
+  color: var(--text-faint);
+  font-size: var(--fs-label);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-tracking);
 }
 
 .choice {
@@ -105,7 +117,7 @@
   padding: var(--sp-8);
   border: var(--hairline) solid var(--border);
   border-radius: var(--radius-control);
-  background: var(--bg);
+  background: var(--surface);
   list-style: none;
 }
 
@@ -122,13 +134,22 @@
   min-width: 0;
 }
 
+.field > span:first-child {
+  color: var(--text-faint);
+  font-size: var(--fs-label);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-tracking);
+}
+
 .field input[type='text'],
 .field input[type='file'] {
   height: 32px;
   padding: 0 var(--sp-8);
-  border: var(--hairline) solid var(--border-strong);
+  border: var(--hairline) solid var(--text-faint);
   border-radius: var(--radius-control);
-  background: var(--surface);
+  background: var(--bg);
   color: var(--text);
   font: inherit;
 }
@@ -139,7 +160,7 @@
 }
 
 .field input:focus-visible {
-  outline: 2px solid var(--focus-ring);
+  outline: var(--focus-outline) solid var(--focus-ring);
   outline-offset: 1px;
 }
 
@@ -157,7 +178,12 @@
 }
 
 .summary dt {
-  color: var(--text-muted);
+  color: var(--text-faint);
+  font-size: var(--fs-label);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-tracking);
 }
 
 .summary dd {
@@ -192,7 +218,7 @@
 
 .diagnostics li {
   padding-left: var(--sp-12);
-  border-left: 2px solid var(--border-strong);
+  border-left: var(--accent-tick) solid var(--border-strong);
 }
 
 .diagnostics li[data-severity='error'] {
@@ -207,7 +233,8 @@
   margin: 0;
   padding: var(--sp-8) var(--sp-12);
   border: var(--hairline) solid var(--error);
-  border-radius: var(--radius-control);
+  border-left-width: var(--accent-tick);
+  border-radius: 0;
   color: var(--error);
 }
 
@@ -239,8 +266,8 @@
 }
 
 .secondary {
-  border: var(--hairline) solid var(--border);
-  background: transparent;
+  border: var(--hairline) solid var(--text-faint);
+  background: var(--surface);
   color: var(--text);
 }
 
