@@ -14,13 +14,16 @@
 .heading {
   margin: 0;
   font-size: var(--fs-13);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: 0.08em;
 }
 
 .section select {
   height: 32px;
   padding: 0 var(--sp-8);
-  border: var(--hairline) solid var(--border-strong);
+  border: var(--hairline) solid var(--text-faint);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
@@ -85,8 +88,9 @@
 .tableWrap {
   max-height: 200px;
   overflow: auto;
-  border: var(--hairline) solid var(--border);
-  border-radius: var(--radius-control);
+  border: var(--hairline) solid var(--border-strong);
+  border-top: var(--rule-schedule) solid var(--text);
+  border-radius: 0;
 }
 
 .table {
@@ -98,7 +102,7 @@
 .table th,
 .table td {
   padding: var(--sp-4) var(--sp-8);
-  border-bottom: var(--hairline) solid var(--border);
+  border-bottom: var(--hairline) solid var(--grid-major);
   text-align: left;
   font-weight: var(--fw-regular, 400);
   white-space: nowrap;
@@ -107,8 +111,14 @@
 .table thead th {
   position: sticky;
   top: 0;
+  border-bottom: var(--rule-head) solid var(--text);
   background: var(--surface);
-  color: var(--text-muted);
+  color: var(--text-faint);
+  font-size: var(--fs-label);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-tracking);
 }
 
 .table tbody th {
@@ -128,7 +138,8 @@
 
 .danger {
   border: var(--hairline) solid var(--error);
-  border-radius: var(--radius-control);
+  border-left-width: var(--accent-tick);
+  border-radius: 0;
   padding: var(--sp-12);
 }
 

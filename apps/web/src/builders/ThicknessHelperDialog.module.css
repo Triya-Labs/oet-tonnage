@@ -2,9 +2,9 @@
 .banner {
   margin: 0;
   padding: var(--sp-8) var(--sp-12);
-  border: var(--hairline) solid var(--border);
-  border-left: 3px solid var(--warning);
-  border-radius: var(--radius-control);
+  border: var(--hairline) solid var(--border-strong);
+  border-left: var(--accent-tick) solid var(--warning);
+  border-radius: 0;
   background: var(--surface);
   color: var(--text-muted);
   font-size: var(--fs-12);
@@ -49,7 +49,7 @@
   height: 32px;
   min-width: 0;
   padding: 0 var(--sp-8);
-  border: var(--hairline) solid var(--border-strong);
+  border: var(--hairline) solid var(--text-faint);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
@@ -126,15 +126,19 @@
   flex-direction: column;
   gap: var(--sp-8);
   padding: var(--sp-12);
-  border: var(--hairline) solid var(--border);
-  border-radius: var(--radius-control);
+  border: var(--hairline) solid var(--border-strong);
+  border-top: var(--rule-schedule) solid var(--text);
+  border-radius: 0;
   background: var(--surface);
 }
 
 .resultTitle {
   margin: 0;
   font-size: var(--fs-13);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: 0.08em;
 }
 
 .numbers {
@@ -145,7 +149,12 @@
 }
 
 .numbers dt {
-  color: var(--text-muted);
+  color: var(--text-faint);
+  font-size: var(--fs-label);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-tracking);
 }
 
 .numbers dd {
@@ -163,7 +172,7 @@
 .calc {
   margin: 0;
   padding: var(--sp-8);
-  border-radius: var(--radius-control);
+  border-radius: 0;
   background: var(--bg);
   font-family: var(--font-mono, ui-monospace, monospace);
   font-size: var(--fs-12);

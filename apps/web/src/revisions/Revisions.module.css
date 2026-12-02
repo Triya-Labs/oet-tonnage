@@ -7,7 +7,7 @@
   height: 28px;
   margin-top: calc(var(--fs-12) * var(--lh-normal) + var(--sp-4));
   padding: 0 var(--sp-12);
-  border: var(--hairline) solid var(--border);
+  border: var(--hairline) solid var(--text-faint);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
@@ -23,7 +23,7 @@
 
 .trigger:hover {
   background: var(--surface-hover);
-  border-color: var(--border-strong);
+  border-color: var(--text-faint);
 }
 
 .trigger svg {
@@ -35,9 +35,10 @@
 
 .count {
   padding: 0 var(--sp-8);
-  border-radius: 999px;
+  border-radius: var(--radius-control);
   background: var(--surface-sunken);
   color: var(--text-muted);
+  font-family: var(--font-mono);
   font-size: var(--fs-12);
   font-variant-numeric: tabular-nums;
 }
@@ -59,10 +60,9 @@
   flex-direction: column;
   width: min(1120px, 100%);
   max-height: 100%;
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-frame);
   background: var(--surface-raised);
-  border: var(--hairline) solid var(--border);
-  box-shadow: var(--shadow-popover);
+  border: var(--rule-frame) solid var(--text);
   color: var(--text);
   font-size: var(--fs-13);
   overflow: hidden;
@@ -72,21 +72,25 @@
   display: flex;
   align-items: center;
   gap: var(--sp-8);
-  padding: var(--sp-16) var(--sp-24);
-  border-bottom: var(--hairline) solid var(--border);
+  padding: var(--sp-8) var(--sp-24);
+  border-bottom: var(--rule-head) solid var(--text);
+  background: var(--surface-sunken);
 }
 
 .headIcon {
   width: var(--icon-md);
   height: var(--icon-md);
   stroke-width: var(--icon-stroke);
-  color: var(--accent);
+  color: var(--text-muted);
 }
 
 .title {
   flex: 1;
-  font-size: var(--fs-15);
-  font-weight: var(--fw-semibold);
+  font-size: var(--fs-13);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: 0.08em;
 }
 
 .body {
@@ -111,7 +115,10 @@
 
 .sectionTitle {
   font-size: var(--fs-13);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: 0.08em;
 }
 
 .muted,
@@ -151,8 +158,12 @@
 }
 
 .fieldLabel {
-  color: var(--text-muted);
-  font-size: var(--fs-12);
+  color: var(--text-faint);
+  font-size: var(--fs-label);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-tracking);
 }
 
 .input,
@@ -201,7 +212,7 @@
   gap: var(--sp-4);
   height: 28px;
   padding: 0 var(--sp-12);
-  border: var(--hairline) solid var(--border-strong);
+  border: var(--hairline) solid var(--text-faint);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
@@ -223,13 +234,14 @@
 }
 
 .primary {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--on-accent);
+  background: var(--text);
+  border-color: var(--text);
+  color: var(--bg);
+  font-weight: var(--fw-medium);
 }
 
 .primary:hover:not(:disabled) {
-  background: var(--accent-strong);
+  background: var(--text-muted);
 }
 
 .notice,
@@ -239,7 +251,10 @@
 }
 
 .notice {
-  background: var(--accent-soft);
+  border: var(--hairline) solid var(--border-strong);
+  border-left: var(--accent-tick) solid var(--text);
+  border-radius: 0;
+  background: var(--surface);
   color: var(--text);
 }
 
@@ -262,7 +277,7 @@
 .empty {
   padding: var(--sp-12) var(--sp-16);
   border: var(--hairline) dashed var(--border-strong);
-  border-radius: var(--radius-panel);
+  border-radius: var(--radius-frame);
   color: var(--text-muted);
 }
 

@@ -1,7 +1,7 @@
 // Home (PRD §22): project list with search and recents, new project, import package, links. Shown in the
 // editor's place when no project is open, or on demand from the top bar. Reads stored projects through the
 // session (./store/session.ts); it never computes a weight.
-import { FileBox, Search, Trash2 } from 'lucide-react';
+import { Search, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { t } from '../app/i18n';
 import type { ProjectSummary } from '../store/db';
@@ -27,12 +27,15 @@ const countText = (n: number) => (n === 1 ? t('home.equipment.one') : t('home.eq
 
 function ProjectRow({
   project,
+  no,
   isOpen,
   now,
   onOpen,
   onDeleted,
 }: {
   project: ProjectSummary;
+  /** Position in the register, from 1. */
+  no: number;
   isOpen: boolean;
   /** Clock the list was loaded at, ms. */
   now: number;
@@ -48,9 +51,13 @@ function ProjectRow({
         aria-label={t('home.open', { name: project.name })}
         onClick={() => onOpen(project)}
       >
-        <FileBox aria-hidden="true" />
-        <span className={styles.rowName}>{project.name}</span>
-        {isOpen && <span className={styles.badge}>{t('home.openNow')}</span>}
+        <span className={styles.rowNo} aria-hidden="true">
+          {String(no).padStart(2, '0')}
+        </span>
+        <span className={styles.rowTitle}>
+          <span className={styles.rowName}>{project.name}</span>
+          {isOpen && <span className={styles.badge}>{t('home.openNow')}</span>}
+        </span>
         <span className={styles.rowMeta}>{countText(project.equipmentCount)}</span>
         <span className={styles.rowMeta}>{age(project.updatedAt, now)}</span>
       </button>
@@ -127,14 +134,21 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
   const recents = searching ? [] : recentProjects(filtered);
   const rest = searching ? filtered : filtered.slice(recents.length);
 
-  const renderList = (list: ProjectSummary[], label: string) => (
+  const renderList = (list: ProjectSummary[], label: string, first: number) => (
     <section className={styles.section} aria-label={label}>
       <h2 className={styles.heading}>{label}</h2>
+      <div className={styles.head} aria-hidden="true">
+        <span>{t('home.col.no')}</span>
+        <span>{t('home.col.project')}</span>
+        <span className={styles.headRight}>{t('home.col.equipment')}</span>
+        <span className={styles.headRight}>{t('home.col.revised')}</span>
+      </div>
       <ul className={styles.list}>
-        {list.map((p) => (
+        {list.map((p, i) => (
           <ProjectRow
             key={p.id}
             project={p}
+            no={first + i}
             isOpen={openDoc?.id === p.id}
             now={loadedAt}
             onOpen={(x) => void open(x)}
@@ -149,8 +163,22 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
     <main className={`${styles.home} ${className ?? ''}`} aria-label={t('home.main')}>
       <div className={styles.inner}>
         <div className={styles.header}>
-          <h1 className={styles.title}>{t('home.title')}</h1>
-          <p className={styles.tagline}>{t('home.tagline')}</p>
+          <div className={styles.titleBlock}>
+            <div className={`${styles.cell} ${styles.cellTitle}`}>
+              <span className="label">{t('home.register')}</span>
+              <h1 className={styles.title}>{t('home.title')}</h1>
+            </div>
+            <div className={`${styles.cell} ${styles.cellGrow}`}>
+              <span className="label">{t('home.stored')}</span>
+              <p className={styles.tagline}>{t('home.tagline')}</p>
+            </div>
+            <div className={styles.cell}>
+              <span className="label">{t('home.projects')}</span>
+              <span className={`${styles.count} mono`}>
+                {projects === null ? '—' : String(projects.length).padStart(2, '0')}
+              </span>
+            </div>
+          </div>
           <div className={styles.actions}>
             <NewProjectButton />
             <ImportPackageButton />
@@ -203,15 +231,16 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
         {projects === null ? (
           <p className={styles.muted}>{t('home.loading')}</p>
         ) : projects.length === 0 ? (
-          <p className={styles.muted}>
+          <p className={styles.note}>
             {t('home.none')} {t('home.firstRun')}
           </p>
         ) : filtered.length === 0 ? (
           <p className={styles.muted}>{t('home.noMatch', { query: query.trim() })}</p>
         ) : (
           <>
-            {recents.length > 0 && renderList(recents, t('home.recent'))}
-            {rest.length > 0 && renderList(rest, searching ? t('home.results') : t('home.all'))}
+            {recents.length > 0 && renderList(recents, t('home.recent'), 1)}
+            {rest.length > 0 &&
+              renderList(rest, searching ? t('home.results') : t('home.all'), recents.length + 1)}
           </>
         )}
 

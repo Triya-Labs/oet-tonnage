@@ -9,7 +9,7 @@
   gap: var(--sp-12);
   padding: var(--sp-8) var(--sp-8) var(--sp-8) var(--sp-16);
   background: var(--surface-raised);
-  border: var(--hairline) solid var(--border);
+  border: var(--hairline) solid var(--border-strong);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-popover);
   font-size: var(--fs-13);
@@ -25,18 +25,18 @@
 }
 
 .primary {
-  background: var(--accent);
-  color: var(--on-accent);
+  background: var(--text);
+  color: var(--bg);
   border: 0;
 }
 
 .primary:hover {
-  background: var(--accent-strong);
+  background: var(--text-muted);
 }
 
 .secondary {
-  background: transparent;
-  border: var(--hairline) solid var(--border);
+  background: var(--surface);
+  border: var(--hairline) solid var(--text-faint);
 }
 
 .secondary:hover {

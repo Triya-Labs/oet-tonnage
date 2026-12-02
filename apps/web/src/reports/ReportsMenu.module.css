@@ -6,9 +6,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-8);
-  height: 32px;
+  height: 30px;
   padding: 0 var(--sp-12);
-  border: var(--hairline) solid var(--border);
+  border: var(--hairline) solid var(--border-strong);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
@@ -23,7 +23,7 @@
 
 .trigger:hover:not(:disabled) {
   background: var(--surface-hover);
-  border-color: var(--border-strong);
+  border-color: var(--text-faint);
 }
 
 .trigger:disabled {
@@ -45,7 +45,7 @@
   z-index: var(--z-banner);
   width: 280px;
   padding: var(--sp-4) 0;
-  border: var(--hairline) solid var(--border);
+  border: var(--hairline) solid var(--border-strong);
   border-radius: var(--radius-panel);
   background: var(--surface-raised);
   box-shadow: var(--shadow-popover);
@@ -59,9 +59,12 @@
 
 .heading {
   padding: var(--sp-8) var(--sp-12) var(--sp-4);
-  color: var(--text-muted);
-  font-size: var(--fs-12);
-  font-weight: var(--fw-semibold);
+  color: var(--text-faint);
+  font-size: var(--fs-label);
+  font-weight: var(--label-weight);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-tracking);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -87,6 +90,8 @@
 .item:hover:not(:disabled),
 .item:focus-visible {
   background: var(--surface-hover);
+  /* The ink tick of a schedule's current row. */
+  box-shadow: inset var(--accent-tick) 0 0 var(--text);
 }
 
 .item:focus-visible {
@@ -130,7 +135,7 @@
   height: 14px;
   margin: 0 var(--sp-8) -2px 0;
   border: var(--hairline) solid var(--border-strong);
-  border-radius: 3px;
+  border-radius: var(--radius-control);
   background: var(--surface);
   vertical-align: baseline;
 }

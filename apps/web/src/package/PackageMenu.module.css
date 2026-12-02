@@ -6,9 +6,9 @@
   display: inline-flex;
   align-items: center;
   gap: var(--sp-8);
-  height: 32px;
+  height: 30px;
   padding: 0 var(--sp-12);
-  border: var(--hairline) solid var(--border);
+  border: var(--hairline) solid var(--border-strong);
   border-radius: var(--radius-control);
   background: var(--surface);
   color: var(--text);
@@ -22,7 +22,7 @@
 .trigger:hover,
 .trigger[aria-expanded='true'] {
   background: var(--surface-hover);
-  border-color: var(--border-strong);
+  border-color: var(--text-faint);
 }
 
 .trigger svg {
@@ -46,18 +46,18 @@
   flex-direction: column;
   min-width: 220px;
   max-width: 320px;
-  padding: var(--sp-4);
+  padding: var(--sp-4) 0;
   background: var(--surface-raised);
-  border: var(--hairline) solid var(--border);
+  border: var(--hairline) solid var(--border-strong);
   border-radius: var(--radius-panel);
   box-shadow: var(--shadow-popover);
 }
 
 .item {
-  height: 32px;
+  height: var(--row-comfortable);
   padding: 0 var(--sp-12);
   border: 0;
-  border-radius: var(--radius-control);
+  border-radius: 0;
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -70,10 +70,14 @@
 .item:focus-visible {
   background: var(--surface-hover);
   outline: none;
+  /* The ink tick of a schedule's current row. */
+  box-shadow: inset var(--accent-tick) 0 0 var(--text);
 }
 
 .item:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--focus-ring);
+  box-shadow:
+    inset var(--accent-tick) 0 0 var(--text),
+    inset 0 0 0 var(--focus-outline) var(--focus-ring);
 }
 
 .item:disabled {
