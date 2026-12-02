@@ -171,6 +171,7 @@
   --maturity-detailed: #5fd3b8;
   --maturity-vendor: #c3a6f5;
   color-scheme: dark;
+  color: var(--text);
   border-left-color: var(--display-line);
   box-shadow: inset 1px 0 0 var(--display-line);
 }
@@ -212,4 +213,13 @@
 /* The sketch frame is bezelled in the display's rule colour, not bright ink. */
 :root[data-style='instrument'] [data-ui='live-panel'] .sk-frame {
   border-color: var(--display-rule);
+}
+
+/* ---- Dialogs, tour card and menus: raised sheets, not ink frames ---- */
+
+:root[data-style='instrument'] :is(dialog, [data-testid='tour-card']) {
+  border-color: var(--border-strong);
+  box-shadow:
+    var(--shadow-popover),
+    inset 0 1px 0 var(--hi);
 }
