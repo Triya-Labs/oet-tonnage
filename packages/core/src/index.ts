@@ -712,6 +712,25 @@ export {
   type TankReportOptions,
   type TankReportWindGirder,
 } from './outputs/index';
+
+// ── helper/: quick-thickness helper, S lookup (docs/KERNEL.md §20, PRD §15, ADR-0088) ─────────────────────
+export {
+  HELPER_MIN_THICKNESS_MM,
+  STRESS_DATASET,
+  allowableStress,
+  applyThicknessHelper,
+  quickThickness,
+  stressSpecs,
+  thicknessHelperGeometry,
+  type AllowableStress,
+  type HelperComponent,
+  type ThicknessHelperGeometry,
+  type ThicknessHelperInput,
+  type ThicknessHelperOptions,
+  type ThicknessHelperResult,
+  type ThicknessHelperStress,
+} from './helper/index';
+
 // Cost estimate from a rate card (KERNEL §19.6, ADR-0090).
 export {
   COST_BUNDLE_CLASS,

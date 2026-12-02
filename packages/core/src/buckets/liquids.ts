@@ -83,6 +83,11 @@ export interface LiquidContext {
    * `liquid.side-default`. Omitted: such a liquid fills the whole vessel.
    */
   defaultSide?: LiquidSide | undefined;
+  /**
+   * A silo (ADR-0084): the operating "liquid" is a stored bulk material, its density the bulk density. Same
+   * volumes and buckets; the lines and diagnostics say "Stored material" instead of "Operating liquid".
+   */
+  storedMaterial?: boolean | undefined;
 }
 
 export interface LiquidLinesResult {
@@ -262,6 +267,8 @@ function clampLevel(
  * flagged `installedDuringTest` in the same compartment, each × its submerged fraction at the level.
  * `levelPct` p is the level `min + p · (max − min)` of the compartment range; no level means full (info
  * diagnostic); an exchanger liquid with neither side nor element goes to `ctx.defaultSide` (info); a level outside the range is clamped (warning); a missing compartment skips the spec (error).
+ * Label `Operating liquid[ (<spec label>)], <where>, <density> kg/m³, <level>`; with `ctx.storedMaterial` (a silo,
+ * ADR-0084) `Stored material[ (<spec label>)], …`, the density being the bulk density.
  * Volumes m³, levels mm, densities kg/m³.
  */
 export function operatingLiquidLines(liquids: readonly LiquidSpec[], ctx: LiquidContext): LiquidLinesResult {
@@ -304,7 +311,9 @@ export function operatingLiquidLines(liquids: readonly LiquidSpec[], ctx: Liquid
       diagnostics.push({
         severity: 'info',
         code: 'liquid.level-missing',
-        message: 'No liquid level given; the compartment is taken as full.',
+        message: ctx.storedMaterial
+          ? 'No fill level given; the compartment is taken as full of stored material.'
+          : 'No liquid level given; the compartment is taken as full.',
         sourceId: ctx.equipmentId,
         path: base,
       });
@@ -317,7 +326,7 @@ export function operatingLiquidLines(liquids: readonly LiquidSpec[], ctx: Liquid
       id,
       source: 'liquid',
       sourceId: ctx.equipmentId,
-      label: `Operating liquid, ${at}, ${fmtDim(spec.density)} kg/m³, ${levelText}`,
+      label: `${ctx.storedMaterial ? 'Stored material' : 'Operating liquid'}${spec.label === undefined ? '' : ` (${spec.label})`}, ${at}, ${fmtDim(spec.density)} kg/m³, ${levelText}`,
       category: 'liquid',
       primitives: volumePrimitives(
         id,

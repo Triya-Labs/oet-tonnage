@@ -451,6 +451,8 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       ),
       testSides,
       defaultSide: testSides?.[0],
+      // A silo stores a bulk material: same volumes, "Stored material" lines (ADR-0084).
+      storedMaterial: equipment.type === 'silo',
     };
     const parts = [];
     if (compartments) parts.push(operatingLiquidLines(equipment.liquids, liquidCtx));
