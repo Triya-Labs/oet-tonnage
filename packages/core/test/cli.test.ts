@@ -765,4 +765,43 @@ describe('shipped reference cases', () => {
     expect(kg('test-water:site')).toBeCloseTo(3769729.882, 1);
     expect(r.lines.some((l) => tail(l.id).startsWith('test-water:shop'))).toBe(false);
   });
+
+  // Sphere case (M7 item 1, TESTING §2), worked in sphere-storage/README.md and repeated by its hand_calc.py
+  // (plain Python from KERNEL §2.2, §4.1, §8). Liquid and water dominate operating (±2.95 t) and site hydro
+  // (±5.35 t), so the lines are pinned here:
+  //   columns 8 × ISHB 450 87.2 kg/m × 8.540 m = 5957.504 kg
+  //   bracing chord 2 × 6040 × sin 22.5° = 4622.8159, h = 8540 − 2311.4079 = 6228.5921, diagonal 7756.6607 mm;
+  //     16 × ISA 100X100X10 14.9 kg/m × 7.7566607 m = 1849.188 kg
+  //   liquid level 40 + 0.85 × 12 000 = 10 240 (y 10 200): π × 10 200² × 7800/3 = 849.8134 m³ × 500 = 424 906.690 kg
+  //   site test π × 12³/6 = 904.7787 m³ × 1000 = 904 778.684 kg
+  it('sphere-storage passes ref, and the lines below its hydro tolerance match the hand calculation', () => {
+    const c = capture();
+    expect(run(['ref', join(ROOT, 'sphere-storage')], c.io), c.err.join('\n')).toBe(0);
+    const r = evaluated('sphere-storage');
+    expect(r.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+    const kg = (id: string) => r.lines.find((l) => tail(l.id) === id)?.finishedKg;
+    expect(kg('sphere:columns')).toBeCloseTo(5957.504, 2);
+    expect(kg('sphere:bracing')).toBeCloseTo(1849.188, 2);
+    expect(kg('liquid:0')).toBeCloseTo(424906.69, 1);
+    expect(kg('test-water:site')).toBeCloseTo(904778.684, 1);
+    expect(r.lines.some((l) => tail(l.id).startsWith('test-water:shop'))).toBe(false);
+  });
+
+  // Silo case (M7 item 2, TESTING §2), worked in silo-hopper/README.md and repeated by its hand_calc.py (plain
+  // Python from KERNEL §1, §2, §8). Steel 9956.662 kg + 10 % → fabrication = empty = shop hydro 10 952.33 kg. The
+  // stored material and test water dominate operating and site hydro, so the hopper volume is pinned line by line:
+  //   hopper 60°, ID 400 → 4000: H = 1800 tan 60° = 3117.6915 mm; V = π × 3.1176915 × (0.04 + 0.4 + 4)/3 = 14.495885 m³
+  //   stored, level 10 000 from the outlet: 14.495885 + π × 2² × (10 − 3.1176915) = 100.981524 m³ × 1200 = 121 177.829 kg
+  //   site test, full: 14.495885 + π × 2² × 8 = 115.026849 m³ × 1000 = 115 026.849 kg
+  it('silo-hopper passes ref; the stored material is labelled and its hopper volume matches the hand calculation', () => {
+    const c = capture();
+    expect(run(['ref', join(ROOT, 'silo-hopper')], c.io), c.err.join('\n')).toBe(0);
+    const r = evaluated('silo-hopper');
+    expect(r.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+    const stored = r.lines.find((l) => tail(l.id) === 'liquid:0');
+    expect(stored?.label).toBe('Stored material (Bulk solid), whole vessel, 1200 kg/m³, level 10000 mm');
+    expect(stored?.finishedKg).toBeCloseTo(121177.829, 2);
+    expect(r.lines.find((l) => tail(l.id) === 'test-water:site')?.finishedKg).toBeCloseTo(115026.849, 2);
+    expect(r.lines.some((l) => tail(l.id).startsWith('test-water:shop'))).toBe(false);
+  });
 });

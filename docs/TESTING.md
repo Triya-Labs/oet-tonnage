@@ -28,9 +28,10 @@ Required set (create as the builders land):
 | `exchanger-beu` | 700 ID shell, 19.05 × 2.11 × 6000 U-tubes, 30° pitch 25.4, 4 passes, estimated tube count | hand calculation (the layout of KERNEL §6.2 re-written in `tube_layout.py`) + tube count vs published count table in its README (the ±2 % check itself is issue #102) |
 | `exchanger-aes` | floating head with backing ring, segmental baffles 25 % cut, datasheet tube count and OTL | hand calculation |
 | `tank-api650-cone` | 20 m D × 12 m H, 5 courses, supported cone roof, wind girder, spiral stair | hand calculation (`hand_calc.py`); the lines below the hydro buckets' tolerance (access steel, column displacement, liquid and test water) are also checked line by line in `packages/core/test/cli.test.ts` |
+| `custom-lump` | Custom equipment (air cooler AC-101): a lump weight per bucket at maturity datasheet | hand calculation (`hand_calc.py`: lump × 1.18) |
 | `reactor-internals` | 4000 ID with internal dome (R 8000, 2000 hole), packing support ring, vortex breaker — custom parts | hand calculation (exercises revolve + expressions + lookup tables) |
-| `sphere-storage` | 12 m sphere on 8 legs | hand calculation |
-| `silo-hopper` | cylinder + 60° cone, legs | hand calculation |
+| `sphere-storage` | 12 m ID × 40 sphere on 8 ISHB 450 columns with X-bracing in every bay, LPG-like liquid to 85 %, site test full | hand calculation (`hand_calc.py`); columns, bracing, liquid and test-water lines are also checked line by line in `packages/core/test/cli.test.ts` |
+| `silo-hopper` | cylinder + 60° hopper cone, flat roof, legs, stored bulk solid | hand calculation (`hand_calc.py`); the stored-material and test-water lines are also checked in `packages/core/test/cli.test.ts` |
 
 Tolerance: ±0.5 % on modelled weights (these are deterministic formulas), ±2 % on tube count estimate vs published tables. Community-contributed real items go in `reference-cases/community/<slug>/` with `expected.json` from as-built weights and a looser tolerance (±3 % at Detailed).
 

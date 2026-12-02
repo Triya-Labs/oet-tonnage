@@ -24,8 +24,8 @@ import {
 // ── Shared pieces ───────────────────────────────────────────────────────────────────────────────
 
 /**
- * Operating liquid (PRD §8.3). Level from the bottom tangent line in mm, or as a fraction of the
- * inside height/diameter; at most one of the two. `side` is for exchangers.
+ * Operating liquid (PRD §8.3), or a silo's stored bulk material (ADR-0084). Level from the bottom tangent line
+ * in mm, or as a fraction of the inside height/diameter; at most one of the two. `side` is for exchangers.
  */
 export const LiquidSpecSchema = z
   .object({
@@ -34,6 +34,11 @@ export const LiquidSpecSchema = z
     levelPct: FractionSchema.optional(),
     density: NonNegSchema,
     elementId: IdSchema.optional(),
+    /**
+     * What is stored, e.g. `Crude` or `Cement`; printed in the line label. A silo's liquid is a stored bulk
+     * material whose `density` is its bulk density (ADR-0084).
+     */
+    label: LabelSchema.optional(),
   })
   .refine((l) => l.levelMm === undefined || l.levelPct === undefined, 'Give levelMm or levelPct, not both');
 export type LiquidSpec = z.infer<typeof LiquidSpecSchema>;
@@ -118,7 +123,37 @@ const vesselFields = {
   elements: z.array(ElementSchema),
 };
 
-export const VesselBodySchema = z.object({ kind: z.literal('vessel'), ...vesselFields });
+/**
+ * Columns and bracing of a storage sphere (KERNEL §4.1, ADR-0083): `count` vertical columns of one section, their
+ * centrelines on the sphere's outside radius, from the base plates to the equator; X-bracing of two diagonals in
+ * each braced bay between neighbouring columns. Counts and lengths are user inputs; omitted lengths come from the
+ * geometry rule of KERNEL §4.1.
+ */
+export const SphereSupportsSchema = z.object({
+  /** Height of the sphere centre (equator) above the column bases, mm. */
+  equatorHeight: PositiveSchema,
+  /** `sectionId` = section.* designation; `length` each, mm; omitted → `equatorHeight`. */
+  columns: z.object({ sectionId: RefSchema, count: CountSchema, length: PositiveSchema.optional() }),
+  bracing: z
+    .object({
+      sectionId: RefSchema,
+      /** Braced bays (two diagonals each); omitted → every bay (the column count). */
+      bays: CountSchema.optional(),
+      /** Vertical extent of each diagonal, mm; omitted → equator height − half the bay chord. */
+      height: PositiveSchema.optional(),
+      /** Length of each diagonal, mm; omitted → √(chord² + height²). */
+      length: PositiveSchema.optional(),
+    })
+    .optional(),
+});
+export type SphereSupports = z.infer<typeof SphereSupportsSchema>;
+
+export const VesselBodySchema = z.object({
+  kind: z.literal('vessel'),
+  ...vesselFields,
+  /** Storage sphere columns and bracing (equipment type `sphere`, ADR-0083); additive, optional. */
+  sphere: SphereSupportsSchema.optional(),
+});
 export type VesselBody = z.infer<typeof VesselBodySchema>;
 
 export const ExchangerBodySchema = z.object({

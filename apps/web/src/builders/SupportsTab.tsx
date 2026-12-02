@@ -10,6 +10,8 @@ import { newId, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { defaultSupportPart, newSupport, supportColumns, supportDiagnostics, supportLines } from './supports';
 import { partChoices } from '../library/available';
+import { hasSpherePanel } from './sphere';
+import { SphereSupportsPanel } from './SphereSupportsPanel';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `supports:${c.rowId}:${c.columnId}` : undefined;
@@ -53,7 +55,7 @@ export function SupportsTab({
     [doc.unitSystem, doc.settings.rounding, parts, elements, lines, kernel],
   );
 
-  return (
+  const table = (
     <EditableTable<SupportItem>
       label={t('supports.label')}
       columns={columns}
@@ -69,5 +71,13 @@ export function SupportsTab({
       highlightRowId={hovered}
       onRowHover={setHovered}
     />
+  );
+  // A storage sphere's columns and bracing are body fields (ADR-0083), edited above the support parts.
+  if (!hasSpherePanel(equipment)) return table;
+  return (
+    <>
+      <SphereSupportsPanel doc={doc} equipment={equipment} result={result} />
+      {table}
+    </>
   );
 }

@@ -15,6 +15,7 @@ import { canRedo, canUndo, commit, createHistory, redo, undo, type History } fro
 /** Equipment editor tabs (PRD §22), in display order. */
 export const EDITOR_TABS = [
   'elements',
+  'custom',
   'exchanger',
   'tank',
   'nozzles',
@@ -34,9 +35,11 @@ export type EditorTab = (typeof EDITOR_TABS)[number];
  */
 export const tabsFor = (equipment: Equipment | null | undefined): readonly EditorTab[] => {
   const kind = equipment?.body.kind;
-  if (kind === 'tank')
-    return ['tank', ...EDITOR_TABS.filter((tab) => !['elements', 'exchanger', 'tank'].includes(tab))];
-  return EDITOR_TABS.filter((tab) => tab !== 'tank' && (kind === 'exchanger' || tab !== 'exchanger'));
+  const rest = EDITOR_TABS.filter((tab) => !['elements', 'exchanger', 'tank', 'custom'].includes(tab));
+  if (kind === 'tank') return ['tank', ...rest];
+  // A custom body has no element stack: the Lump weights tab stands where Elements would (ADR-0081).
+  if (kind === 'custom') return ['custom', ...rest];
+  return ['elements', ...(kind === 'exchanger' ? (['exchanger'] as const) : []), ...rest];
 };
 
 /** List sections of an equipment that the section tabs edit as whole row arrays. */

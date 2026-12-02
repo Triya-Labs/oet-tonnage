@@ -177,9 +177,11 @@ describe('workbench wired to the project store', () => {
     });
     const tabs = screen.getByRole('tablist', { name: 'Equipment sections' });
     expect(within(tabs).getAllByRole('tab')).toHaveLength(9);
-    const elements = within(tabs).getByRole('tab', { name: 'Elements' });
-    expect(elements.getAttribute('aria-selected')).toBe('true');
-    fireEvent.keyDown(elements, { key: 'ArrowRight' });
+    // A blank equipment has a custom body: the Lump weights tab stands where Elements would (ADR-0081).
+    const lumps = within(tabs).getByRole('tab', { name: 'Lump weights' });
+    expect(lumps.getAttribute('aria-selected')).toBe('true');
+    expect(within(tabs).queryByRole('tab', { name: 'Elements' })).toBeNull();
+    fireEvent.keyDown(lumps, { key: 'ArrowRight' });
     expect(within(tabs).getByRole('tab', { name: 'Nozzles' }).getAttribute('aria-selected')).toBe('true');
     fireEvent.keyDown(tabs, { key: 'End' });
     expect(within(tabs).getByRole('tab', { name: 'Settings' }).getAttribute('aria-selected')).toBe('true');

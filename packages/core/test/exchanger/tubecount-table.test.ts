@@ -1,6 +1,6 @@
 // The tube layout against the published tube-count table `tubecount.ch330` (ADR-0061, ADR-0065, issue #90).
-// Regression guard, NOT the ROADMAP M5 acceptance (±2 % on every row, not met; decision in issue #102): it pins
-// how close the layout is today, pass count by pass count, so a change that makes it worse fails here.
+// ROADMAP M5 tube-count acceptance, as restated by the maintainer on 2026-12-02 (#102): the layout stays at least
+// as close to the table as measured in ADR-0065, pass count by pass count (±2 % on every row is not reachable).
 // Rows: only those with a printed OTL (page 1, shells 8.07–19¼ in); the table's triangles are drawn at 30°, its
 // squares at 90°; lane 16 mm (DEFAULT_TUBE_LAYOUT). Error = drawn holes / published count − 1.
 import { readFileSync } from 'node:fs';
@@ -41,7 +41,7 @@ function errors(passes: number): number[] {
     });
 }
 
-describe('tube layout vs tubecount.ch330 (regression guard, ADR-0065)', () => {
+describe('tube layout vs tubecount.ch330 (M5 acceptance, ADR-0065, #102)', () => {
   it('uses the 197 rows with a printed OTL', () => {
     expect(printed.length).toBe(197);
   });

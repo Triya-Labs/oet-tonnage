@@ -13,7 +13,7 @@ Order is deliberate: the kernel and datasets first so that the data model never 
 | M2 Datasets | Complete | Maintainer spot-check ticks are deferred to the later verification pass; rows carry honest `verifiedBy` values. |
 | M3 Vessel builder end-to-end | Complete | Cloudflare Pages setup (project, secrets, DNS) is deferred to the end of the roadmap; deploy code is merged (ADR-0044). |
 | M4 Custom parts and packs | Complete | Acceptance: `reactor-internals` passes from a package authored in the UI (`apps/web/e2e/reactor-internals.spec.ts`, ADR-0054); an installed pack overrides support defaults (`apps/web/e2e/packs.spec.ts`, ADR-0053). `pnpm check` green on `main`. |
-| M5 Exchanger builder | All items merged, acceptance pending #102 | Both reference cases (`exchanger-beu`, `exchanger-aes`) pass and `pnpm check` is green on `main`. The tube-count acceptance (±2 % of every published row) is not reachable from the published table; the replacement rule is the maintainer's decision in #102. |
+| M5 Exchanger builder | Complete | Both reference cases (`exchanger-beu`, `exchanger-aes`) pass and `pnpm check` is green on `main`. Tube-count acceptance restated to the accuracy measured in ADR-0065, accepted by the maintainer 2026-12-02 (#102). |
 | M6 Tank builder | Complete | Acceptance: `tank-api650-cone` passes (`pnpm test:ref`, ADR-0075 liquids, hand calculation in `reference-cases/tank-api650-cone/hand_calc.py`); the tank PDF renders the roof, structure and access sections (`TankReport`, ADR-0079; `apps/web/e2e/tank-report.spec.ts`, `reports/tank-tables.test.ts`). `pnpm check` green on `main`. |
 | M7 Templates, helper, costing, diff | Not started | |
 | M8 Polish and release 1.0 | Not started | |
@@ -88,7 +88,7 @@ Acceptance: reference case passes from a package authored in the UI; a pack inst
 
 Items: TEMA selector and default stack; tube count estimator + layout generator + preview; tubesheets with hole deduction; baffles (4 types); tie rods, partitions, impingement, longitudinal baffle; floating head/backing ring/expansion joint parts; bundle weight; side-wise liquids and hydrotest; `exchanger-beu`, `exchanger-aes` cases; kettle template.
 
-Acceptance: both reference cases pass; tube count within ±2 % of published table rows in fixtures.
+Acceptance: both reference cases pass; tube count against the published table rows with a printed OTL (`tubecount.ch330`) at least as close as measured in ADR-0065 (rows within ±2 % and mean error per pass count: 1 pass 19/42, −0.1 %; 2: 22/41, +0.7 %; 4: 11/41, +2.2 %; 6: 8/40, −5.9 %; 8: 6/33, −6.1 %), checked by `packages/core/test/exchanger/tubecount-table.test.ts`. Accepted by the maintainer on 2026-12-02 (#102) in place of the original "within ±2 % of published table rows", which the table's own scatter makes unreachable.
 
 ## M6 — Tank builder
 

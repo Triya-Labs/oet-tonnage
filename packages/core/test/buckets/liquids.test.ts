@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest';
 import {
   DEFAULT_RULE_MATRIX,
   LineItemSchema,
+  LiquidSpecSchema,
   bucketTotals,
   lineDisplacementM3,
   operatingLiquidLines,
@@ -122,6 +123,42 @@ describe('operatingLiquidLines: partialVolume(level) × density − displacement
     // V = π · 1500/1000 = 4.712 388 98 m³; × 850 = 4005.530 633 kg
     expectClose(lineKg(l), 1.5 * PI * 850);
     expectClose(lineKg(l), 4005.530633);
+  });
+
+  it('line label: "Operating liquid" by default; the spec label names the liquid', () => {
+    const r = operatingLiquidLines(
+      [
+        { levelMm: 1500, density: 850 },
+        { levelMm: 1500, density: 850, label: 'Crude' },
+      ],
+      ctx(),
+    );
+    expect(r.lines[0]!.label).toBe('Operating liquid, whole vessel, 850 kg/m³, level 1500 mm');
+    expect(r.lines[1]!.label).toBe('Operating liquid (Crude), whole vessel, 850 kg/m³, level 1500 mm');
+  });
+
+  it('stored material (silo, ADR-0084): same volume × bulk density, "Stored material" label, category liquid', () => {
+    const r = operatingLiquidLines(
+      [{ levelMm: 1500, density: 1200, label: 'Cement' }, { density: 800 }],
+      ctx({ storedMaterial: true }),
+    );
+    const [a, b] = r.lines;
+    expect(a!.label).toBe('Stored material (Cement), whole vessel, 1200 kg/m³, level 1500 mm');
+    expect(a!.category).toBe('liquid');
+    // V = π · 1.5 = 4.712 388 98 m³; × 1200 kg/m³ bulk density = 5654.866 776 kg
+    expectClose(lineKg(a!), 5654.866776);
+    expect(b!.label).toBe('Stored material, whole vessel, 800 kg/m³, full');
+    // full 3π = 9.424 777 96 m³ × 800 = 7539.822 369 kg; the diagnostic says "stored material", not "liquid"
+    expectClose(lineKg(b!), 7539.822369);
+    const missing = r.diagnostics.find((d) => d.code === 'liquid.level-missing');
+    expect(missing?.message).toBe(
+      'No fill level given; the compartment is taken as full of stored material.',
+    );
+  });
+
+  it('a blank spec label is refused by the schema', () => {
+    expect(LiquidSpecSchema.safeParse({ density: 800, label: '' }).success).toBe(false);
+    expect(LiquidSpecSchema.safeParse({ density: 800, label: 'Fly ash' }).success).toBe(true);
   });
 
   it('level as a fraction of the level range: 0.5 × 3000 = 1500 mm, same mass', () => {

@@ -97,7 +97,8 @@ export function dishOutline(g: HeadGeometry): OutlinePoint[] {
  * in stack order (ADR-0022). Datum z = 0: the tangent line of the first element if it is a head (its dish
  * below, its straight flange above), else the start of the first element. Skirts listed before the first
  * other element hang below the datum, the nearest ending at z = 0 (the skirt-to-head weld is taken at the
- * bottom tangent line); later skirts are stacked like any element. A head after the first element faces +z
+ * bottom tangent line), or at the top of that element when it is a cone widening upwards (a hopper, whose skirt
+ * is welded at the cone-to-shell junction, ADR-0084); later skirts are stacked like any element. A head after the first element faces +z
  * (straight flange, then dish). Lengths: shell/spool/cone/skirt/girth flange `length` (absent → 0), head
  * straight flange + outside depth (depth + t), sphere shell its OD. Radii are outside radii. Mm throughout.
  */
@@ -138,9 +139,17 @@ export function bodyLayout(
     };
   };
 
-  // Skirts before the first other element: downward from the datum, nearest first.
+  // Skirts before the first other element: downward from the datum, nearest first. When that element is a
+  // cone widening upwards (a silo hopper, ADR-0084), the skirt is welded at the cone-to-shell junction and
+  // surrounds the hopper: the nearest skirt ends at the cone's top instead of the datum.
   const leading = firstOther < 0 ? body.elements.length : firstOther;
-  let below = 0;
+  const firstEl = firstOther < 0 ? undefined : body.elements[firstOther];
+  const hopper =
+    leading > 0 &&
+    firstEl?.type === 'cone' &&
+    firstEl.diameter2 !== undefined &&
+    firstEl.diameter2 > firstEl.diameter;
+  let below = hopper ? pos(firstEl.length) : 0;
   for (let i = leading - 1; i >= 0; i--) {
     const e = body.elements[i]!;
     const L = pos(e.length);

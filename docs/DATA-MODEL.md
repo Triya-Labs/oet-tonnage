@@ -143,6 +143,15 @@ interface VesselBody {
   kind: 'vessel';                      // discriminator (ADR-0010)
   orientation: 'vertical' | 'horizontal';
   elements: Element[];                 // ordered bottom→top or left→right
+  sphere?: SphereSupports;             // storage sphere columns and bracing (KERNEL §4.1, ADR-0083)
+}
+
+interface SphereSupports {
+  equatorHeight: number;                                // mm, sphere centre above the column bases
+  columns: { sectionId: string; count: number; length?: number };   // section.* designation; length each, omitted → equatorHeight
+  bracing?: { sectionId: string; bays?: number; height?: number; length?: number };
+                                                        // X per bay (2 diagonals); bays ?? column count; height ?? H_e − chord/2;
+                                                        // length each ?? √(chord² + height²)
 }
 
 type ElementType =
@@ -262,7 +271,9 @@ interface InsulationLayer { id: string; elementIds: string[]; kind: 'hot' | 'col
                             tankSurfaces?: ('shell' | 'roof')[] }   // tank bodies only (no element ids): omitted → shell and roof (KERNEL §7.10, ADR-0076)
 interface LiningLayer     { id: string; elementIds: string[]; thickness?: number; density?: number; kgPerM2?: number; materialSpecId?: string }
 interface AttachmentItem  { id: string; part?: PartInstance; loose?: { description: string; kg: number; bucket: 'operating' | 'empty' } } // exactly one
-interface LiquidSpec      { side?: 'shell' | 'tube'; levelMm?: number; levelPct?: number; density: number; elementId?: string } // levelMm xor levelPct
+interface LiquidSpec      { side?: 'shell' | 'tube'; levelMm?: number; levelPct?: number; density: number; elementId?: string;
+                            label?: string }   // levelMm xor levelPct; label = what is stored ("Crude", "Cement"), in the line label;
+                                               // a silo's liquid is its stored bulk material, density = bulk density (ADR-0084)
 // NozzleRow.pad: omitted → pad by the project pad rule; false → no pad; object → pad with those overrides.
 ```
 
