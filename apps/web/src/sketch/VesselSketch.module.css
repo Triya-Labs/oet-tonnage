@@ -195,3 +195,19 @@
 .shape[data-plan-part='plan-edge'][data-hovered='true'] {
   fill: var(--accent-soft);
 }
+
+/* Jackets (ADR-0086): an open dashed outline round the vessel; the row's hover lights it like a nozzle. */
+.jacket {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.25;
+  stroke-dasharray: 4 3;
+  stroke-linejoin: round;
+  transition: stroke var(--dur-fast) var(--ease-out);
+}
+
+.jacket[data-hovered='true'] {
+  stroke: var(--accent);
+  stroke-dasharray: none;
+  stroke-width: 2;
+}

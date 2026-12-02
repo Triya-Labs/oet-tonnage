@@ -8,6 +8,7 @@ import {
 import { useMemo } from 'react';
 import { t, type StringKey } from '../app/i18n';
 import { TankSketch } from '../sketch/TankSketch';
+import { jacketMarks } from '../sketch/jacket';
 import { VesselSketch } from '../sketch/VesselSketch';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { selectDoc, selectEquipment, useProjectStore } from '../store/project';
@@ -37,6 +38,13 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
   const layout = useMemo(
     () =>
       stack && stack.elements.length > 0 ? bodyLayout(stack, { plateSeriesMm: plateSeriesMm ?? [] }) : null,
+    [stack, plateSeriesMm],
+  );
+  const jackets = useMemo(
+    () =>
+      stack?.kind === 'vessel' && stack.jackets?.length
+        ? jacketMarks(stack, { plateSeriesMm: plateSeriesMm ?? [] })
+        : [],
     [stack, plateSeriesMm],
   );
 
@@ -87,6 +95,7 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
             supports={equipment.supports}
             projectionTable={equipment.settingsOverride?.projectionTable ?? projectionTable ?? []}
             defaultElementId={stack?.elements.find((e) => e.type === 'shell')?.id}
+            jackets={jackets}
           />
         ) : (
           <div className={styles.sketch}>
