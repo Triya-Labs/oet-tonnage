@@ -13,6 +13,7 @@ describe('template registry', () => {
       'stack',
       'ko-drum',
       'filter-housing',
+      'sphere',
       'custom',
     ]);
     expect(new Set(TEMPLATES.map((x) => x.id)).size).toBe(TEMPLATES.length);
@@ -26,7 +27,7 @@ describe('template registry', () => {
   it('covers every equipment type the quick-start can create', () => {
     const types = new Set(TEMPLATES.flatMap((x) => x.produces));
     expect([...types].sort()).toEqual(
-      ['custom', 'exchanger', 'tank', 'vessel-horizontal', 'vessel-vertical'].sort(),
+      ['custom', 'exchanger', 'sphere', 'tank', 'vessel-horizontal', 'vessel-vertical'].sort(),
     );
   });
 
@@ -43,6 +44,7 @@ describe('template registry', () => {
     expect(pick('Knock-out drums')).toBe('ko-drum');
     expect(pick('KO drums')).toBe('ko-drum');
     expect(pick('Filters')).toBe('filter-housing');
+    expect(pick('Spheres')).toBe('sphere');
   });
 
   it('breaks a tie of group priorities by picker order and never fails with no match', () => {
@@ -67,6 +69,7 @@ describe('template registry', () => {
       'Stack',
       'KO drum',
       'Filter housing',
+      'Storage sphere',
       'Custom',
     ]);
   });
