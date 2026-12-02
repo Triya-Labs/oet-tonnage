@@ -8,11 +8,31 @@ test('first-run-sample-and-tour', async ({ page }) => {
   await expect(home.getByText(/New here\? Open the sample project/)).toBeVisible();
   await home.getByRole('button', { name: 'Open sample project', exact: true }).click();
 
-  // The sample is modelled: both pieces of equipment in the tree and five live weights.
+  // The sample is modelled: one equipment of each of the ten types in the tree and five live weights.
   const tree = page.getByRole('navigation', { name: 'Project tree' });
+  for (const tag of [
+    'V-101',
+    'C-101',
+    'R-301',
+    'E-201',
+    'E-301',
+    'E-401',
+    'T-301',
+    'TK-501',
+    'S-401',
+    'AC-101',
+  ]) {
+    await expect(tree.getByRole('button', { name: new RegExp(`\\b${tag}\\b`) })).toBeVisible();
+  }
   await expect(tree.getByRole('button', { name: /V-101/ })).toBeVisible();
-  await expect(tree.getByRole('button', { name: /C-101/ })).toBeVisible();
   await expect(page.getByTestId('totals-strip').locator('dd[data-live="true"]')).toHaveCount(5);
+
+  // Each tab carries a short note on the sample; it can be hidden.
+  const editor = page.getByRole('main', { name: 'Equipment editor' });
+  await expect(editor.getByTestId('sample-note')).toContainText('Horizontal drum');
+  await tree.getByRole('button', { name: /E-301/ }).click();
+  await expect(editor.getByTestId('sample-note')).toContainText('Kettle reboiler');
+  await tree.getByRole('button', { name: /V-101/ }).click();
 
   // The tour starts at once, can go back, and is dismissible.
   const card = page.getByTestId('tour-card');

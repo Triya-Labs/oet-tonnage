@@ -16,6 +16,7 @@ import { libraryStrings } from '../library/strings.en';
 import { tableEditorStrings } from '../tables/strings.en';
 import { packStrings } from '../packs/strings.en';
 import { tourStrings } from '../tour/strings.en';
+import { sampleStrings } from '../sample/strings.en';
 import { partStrings } from '../parts/strings.en';
 import { helpStrings } from '../help/strings.en';
 import { en } from './strings.en';
@@ -30,6 +31,7 @@ const strings = {
   ...nozzleTabStrings,
   ...homeStrings,
   ...tourStrings,
+  ...sampleStrings,
   ...internalsStrings,
   ...libraryStrings,
   ...partStrings,
