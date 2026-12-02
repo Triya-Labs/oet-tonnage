@@ -13,6 +13,7 @@ import {
   useSessionStore,
 } from '../store/session';
 import { useUiStore } from '../store/ui';
+import { useHelpStore } from '../help/store';
 import { NewProjectButton } from '../workbench/NewProjectButton';
 import { ImportPackageButton } from '../package/ImportPackageButton';
 import { openSampleProject, takeTour } from '../sample/openSample';
@@ -95,6 +96,7 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
   const saveStatus = useSessionStore((s) => s.saveStatus);
   const boot = useSessionStore((s) => s.boot);
   const setHomeOpen = useUiStore((s) => s.setHomeOpen);
+  const openHelp = useHelpStore((s) => s.openHelp);
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [loadedAt, setLoadedAt] = useState(0);
   const [query, setQuery] = useState('');
@@ -214,6 +216,14 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
         )}
 
         <nav className={styles.links} aria-label={t('home.links')}>
+          <button
+            type="button"
+            className={styles.linkButton}
+            title={t('help.openTitle')}
+            onClick={() => openHelp()}
+          >
+            {t('help.open')}
+          </button>
           <a href={HOME_URL} target="_blank" rel="noopener noreferrer">
             {t('home.site')}
           </a>

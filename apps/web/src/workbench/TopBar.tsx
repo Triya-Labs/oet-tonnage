@@ -1,4 +1,15 @@
-import { FolderOpen, Library, Moon, PanelLeft, PanelRight, Redo2, Settings, Sun, Undo2 } from 'lucide-react';
+import {
+  CircleHelp,
+  FolderOpen,
+  Library,
+  Moon,
+  PanelLeft,
+  PanelRight,
+  Redo2,
+  Settings,
+  Sun,
+  Undo2,
+} from 'lucide-react';
 import { useState } from 'react';
 import { t } from '../app/i18n';
 import { useSystemPrefersDark } from '../app/useApplyTheme';
@@ -7,6 +18,7 @@ import { useSessionStore } from '../store/session';
 import { ReportsMenu } from '../reports/ReportsMenu';
 import { resolveTheme, useUiStore } from '../store/ui';
 import { PackageMenu } from '../package/PackageMenu';
+import { useOpenHelp } from '../help/useOpenHelp';
 import { IconButton } from './IconButton';
 import styles from './TopBar.module.css';
 
@@ -94,6 +106,7 @@ export function TopBar({ className }: { className?: string | undefined }) {
   const canRedo = useProjectStore((s) => s.canRedo);
   const undo = useProjectStore((s) => s.undo);
   const redo = useProjectStore((s) => s.redo);
+  const openHelp = useOpenHelp();
 
   return (
     <header className={`${styles.bar} ${className ?? ''}`}>
@@ -143,6 +156,9 @@ export function TopBar({ className }: { className?: string | undefined }) {
           {t('topbar.issue')}
         </a>
       </nav>
+      <IconButton label={t('help.openTitle')} onClick={openHelp} data-testid="help-open">
+        <CircleHelp />
+      </IconButton>
       <IconButton label={t('topbar.library')} onClick={() => setLibraryOpen(true)} data-testid="library-open">
         <Library />
       </IconButton>

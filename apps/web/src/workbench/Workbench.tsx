@@ -7,6 +7,7 @@ import { TourCard } from '../tour/TourCard';
 import { LibraryDialog } from '../library/LibraryDialog';
 import { PacksDialog } from '../packs/PacksDialog';
 import { SettingsDialog } from '../settings/SettingsDialog';
+import { HelpDialog } from '../help/HelpDialog';
 import { selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { Notices } from '../package/Notices';
@@ -90,6 +91,7 @@ export function Workbench() {
       )}
       <LivePanel id={LIVE_PANEL_ID} className={styles.live} />
       {settingsOpen && <SettingsDialog />}
+      <HelpDialog />
       {libraryOpen && <LibraryDialog />}
       {packsOpen && <PacksDialog />}
       {touring && hasProject && !homeOpen && <TourCard />}
