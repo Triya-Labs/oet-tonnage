@@ -33,7 +33,7 @@ export {
   type TankBottomDisc,
   type TankBottomGeometry,
 } from './bottom';
-export { tankCompartment } from './compartment';
+export { tankCompartment, tankRoofSpace, type TankRoofSpace } from './compartment';
 export {
   courseItems,
   coursePlateCount,

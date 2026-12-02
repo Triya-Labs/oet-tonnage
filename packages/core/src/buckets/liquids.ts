@@ -29,7 +29,18 @@ export interface Compartment {
   fullVolumeM3: number;
   /** Lowest and highest liquid level, mm; `levelPct` p maps to `min + p · (max − min)`. */
   levelRangeMm: { min: number; max: number };
-  /** Inside volume below `levelMm`, m³, for `min ≤ levelMm ≤ max`. */
+  /**
+   * Level a full fill reaches, mm (a tank: the top of the shell, ADR-0075). When set, a full fill counts each
+   * displacer by its submerged fraction at this level, like a fill to a level; omitted → every displacer whole.
+   */
+  fullLevelMm?: number | undefined;
+  /**
+   * Highest level a stated level may reach, mm, above `levelRangeMm.max` (a tank: the roof apex, so a test to just
+   * above the roof-to-shell joint fills the roof space). Omitted → `levelRangeMm.max`. `levelPct` still maps over
+   * `levelRangeMm`.
+   */
+  maxLevelMm?: number | undefined;
+  /** Inside volume below `levelMm`, m³, for `min ≤ levelMm ≤ (maxLevelMm ?? max)`. */
   volumeAtLevelM3: (levelMm: number) => number;
 }
 
@@ -209,7 +220,10 @@ function missingCompartment(ctx: LiquidContext, q: CompartmentQuery, path: strin
   };
 }
 
-/** Clamps a level into the compartment range, reporting when it was outside. */
+/**
+ * Clamps a level into `min … (maxLevelMm ?? max)`, reporting when it was outside (warning) and when it lies above
+ * the range's top, in the space over the full level (info `liquid.level-above-full`).
+ */
 function clampLevel(
   levelMm: number,
   c: Compartment,
@@ -218,16 +232,28 @@ function clampLevel(
   diagnostics: Diagnostic[],
 ): number {
   const { min, max } = c.levelRangeMm;
-  if (levelMm >= min && levelMm <= max) return levelMm;
-  const clamped = Math.min(max, Math.max(min, levelMm));
-  diagnostics.push({
-    severity: 'warning',
-    code: 'liquid.level-out-of-range',
-    message: `Level ${fmtDim(levelMm)} mm is outside ${fmtDim(min)} … ${fmtDim(max)} mm; ${fmtDim(clamped)} mm used.`,
-    sourceId: ctx.equipmentId,
-    path,
-  });
-  return clamped;
+  const top = Math.max(max, c.maxLevelMm ?? max);
+  let level = levelMm;
+  if (levelMm < min || levelMm > top) {
+    level = Math.min(top, Math.max(min, levelMm));
+    diagnostics.push({
+      severity: 'warning',
+      code: 'liquid.level-out-of-range',
+      message: `Level ${fmtDim(levelMm)} mm is outside ${fmtDim(min)} … ${fmtDim(top)} mm; ${fmtDim(level)} mm used.`,
+      sourceId: ctx.equipmentId,
+      path,
+    });
+  }
+  if (level > max) {
+    diagnostics.push({
+      severity: 'info',
+      code: 'liquid.level-above-full',
+      message: `Level ${fmtDim(level)} mm is above the full level ${fmtDim(max)} mm (${c.label ?? 'compartment'}); the space above it is filled up to the level.`,
+      sourceId: ctx.equipmentId,
+      path,
+    });
+  }
+  return level;
 }
 
 /**
@@ -293,7 +319,14 @@ export function operatingLiquidLines(liquids: readonly LiquidSpec[], ctx: Liquid
       sourceId: ctx.equipmentId,
       label: `Operating liquid, ${at}, ${fmtDim(spec.density)} kg/m³, ${levelText}`,
       category: 'liquid',
-      primitives: volumePrimitives(id, gross, spec.density, selected(ds, 'operating', q), level, at),
+      primitives: volumePrimitives(
+        id,
+        gross,
+        spec.density,
+        selected(ds, 'operating', q),
+        level ?? c.fullLevelMm,
+        at,
+      ),
       flags: {},
     });
   });
@@ -393,7 +426,14 @@ export function testWaterLines(hydrotest: Hydrotest, ctx: LiquidContext): Liquid
         sourceId: ctx.equipmentId,
         label: parts.join(', '),
         category: 'test-water',
-        primitives: volumePrimitives(lineId, gross, density, selected(ds, t.key, q), level, at),
+        primitives: volumePrimitives(
+          lineId,
+          gross,
+          density,
+          selected(ds, t.key, q),
+          level ?? c.fullLevelMm,
+          at,
+        ),
         flags: {},
         bucketOverride: { ...t.override },
       });
