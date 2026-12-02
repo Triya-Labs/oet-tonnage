@@ -19,7 +19,7 @@ beforeEach(async () => {
   localStorage.clear();
   configureProjectStore({ now: () => Date.parse('2026-12-01T10:00:00Z'), newId: () => crypto.randomUUID() });
   useProjectStore.getState().close();
-  useUiStore.setState({ theme: 'light', defaultUnitSystem: 'metric', settingsOpen: true });
+  useUiStore.setState({ theme: 'light', style: 'drafting', defaultUnitSystem: 'metric', settingsOpen: true });
   useEvaluationStore.setState({ env: null });
   HTMLDialogElement.prototype.showModal ??= function () {
     this.setAttribute('open', '');
@@ -44,6 +44,19 @@ describe('SettingsDialog', () => {
     });
     expect(useUiStore.getState().theme).toBe('dark');
     expect(useUiStore.getState().defaultUnitSystem).toBe('imperial');
+  });
+
+  it('lists the three styles with Drafting sheet selected and sets the style', () => {
+    render(<SettingsDialog />);
+    const select = screen.getByLabelText('Style') as HTMLSelectElement;
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual([
+      'Drafting sheet',
+      'Instrument panel',
+      'Workshop ticket',
+    ]);
+    expect(select.value).toBe('drafting');
+    fireEvent.change(select, { target: { value: 'workshop' } });
+    expect(useUiStore.getState().style).toBe('workshop');
   });
 
   it('saves the profile that reports and packages use, and needs a name', async () => {

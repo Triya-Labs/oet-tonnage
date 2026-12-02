@@ -30,3 +30,13 @@ export function useApplyTheme(): ResolvedTheme {
   }, [theme]);
   return theme;
 }
+
+/** Writes the visual style preference to <html data-style> (tokens.css and the style CSS key off it, ADR-0100). */
+export function useApplyStyle(): void {
+  const style = useUiStore((s) => s.style);
+  useEffect(() => {
+    document.documentElement.dataset['style'] = style;
+    const bg = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim();
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', bg || '#ffffff');
+  }, [style]);
+}
