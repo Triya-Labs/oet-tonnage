@@ -57,15 +57,6 @@ async function openSample(page: Page) {
   // The tour starts at once; it is a route of its own, then dismissed so it does not cover the rest.
 }
 
-async function closeDialog(page: Page, name: string | RegExp) {
-  const dialog = page.getByRole('dialog', { name });
-  await dialog
-    .getByRole('button', { name: /^(Close|Cancel|Done)$/ })
-    .first()
-    .click();
-  await expect(dialog).toBeHidden();
-}
-
 // A wrong selector fails in seconds instead of running out the whole test.
 test.use({ actionTimeout: 10_000 });
 
