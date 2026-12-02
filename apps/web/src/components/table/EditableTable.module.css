@@ -76,8 +76,9 @@
   letter-spacing: var(--label-tracking);
   font-size: var(--fs-label);
   font-weight: var(--label-weight);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  /* Wraps between words (the column is never narrower than the longest word, see `colWidth`). */
+  white-space: normal;
+  overflow-wrap: normal;
 }
 
 /* The unit sits on its own mono line under the label. */

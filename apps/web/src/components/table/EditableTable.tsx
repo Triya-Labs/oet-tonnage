@@ -613,7 +613,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
         >
           <colgroup>
             {columns.map((c) => (
-              <col key={c.id} style={{ width: c.width ?? DEFAULT_WIDTH }} />
+              <col key={c.id} style={{ width: colWidth(c) }} />
             ))}
             {!readOnly && <col style={{ width: ACTIONS_WIDTH }} />}
             {/* Filler: takes the spare width so the header and row lines run to the edge. */}
@@ -780,6 +780,21 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
 const ACTIONS_WIDTH = 168;
 const noChange = (): void => {};
 const DEFAULT_WIDTH = 96;
+
+/** Head padding (10 px each side) plus a hair, so a head word never meets the column rule. */
+const HEAD_PAD = 22;
+
+/**
+ * Column width: the declared width, but never narrower than the head's longest word set in the style's label type
+ * (`--label-char-w` is that style's capital advance), so heads wrap between words and are never cut with an ellipsis.
+ */
+function colWidth(c: { width?: number; header: unknown }): string | number {
+  const w = c.width ?? DEFAULT_WIDTH;
+  if (typeof c.header !== 'string') return w;
+  const longest = c.header.split(/\s+/).reduce((m, word) => Math.max(m, word.length), 0);
+  if (longest === 0) return w;
+  return `max(${w}px, calc(var(--label-char-w) * ${longest} + ${HEAD_PAD}px))`;
+}
 const NO_ERRORS: (string | undefined)[] = [];
 
 // ── one row ──────────────────────────────────────────────────────────────────────────────────

@@ -85,6 +85,8 @@
 }
 
 :root[data-style='instrument'] [role='tablist'] [role='tab'] {
+  padding: 0 var(--sp-8);
+  gap: 5px;
   height: 30px;
   margin: 3px 0;
   border-bottom-color: transparent;
@@ -110,7 +112,7 @@
 
 /* The sheet number reads as a small chip, the way the instrument labels its channels. */
 :root[data-style='instrument'] [role='tablist'] [role='tab']::before {
-  padding: 0 5px;
+  padding: 0 4px;
   border-radius: 4px;
   background: var(--surface-hover);
 }
@@ -218,8 +220,15 @@
 /* ---- Dialogs, tour card and menus: raised sheets, not ink frames ---- */
 
 :root[data-style='instrument'] :is(dialog, [data-testid='tour-card']) {
+  overflow: hidden; /* the title strip and foot follow the rounded corners */
   border-color: var(--border-strong);
   box-shadow:
     var(--shadow-popover),
     inset 0 1px 0 var(--hi);
+}
+
+/* The title strip is a plain panel header, ruled in the panel colour rather than ink; the foot likewise. */
+:root[data-style='instrument'] dialog > h2 {
+  border-bottom-color: var(--border);
+  letter-spacing: 0.1em;
 }
