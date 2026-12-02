@@ -1,4 +1,4 @@
-// Tank access (docs/KERNEL.md §7, §7.2, PRD §10 "Access", ADR-0070): the spiral stairway with its handrail along
+// Tank access (docs/KERNEL.md §7, §7.3, PRD §10 "Access", ADR-0070): the spiral stairway with its handrail along
 // the helix, or a ladder with cage (`body.stairs`), and the handrail along the roof edge (`body.roofHandrail`).
 // Platforms on a tank are Platforms-tab items (`platformsBuilder`, hosted on the course at their elevation).
 // Rates are kg/m as entered; the handrail falls back to the `preset.handrail` row platforms use. Lengths mm
@@ -18,7 +18,7 @@ import { tankShellOdAtMm } from './courses';
 /** Stair angle to the horizontal assumed when a spiral stairway gives no `turns`, degrees (ADR-0070, Review). */
 export const DEFAULT_STAIR_ANGLE_DEG = 45;
 
-/** Helix of a spiral stairway (KERNEL §7.2). */
+/** Helix of a spiral stairway (KERNEL §7.3). */
 export interface SpiralStairGeometry {
   /** Revolutions: entered, or H / (π·D_h·tan α) at the default angle. */
   turns: number;
@@ -95,7 +95,7 @@ function handrailRate(
 const plural = (n: number, one: string) => `${fmtSig(n)} ${n > 1 ? `${one}s` : one}`;
 
 /**
- * Stairway or ladder line (KERNEL §7.2): `<eq>:stairs`, source `elements`, sourceId the equipment, category
+ * Stairway or ladder line (KERNEL §7.3): `<eq>:stairs`, source `elements`, sourceId the equipment, category
  * `platform`.
  * - spiral: D_h = bottom-course OD + 2·insulation + 2·(clearance ?? 50) + width (0 → the inner edge);
  *   `:stair` `fixed(L × kg/m)`, `:handrail` `fixed(L × handrail kg/m)` (`preset.handrail` default, 0 → none),
@@ -202,7 +202,7 @@ function stairItems(
 }
 
 /**
- * Roof-edge handrail (KERNEL §7.2): `<eq>:roof-handrail` (source `elements`, category `platform`), `:handrail`
+ * Roof-edge handrail (KERNEL §7.3): `<eq>:roof-handrail` (source `elements`, category `platform`), `:handrail`
  * `fixed((span/360) · π · OD_top × kg/m)`, OD_top the top course's OD; kg/m entered ?? `preset.handrail` default;
  * 0 → no line.
  */
@@ -242,7 +242,7 @@ function roofHandrailItems(
   return { items: [{ line, provenance }], diagnostics };
 }
 
-/** Access lines of a tank body (KERNEL §7.2): the stairway or ladder, then the roof-edge handrail. */
+/** Access lines of a tank body (KERNEL §7.3): the stairway or ladder, then the roof-edge handrail. */
 export function accessItems(ctx: Pick<BuilderContext, 'equipment' | 'datasets'>): {
   items: BuiltItem[];
   diagnostics: Diagnostic[];

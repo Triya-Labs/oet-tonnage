@@ -1,13 +1,14 @@
 // Tank body builder (docs/KERNEL.md §7, PRD §10, ADR-0066). One file per area so the M6 items can be built in
-// parallel: courses.ts (shell courses, plate count, ordered weight), compartment.ts (liquid volume), access.ts
-// (stairway or ladder, roof handrail, ADR-0070); bottom, roof and girders follow as their own files, each
-// removing its entry from pending.ts.
+// parallel: courses.ts (shell courses, plate count, ordered weight), compartment.ts (liquid volume), section
+// grids/arrays (sections.ts, bottom stiffeners in stiffeners.ts), access.ts (stairway or ladder, roof handrail,
+// ADR-0070); bottom, roof and girders follow as their own files, each removing its entry from pending.ts.
 import type { Builder, BuiltItem } from '../builders';
 import type { Diagnostic } from '../../model/lines';
 import { accessItems } from './access';
 import { tankCompartment } from './compartment';
 import { courseItems } from './courses';
 import { pendingTankAreas } from './pending';
+import { bottomStiffenerItems } from './stiffeners';
 
 export {
   DEFAULT_STAIR_ANGLE_DEG,
@@ -28,6 +29,15 @@ export {
   type TankCourseGeometry,
 } from './courses';
 export { pendingTankAreas } from './pending';
+export {
+  SECTION_GRID_MAX_MEMBERS,
+  sectionArrayPrimitive,
+  sectionGridItem,
+  sectionGridMembers,
+  type SectionGridGroup,
+  type SectionGridMembers,
+} from './sections';
+export { bottomStiffenerItems, tankBottomStiffenerLineId } from './stiffeners';
 
 /**
  * Body builder for tank bodies (KERNEL §7): the shell course lines (`courseItems`), then each later area's lines,
@@ -40,7 +50,7 @@ export const tankBodyBuilder: Builder = (ctx) => {
   if (body.kind !== 'tank') return { items: [], diagnostics: [] };
   const items: BuiltItem[] = [];
   const diagnostics: Diagnostic[] = [];
-  for (const area of [courseItems, accessItems]) {
+  for (const area of [courseItems, bottomStiffenerItems, accessItems]) {
     const out = area(ctx);
     items.push(...out.items);
     diagnostics.push(...out.diagnostics);
