@@ -143,6 +143,15 @@ interface VesselBody {
   kind: 'vessel';                      // discriminator (ADR-0010)
   orientation: 'vertical' | 'horizontal';
   elements: Element[];                 // ordered bottom→top or left→right
+  sphere?: SphereSupports;             // storage sphere columns and bracing (KERNEL §4.1, ADR-0083)
+}
+
+interface SphereSupports {
+  equatorHeight: number;                                // mm, sphere centre above the column bases
+  columns: { sectionId: string; count: number; length?: number };   // section.* designation; length each, omitted → equatorHeight
+  bracing?: { sectionId: string; bays?: number; height?: number; length?: number };
+                                                        // X per bay (2 diagonals); bays ?? column count; height ?? H_e − chord/2;
+                                                        // length each ?? √(chord² + height²)
 }
 
 type ElementType =

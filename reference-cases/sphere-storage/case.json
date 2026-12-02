@@ -1,0 +1,366 @@
+{
+  "schemaVersion": 2,
+  "id": "0190a1b2-0000-7000-8000-000000000700",
+  "name": "Reference case sphere-storage",
+  "createdAt": "2026-12-02T00:00:00Z",
+  "updatedAt": "2026-12-02T00:00:00Z",
+  "unitSystem": "metric",
+  "subCategories": [
+    {
+      "id": "0190a1b2-0000-7000-8000-0000000007c1",
+      "name": "Spheres",
+      "order": 0
+    }
+  ],
+  "settings": {
+    "ruleMatrix": {
+      "pressure": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "nozzle": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "bolting": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "support": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "welded-internal": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "welded-external": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "coil": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "piping": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "lining": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "tray": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "tray-site": {
+        "fabrication": false,
+        "empty": true,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "packing": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": false
+      },
+      "platform": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "insulation": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "fireproofing": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "loose": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": false
+      },
+      "liquid": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": false
+      },
+      "test-water": {
+        "fabrication": false,
+        "empty": false,
+        "operating": false,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "anchor-bolt": {
+        "fabrication": false,
+        "empty": false,
+        "operating": false,
+        "shopHydro": false,
+        "siteHydro": false
+      }
+    },
+    "allowanceMatrix": {
+      "pressure": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "nozzle": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "bolting": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "support": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "welded-internal": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "welded-external": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "coil": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "piping": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "lining": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "tray": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "packing": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "platform": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "insulation": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "fireproofing": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "loose": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "liquid": {
+        "datasheet": 0,
+        "preliminary": 0,
+        "detailed": 0,
+        "vendor-verified": 0
+      },
+      "test-water": {
+        "datasheet": 0,
+        "preliminary": 0,
+        "detailed": 0,
+        "vendor-verified": 0
+      },
+      "anchor-bolt": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      }
+    },
+    "projectionTable": [
+      {
+        "maxNps": 12,
+        "projectionMm": 200
+      },
+      {
+        "maxNps": 60,
+        "projectionMm": 250
+      }
+    ],
+    "padRule": {
+      "odFactor": 2,
+      "thicknessMode": "shell"
+    },
+    "cutoutDeduction": true,
+    "plateSeriesMm": [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30],
+    "scrapPct": {
+      "plate": 0,
+      "forging": 0,
+      "pipe": 0,
+      "tube": 0,
+      "fitting": 0,
+      "bolting": 0,
+      "section": 0,
+      "casting": 0
+    },
+    "weldMetalPct": 0,
+    "lapAllowancePct": {
+      "bottom": 0.05,
+      "roof": 0.05
+    },
+    "testWaterDensity": 1000,
+    "formDefaults": {
+      "plate": "sa-516-70",
+      "forging": "sa-105",
+      "pipe": "sa-106-b",
+      "tube": "sa-179",
+      "fitting": "sa-234-wpb",
+      "bolting": "sa-193-b7",
+      "section": "is-2062",
+      "casting": "sa-216-wcb"
+    },
+    "rounding": {}
+  },
+  "equipment": [
+    {
+      "id": "0190a1b2-0000-7000-8000-0000000007e0",
+      "tag": "TK-501",
+      "service": "LPG storage sphere on 8 columns",
+      "qty": 1,
+      "type": "sphere",
+      "subCategoryId": "0190a1b2-0000-7000-8000-0000000007c1",
+      "maturity": "preliminary",
+      "workingRev": "A",
+      "body": {
+        "kind": "vessel",
+        "orientation": "vertical",
+        "elements": [
+          {
+            "id": "0190a1b2-0000-7000-8000-0000000007a1",
+            "type": "sphere-shell",
+            "diameterBasis": "ID",
+            "diameter": 12000,
+            "thickness": 40
+          }
+        ],
+        "sphere": {
+          "equatorHeight": 8540,
+          "columns": {
+            "sectionId": "ISHB 450",
+            "count": 8
+          },
+          "bracing": {
+            "sectionId": "ISA 100X100X10"
+          }
+        }
+      },
+      "nozzles": [],
+      "supports": [],
+      "internals": [],
+      "piping": [],
+      "platforms": [],
+      "insulation": [],
+      "lining": [],
+      "attachments": [],
+      "liquids": [
+        {
+          "levelPct": 0.85,
+          "density": 500
+        }
+      ],
+      "hydrotest": {
+        "shopFill": "none",
+        "siteFill": "full"
+      }
+    }
+  ],
+  "scoped": {
+    "parts": [],
+    "datasetOverrides": [],
+    "specs": [],
+    "packs": []
+  },
+  "snapshots": [],
+  "docNumberPattern": "{PROJ}-{TAG}-WT-{REV}"
+}
