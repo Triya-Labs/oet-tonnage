@@ -45,6 +45,15 @@
   grid-column: 1 / -1;
 }
 
+/* A form with more fields (silo, ADR-0084): three columns so it stays on one laptop screen. */
+.grid3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.span2 {
+  grid-column: span 2;
+}
+
 .field {
   display: flex;
   flex-direction: column;

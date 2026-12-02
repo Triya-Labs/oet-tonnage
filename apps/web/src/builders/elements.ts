@@ -277,7 +277,7 @@ export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
       header: 'elements.col.diameter2',
       description: 'elements.col.diameter2Description',
       width: 80,
-      aliases: ['d2'],
+      aliases: ['d2', 'small end', 'end diameter'],
     }),
     lengthCol('thickness', {
       header: 'elements.col.thickness',

@@ -20,6 +20,7 @@ import {
   computedColumn,
   quantityColumn,
   selectColumn,
+  textColumn,
   type CellValue,
   type Column,
   type SelectOption,
@@ -189,6 +190,8 @@ export interface LiquidColumnsOptions {
   rounding?: RoundingTable | undefined;
   scopes: readonly SelectOption[];
   exchanger: boolean;
+  /** A silo (ADR-0084): the rows are its stored material; density and mass headers say so. */
+  stored?: boolean;
   /** Kernel compartment per scope value (`WHOLE` or element id), for range hints and the % column. */
   compartment: (scope: string, side?: 'shell' | 'tube') => Compartment | undefined;
   /** Evaluated liquid line and kernel diagnostics by row id (the panel maps row index → id). */
@@ -259,8 +262,8 @@ export function liquidColumns(o: LiquidColumnsOptions): Column<LiquidRow>[] {
   const density = quantityColumn<LiquidRow>({
     id: 'density',
     field: 'density',
-    header: t('liquids.col.density'),
-    description: t('liquids.col.densityDescription'),
+    header: t(o.stored ? 'template.silo.liquids.density' : 'liquids.col.density'),
+    description: t(o.stored ? 'template.silo.liquids.densityDescription' : 'liquids.col.densityDescription'),
     width: 96,
     quantity: 'density',
     unitSystem,
@@ -321,7 +324,7 @@ export function liquidColumns(o: LiquidColumnsOptions): Column<LiquidRow>[] {
     }),
     computedColumn<LiquidRow>({
       id: 'mass',
-      header: t('liquids.col.mass'),
+      header: t(o.stored ? 'template.silo.liquids.mass' : 'liquids.col.mass'),
       unit: unitLabel('itemMass', unitSystem),
       width: 96,
       get: (row) => o.lines.get(row.id)?.finishedKg ?? null,
@@ -329,6 +332,22 @@ export function liquidColumns(o: LiquidColumnsOptions): Column<LiquidRow>[] {
       basis: (row) => o.lines.get(row.id)?.basis,
     }),
   );
+  // What is stored (LiquidSpec.label, ADR-0084), printed in the BOM line; blank removes it. Last, so the cells of
+  // the existing columns keep their positions.
+  columns.push({
+    ...textColumn<LiquidRow>({
+      id: 'label',
+      field: 'label',
+      header: t('liquids.col.label'),
+      description: t('liquids.col.labelDescription'),
+      width: 120,
+      aliases: ['name', 'material', 'fluid', 'service'],
+    }),
+    set: (row, value) =>
+      typeof value === 'string' && value.trim() !== ''
+        ? { ...row, label: value.trim() }
+        : without(row, 'label'),
+  });
   return columns;
 }
 

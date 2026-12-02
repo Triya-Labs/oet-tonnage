@@ -68,6 +68,8 @@ export function LiquidsPanel({
   const env = useEvaluationStore((s) => s.env);
   const datasets = useMemo(() => datasetResolverFor(env, doc), [env, doc]);
   const isExchanger = equipment.body.kind === 'exchanger';
+  // A silo stores a bulk material through the same liquids model (ADR-0084): only the wording changes.
+  const stored = equipment.type === 'silo';
   const compartment = (scope: string, side?: 'shell' | 'tube') =>
     bodyCompartment(
       equipment,
@@ -111,13 +113,14 @@ export function LiquidsPanel({
         rounding,
         scopes,
         exchanger: equipment.body.kind === 'exchanger',
+        stored,
         compartment,
         lines,
         kernel,
       }),
     // `compartment` closes over equipment and settings.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [unitSystem, rounding, scopes, equipment, settings, lines, kernel, datasets],
+    [unitSystem, rounding, scopes, equipment, settings, lines, kernel, datasets, stored],
   );
 
   const water = useMemo(() => testWaterLines(result, equipment.id), [result, equipment.id]);
@@ -153,8 +156,12 @@ export function LiquidsPanel({
   const displacerCols = useMemo(() => displacerColumns({ unitSystem, rounding }), [unitSystem, rounding]);
 
   return (
-    <section className={styles.root} aria-label={t('liquids.title')} data-testid="liquids-panel">
-      <h2 className={styles.title}>{t('liquids.title')}</h2>
+    <section
+      className={styles.root}
+      aria-label={t(stored ? 'template.silo.liquids.title' : 'liquids.title')}
+      data-testid="liquids-panel"
+    >
+      <h2 className={styles.title}>{t(stored ? 'template.silo.liquids.title' : 'liquids.title')}</h2>
       {whole && (
         <p className={styles.summary} data-testid="liquids-full-volume">
           {t(isExchanger ? 'liquids.fullVolumeShell' : 'liquids.fullVolume')}:{' '}
@@ -176,10 +183,10 @@ export function LiquidsPanel({
         </p>
       )}
       <div className={styles.block}>
-        <h3 className={styles.sub}>{t('liquids.operating')}</h3>
+        <h3 className={styles.sub}>{t(stored ? 'template.silo.liquids.operating' : 'liquids.operating')}</h3>
         <div className={styles.tableBox}>
           <EditableTable<LiquidRow>
-            label={t('liquids.operatingLabel')}
+            label={t(stored ? 'template.silo.liquids.operatingLabel' : 'liquids.operatingLabel')}
             columns={columns}
             rows={rows}
             getRowId={(r) => r.id}
@@ -190,7 +197,7 @@ export function LiquidsPanel({
             }}
             createRow={() => newLiquid(newId(), rows)}
             duplicateRow={(r) => ({ ...r, id: newId() })}
-            emptyHint={t('liquids.operatingEmpty')}
+            emptyHint={t(stored ? 'template.silo.liquids.operatingEmpty' : 'liquids.operatingEmpty')}
           />
         </div>
       </div>

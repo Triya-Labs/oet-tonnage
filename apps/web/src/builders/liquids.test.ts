@@ -132,6 +132,22 @@ describe('liquid rows', () => {
     expect(formatCell(c('mass'), { ...row, id: 'other' })).toBe('—');
   });
 
+  it('name: what is stored, trimmed; blank removes the key (LiquidSpec.label, ADR-0084)', () => {
+    const c = cols()('label');
+    const row: LiquidRow = { id: 'r', density: 1200 };
+    expect(c.header).toBe('Name');
+    expect(c.set!(row, '  Cement ')).toEqual({ ...row, label: 'Cement' });
+    expect(c.set!({ ...row, label: 'Cement' }, '  ')).toEqual(row);
+    expect(c.set!({ ...row, label: 'Cement' }, null)).toEqual(row);
+  });
+
+  it('a silo says bulk density and stored instead of density and liquid (ADR-0084)', () => {
+    expect(cols()('density').header).toBe('Density');
+    expect(cols()('mass').header).toBe('Liquid');
+    expect(cols({ stored: true })('density').header).toBe('Bulk density');
+    expect(cols({ stored: true })('mass').header).toBe('Stored');
+  });
+
   it('the side column exists for exchangers only', () => {
     expect(cols()('side')).toBeUndefined();
     const side = cols({ exchanger: true })('side');
