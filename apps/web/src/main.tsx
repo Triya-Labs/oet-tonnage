@@ -8,6 +8,7 @@ import { UpdateBanner } from './app/UpdateBanner';
 import { startEvaluation } from './store/evaluation';
 import { registerLibraryPartSink } from './parts/save';
 import { library, startLibrary } from './store/library';
+import { startUserTemplates } from './store/userTemplates';
 import { startPacks } from './store/packs';
 import { startProjectFiles } from './store/projectFiles';
 import { startSession } from './store/session';
@@ -26,6 +27,8 @@ registerLibraryPartSink({
 // Installed standard packs (ADR-0053), before evaluation, which layers them on as env.packs.
 startPacks();
 startEvaluation();
+// User equipment templates (ADR-0095): read on start, used by the new-equipment dialog.
+startUserTemplates();
 // Package export records, the linked local file and the export reminder; the multi-tab warning (ADR-0031).
 startProjectFiles();
 startTabPresence();
