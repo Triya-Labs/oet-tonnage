@@ -72,7 +72,7 @@ Column ring r_g = Rr/2 = **5004**.
 
 Steel Σ = 102 073.218 kg (courses, bottom, roof, structure, curb, wind girder: categories pressure, welded-internal, welded-external) + 1318.868 kg (stairway and roof handrail: category platform) = **103 392.086 kg**.
 
-## 7. Liquid and test water (KERNEL §7.1, §8.1, ADR-0075)
+## 7. Liquid and test water (KERNEL §7.1, §7.8, §8.1, ADR-0075)
 
 - Compartment: cylinder of the inside diameter, π/4 × 20² = 314.159 m² per metre; the roof space is not filled at full.
 - The columns stand in the liquid (`installedDuringTest`, level range 0 … tallest column 12 625.5): volume 1497.411 / 7850 = 0.190753 m³, submerged fraction level / 12 625.5.
