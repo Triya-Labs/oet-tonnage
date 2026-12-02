@@ -12,7 +12,6 @@ interface PendingArea {
 }
 
 const PENDING: readonly PendingArea[] = [
-  { path: 'body.bottom', present: () => true, what: 'The tank bottom (sketch and annular plates)' },
   {
     path: 'body.bottom.stiffeners',
     present: (b) => b.bottom.stiffeners !== undefined,

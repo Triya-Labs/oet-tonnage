@@ -166,14 +166,20 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
     const ids = (o: ReturnType<typeof tankBodyBuilder>) =>
       o.items.map((i) => ('line' in i ? i.line.id : i.part.id));
     expect(ids(DEFAULT_BUILDERS.body!(ctx))).toEqual(ids(tankBodyBuilder(ctx)));
-    expect(ids(tankBodyBuilder(ctx))).toEqual([`${EQ}:course:0`, `${EQ}:course:1`, `${EQ}:course:2`]);
+    expect(ids(tankBodyBuilder(ctx))).toEqual([
+      `${EQ}:course:0`,
+      `${EQ}:course:1`,
+      `${EQ}:course:2`,
+      `${EQ}:bottom:sketch`,
+    ]);
   });
 
-  it('one pressure line per course, bottom first, then the liquid and the site test', () => {
+  it('one pressure line per course, bottom first, then the tank bottom, the liquid and the site test', () => {
     expect(result.lines.map((l) => l.id)).toEqual([
       `${EQ}:course:0`,
       `${EQ}:course:1`,
       `${EQ}:course:2`,
+      `${EQ}:bottom:sketch`,
       `${EQ}:liquid:0`,
       `${EQ}:test-water:site`,
     ]);
@@ -224,8 +230,12 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
     expect(b).toContain('ordered');
   });
 
-  it('fabrication = Σ courses = (1571.57 + 1257.0048 + 720.432)π kg (bottom and roof not built yet)', () => {
-    close(result.weights.fabrication.modelled, (1571.57 + 1257.0048 + 720.432) * PI);
+  /**
+   * Bottom (ADR-0067): sketch t 8 over Db = 10 000 + 2 × 10 + 2 × 50 = 10 120, lap 0 (fixture settings):
+   * π/4 × 10.12² × 0.008 = 0.2048288π m³ × 7850 = 1607.90608π kg. The roof is not built yet.
+   */
+  it('fabrication = Σ courses + bottom = (1571.57 + 1257.0048 + 720.432 + 1607.90608)π kg', () => {
+    close(result.weights.fabrication.modelled, (1571.57 + 1257.0048 + 720.432 + 1607.90608) * PI);
   });
 
   it('operating liquid at 3000 mm: 75π m³ × 900 = 67 500π kg', () => {
@@ -253,7 +263,7 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
   it('no volume-missing; the areas later M6 items build are reported as not evaluated yet', () => {
     expect(codes(result.diagnostics)).not.toContain('evaluate.volume-missing');
     const missing = result.diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
-    expect(missing.map((d) => d.path)).toEqual(['body.bottom', 'body.roof']);
+    expect(missing.map((d) => d.path)).toEqual(['body.roof']);
     for (const d of missing) {
       expect(d.severity).toBe('warning');
       expect(d.sourceId).toBe(EQ);
@@ -273,7 +283,6 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
     );
     const missing = r.diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
     expect(missing.map((d) => d.path)).toEqual([
-      'body.bottom',
       'body.bottom.stiffeners',
       'body.roof',
       'body.curbAngle',

@@ -182,7 +182,8 @@ interface TankBody {
   courses: { height: number; thickness: number; materialSpecId?: string }[];
   plateLength: number;                                  // standard plate length mm (6000/8000/10000)
   bottom: { type: 'flat' | 'double'; annularWidth?: number; annularThickness?: number; sketchThickness: number;
-            stiffeners?: SectionGrid; lapPct?: number };
+            stiffeners?: SectionGrid; lapPct?: number };   // annularWidth = radial width of the ring plates; lapPct ?? settings
+                                                        // lapAllowancePct.bottom; double = extra upper floor (KERNEL §7.2)
   roof: { type: 'cone-self' | 'cone-supported' | 'dome' | 'flat';
           thickness: number; slope?: number; domeRadius?: number; lapPct?: number;
           rafters?: SectionArray; girders?: SectionArray; columns?: SectionArray; stiffeners?: SectionGrid };
