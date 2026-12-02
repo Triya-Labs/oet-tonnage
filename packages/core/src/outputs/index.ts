@@ -39,3 +39,12 @@ export {
   type ReportHeader,
   type RuleRowInForce,
 } from './report';
+export {
+  tankReport,
+  type TankReport,
+  type TankReportCourse,
+  type TankReportLine,
+  type TankReportMember,
+  type TankReportOptions,
+  type TankReportWindGirder,
+} from './tank';

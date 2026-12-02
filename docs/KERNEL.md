@@ -758,4 +758,17 @@ Reports print what the evaluation produced; `outputs/` regroups it and sums subt
 
 `projectReport(project, result, options)`: per equipment in project order — tag, service, type, qty, maturity, sub-category (id and name), working rev, doc number, weights per unit and × qty, error and warning counts; `totals`, `subCategories` (with names) and `softItems` (with service) from `ProjectResult`; project MTO = `mergeMto` of each equipment's MTO × qty with its own resolved scrap %; dataset versions = union over equipment (a dataset at two versions lists both).
 
+### 19.5 Tank sections (ADR-0079)
+
+`equipmentReport` adds `tank: TankReport` for tank bodies (`tankReport(equipment, result, { settings, stairRules? })`, `outputs/tank.ts`); other bodies have none. Geometry is the tank builders' own pure helpers, masses are the evaluated lines', nothing is re-weighed; a line the result does not hold (area not entered, builder error) leaves its mass out, never 0.
+
+- `courses`: per course, bottom course first — elevations from the top of the bottom plate, height, thickness, material, plate count (`tankCourses`), mid-surface area π·Dm·h, finished and ordered mass of `<eq>:course:<i>`; `plateCount` = Σ plates; `capacityM3` = π/4·D²·H (full to the top of the shell, ADR-0075).
+- `bottom`: `tankBottom` geometry at the lap in force (`bottom.lapPct` ?? project `lapAllowancePct.bottom`) and its lines (`:bottom:annular|sketch|upper`, `:bottom-stiffeners`).
+- `roof`: `tankRoof` geometry at `roof.lapPct` ?? project `lapAllowancePct.roof` (rise, slant, covered and plate area) and the plate and flat-roof stiffener lines.
+- `structure`: on a supported cone, rafters, girders and columns as entered (section, count) with the length entered, else the geometry's (rafter slant, girder polygon side from `tankRoofStructure`; columns none), and the mass of `<eq>:roof:<part>`.
+- `girders`: curb angle section and mass; wind girders in input order with elevation, section (or built-up; none entered = the IS 803 default of ADR-0074 applies) and mass.
+- `access`: the stairway or ladder, roof handrail and platform lines.
+- `hydrotest` and `liquids`: the equipment's inputs echoed, so the page shows what the liquid rows were computed from.
+- `sketch`: `tankSketch(body, { insulationMm, stairRules })`, the same geometry the live panel draws (ADR-0072); `stairRules` = `tankSketchStairRules(datasets)`, without it a spiral without entered turns is a stand-in.
+
 `bodyCompartment(equipment, effectiveSettings, query?)` (evaluate/elements.ts, ADR-0035) returns the liquid compartment the body builder offers for a query (whole vessel, or one element alone), so the UI can show the valid level range and full inside volume without computing geometry. `undefined` for bodies with no volume model.

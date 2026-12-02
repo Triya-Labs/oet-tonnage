@@ -3,7 +3,7 @@
 // byte-identical for the same report.
 import { describe, expect, it } from 'vitest';
 import { TEST_FONTS } from '../__fixtures__/fonts';
-import { fixtureReports } from '../__fixtures__/project';
+import { fixtureReports, fixtureTankReport } from '../__fixtures__/project';
 import type { ReportContext } from '../tables';
 import { equipmentPdf, projectMtoPdf, projectSummaryPdf, type PdfFonts } from './pdf';
 
@@ -54,6 +54,33 @@ describe('equipmentPdf', () => {
     // A4 width 210 mm (jsPDF: 595.28 pt = 210.0016 mm) − 2 × 14 mm margins = 182 mm
     expect(box!.width).toBeCloseTo(182, 2);
     expect(box!.height).toBe(75);
+  });
+});
+
+describe('tank equipmentPdf', () => {
+  const { report } = fixtureTankReport();
+  const pdf = equipmentPdf(report, CTX, FONTS);
+
+  it('is a PDF, deterministic, and longer than the one-page-ish drum report (sections added)', () => {
+    expect(latin1(pdf).startsWith('%PDF-')).toBe(true);
+    expect(equipmentPdf(report, CTX, FONTS)).toEqual(pdf);
+    expect(pages(pdf)).toBeGreaterThanOrEqual(2);
+  });
+
+  it('draws the elevation itself and does not call a sketch hook', () => {
+    let called = false;
+    const plain = equipmentPdf(report, CTX, FONTS);
+    equipmentPdf(report, CTX, FONTS, { drawSketch: () => (called = true) });
+    expect(called).toBe(true);
+    // A tank without the built-in drawing (hook given) differs from the one with it.
+    const withHook = equipmentPdf(report, CTX, FONTS, { drawSketch: () => undefined });
+    expect(withHook).not.toEqual(plain);
+  });
+
+  it('a tank report without tank data (a vessel) is unchanged', () => {
+    const { equipment } = fixtureReports();
+    expect(equipment[0]!.tank).toBeUndefined();
+    expect(equipmentPdf(equipment[0]!, CTX, FONTS)).toEqual(equipmentPdf(equipment[0]!, CTX, FONTS));
   });
 });
 

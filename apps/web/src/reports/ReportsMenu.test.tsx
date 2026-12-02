@@ -10,7 +10,7 @@ const generateReport = vi.fn(async () => ({
   bytes: new Uint8Array(),
 }));
 vi.mock('./generate', () => ({ generateReport, downloadReport: () => {} }));
-vi.mock('./families', () => ({ familyNames: async () => new Map() }));
+vi.mock('./families', () => ({ familyNames: async () => new Map(), stairRules: async () => undefined }));
 
 const { ReportsMenu } = await import('./ReportsMenu');
 

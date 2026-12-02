@@ -28,6 +28,8 @@ import {
   type NozzleScheduleRow,
 } from './bom';
 import { equipmentMto, mergeMto, type Mto } from './mto';
+import { tankReport, type TankReport } from './tank';
+import type { TankSketchStairRules } from '../evaluate/tank/sketch';
 
 /** Fields a document number pattern may use (PRD §17). */
 export interface DocNumberFields {
@@ -144,6 +146,8 @@ export interface EquipmentReport {
   sections: BomSection[];
   nozzles: NozzleScheduleRow[];
   insulation: InsulationRow[];
+  /** Tanks only: course table, bottom, roof, structure, girders, access and the elevation geometry (KERNEL §19.5). */
+  tank?: TankReport;
   /** Per unit (× 1). */
   mto: Mto;
   appendix: {
@@ -163,6 +167,8 @@ export interface EquipmentReportOptions {
   /** ISO date-time stamped on a working-state report. */
   generatedAt: string;
   preparedBy?: EngineerProfile;
+  /** `rules.tank` stair rows (`tankSketchStairRules`) for the stairway's turns in a tank's elevation sketch. */
+  stairRules?: TankSketchStairRules | undefined;
 }
 
 /** A report source: the working equipment with its evaluation, or an issued snapshot. */
@@ -285,6 +291,11 @@ export function equipmentReport(
         )
       : [];
 
+  const tank = tankReport(equipment, result, {
+    settings,
+    ...(options.stairRules ? { stairRules: options.stairRules } : {}),
+  });
+
   return {
     header: full,
     weights: result.weights,
@@ -293,6 +304,7 @@ export function equipmentReport(
     sections: bomSections(result),
     nozzles: nozzleSchedule(equipment, result, settings),
     insulation: insulationRows(equipment, result),
+    ...(tank ? { tank } : {}),
     mto: equipmentMto(equipment, result, { scrapPct: settings.scrapPct }),
     appendix: {
       parts: result.parts ?? [],

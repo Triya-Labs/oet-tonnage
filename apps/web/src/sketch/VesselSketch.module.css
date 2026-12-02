@@ -158,3 +158,40 @@
 .shape[data-tank-part='wind-girder'][data-hovered='true'] {
   fill: var(--accent-soft);
 }
+
+/* Roof plan of a supported cone (ADR-0073): edge circle, rafters, girder polygon, column marks. */
+.plan {
+  height: clamp(160px, 26vh, 300px);
+}
+
+.shape[data-plan-part='plan-edge'] {
+  fill: var(--surface-hover);
+}
+
+.shape[data-plan-part='rafters'],
+.shape[data-plan-part='girders'] {
+  fill: none;
+  stroke: var(--text-muted);
+}
+
+.shape[data-plan-part='girders'] {
+  stroke: var(--text);
+  stroke-width: 1.75;
+}
+
+.shape[data-plan-part='columns'] {
+  fill: var(--text);
+}
+
+.shape[data-plan-part][data-hovered='true'] {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.shape[data-plan-part='columns'][data-hovered='true'] {
+  fill: var(--accent);
+}
+
+.shape[data-plan-part='plan-edge'][data-hovered='true'] {
+  fill: var(--accent-soft);
+}
