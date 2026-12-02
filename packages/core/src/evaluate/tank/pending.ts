@@ -19,8 +19,6 @@ const PENDING: readonly PendingArea[] = [
     what: 'The bottom stiffener grid',
   },
   { path: 'body.roof', present: () => true, what: 'The tank roof' },
-  { path: 'body.curbAngle', present: (b) => b.curbAngle !== undefined, what: 'The curb angle' },
-  { path: 'body.windGirders', present: (b) => b.windGirders.length > 0, what: 'The wind girders' },
   { path: 'body.stairs', present: (b) => b.stairs !== undefined, what: 'The stairway or ladder' },
 ];
 

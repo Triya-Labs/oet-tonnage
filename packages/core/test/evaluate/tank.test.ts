@@ -260,7 +260,7 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
     }
   });
 
-  it('curb angle, wind girders, stairs and bottom stiffeners are reported when entered', () => {
+  it('stairs and bottom stiffeners are reported when entered (curb angle and wind girders are built, ADR-0069)', () => {
     const r = run(
       tank({
         body: body({
@@ -276,8 +276,6 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
       'body.bottom',
       'body.bottom.stiffeners',
       'body.roof',
-      'body.curbAngle',
-      'body.windGirders',
       'body.stairs',
     ]);
   });
