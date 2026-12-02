@@ -17,6 +17,7 @@ import {
   newGirder,
   roofColumns,
   roofPartRows,
+  roofStructureHint,
   roofRow,
   rowWeight,
   shellColumns,
@@ -129,6 +130,40 @@ describe('tank rows', () => {
     expect(withRoofPartRow(set, { ...roofPartRows(EQ, set)[0]!, fitted: false }).roof).not.toHaveProperty(
       'rafters',
     );
+  });
+
+  it('ticking a roof-structure row takes the IS 803 count once; an entered count is kept; a 0 default falls back to one', () => {
+    const [rafters] = roofPartRows(EQ, BODY);
+    // 20 000 ID: ceil(π × 20 000 ÷ 2000) = ceil(31.4) = 32 rafters.
+    const on = withRoofPartRow(BODY, { ...rafters!, fitted: true }, 32);
+    expect(on.roof.rafters?.count).toBe(32);
+    const own = withRoofPartRow(on, { ...roofPartRows(EQ, on)[0]!, count: 24 }, 32);
+    expect(own.roof.rafters?.count).toBe(24);
+    // A small tank's default is no girders: ticking girders still gives one, never 0.
+    const [, girders] = roofPartRows(EQ, BODY);
+    expect(withRoofPartRow(BODY, { ...girders!, fitted: true }, 0).roof.girders?.count).toBe(1);
+    expect(withRoofPartRow(BODY, { ...girders!, fitted: true }).roof.girders?.count).toBe(1);
+  });
+
+  it('the roof-structure hint states the default counts and passes the kernel warnings through', () => {
+    const base = roofStructureHint(undefined, 20000, 'metric');
+    expect(base).toMatch(/^Rafters, girders and columns/);
+    const def = {
+      counts: { rafters: 32, girders: 4, columns: 5 },
+      provenance: [],
+      diagnostics: [{ severity: 'warning' as const, code: 'x', message: 'Span is large.' }],
+    };
+    const hint = roofStructureHint(def, 20000, 'metric');
+    expect(hint).toMatch(/IS 803 default for ID 20000 mm: 32 rafters, 4 girders, 5 columns\./);
+    expect(hint.endsWith('Span is large.')).toBe(true);
+    // No counts (rule rows missing): only the warning.
+    const none = roofStructureHint(
+      { provenance: [], diagnostics: [{ severity: 'warning', code: 'y', message: 'No default.' }] },
+      20000,
+      'metric',
+    );
+    expect(none.endsWith('No default.')).toBe(true);
+    expect(none).not.toMatch(/IS 803 default for ID/);
   });
 
   it('curb angle: never added by itself; ticking Fitted takes the IS 803 seed once', () => {

@@ -51,6 +51,13 @@ for (const size of SIZES) {
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: `screenshots/tank-tab-${size.width}x${size.height}-${theme}.png` });
 
+      // Supported cone: tick rafters, girders and columns (the IS 803 counts for 20 m: 32, 4, 5).
+      const parts = page.getByRole('grid', { name: 'Roof structure' });
+      for (const row of [0, 1, 2]) {
+        await parts.locator(`[data-cell="${row}:1"]`).click();
+        await page.keyboard.press('Space');
+      }
+      await expect(parts.locator('[data-cell="2:3"]')).toHaveText(/^5/);
       await page.getByRole('heading', { name: 'Roof structure' }).scrollIntoViewIfNeeded();
       await page.getByRole('grid', { name: 'Roof structure' }).scrollIntoViewIfNeeded();
       await page.mouse.move(0, size.height - 1);

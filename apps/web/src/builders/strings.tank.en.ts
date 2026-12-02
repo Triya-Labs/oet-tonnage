@@ -44,6 +44,8 @@ export const tankStrings = {
   'tank.roofStructure.label': 'Roof structure',
   'tank.roofStructure.hint':
     'Rafters, girders and columns of a supported cone roof: a section, the member count and, if known, the length of each.',
+  'tank.roofStructure.default':
+    'IS 803 default for ID {d} {unit}: {rafters} rafters, {girders} girders, {columns} columns. Ticking Fitted fills the count; enter your own to change it.',
   'tank.roofPart.rafters': 'Rafters',
   'tank.roofPart.girders': 'Girders',
   'tank.roofPart.columns': 'Columns',
