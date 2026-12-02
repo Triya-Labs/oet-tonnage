@@ -1,0 +1,75 @@
+.root {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+  min-width: 0;
+  max-width: 720px;
+}
+
+.intro {
+  max-width: 70ch;
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--fs-13);
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: minmax(160px, 240px) 1fr;
+  gap: var(--sp-16);
+  align-items: end;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+}
+
+.wide {
+  max-width: 560px;
+}
+
+.label {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.unit {
+  color: var(--text-faint);
+}
+
+.input {
+  height: 30px;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-13);
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.error {
+  color: var(--error);
+  font-size: var(--fs-12);
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  padding-bottom: 6px;
+}
