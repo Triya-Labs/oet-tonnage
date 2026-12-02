@@ -19,6 +19,7 @@ import { useUiStore } from '../store/ui';
 import { elementColumns, elementDiagnostics, newShell } from './elements';
 import styles from './ElementsTab.module.css';
 import { specChoices } from '../library/available';
+import { settleHelperFlags } from './thicknessHelper';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `${c.rowId}:${c.columnId}` : undefined;
@@ -36,6 +37,7 @@ export function ElementsTab({
   const env = useEvaluationStore((s) => s.env);
   const hovered = useUiStore((s) => s.hoveredRowId);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
+  const openHelper = useUiStore((s) => s.openThicknessHelper);
   const body = equipment.body;
   const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : null;
   const orientation = body.kind === 'vessel' || body.kind === 'exchanger' ? body.orientation : 'vertical';
@@ -69,8 +71,20 @@ export function ElementsTab({
         layout,
         lines,
         kernel,
+        onCalculate: (row) => openHelper(equipment.id, row.id),
       }),
-    [doc.unitSystem, doc.settings.rounding, orientation, plateSpecs, formDefaultName, layout, lines, kernel],
+    [
+      doc.unitSystem,
+      doc.settings.rounding,
+      orientation,
+      plateSpecs,
+      formDefaultName,
+      layout,
+      lines,
+      kernel,
+      openHelper,
+      equipment.id,
+    ],
   );
 
   if (!elements) {
@@ -82,7 +96,9 @@ export function ElementsTab({
       columns={columns}
       rows={elements}
       getRowId={(r) => r.id}
-      onChange={(rows, change) => setElements(equipment.id, rows, changeKey(change))}
+      onChange={(rows, change) =>
+        setElements(equipment.id, settleHelperFlags(elements, rows), changeKey(change))
+      }
       createRow={() => newShell(newId(), elements)}
       duplicateRow={(r) => ({ ...r, id: newId() })}
       emptyHint={t('elements.empty')}

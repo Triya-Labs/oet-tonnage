@@ -26,6 +26,7 @@ import {
   type RuleMatrixRow,
 } from './settings';
 import styles from './SettingsTab.module.css';
+import { StressTableSection } from './StressTableSection';
 import { specChoices } from '../library/available';
 
 /** Row ids a table action touched: the edited row, the pasted rows, or the deleted one. */
@@ -213,6 +214,8 @@ export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Eq
           }
         />
       </Section>
+
+      <StressTableSection doc={doc} />
     </div>
   );
 }
