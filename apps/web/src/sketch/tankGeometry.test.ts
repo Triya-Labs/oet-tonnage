@@ -1,7 +1,7 @@
 // Tank sketch → SVG (ADR-0072): mirroring the kernel's elevation geometry about the axis. Coordinates in mm.
 import { tankRoofPlan, tankSketch, type TankBody } from '@oet/tonnage-core';
 import { describe, expect, it } from 'vitest';
-import { roofPath, tankRoofPlanView, tankSketchView } from './tankGeometry';
+import { roofPath, tankDraft, tankRoofPlanView, tankSketchView } from './tankGeometry';
 
 const EQ = 'eq1';
 
@@ -140,5 +140,18 @@ describe('tank roof plan view (ADR-0073)', () => {
     expect(y).toBeLessThan(-510);
     const bare = tankRoofPlanView(EQ, { edgeRadiusMm: 510, rafterAnglesDeg: [], columns: [] });
     expect(bare.shapes.map((s) => s.kind)).toEqual(['plan-edge']);
+  });
+});
+
+describe('tank draft CG (ADR-0111)', () => {
+  const text = (kind: string, v: number) => `${kind} ${v}`;
+  it('draws no CG mark without one, and the quartered circle at (across, −height) with one', () => {
+    const s = tankSketch(body());
+    expect(tankDraft(s, 1000, text).cg).toBeUndefined();
+    const d = tankDraft(s, 1000, text, { axialMm: 1400, acrossMm: 30 });
+    expect(d.cg).toMatchObject({ cx: 30, cy: -1400 });
+    // Label size = max(overall 3051, 2 × 560) × 0.035 = 106.785; mark radius 0.6 of it = 64.07 (drawn to 0.1 mm).
+    expect(d.cg!.r).toBeCloseTo(0.6 * 3051 * 0.035, 1);
+    expect(d.bounds.minY).toBeLessThanOrEqual(d.cg!.box.minY);
   });
 });

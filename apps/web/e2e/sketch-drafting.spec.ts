@@ -1,6 +1,6 @@
 // M8 R5 (ADR-0104): the drafting layer of the sketches. A quick-started drum with nozzles shows the frame,
-// dimensions with units, a balloon per nozzle and no centre-of-gravity mark (the kernel has no CG yet); a tank
-// shows its height and diameter dimensions. Labels never overlap.
+// dimensions with units, a balloon per nozzle and the kernel's centre-of-gravity mark with its live-panel line
+// (ADR-0111); a tank shows its height and diameter dimensions and its CG. Labels never overlap.
 import { expect, test, type Page } from '@playwright/test';
 import { tankPackage } from './tank-fixture';
 
@@ -48,7 +48,9 @@ test('horizontal-drum-sketch-has-frame-dimensions-and-balloons', async ({ page }
   const sketch = page.getByTestId('vessel-sketch');
   for (const mark of ['N1', 'N2', 'N3'])
     await expect(sketch.locator('circle + text', { hasText: mark })).toBeVisible();
-  await expect(page.getByTestId('sketch-cg')).toHaveCount(0);
+  // An empty, symmetric drum: the operating CG sits on the axis at mid-length, 3000 from the left TL.
+  await expect(sketch.getByTestId('sketch-cg')).toHaveCount(1);
+  await expect(page.getByTestId('live-cg')).toContainText(/CG\s+3000 mm from TL/);
 
   const boxes = await textBoxes(page);
   expect(boxes.length).toBeGreaterThanOrEqual(6);
@@ -66,6 +68,8 @@ test('vertical-vessel-sketch-dimensions-follow-the-orientation', async ({ page }
   const dims = page.getByTestId('vessel-sketch').getByTestId('sketch-dimension');
   await expect(dims).toHaveCount(3);
   await expect(dims.nth(2)).toContainText('2000 mm ID');
+  await expect(page.getByTestId('vessel-sketch').getByTestId('sketch-cg')).toHaveCount(1);
+  await expect(page.getByTestId('live-cg')).toContainText('above base');
 });
 
 test('tank-sketch-has-height-and-diameter-dimensions', async ({ page }) => {
@@ -81,4 +85,6 @@ test('tank-sketch-has-height-and-diameter-dimensions', async ({ page }) => {
   await expect(sketch.getByTestId('sketch-dimension')).toHaveCount(3);
   await expect(sketch.getByTestId('sketch-dimension').nth(2)).toContainText('ID');
   await expect(page.getByTestId('sketch-frame').first()).toContainText('Elevation');
+  await expect(sketch.getByTestId('sketch-cg')).toHaveCount(1);
+  await expect(page.getByTestId('live-cg')).toContainText('above base');
 });
