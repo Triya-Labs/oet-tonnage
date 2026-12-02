@@ -31,3 +31,82 @@
 .table {
   min-width: 0;
 }
+
+/* S table editor (StressTableSection, ADR-0089). */
+.subheading {
+  margin: 0;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-medium);
+  color: var(--text);
+}
+
+.inlineField {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-4);
+  min-width: 0;
+  max-width: 280px;
+  font-size: var(--fs-12);
+  color: var(--text-muted);
+}
+
+.inlineField select,
+.inlineField input {
+  height: 30px;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-13);
+}
+
+.inlineField input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.inlineField select:focus-visible,
+.inlineField input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.fieldError {
+  color: var(--error);
+}
+
+.addRow {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+}
+
+.addFields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--sp-12);
+}
+
+.addButton {
+  align-self: flex-end;
+  height: 30px;
+  padding: 0 var(--sp-12);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+
+.addButton:hover {
+  background: var(--surface-hover);
+}
+
+.addButton:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}

@@ -13,6 +13,9 @@ import {
   type OverrideLayer,
   type ResolvedRow,
 } from '@oet/tonnage-core';
+import { t, type StringKey } from '../app/i18n';
+import { computedColumn, type CellValue, type Column } from '../components/table';
+import { parseStressMpa, parseTempC } from './thicknessHelper';
 
 /** The dataset resolver the evaluation uses: built-in rows ← pack ← library ← project overrides (KERNEL §16.4). */
 export function datasetResolverFor(
@@ -20,7 +23,8 @@ export function datasetResolverFor(
   projectOverrides: readonly DatasetOverride[],
 ): DatasetResolver {
   const layers: OverrideLayer[] = [];
-  if (env?.datasetOverrides?.pack?.length) layers.push({ layer: 'pack', overrides: env.datasetOverrides.pack });
+  if (env?.datasetOverrides?.pack?.length)
+    layers.push({ layer: 'pack', overrides: env.datasetOverrides.pack });
   if (env?.datasetOverrides?.library?.length)
     layers.push({ layer: 'library', overrides: env.datasetOverrides.library });
   if (projectOverrides.length) layers.push({ layer: 'project', overrides: projectOverrides });
@@ -38,7 +42,7 @@ export interface StressRow {
   stressMPa: number | undefined;
   /** Highest layer that changed the row: `builtin`, `pack`, `library` or `project`. */
   layer: string;
-  /** Source and checking of the built-in row, for the basis tooltip. */
+  /** Dataset, version and row (and override layer), for the basis tooltip. */
   note: string;
   /** The row exists only in an override (a row the user added). */
   custom: boolean;
@@ -56,7 +60,6 @@ export function stressSpecNames(resolver: DatasetResolver, dataset: string = STR
 function rowOf(r: ResolvedRow, dataset: string, builtinKeys: ReadonlySet<string>): StressRow {
   const spec = typeof r.values.spec === 'string' ? r.values.spec : r.key.split('|')[0]!;
   const temp = typeof r.values.temp === 'string' ? r.values.temp : r.key.split('|')[1]!;
-  const verified = typeof r.values.verifiedBy === 'string' ? r.values.verifiedBy : '';
   return {
     id: r.key,
     spec,
@@ -64,7 +67,7 @@ function rowOf(r: ResolvedRow, dataset: string, builtinKeys: ReadonlySet<string>
     tempC: num(r.values.tempC),
     stressMPa: num(r.values.stressMPa),
     layer: r.provenance.layer ?? 'builtin',
-    note: `${dataset}${r.provenance.datasetVersion ? ` v${r.provenance.datasetVersion}` : ''} row ${r.key}${verified ? `, ${verified}` : ', not cross-checked'}`,
+    note: `${dataset}${r.provenance.datasetVersion ? ` v${r.provenance.datasetVersion}` : ''} row ${r.key}${r.provenance.layer && r.provenance.layer !== 'builtin' ? ` (${r.provenance.layer} override)` : ''}`,
     custom: !builtinKeys.has(r.key),
   };
 }
@@ -86,7 +89,8 @@ export function stressRows(
 }
 
 /** The label a typed row gets when none is typed: `<n> C`, the form the source tables use. */
-export const defaultTempLabel = (tempC: number): string => `${Number.isInteger(tempC) ? tempC : tempC.toFixed(1)} C`;
+export const defaultTempLabel = (tempC: number): string =>
+  `${Number.isInteger(tempC) ? tempC : tempC.toFixed(1)} C`;
 
 /** Natural key of (spec, temp label), or undefined when either is empty. */
 export function stressKey(spec: string, temp: string, dataset: string = STRESS_DATASET): string | undefined {
@@ -132,4 +136,65 @@ export function overrideValues(
   if (edit.tempC !== undefined && edit.tempC !== below?.tempC) out.tempC = edit.tempC;
   if (edit.stressMPa !== undefined && edit.stressMPa !== below?.stressMPa) out.stressMPa = edit.stressMPa;
   return out;
+}
+
+// ── editor columns ─────────────────────────────────────────────────────────────────────────────
+
+const fmtNum = (v: number): string => String(Number(v.toPrecision(6)));
+
+/** Columns of the S table editor for one spec: row name, bound °C, S MPa, the layer the value comes from. */
+export function stressColumns(): Column<StressRow>[] {
+  return [
+    computedColumn<StressRow>({
+      id: 'temp',
+      header: t('stress.col.temp'),
+      width: 130,
+      get: (row) => row.temp,
+      basis: (row) => row.note,
+    }),
+    {
+      id: 'tempC',
+      header: t('stress.col.tempC'),
+      unit: '°C',
+      kind: 'number',
+      width: 96,
+      description: t('stress.col.tempCDescription'),
+      get: (row) => row.tempC ?? null,
+      format: (v) => (typeof v === 'number' ? fmtNum(v) : '—'),
+      parse: (text) => {
+        if (text.trim() === '') return { ok: true, value: null };
+        const r = parseTempC(text);
+        return r.ok ? { ok: true, value: r.value } : { ok: false, message: t('stress.error.tempC') };
+      },
+      set: (row, value: CellValue) => {
+        if (typeof value === 'number') return { ...row, tempC: value };
+        const next: StressRow = { ...row, tempC: undefined };
+        return next;
+      },
+    },
+    {
+      id: 'stressMPa',
+      header: t('stress.col.stress'),
+      unit: 'MPa',
+      kind: 'number',
+      width: 96,
+      description: t('stress.col.stressDescription'),
+      aliases: ['S', 'stress'],
+      get: (row) => row.stressMPa ?? null,
+      format: (v) => (typeof v === 'number' ? fmtNum(v) : '—'),
+      parse: (text) => {
+        const r = parseStressMpa(text);
+        return r.ok ? { ok: true, value: r.value } : { ok: false, message: t('stress.error.stress') };
+      },
+      validate: (v) => (typeof v === 'number' && v > 0 ? undefined : t('stress.error.stress')),
+      set: (row, value: CellValue) => (typeof value === 'number' ? { ...row, stressMPa: value } : row),
+    },
+    computedColumn<StressRow>({
+      id: 'layer',
+      header: t('stress.col.layer'),
+      width: 90,
+      get: (row) => t(`stress.layer.${row.layer}` as StringKey),
+      basis: (row) => row.note,
+    }),
+  ];
 }

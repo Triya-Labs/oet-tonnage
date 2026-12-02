@@ -27,8 +27,8 @@ export interface CellAction<R> {
   available?: (row: R) => boolean;
   /** The row already carries what the action produces; the button stays visible and is marked. */
   active?: (row: R) => boolean;
-  /** Short text of the marker on an active button (e.g. `calc`). */
-  marker?: string;
+  /** Accessible name and tooltip of an active button (e.g. "… (from helper)"); default `label`. */
+  activeLabel?: string;
   run: (row: R) => void;
 }
 

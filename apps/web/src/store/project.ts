@@ -1,7 +1,13 @@
 // The open project (ARCHITECTURE §5, ADR-0028): one in-memory `ProjectDoc`, edited by immutable updates,
 // with an undo/redo history of documents. Evaluation and persistence watch this store from outside
 // (./session.ts, ./evaluation.ts); the store itself does no I/O and computes no weight.
-import { createIdFactory, type Element, type Equipment, type ProjectDoc } from '@oet/tonnage-core';
+import {
+  createIdFactory,
+  type DatasetOverride,
+  type Element,
+  type Equipment,
+  type ProjectDoc,
+} from '@oet/tonnage-core';
 import { create } from 'zustand';
 import { createEquipment, createProject, nextTag } from './defaults';
 import { canRedo, canUndo, commit, createHistory, redo, undo, type History } from './history';
@@ -109,6 +115,11 @@ export interface ProjectState {
    * section tabs, one call per table action, ADR-0040). Unknown equipment is ignored.
    */
   setSectionRows: <K extends SectionKey>(id: string, section: K, rows: Equipment[K], key?: string) => void;
+  /**
+   * Replaces the project's dataset overrides (`scoped.datasetOverrides`, the project layer of the S table editor,
+   * ADR-0089) as one undo step. The same array changes nothing.
+   */
+  setDatasetOverrides: (overrides: readonly DatasetOverride[], key?: string) => void;
   removeEquipment: (id: string) => void;
   selectEquipment: (id: string | null) => void;
   setActiveTab: (tab: EditorTab) => void;
@@ -264,6 +275,15 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
           return { ...doc, equipment };
         },
         key && `equipment:${id}:${key}`,
+      );
+    },
+    setDatasetOverrides: (overrides, key) => {
+      edit(
+        (doc) =>
+          doc.scoped.datasetOverrides === overrides
+            ? doc
+            : { ...doc, scoped: { ...doc.scoped, datasetOverrides: [...overrides] } },
+        key && `scoped:datasetOverrides:${key}`,
       );
     },
     removeEquipment: (id) => {

@@ -295,7 +295,7 @@ export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
           label: t('helper.open'),
           available: (row: Element) => thicknessHelperGeometry(row).ok,
           active: (row: Element) => row.thicknessFromHelper !== undefined,
-          marker: t('helper.marker'),
+          activeLabel: t('helper.openActive'),
           run: o.onCalculate,
         },
       }),

@@ -55,7 +55,8 @@ export function parsePressureMpa(text: string): { ok: true; value: number } | { 
   if (!m) return { ok: false, message: 'Enter a pressure such as 1.5 MPa, 15 bar or 150 psi' };
   const unit = (m[2] ?? '').trim().toLowerCase();
   const factor = unit === '' ? 1 : PRESSURE_UNITS[unit];
-  if (factor === undefined) return { ok: false, message: `Unknown pressure unit "${m[2]!.trim()}" (MPa, bar, kPa, psi)` };
+  if (factor === undefined)
+    return { ok: false, message: `Unknown pressure unit "${m[2]!.trim()}" (MPa, bar, kPa, psi)` };
   const value = Number(m[1]) * factor;
   return value > 0 && Number.isFinite(value)
     ? { ok: true, value }
@@ -68,13 +69,16 @@ export function parseTempC(text: string): { ok: true; value: number } | { ok: fa
   if (!m) return { ok: false, message: 'Enter a temperature such as 250 C or 482 F' };
   const unit = (m[2] ?? '').trim().toLowerCase();
   const n = Number(m[1]);
-  if (unit === '' || unit === 'c') return Number.isFinite(n) ? { ok: true, value: n } : { ok: false, message: 'Enter a number' };
+  if (unit === '' || unit === 'c')
+    return Number.isFinite(n) ? { ok: true, value: n } : { ok: false, message: 'Enter a number' };
   if (unit === 'f') return { ok: true, value: ((n - 32) * 5) / 9 };
   return { ok: false, message: `Unknown temperature unit "${m[2]!.trim()}" (C or F)` };
 }
 
 /** Joint efficiency typed as `0.85` or `85 %`. */
-export function parseJointEfficiency(text: string): { ok: true; value: number } | { ok: false; message: string } {
+export function parseJointEfficiency(
+  text: string,
+): { ok: true; value: number } | { ok: false; message: string } {
   const s = text.trim();
   const pct = /^([+-]?\d+\.?\d*)\s*%$/.exec(s);
   const n = pct ? Number(pct[1]) / 100 : /^[+-]?(\d+\.?\d*|\.\d+)$/.test(s) ? Number(s) : NaN;
@@ -91,7 +95,9 @@ export function parseStressMpa(text: string): { ok: true; value: number } | { ok
   const factor = unit === '' || unit === 'mpa' ? 1 : unit === 'ksi' ? 6.894757293168 : undefined;
   if (factor === undefined) return { ok: false, message: `Unknown stress unit "${m[2]!.trim()}" (MPa, ksi)` };
   const value = Number(m[1]) * factor;
-  return value > 0 && Number.isFinite(value) ? { ok: true, value } : { ok: false, message: 'S must be above 0' };
+  return value > 0 && Number.isFinite(value)
+    ? { ok: true, value }
+    : { ok: false, message: 'S must be above 0' };
 }
 
 /** The S spec of the stress table that names the element's material, else `''` (the user picks). */
@@ -211,8 +217,7 @@ export function dropStaleHelper(before: Element, after: Element): Element {
   const rec = before.thicknessFromHelper;
   if (!rec) return after;
   const stale =
-    after.thickness !== rec.selectedThickness ||
-    HELPER_INPUT_FIELDS.some((f) => before[f] !== after[f]);
+    after.thickness !== rec.selectedThickness || HELPER_INPUT_FIELDS.some((f) => before[f] !== after[f]);
   if (!stale) return after;
   const { thicknessFromHelper: _drop, ...rest } = after;
   return rest;

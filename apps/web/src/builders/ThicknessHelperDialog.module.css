@@ -1,0 +1,153 @@
+/* Quick-thickness helper dialog (ADR-0089); shares the package dialog frame. */
+.banner {
+  margin: 0;
+  padding: var(--sp-8) var(--sp-12);
+  border: var(--hairline) solid var(--border);
+  border-left: 3px solid var(--warning);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-12) var(--sp-16);
+}
+
+.inline {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-12);
+}
+
+.inline > label {
+  flex: 1;
+}
+
+.input {
+  height: 32px;
+  min-width: 0;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}
+
+.input[aria-invalid='true'] {
+  border-color: var(--error);
+}
+
+.unit {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.error {
+  margin: 0;
+  color: var(--error);
+  font-size: var(--fs-12);
+}
+
+.flag {
+  color: var(--accent);
+}
+
+.segmented {
+  display: flex;
+  height: 30px;
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+
+.segmented label {
+  position: relative;
+  flex: 1;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  color: var(--text-muted);
+}
+
+.segmented label + label {
+  border-left: var(--hairline) solid var(--border-strong);
+}
+
+.segmented input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.segmented label:has(input:checked) {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+
+.segmented label:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: -2px;
+}
+
+.result {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  padding: var(--sp-12);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+}
+
+.resultTitle {
+  margin: 0;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
+
+.numbers {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  gap: var(--sp-4) var(--sp-16);
+  margin: 0;
+}
+
+.numbers dt {
+  color: var(--text-muted);
+}
+
+.numbers dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+/* The one live number of the dialog takes the accent (UI-DESIGN §3). */
+.selected {
+  color: var(--accent);
+  font-weight: var(--fw-semibold);
+}
+
+.calc {
+  margin: 0;
+  padding: var(--sp-8);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: var(--fs-12);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

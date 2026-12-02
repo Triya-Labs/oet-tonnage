@@ -845,8 +845,8 @@ function RowView<R>(p: RowProps<R>) {
                 tabIndex={-1}
                 className={styles.cellAction}
                 data-active={c.action.active?.(row) || undefined}
-                aria-label={c.action.label}
-                title={c.action.label}
+                aria-label={(c.action.active?.(row) && c.action.activeLabel) || c.action.label}
+                title={(c.action.active?.(row) && c.action.activeLabel) || c.action.label}
                 onMouseDown={(e) => e.stopPropagation()}
                 onClick={(e) => {
                   e.stopPropagation();
@@ -854,7 +854,6 @@ function RowView<R>(p: RowProps<R>) {
                 }}
               >
                 <Calculator aria-hidden="true" />
-                {c.action.active?.(row) && c.action.marker ? <span>{c.action.marker}</span> : null}
               </button>
             )}
             {tip && !editing && (

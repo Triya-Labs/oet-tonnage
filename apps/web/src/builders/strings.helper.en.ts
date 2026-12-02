@@ -1,7 +1,7 @@
 // Strings of the quick-thickness helper and the S table editor (ADR-0089). Merged in app/i18n.ts.
 export const helperStrings = {
   'helper.open': 'Calculate thickness (Alt+Enter)',
-  'helper.marker': 'calc',
+  'helper.openActive': 'Calculated by the thickness helper (from helper); reopen (Alt+Enter)',
   'helper.title': 'Quick thickness (preliminary)',
   'helper.banner':
     'A sizing aid for Datasheet-only items, not a design calculation. ASME VIII-1 internal pressure only: no nozzle reinforcement, external pressure, flanges, supports, wind or seismic. Add any liquid head to the design pressure yourself.',
@@ -38,7 +38,8 @@ export const helperStrings = {
   'helper.calcLine': 'Calculation line (printed in the report appendix)',
   'helper.maturity':
     'Set this equipment from Datasheet only to Preliminary (the allowance matrix then uses the Preliminary row)',
-  'helper.maturityHint': 'This equipment is Datasheet only. A calculated thickness lets it move to Preliminary.',
+  'helper.maturityHint':
+    'This equipment is Datasheet only. A calculated thickness lets it move to Preliminary.',
   'helper.apply': 'Apply thickness',
   'helper.applyNote': 'Writes {thickness} into the element and marks it “from helper”.',
   'helper.cancel': 'Cancel',
@@ -47,12 +48,13 @@ export const helperStrings = {
 
   'stress.title': 'Allowable stress S (quick-thickness helper)',
   'stress.intro':
-    'S of plate specs by temperature, used by the quick-thickness helper (PRD §15). Rows are the vendored table; edit a value to override it for this project, and Reset puts the table value back. Values between rows are interpolated linearly. Unchecked beyond its source: type S in the helper if in doubt.',
+    'S of plate specs by temperature, used by the quick-thickness helper (PRD §15). The built-in rows come from public vendor tables (single source, Section II-D edition not stated); type S in the helper if in doubt. Edit a value to override it for this project; Reset puts the table value back. Values between rows are interpolated linearly.',
   'stress.spec': 'Material',
   'stress.table': 'S table {spec}',
   'stress.col.temp': 'Temperature row',
   'stress.col.tempC': 'Up to',
-  'stress.col.tempCDescription': 'Upper bound of the row, °C (metal temperature not exceeding). Blank for a room-temperature column.',
+  'stress.col.tempCDescription':
+    'Upper bound of the row, °C (metal temperature not exceeding). Blank for a room-temperature column.',
   'stress.col.stress': 'S',
   'stress.col.stressDescription': 'Allowable stress, MPa.',
   'stress.col.layer': 'From',
@@ -61,7 +63,8 @@ export const helperStrings = {
   'stress.layer.library': 'Library',
   'stress.layer.project': 'Project',
   'stress.addTitle': 'Add a row',
-  'stress.addHint': 'A new temperature row (or a new spec) is a project override; it travels with the project.',
+  'stress.addHint':
+    'A new temperature row (or a new spec) is a project override; it travels with the project.',
   'stress.addSpec': 'Material',
   'stress.addTemp': 'Up to (°C)',
   'stress.addStress': 'S (MPa)',
