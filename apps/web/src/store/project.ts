@@ -28,7 +28,8 @@ export type EditorTab = (typeof EDITOR_TABS)[number];
  */
 export const tabsFor = (equipment: Equipment | null | undefined): readonly EditorTab[] => {
   const kind = equipment?.body.kind;
-  if (kind === 'tank') return ['tank', ...EDITOR_TABS.filter((tab) => !['elements', 'exchanger', 'tank'].includes(tab))];
+  if (kind === 'tank')
+    return ['tank', ...EDITOR_TABS.filter((tab) => !['elements', 'exchanger', 'tank'].includes(tab))];
   return EDITOR_TABS.filter((tab) => tab !== 'tank' && (kind === 'exchanger' || tab !== 'exchanger'));
 };
 

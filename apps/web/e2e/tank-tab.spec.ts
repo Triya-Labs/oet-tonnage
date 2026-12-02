@@ -59,7 +59,9 @@ test('curb-angle-is-prefilled-only-when-ticked', async ({ page }) => {
   // 20 m → over 18 m and up to 36 m → IS 803 6.3.6.2 c).
   await expect(curb.locator('[data-cell="0:1"]')).toHaveText('ISA 75X75X10');
   await expect(curb.locator('[data-cell="0:2"]')).toHaveText(/^ISA 75X75X10/);
-  await expect(page.getByTestId('tank-sketch').locator('[data-tank-part="curb-angle"]').first()).toBeVisible();
+  await expect(
+    page.getByTestId('tank-sketch').locator('[data-tank-part="curb-angle"]').first(),
+  ).toBeVisible();
   await expect(curb.locator('[data-cell="0:3"]')).not.toHaveText('—');
 });
 
@@ -82,7 +84,9 @@ test('wind-girder-defaults-and-stairs-seed-from-the-body', async ({ page }) => {
   // Halfway up the 12 m shell, with the IS 803 default named in the empty section cell.
   await expect(girders.locator('[data-cell="0:1"]')).toHaveText('6000');
   await expect(girders.locator('[data-cell="0:2"]')).toHaveText(/^IS 803/);
-  await expect(page.getByTestId('tank-sketch').locator('[data-tank-part="wind-girder"]').first()).toBeVisible();
+  await expect(
+    page.getByTestId('tank-sketch').locator('[data-tank-part="wind-girder"]').first(),
+  ).toBeVisible();
 
   // Ticking Fitted on the stairway seeds a spiral up the whole shell.
   const stairs = page.getByRole('grid', { name: 'Stairway or ladder' });

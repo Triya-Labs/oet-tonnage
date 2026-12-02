@@ -61,7 +61,11 @@ describe('tank quick-start', () => {
     expect(cone.body.windGirders).toEqual([]);
     expect(cone.body).not.toHaveProperty('curbAngle');
     const dome = tankQuickStartEquipment({ ...defaultTankQuickStart('T-2'), roofType: 'dome' }, ctx);
-    expect(dome.body.kind === 'tank' && dome.body.roof).toEqual({ type: 'dome', thickness: 5, domeRadius: 20000 });
+    expect(dome.body.kind === 'tank' && dome.body.roof).toEqual({
+      type: 'dome',
+      thickness: 5,
+      domeRadius: 20000,
+    });
     const flat = tankQuickStartEquipment({ ...defaultTankQuickStart('T-3'), roofType: 'flat' }, ctx);
     expect(flat.body.kind === 'tank' && flat.body.roof).toEqual({ type: 'flat', thickness: 5 });
   });

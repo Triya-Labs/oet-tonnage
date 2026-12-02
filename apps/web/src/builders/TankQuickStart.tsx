@@ -73,19 +73,21 @@ export function TankQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
   const insert = useProjectStore((s) => s.insertEquipment);
   const unitSystem = doc?.unitSystem ?? 'metric';
   const groups = doc ? [...doc.subCategories].sort((a, b) => a.order - b.order) : [];
-  const subCategoryId = target?.subCategoryId ?? groups.find((g) => /tank/i.test(g.name))?.id ?? groups[0]?.id;
+  const subCategoryId =
+    target?.subCategoryId ?? groups.find((g) => /tank/i.test(g.name))?.id ?? groups[0]?.id;
 
   const [input, setInput] = useState<TankQuickStartInput>(() =>
     defaultTankQuickStart(nextTag(doc?.equipment.map((e) => e.tag) ?? [])),
   );
   const show = (v: number, f: LengthField) =>
-    display(v, quantityOf(f), unitSystem, doc?.settings.rounding ? { rounding: doc.settings.rounding } : {}).text.replace(
-      /\s/g,
-      '',
-    );
+    display(
+      v,
+      quantityOf(f),
+      unitSystem,
+      doc?.settings.rounding ? { rounding: doc.settings.rounding } : {},
+    ).text.replace(/\s/g, '');
   const [texts, setTexts] = useState<Record<LengthField, string>>(
-    () =>
-      Object.fromEntries(LENGTH_FIELDS.map((f) => [f, show(input[f], f)])) as Record<LengthField, string>,
+    () => Object.fromEntries(LENGTH_FIELDS.map((f) => [f, show(input[f], f)])) as Record<LengthField, string>,
   );
   const [parseErrors, setParseErrors] = useState<Partial<Record<LengthField, string>>>({});
   const [submitted, setSubmitted] = useState(false);

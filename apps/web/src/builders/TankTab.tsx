@@ -154,8 +154,7 @@ export function TankTab({
   const lapRoof = doc.settings.lapAllowancePct.roof;
 
   const shellCols = useMemo(
-    () =>
-      body ? shellColumns({ ...common, kernel: diag.byPath, lines, body, equipmentId: eq }) : [],
+    () => (body ? shellColumns({ ...common, kernel: diag.byPath, lines, body, equipmentId: eq }) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [doc.unitSystem, doc.settings.rounding, diag, lines, body, eq],
   );
@@ -184,15 +183,12 @@ export function TankTab({
   );
   const roofCols = useMemo(
     () =>
-      body
-        ? roofColumns({ ...common, body, lapPct: lapRoof, lines, kernel: diag.byPath, sectionKnown })
-        : [],
+      body ? roofColumns({ ...common, body, lapPct: lapRoof, lines, kernel: diag.byPath, sectionKnown }) : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [doc.unitSystem, doc.settings.rounding, body, lapRoof, lines, diag, sectionKnown],
   );
   const roofPartCols = useMemo(
-    () =>
-      body ? roofPartColumns({ ...common, body, lines, kernel: diag.byPath, sectionKnown }) : [],
+    () => (body ? roofPartColumns({ ...common, body, lines, kernel: diag.byPath, sectionKnown }) : []),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [doc.unitSystem, doc.settings.rounding, body, lines, diag, sectionKnown],
   );
@@ -249,7 +245,7 @@ export function TankTab({
         id="shell"
         title={t('tank.shell.title')}
         hint={t('tank.shell.hint')}
-        height={tableHeight(1, 130)}
+        height={tableHeight(1, 24)}
       >
         <EditableTable<ShellRow>
           fixedRows
@@ -303,12 +299,7 @@ export function TankTab({
         />
       </Section>
 
-      <Section
-        id="roof"
-        title={t('tank.roof.title')}
-        hint={t('tank.roof.hint')}
-        height={tableHeight(1, 130)}
-      >
+      <Section id="roof" title={t('tank.roof.title')} hint={t('tank.roof.hint')} height={tableHeight(1, 130)}>
         <EditableTable<RoofRow>
           fixedRows
           label={t('tank.roof.label')}
@@ -336,27 +327,25 @@ export function TankTab({
             rows={roofPartRows(eq, body)}
             getRowId={(r) => r.id}
             onChange={(rows, change) =>
-              editBody((b) => {
-                let next = b;
-                const before = roofPartRows(eq, b);
-                for (const row of rows) {
-                  const was = before.find((x) => x.id === row.id);
-                  if (!was || JSON.stringify(was) === JSON.stringify(row)) continue;
-                  next = withRoofPartRow(next, row);
-                }
-                return next;
-              }, editKey('roof-structure', change))
+              editBody(
+                (b) => {
+                  let next = b;
+                  const before = roofPartRows(eq, b);
+                  for (const row of rows) {
+                    const was = before.find((x) => x.id === row.id);
+                    if (!was || JSON.stringify(was) === JSON.stringify(row)) continue;
+                    next = withRoofPartRow(next, row);
+                  }
+                  return next;
+                },
+                editKey('roof-structure', change),
+              )
             }
           />
         </Section>
       )}
 
-      <Section
-        id="curb"
-        title={t('tank.curb.title')}
-        hint={t('tank.curb.hint')}
-        height={tableHeight(1, 130)}
-      >
+      <Section id="curb" title={t('tank.curb.title')} hint={t('tank.curb.hint')} height={tableHeight(1, 24)}>
         <EditableTable<CurbRow>
           fixedRows
           label={t('tank.curb.label')}
@@ -422,7 +411,7 @@ export function TankTab({
         id="handrail"
         title={t('tank.handrail.title')}
         hint={t('tank.handrail.hint')}
-        height={tableHeight(1, 130)}
+        height={tableHeight(1, 24)}
       >
         <EditableTable<HandrailRow>
           fixedRows
@@ -441,4 +430,3 @@ export function TankTab({
     </div>
   );
 }
-

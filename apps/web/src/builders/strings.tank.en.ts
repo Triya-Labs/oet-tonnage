@@ -14,7 +14,7 @@ export const tankStrings = {
   'tank.is803Default': 'IS 803: {label}',
   'tank.is803DefaultPending': 'IS 803 default',
   'tank.is803NoSection': '{designation} (no section row)',
-  'tank.handrailDefault': 'Handrail preset',
+  'tank.handrailDefault': 'preset',
   'tank.roofHandrail': 'Roof handrail',
 
   'tank.shell.title': 'Shell',
@@ -85,7 +85,8 @@ export const tankStrings = {
 
   'tank.col.item': 'Item',
   'tank.col.fitted': 'Fitted',
-  'tank.col.fittedHelp': 'Tick to include it; untick to remove it. Ticking seeds the values the kernel needs.',
+  'tank.col.fittedHelp':
+    'Tick to include it; untick to remove it. Ticking seeds the values the kernel needs.',
   'tank.col.section': 'Section',
   'tank.col.count': 'Count',
   'tank.col.countHelp': 'Number of members.',
@@ -96,7 +97,8 @@ export const tankStrings = {
   'tank.col.diameter': 'Inside diameter',
   'tank.col.diameterHelp': 'Inside diameter of every shell course.',
   'tank.col.plateLength': 'Plate length',
-  'tank.col.plateLengthHelp': 'Standard plate length (6000, 8000 or 10 000 mm); the plate count rounds up to whole plates.',
+  'tank.col.plateLengthHelp':
+    'Standard plate length (6000, 8000 or 10 000 mm); the plate count rounds up to whole plates.',
   'tank.col.shellHeight': 'Shell height',
   'tank.col.shellHeightHelp': 'Sum of the course heights.',
   'tank.col.shellPlates': 'Plates',
@@ -174,7 +176,7 @@ export const tankStrings = {
   'tank.col.kgPerM': 'kg/m',
   'tank.col.stairsKgPerMHelp':
     'Ladder: kg per metre of height (empty → preset). Spiral: a lump kg per metre of centreline (empty → stringers, treads, handrail).',
-  'tank.col.handrail': 'Handrail kg/m',
+  'tank.col.handrail': 'Handrail',
   'tank.col.handrailHelp': 'Handrail kg per metre; empty → the handrail preset.',
   'tank.col.cage': 'Cage',
   'tank.col.cageHelp': 'A safety cage on a ladder.',

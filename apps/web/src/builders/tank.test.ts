@@ -119,7 +119,12 @@ describe('tank rows', () => {
     expect(rafters).toEqual({ id: 'eq1:roof:rafters', part: 'rafters', fitted: false });
     const on = withRoofPartRow(BODY, { ...rafters!, fitted: true });
     expect(on.roof.rafters).toEqual({ sectionId: '', count: 1 });
-    const set = withRoofPartRow(on, { ...roofPartRows(EQ, on)[0]!, sectionId: 'ISMC 100', count: 24, length: 8000 });
+    const set = withRoofPartRow(on, {
+      ...roofPartRows(EQ, on)[0]!,
+      sectionId: 'ISMC 100',
+      count: 24,
+      length: 8000,
+    });
     expect(set.roof.rafters).toEqual({ sectionId: 'ISMC 100', count: 24, length: 8000 });
     expect(withRoofPartRow(set, { ...roofPartRows(EQ, set)[0]!, fitted: false }).roof).not.toHaveProperty(
       'rafters',
@@ -131,7 +136,11 @@ describe('tank rows', () => {
     const on = withCurbRow(BODY, { id: 'eq1:curb-angle', fitted: true }, 'ISA 65X65X6');
     expect(on.curbAngle).toEqual({ sectionId: 'ISA 65X65X6' });
     // An entered section is kept; another seed does not replace it.
-    const own = withCurbRow(on, { id: 'eq1:curb-angle', fitted: true, sectionId: 'ISA 75X75X8' }, 'ISA 65X65X6');
+    const own = withCurbRow(
+      on,
+      { id: 'eq1:curb-angle', fitted: true, sectionId: 'ISA 75X75X8' },
+      'ISA 65X65X6',
+    );
     expect(own.curbAngle).toEqual({ sectionId: 'ISA 75X75X8' });
     expect(withCurbRow(own, { id: 'eq1:curb-angle', fitted: false })).not.toHaveProperty('curbAngle');
     // No suggestion (datasets loading): a blank section the cell flags.
@@ -153,7 +162,9 @@ describe('tank rows', () => {
     const on = withHandrailRow(BODY, { id: 'eq1:roof-handrail', fitted: true });
     expect(on.roofHandrail).toEqual({ spanDeg: 360 });
     expect(handrailRow(EQ, on)).toEqual({ id: 'eq1:roof-handrail', fitted: true, spanDeg: 360 });
-    expect(withHandrailRow(on, { id: 'eq1:roof-handrail', fitted: false })).not.toHaveProperty('roofHandrail');
+    expect(withHandrailRow(on, { id: 'eq1:roof-handrail', fitted: false })).not.toHaveProperty(
+      'roofHandrail',
+    );
   });
 });
 
@@ -174,9 +185,19 @@ describe('kernel results', () => {
   it('diagnostics are keyed by the body path; info is left out and checks are distinct', () => {
     const d = tankDiagnostics([
       { severity: 'error', code: 'tank.roof-slope-missing', message: 'slope!', path: 'body.roof.slope' },
-      { severity: 'warning', code: 'tank.girder-size-missing', message: 'girder!', path: 'body.windGirders.0.sectionId' },
+      {
+        severity: 'warning',
+        code: 'tank.girder-size-missing',
+        message: 'girder!',
+        path: 'body.windGirders.0.sectionId',
+      },
       { severity: 'info', code: 'tank.roof-field-ignored', message: 'ignored', path: 'body.roof.slope' },
-      { severity: 'warning', code: 'evaluate.builder-missing', message: 'rafters later', path: 'body.roof.rafters' },
+      {
+        severity: 'warning',
+        code: 'evaluate.builder-missing',
+        message: 'rafters later',
+        path: 'body.roof.rafters',
+      },
       { severity: 'warning', code: 'nozzle.x', message: 'not a tank thing', path: 'nozzles.0.nps' },
     ]);
     expect(d.byPath.get('roof.slope')).toBe('slope!');
@@ -296,14 +317,18 @@ describe('tank columns', () => {
     const [g] = girderRows(EQ, BODY);
     expect(formatCell(find(cols, 'sectionId'), g!)).toBe('IS 803: 2 × ISA 100X75X8');
     expect(formatCell(find(cols, 'sectionId'), { ...g!, elevation: 100 })).toBe('IS 803 default');
-    expect(formatCell(find(cols, 'sectionId'), { ...g!, builtUp: [{} as never] })).toBe('Built-up (see Library)');
+    expect(formatCell(find(cols, 'sectionId'), { ...g!, builtUp: [{} as never] })).toBe(
+      'Built-up (see Library)',
+    );
     expect(formatCell(find(cols, 'builtUp'), { ...g!, builtUp: [{} as never, {} as never] })).toBe('2 parts');
   });
 
   it('a ladder has no turns, a spiral has no cage', () => {
     const cols = stairsColumns({ ...common, lines: [], kernel: none, sectionKnown: () => true });
     const ladder = { id: 'eq1:stairs', fitted: true, type: 'ladder' as const, height: 6000 };
-    expect(validateCell(find(cols, 'turns'), { ...ladder, turns: 2 }, [])).toBe('A ladder has no turns; clear it.');
+    expect(validateCell(find(cols, 'turns'), { ...ladder, turns: 2 }, [])).toBe(
+      'A ladder has no turns; clear it.',
+    );
     const spiral = { ...ladder, type: 'spiral' as const };
     expect(validateCell(find(cols, 'cage'), { ...spiral, cage: true }, [])).toBe(
       'A spiral stairway has no cage; clear it.',

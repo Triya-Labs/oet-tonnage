@@ -105,7 +105,11 @@ export function rowWeight(lines: readonly EvaluatedLine[], rowId: string, o: Com
   const basis =
     own.length === 1
       ? own[0]!.basis
-      : own.map((l) => `${l.label}: ${fmt(o, l.finishedKg, 'itemMass')} ${unitLabel('itemMass', o.unitSystem)}`).join('; ');
+      : own
+          .map(
+            (l) => `${l.label}: ${fmt(o, l.finishedKg, 'itemMass')} ${unitLabel('itemMass', o.unitSystem)}`,
+          )
+          .join('; ');
   return { kg, ...(ordered !== undefined && { orderedKg: ordered }), basis };
 }
 
@@ -268,7 +272,9 @@ function materialColumn<R extends { id: string }>(
     }),
     get: (row) => spec.get(row) ?? null,
     format: (value) =>
-      typeof value === 'string' ? (options.find((s) => s.value === value)?.label ?? value) : spec.defaultLabel,
+      typeof value === 'string'
+        ? (options.find((s) => s.value === value)?.label ?? value)
+        : spec.defaultLabel,
     set: (row, value) => spec.set(row, typeof value === 'string' && value !== '' ? value : undefined),
   };
 }
@@ -501,7 +507,12 @@ export function courseColumns(o: CourseColumnsOptions): Column<CourseRow>[] {
       basis: (row) => {
         const c = at(row);
         return c
-          ? tf('tank.basis.courseSpan', { n: idx(row) + 1, from: fmt(o, c.bottomMm), to: fmt(o, c.topMm), unit: len })
+          ? tf('tank.basis.courseSpan', {
+              n: idx(row) + 1,
+              from: fmt(o, c.bottomMm),
+              to: fmt(o, c.topMm),
+              unit: len,
+            })
           : undefined;
       },
     }),
@@ -516,7 +527,12 @@ export function courseColumns(o: CourseColumnsOptions): Column<CourseRow>[] {
       basis: (row) => {
         const c = at(row);
         return c
-          ? tf('tank.basis.courseSpan', { n: idx(row) + 1, from: fmt(o, c.bottomMm), to: fmt(o, c.topMm), unit: len })
+          ? tf('tank.basis.courseSpan', {
+              n: idx(row) + 1,
+              from: fmt(o, c.bottomMm),
+              to: fmt(o, c.topMm),
+              unit: len,
+            })
           : undefined;
       },
     }),
@@ -793,7 +809,8 @@ export function withRoofType(row: RoofRow, type: RoofType, diameter: number): Ro
   let next: RoofRow = { ...row, type };
   if (!ROOF_FIELD_USE.slope.includes(type)) next = without(next, 'slope');
   if (!ROOF_FIELD_USE.domeRadius.includes(type)) next = without(next, 'domeRadius');
-  if (!ROOF_FIELD_USE.stiffeners.includes(type)) next = without(without(next, 'stiffenerSection'), 'stiffenerSpacing');
+  if (!ROOF_FIELD_USE.stiffeners.includes(type))
+    next = without(without(next, 'stiffenerSection'), 'stiffenerSpacing');
   if (ROOF_FIELD_USE.slope.includes(type) && next.slope === undefined) next.slope = DEFAULT_ROOF_SLOPE;
   if (type === 'dome' && next.domeRadius === undefined) next.domeRadius = diameter;
   return next;
@@ -1016,7 +1033,8 @@ export interface RoofPartColumnsOptions extends Common {
 }
 
 export function roofPartColumns(o: RoofPartColumnsOptions): Column<RoofPartRow>[] {
-  const kernel = (row: RoofPartRow, field: string) => o.kernel.get(`roof.${row.part}.${field}`) ?? o.kernel.get(`roof.${row.part}`);
+  const kernel = (row: RoofPartRow, field: string) =>
+    o.kernel.get(`roof.${row.part}.${field}`) ?? o.kernel.get(`roof.${row.part}`);
   const notFitted = (row: RoofPartRow, value: CellValue) =>
     !row.fitted && value !== null ? t('exchanger.error.notFitted') : undefined;
   return [
@@ -1136,7 +1154,8 @@ export function curbColumns(o: CurbColumnsOptions): Column<CurbRow>[] {
             ? tf('tank.is803NoSection', { designation: v })
             : v
           : '—',
-      basis: () => (o.suggested ? tf('tank.basis.curb', { designation: o.suggested.designation }) : undefined),
+      basis: () =>
+        o.suggested ? tf('tank.basis.curb', { designation: o.suggested.designation }) : undefined,
     }),
     weightColumn<CurbRow>(o),
   ];
@@ -1245,7 +1264,15 @@ export function stairsRow(eq: string, b: TankBody): StairsRow {
   const s = b.stairs;
   if (!s) return { id: stairsRowId(eq), fitted: false };
   const row: StairsRow = { id: stairsRowId(eq), fitted: true, type: s.type, height: s.height };
-  for (const f of ['turns', 'width', 'clearance', 'stringerSectionId', 'kgPerM', 'handrailKgPerM', 'cage'] as const)
+  for (const f of [
+    'turns',
+    'width',
+    'clearance',
+    'stringerSectionId',
+    'kgPerM',
+    'handrailKgPerM',
+    'cage',
+  ] as const)
     if (s[f] !== undefined) (row as unknown as Record<string, unknown>)[f] = s[f];
   return row;
 }
@@ -1266,7 +1293,15 @@ export function withStairsRow(b: TankBody, r: StairsRow): TankBody {
     type: r.type ?? 'spiral',
     height: r.height ?? tankShellHeightMm(b),
   };
-  for (const f of ['turns', 'width', 'clearance', 'stringerSectionId', 'kgPerM', 'handrailKgPerM', 'cage'] as const)
+  for (const f of [
+    'turns',
+    'width',
+    'clearance',
+    'stringerSectionId',
+    'kgPerM',
+    'handrailKgPerM',
+    'cage',
+  ] as const)
     if (r[f] !== undefined) (stairs as unknown as Record<string, unknown>)[f] = r[f];
   return { ...rest, stairs };
 }
@@ -1286,16 +1321,21 @@ const STAIR_OPTIONS: readonly SelectOption[] = (['spiral', 'ladder'] as const).m
 export function stairsColumns(o: StairsColumnsOptions): Column<StairsRow>[] {
   const k = (field: string) => (_row: StairsRow) => o.kernel.get(`stairs.${field}`);
   const typeName = (r: StairsRow) => t(`tank.stairs.${r.type ?? 'spiral'}` as StringKey).toLowerCase();
-  const onlyFor = (type: StairType, used: readonly string[], field: string, header: StringKey) => (r: StairsRow) =>
-    r.type !== undefined && r.type !== type && used.includes(field)
-      ? tf('tank.error.notUsed', { type: typeName(r), field: t(header).toLowerCase() })
-      : undefined;
+  const onlyFor =
+    (type: StairType, used: readonly string[], field: string, header: StringKey) => (r: StairsRow) =>
+      r.type !== undefined && r.type !== type && used.includes(field)
+        ? tf('tank.error.notUsed', { type: typeName(r), field: t(header).toLowerCase() })
+        : undefined;
   const spiralOnly = (field: (typeof SPIRAL_ONLY)[number], header: StringKey) =>
     onlyFor('spiral', SPIRAL_ONLY, field, header);
   const gated = <C extends Column<StairsRow>>(col: C): C => ({
     ...col,
     validate: (value, row, rows) =>
-      !row.fitted ? (value !== null ? t('exchanger.error.notFitted') : undefined) : col.validate?.(value, row, rows),
+      !row.fitted
+        ? value !== null
+          ? t('exchanger.error.notFitted')
+          : undefined
+        : col.validate?.(value, row, rows),
   });
   return [
     {
@@ -1458,7 +1498,9 @@ export function withHandrailRow(b: TankBody, r: HandrailRow): TankBody {
   };
 }
 
-export function handrailColumns(o: Common & { lines: readonly EvaluatedLine[]; kernel: ReadonlyMap<string, string> }): Column<HandrailRow>[] {
+export function handrailColumns(
+  o: Common & { lines: readonly EvaluatedLine[]; kernel: ReadonlyMap<string, string> },
+): Column<HandrailRow>[] {
   return [
     { id: 'item', kind: 'text', header: t('tank.col.item'), width: 120, get: () => t('tank.roofHandrail') },
     fittedColumn<HandrailRow>(),
@@ -1474,7 +1516,11 @@ export function handrailColumns(o: Common & { lines: readonly EvaluatedLine[]; k
         get: (r) => r.spanDeg ?? null,
         set: (r, v) => (typeof v === 'number' ? { ...r, spanDeg: v } : without(r, 'spanDeg')),
         validate: (value, row) =>
-          !row.fitted ? (value !== null ? t('exchanger.error.notFitted') : undefined) : o.kernel.get('roofHandrail.spanDeg'),
+          !row.fitted
+            ? value !== null
+              ? t('exchanger.error.notFitted')
+              : undefined
+            : o.kernel.get('roofHandrail.spanDeg'),
       }),
     },
     {
@@ -1488,7 +1534,11 @@ export function handrailColumns(o: Common & { lines: readonly EvaluatedLine[]; k
         get: (r) => r.kgPerM ?? null,
         set: (r, v) => (typeof v === 'number' ? { ...r, kgPerM: v } : without(r, 'kgPerM')),
         validate: (value, row) =>
-          !row.fitted ? (value !== null ? t('exchanger.error.notFitted') : undefined) : o.kernel.get('roofHandrail.kgPerM'),
+          !row.fitted
+            ? value !== null
+              ? t('exchanger.error.notFitted')
+              : undefined
+            : o.kernel.get('roofHandrail.kgPerM'),
       }),
       format: (v) => (typeof v === 'number' ? String(v) : t('tank.handrailDefault')),
     },
