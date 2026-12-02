@@ -118,7 +118,37 @@ const vesselFields = {
   elements: z.array(ElementSchema),
 };
 
-export const VesselBodySchema = z.object({ kind: z.literal('vessel'), ...vesselFields });
+/**
+ * Columns and bracing of a storage sphere (KERNEL §4.1, ADR-0083): `count` vertical columns of one section, their
+ * centrelines on the sphere's outside radius, from the base plates to the equator; X-bracing of two diagonals in
+ * each braced bay between neighbouring columns. Counts and lengths are user inputs; omitted lengths come from the
+ * geometry rule of KERNEL §4.1.
+ */
+export const SphereSupportsSchema = z.object({
+  /** Height of the sphere centre (equator) above the column bases, mm. */
+  equatorHeight: PositiveSchema,
+  /** `sectionId` = section.* designation; `length` each, mm; omitted → `equatorHeight`. */
+  columns: z.object({ sectionId: RefSchema, count: CountSchema, length: PositiveSchema.optional() }),
+  bracing: z
+    .object({
+      sectionId: RefSchema,
+      /** Braced bays (two diagonals each); omitted → every bay (the column count). */
+      bays: CountSchema.optional(),
+      /** Vertical extent of each diagonal, mm; omitted → equator height − half the bay chord. */
+      height: PositiveSchema.optional(),
+      /** Length of each diagonal, mm; omitted → √(chord² + height²). */
+      length: PositiveSchema.optional(),
+    })
+    .optional(),
+});
+export type SphereSupports = z.infer<typeof SphereSupportsSchema>;
+
+export const VesselBodySchema = z.object({
+  kind: z.literal('vessel'),
+  ...vesselFields,
+  /** Storage sphere columns and bracing (equipment type `sphere`, ADR-0083); additive, optional. */
+  sphere: SphereSupportsSchema.optional(),
+});
 export type VesselBody = z.infer<typeof VesselBodySchema>;
 
 export const ExchangerBodySchema = z.object({
