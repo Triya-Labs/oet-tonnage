@@ -19,6 +19,8 @@ import { jacketMarks } from '../sketch/jacket';
 import { VesselSketch } from '../sketch/VesselSketch';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { selectDoc, selectEquipment, useProjectStore } from '../store/project';
+import { lengthText } from '../app/unitText';
+import { cgLine, sketchCg } from './cg';
 import { formatSummaryMass } from './format';
 import { useFabricationDelta } from './useFabricationDelta';
 import { WEIGHT_KINDS } from './weights';
@@ -151,6 +153,10 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
   const fraction = (kg: number | undefined) => scaleFraction(toUnit(kg), scale);
   const bom = eq ? bomSubtotals(eq) : undefined;
   const softItems = result?.softItems.length;
+  // The kernel's CG of the operating weight (ADR-0111): the sketch symbol and the line under the schedule.
+  const cg = sketchCg(eq?.cg);
+  const cgFacts = cgLine(eq?.cg);
+  const len = (mm: number) => lengthText(mm, unitSystem, rounding);
   const maturity = equipment?.maturity;
   const delta = useFabricationDelta(equipment?.id, eq?.weights.fabrication?.total, unitSystem, rounding);
   const sketchRef = useRef<HTMLElement>(null);
@@ -185,6 +191,8 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
             unitSystem={unitSystem}
             insulationMm={tankInsulationThickness(equipment)}
             stairRules={stairRules}
+            cgMm={cg?.cgMm}
+            cgAcrossMm={cg?.cgAcrossMm}
           />
         ) : layout && equipment ? (
           <VesselSketch
@@ -198,6 +206,8 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
             defaultElementId={stack?.elements.find((e) => e.type === 'shell')?.id}
             jackets={jackets}
             insideDiameterMm={insideDiameterMm}
+            cgMm={cg?.cgMm}
+            cgAcrossMm={cg?.cgAcrossMm}
           />
         ) : (
           <div className={styles.sketch}>
@@ -246,9 +256,42 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
             </span>
           ))}
         </div>
-        {softItems !== undefined && (
+        {(cgFacts || softItems !== undefined) && (
           <p className={styles.facts}>
-            {t('live.softItems')} <b className="mono">{softItems}</b>
+            {cgFacts && (
+              <span data-testid="live-cg" title={t('live.cgTitle')}>
+                {t('live.cg')}{' '}
+                <b className="mono">
+                  {t(cgFacts.reference === 'base' ? 'live.cgAboveBase' : 'live.cgFromDatum', {
+                    value: len(cgFacts.axialMm),
+                  })}
+                </b>
+                {Math.abs(cgFacts.acrossMm) >= 1 && (
+                  <>
+                    {', '}
+                    <b className="mono">
+                      {t(
+                        cgFacts.acrossKind === 'off'
+                          ? 'live.cgOff'
+                          : cgFacts.acrossMm > 0
+                            ? 'live.cgAbove'
+                            : 'live.cgBelow',
+                        { value: len(Math.abs(cgFacts.acrossMm)) },
+                      )}
+                    </b>
+                  </>
+                )}
+                {cgFacts.covered < 0.9995 && (
+                  <> ({t('live.cgCovered', { pct: String(Math.floor(cgFacts.covered * 100)) })})</>
+                )}
+              </span>
+            )}
+            {cgFacts && softItems !== undefined && ' · '}
+            {softItems !== undefined && (
+              <span>
+                {t('live.softItems')} <b className="mono">{softItems}</b>
+              </span>
+            )}
           </p>
         )}
         {hint && (

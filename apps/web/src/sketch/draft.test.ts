@@ -115,6 +115,23 @@ describe('vesselDraft', () => {
     expect(dr.cg).toMatchObject({ cx: 1800, cy: 0 });
     expect(dr.cg!.r).toBeCloseTo(0.6 * f.labelSize, 1);
   });
+  it('offsets the CG across the axis: horizontal +across is down the page, vertical +across is to the right', () => {
+    const h = drum('horizontal');
+    expect(
+      vesselDraft({ layout: h, fittings: fit(h, []), cgMm: 1800, cgAcrossMm: 250, text }).cg,
+    ).toMatchObject({
+      cx: 1800,
+      cy: 250,
+    });
+    // Vertical: z up the page is −y; across is x.
+    const v = drum('vertical');
+    expect(
+      vesselDraft({ layout: v, fittings: fit(v, []), cgMm: 1800, cgAcrossMm: -120, text }).cg,
+    ).toMatchObject({
+      cx: -120,
+      cy: -1800,
+    });
+  });
 });
 
 describe('cg mark', () => {

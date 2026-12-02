@@ -5,6 +5,7 @@ import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { basename, dirname, join, relative, resolve } from 'node:path';
 import { z } from 'zod/v4';
 import {
+  BUCKETS,
   CORE_VERSION,
   canonicalJson,
   datasetVersions,
@@ -201,9 +202,6 @@ const EXPECTED_KEYS: Record<`${Bucket}Kg`, Bucket> = {
   siteHydroKg: 'siteHydro',
 };
 
-/** Keys TESTING §2 reserves for results the kernel does not compute yet: a case using them fails. */
-const NOT_CHECKED_YET = ['cgMm'] as const;
-
 const Kg = z.number().nonnegative();
 /**
  * `expected.json`: the five bucket totals (modelled + allowance, per unit, kg) of the case's one equipment, for an
@@ -218,6 +216,13 @@ export const ExpectedSchema = z.strictObject({
   shopHydroKg: Kg,
   siteHydroKg: Kg,
   bundleKg: Kg.optional(),
+  /**
+   * Centre of gravity along the axis per bucket, mm from the layout datum (KERNEL §16.14, ADR-0111), within
+   * `tolerancePct` % of the expected value; a bucket whose CG leaves a line out (no position) fails.
+   */
+  cgMm: z.partialRecord(z.enum(BUCKETS), z.number()).optional(),
+  /** CG offset across the axis per bucket, [towards 0°, towards 90°] mm; within `tolerancePct` % of its length + 0.5 mm. */
+  cgOffsetMm: z.partialRecord(z.enum(BUCKETS), z.tuple([z.number(), z.number()])).optional(),
   tolerancePct: z.number().positive(),
   allowWarnings: z.array(z.string().min(1)).optional(),
 });
@@ -274,20 +279,7 @@ export function checkCase(
   const rawExpected = readCaseJson(join(dir, 'expected.json'));
   if (!rawExpected.ok) problems.push(`expected.json: ${rawExpected.message}`);
   else {
-    const obj = rawExpected.value;
-    const rest: Record<string, unknown> =
-      typeof obj === 'object' && obj !== null && !Array.isArray(obj)
-        ? { ...(obj as Record<string, unknown>) }
-        : {};
-    for (const k of NOT_CHECKED_YET) {
-      if (k in rest) {
-        problems.push(`expected.json ${k} is not checked by this kernel yet; remove it or add the check`);
-        delete rest[k];
-      }
-    }
-    const parsed = ExpectedSchema.safeParse(
-      typeof obj === 'object' && obj !== null && !Array.isArray(obj) ? rest : obj,
-    );
+    const parsed = ExpectedSchema.safeParse(rawExpected.value);
     if (parsed.success) expected = parsed.data;
     else for (const i of parsed.error.issues) problems.push(`expected.json ${issuesText([i])}`);
   }
@@ -359,6 +351,33 @@ export function checkCase(
         );
     }
   } else if (bundle) parts.push(`bundle ${fmtKg(bundle.total)} kg`);
+  const cg = result.equipment[0]!.result.cg;
+  const tol = expected?.tolerancePct ?? 0;
+  const cgOf = (b: Bucket): NonNullable<typeof cg>['buckets'][Bucket] | undefined => {
+    const c = cg?.buckets[b];
+    if (!c) problems.push(`expected.json gives a ${b} CG, but the kernel has none`);
+    else if (c.placedKg < c.totalKg * (1 - 1e-9))
+      problems.push(
+        `${b} CG leaves ${fmtKg(c.totalKg - c.placedKg)} kg without a position (${cg!.unplacedLineIds.join(', ')})`,
+      );
+    return c;
+  };
+  for (const [b, exp] of Object.entries(expected?.cgMm ?? {}) as [Bucket, number][]) {
+    const c = cgOf(b);
+    if (!c) continue;
+    parts.push(`${b} CG ${c.axialMm.toFixed(1)} mm (${fmtPct(c.axialMm, exp)})`);
+    if (Math.abs(c.axialMm - exp) > (tol / 100) * Math.abs(exp) + 1e-9)
+      problems.push(`${b} CG ${c.axialMm.toFixed(1)} mm, expected ${exp.toFixed(1)} mm ±${tol} %`);
+  }
+  for (const [b, exp] of Object.entries(expected?.cgOffsetMm ?? {}) as [Bucket, [number, number]][]) {
+    const c = cgOf(b);
+    if (!c) continue;
+    const allow = (tol / 100) * Math.hypot(exp[0], exp[1]) + 0.5;
+    const got = c.offsetMm.map((v) => v.toFixed(1)).join(', ');
+    parts.push(`${b} CG offset [${got}] mm`);
+    if (Math.abs(c.offsetMm[0] - exp[0]) > allow || Math.abs(c.offsetMm[1] - exp[1]) > allow)
+      problems.push(`${b} CG offset [${got}] mm, expected [${exp.join(', ')}] mm ±${allow.toFixed(1)} mm`);
+  }
   return { problems, summary: parts.join(', ') };
 }
 

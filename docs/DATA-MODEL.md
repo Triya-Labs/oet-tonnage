@@ -344,6 +344,7 @@ interface EvaluatedLine extends LineItem {
   provenance: { datasetVersion?: string; rowId?: string; layer?: string; source?: string }[];
   buckets: BucketFlags;
   allowancePct: number;                     // fraction
+  position?: { axialMm: number; offsetMm?: [number, number] }; // where the mass sits, mm (KERNEL §16.14, ADR-0111)
 }
 
 interface Diagnostic {                      // problems in user data; evaluation reports, never throws
@@ -358,6 +359,11 @@ interface EquipmentResult {                 // stored in snapshots; shape fixed 
   primitives?: PrimitiveResult[];           // optional: added in M1.10; older v1 results parse without them
   parts?: PartUseResult[];
   bundle?: { modelled: number; allowance: number; total: number; lineIds: string[] }; // optional: exchangers only (M5, KERNEL §6.6), kg per unit
+  cg?: {                                    // optional: centre of gravity per bucket (KERNEL §16.14, ADR-0111); absent for custom bodies
+    orientation: 'vertical' | 'horizontal'; baseMm?: number; // vertical: lowest point stood on, mm from the datum
+    buckets: Partial<Record<Bucket, { axialMm: number; offsetMm: [number, number]; placedKg: number; totalKg: number }>>;
+    unplacedLineIds: string[];              // lines with mass and no position (left out of the CG)
+  };
 }
 
 interface PrimitiveResult {                 // one evaluated primitive; measures signed × qty

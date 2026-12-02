@@ -3,6 +3,7 @@
 // vessels; and a whole-vessel compartment (heads + straight flanges + shells + cones) that `buckets/` uses for
 // liquids and test water. Inputs in mm, areas in m², volumes in m³. Pure; bad input becomes Diagnostics.
 import type { Diagnostic } from '../model/lines';
+import { circleSegmentBelow, integrateGL } from './centroid';
 import { fmtDim, fmtSig } from './format';
 
 /** Head element types (DATA-MODEL §3 `ElementType`). */
@@ -660,6 +661,64 @@ export function headHorizontalVolumeM3(g: HeadGeometry, levelMm: number): number
   return v * MM3;
 }
 
+/** Inside radius of a stack piece at axial position x (within the piece), mm. */
+function pieceRadius(p: Piece, x: number): number {
+  switch (p.kind) {
+    case 'cyl':
+      return p.r;
+    case 'cone': {
+      const len = p.to - p.from;
+      return len > 0 ? p.r1 + ((p.r2 - p.r1) * (x - p.from)) / len : Math.max(p.r1, p.r2);
+    }
+    case 'dish-bottom':
+      return radiusAt(p.s, x - p.from);
+    case 'dish-top':
+      return radiusAt(p.s, p.to - x);
+  }
+}
+
+/**
+ * Centroid of a stack's inside space below `level` (KERNEL §16.14, ADR-0111), by slices across the axis integrated
+ * along it (composite Gauss–Legendre per piece). Vertical: each slice a full disc πr² up to the level. Horizontal:
+ * each slice the circle segment below the level (`circleSegmentBelow`), its circle centred on the axis of the largest
+ * ID, or with `flat` standing on the bottom line (centre r above it); `upMm` is measured from the axis of the largest
+ * ID (R_max above the bottom). The volumes are the slices', so the centroid is a ratio of moments: well within 0.1 % of
+ * the length of the exact head and cone shapes. Axial mm in the stack's coordinate; `undefined` when empty.
+ */
+function stackCentroid(
+  pieces: readonly Piece[],
+  horizontal: boolean,
+  flat: boolean,
+  level: number,
+): { axialMm: number; upMm: number } | undefined {
+  let R = 0;
+  for (const p of pieces) {
+    if (p.kind === 'cyl') R = Math.max(R, p.r);
+    else if (p.kind === 'cone') R = Math.max(R, p.r1, p.r2);
+    else R = Math.max(R, p.g.insideDiameterMm / 2);
+  }
+  let vol = 0;
+  let mx = 0;
+  let my = 0;
+  for (const p of pieces) {
+    const to = horizontal ? p.to : Math.min(p.to, level);
+    if (!(to > p.from)) continue;
+    // Centre of a slice's circle above the bottom line: on the common axis, or its own radius on a flat bottom.
+    const own = p.kind === 'cyl' ? p.r : p.kind === 'cone' ? 0 : p.g.insideDiameterMm / 2;
+    const area = (x: number): { a: number; m: number } => {
+      const r = pieceRadius(p, x);
+      if (!horizontal) return { a: PI * r * r, m: 0 };
+      const centre = flat ? (p.kind === 'cone' ? r : own) : R;
+      const seg = circleSegmentBelow(r, level - centre);
+      return { a: seg.areaMm2, m: seg.momentMm3 + (centre - R) * seg.areaMm2 };
+    };
+    vol += integrateGL((x) => area(x).a, p.from, to);
+    mx += integrateGL((x) => x * area(x).a, p.from, to);
+    my += integrateGL((x) => area(x).m, p.from, to);
+  }
+  return vol > 0 ? { axialMm: mx / vol, upMm: my / vol } : undefined;
+}
+
 // ── Whole-vessel compartment ──────────────────────────────────────────────────────────────────────────
 
 /** One element of an axisymmetric vessel stack, bottom→top (vertical) or left→right (horizontal). */
@@ -697,6 +756,12 @@ export interface VesselCompartment {
   fullVolumeM3: number;
   levelRangeMm: { min: number; max: number };
   volumeAtLevelM3: (levelMm: number) => number;
+  /**
+   * Centroid of the inside space below a level (KERNEL §16.14, ADR-0111), in the stack's own axial coordinate (the
+   * first segment's tangent line or start at 0, as the pieces are laid out) and `upMm` above the axis of the largest
+   * ID (horizontal; vertical 0), mm. `undefined` when nothing is below the level.
+   */
+  centroidAtLevelMm: (levelMm: number) => { axialMm: number; upMm: number } | undefined;
 }
 
 export interface VesselCompartmentResult {
@@ -884,6 +949,7 @@ export function vesselCompartment(
       fullVolumeM3: volumeAtLevelM3(levelRangeMm.max),
       levelRangeMm,
       volumeAtLevelM3,
+      centroidAtLevelMm: (level) => stackCentroid(pieces, horizontal, flat, level),
     },
     heads,
     diagnostics,

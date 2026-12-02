@@ -93,6 +93,22 @@ operating = steel_total + liquid
 shop_hydro = steel_total  # no shop water
 site_hydro = steel_total + water
 
+# ── Centre of gravity (KERNEL §16.14, ADR-0111), mm above the sphere's outside bottom (the layout datum) ───────────
+CENTRE = RO  # equator
+BASE = CENTRE - HE  # column base plates
+Z = {
+    'sphere shell': CENTRE,
+    'columns': BASE + COL_L / 2,  # base to equator
+    'bracing': BASE + BRACE_H / 2,  # base up to h
+}
+cg_steel = sum(L[k] * Z[k] for k in L) / STEEL  # the 10 % allowance is on every line
+# A liquid cap of depth h in a sphere of inside radius r: moment ∫₀ʰ z·π(2rz − z²) dz = π(2rh³/3 − h⁴/4) over
+# V = πh²(3r − h)/3 → z̄ = h·(8r − 3h) / (4·(3r − h)) above the inside bottom, which is t above the datum.
+h = LIQ_PCT * ID
+liquid_z = T + h * (8 * R_IN - 3 * h) / (4 * (3 * R_IN - h))
+cg_operating = (steel_total * cg_steel + liquid * liquid_z) / operating
+cg_site = (steel_total * cg_steel + water * CENTRE) / site_hydro  # full water at the centre
+
 if __name__ == '__main__':
     print(f'rho plate {RHO_PLATE}; R mean {R_MEAN:.1f}, area {AREA * MM2:.4f} m2')
     print(f'OD {OD:.0f}, R_o {RO:.0f}; chord 2 x {RO:.0f} x sin(180/{N}) = {CHORD:.4f}')
@@ -112,3 +128,8 @@ if __name__ == '__main__':
         ('siteHydroKg', site_hydro),
     ]:
         print(f'{k:14s} {v:14.2f}')
+    for k in L:
+        print(f'CG {k:14s} {L[k]:12.3f} kg at {Z[k]:10.2f} mm')
+    print(f'CG steel {cg_steel:.2f} mm; liquid h {h:.0f}: {T:.0f} + {h:.0f} x ({8 * R_IN:.0f} - {3 * h:.0f}) / (4 x ({3 * R_IN:.0f} - {h:.0f})) = {liquid_z:.2f} mm')
+    print(f'CG operating ({steel_total:.2f} x {cg_steel:.2f} + {liquid:.2f} x {liquid_z:.2f}) / {operating:.2f} = {cg_operating:.2f} mm')
+    print(f'CG site hydro ({steel_total:.2f} x {cg_steel:.2f} + {water:.2f} x {CENTRE:.0f}) / {site_hydro:.2f} = {cg_site:.2f} mm')

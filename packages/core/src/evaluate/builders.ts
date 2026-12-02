@@ -5,7 +5,7 @@
 import type { Compartment, CompartmentQuery, LiquidSide } from '../buckets/liquids';
 import type { DatasetResolver } from '../datasets/resolve';
 import type { Equipment } from '../model/equipment';
-import type { Diagnostic, LineItem, LineSource, Provenance } from '../model/lines';
+import type { Diagnostic, LineItem, LinePosition, LineSource, Provenance } from '../model/lines';
 import type { PartInstance } from '../model/parts';
 import { BUCKETS, type Bucket, type BucketOverride } from '../model/scalars';
 import type { ProjectSettings } from '../model/settings';
@@ -39,6 +39,11 @@ export interface ItemPlacement {
    * `installedDuringTest`; omitted → the line's material volume (KERNEL §8.1).
    */
   displacementM3?: number | undefined;
+  /**
+   * Where the item's mass sits (KERNEL §16.14, ADR-0111), when the builder knows better than `evaluate/position.ts`;
+   * omitted → that module places it from the equipment rows and the layout.
+   */
+  position?: LinePosition | undefined;
 }
 
 /** A part instance for evaluate/ to expand (step 4), with what the line needs around it. */

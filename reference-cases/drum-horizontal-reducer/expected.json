@@ -4,5 +4,15 @@
   "operatingKg": 4620.86,
   "shopHydroKg": 14184.97,
   "siteHydroKg": 14184.97,
+  "cgMm": {
+    "fabrication": 1455.01,
+    "empty": 1455.01,
+    "operating": 1259.64,
+    "shopHydro": 1354.69,
+    "siteHydro": 1354.69
+  },
+  "cgOffsetMm": {
+    "operating": [-282.5, 0]
+  },
   "tolerancePct": 0.5
 }

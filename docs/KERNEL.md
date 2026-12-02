@@ -593,6 +593,7 @@ Per `PartRef`: `findPart` (diagnostic paths `<path>.partId` / `.partVersion`); a
 - `ProjectResult`: `equipment` (one evaluation each, project order), `totals` (Σ weights × `qty`), `subCategories` (Σ × qty per sub-category in `order`; an unknown id follows with `evaluate.subcategory-unknown`), `softItems` (datasheet/preliminary equipment by fabrication total × qty, heaviest first, PRD §7) and the project `diagnostics`.
 - `PrimitiveResult.orderedKg` (× qty) is set where the primitive has an ordered mass (ADR-0022).
 - `EquipmentResult.bundle` (exchangers, §6.6): `{ modelled, allowance, total, lineIds }` of the bundle lines, per unit; not rolled up into the project totals.
+- `EvaluatedLine.position` and `EquipmentResult.cg` (§16.14, ADR-0111): where each line's mass sits and the centre of gravity of each bucket, per unit. Custom bodies have no CG.
 - Performance (§12): libraries are built once per project, compiled parts and materials are memoised; a 300-line equipment of parts and loose weights evaluates in about 4–5 ms in Node (M1.13 fixture `test/fixtures/bench.ts`: 75 saddle-like parts, 75 plates, 75 dataset pipes, 75 loose weights; `test/bench/evaluate-budget.test.ts` fails `pnpm check` when the median of 15 runs reaches 50 ms; `pnpm bench` prints the timings).
 
 ### 16.6 Element-stack, nozzle and insulation builders (ADR-0022)
@@ -718,6 +719,29 @@ Per `run` with a `side` (pipe row OD, wall; ID = OD − 2·wall):
 - Full volume = Σ over the side; levels run 0 … the side's largest bore ID and fill the side linearly (a pipe circuit runs full; a level is read as a share). A run without a pipe row or a fitting without a row adds nothing (reported by the piping builder).
 
 `bodyCompartment` returns the same side compartments for the UI (it needs the dataset resolver). Runs are usually `external`, so nothing displaces. Elements on a hairpin are weighed but hold no fluid (info `hairpin.elements-no-liquid`); no sided run → no compartment (`evaluate.volume-missing`). A hairpin at maturity detailed is not asked for nozzle rows (its connections are run flanges, `maturity.mismatch` on supports only). A hairpin with a legacy exchanger body is evaluated as that body (§6).
+
+### 16.14 Centre of gravity (`evaluate/position.ts`, `evaluate/cg.ts`, `geometry/centroid.ts`, ADR-0111)
+
+The CG of each bucket from the same lines that give the weights (PRD §8.2, §9: "CG height from the same model").
+
+**Frame.** Axial position `axialMm` along the main axis from the body layout datum (§16.8: the first tangent line, or the start of the first non-skirt element; vertical up, horizontal left → right); tanks and spheres from their own z = 0 (tank: top of the bottom plate; sphere: as its layout). `offsetMm = [a, b]` across the axis: on a vertical body the plan directions towards 0° and 90° of the nozzle orientation; on a horizontal body `a` is the height above the axis (0° = up) and `b` is towards 90°. `cg.baseMm` (vertical bodies) is the lowest point the equipment stands on: min(layout bottom, leg bottoms, sphere column bases); tanks −(bottom sketch thickness).
+
+**Bucket CG.** `centreOfGravity(lines, frame)`: for each bucket, wᵢ = finishedKgᵢ × (1 + allowancePctᵢ) over the lines in it (the allowance sits where its line does), axial = Σ wᵢ zᵢ / Σ wᵢ and offset = Σ wᵢ oᵢ / Σ wᵢ over the lines with a position. `placedKg` = Σ wᵢ of placed lines, `totalKg` = Σ wᵢ of all lines (the bucket total); a bucket with no placed mass has no entry. `unplacedLineIds` lists lines with mass and no position. No diagnostic: the UI shows the coverage.
+
+**Line positions** (`createPositioner`; a builder's `ItemPlacement.position` wins):
+
+- *Shell elements, skirts, girth flanges*: the centroid of their outline as a thin surface of revolution (`surfaceOfRevolutionCentroid`, frustum lateral areas; a cylinder at mid-length; a head of depth h from its tangent line at about h/2 for a hemisphere). Insulation and linings: the area-weighted centroid of the elements they cover (empty `elementIds` = every element except skirts and girth flanges).
+- *Nozzles*: their elevation, else the middle of the host element (the first shell without one). With an orientation, offset = radial(R_o + L/2, θ), L = projection (entered, else the settings table, else 0); a nozzle on a head apex (r < 0.03 R) is on the axis.
+- *Supports*: saddle sets with n ≥ 2 at the TL midpoint, R_o below the axis (horizontal; n = 1 at its elevation); ring girder at elevation + (h + 2 t_r)/2; legs at bottom − L/2; base ring at the layout bottom; anchor chairs at bottom + h_g/2; support lugs at bottom + 0.15 × (top TL − bottom); other parts at their elevation, else their element's centroid.
+- *Internals*: tray sets at mid-span; packing at bottom + bed/2 (its support grid at the bottom); demisters at their elevation; with no elevation the element centroid.
+- *Platforms* (vertical bodies): at their elevation, mass-weighted with the ladder and cage at elevation − H/2. Horizontal-vessel platforms have no position.
+- *Exchangers*: tubes, baffles, tie rods, impingement plate, longitudinal baffle and expansion joint at the middle of the shell-side span; floating-head cover and backing ring at the rear tubesheet; pass partitions at the middle of the front head; tubesheets at their face.
+- *Spheres*: shell at the centre; columns at base + L/2, bracing at base + h/2. *Jackets*: the band middle (a jacket round the bottom head starts at the layout bottom).
+- *Tanks*: courses at mid-height; bottom plate and stiffeners at −t/2; curb angle and roof handrail at the shell top; wind girders at their z; stairs at H/2; roof plate at its profile's surface centroid; roof stiffeners at H, rafters and girders at H + rise/2, columns at (H + rise/2)/2; nozzles at their elevation (else mid bottom course), oriented on the shell; insulation area-weighted over shell and roof.
+- *Liquids and test water*: the centroid of the liquid below its level (`Compartment.centroidMm`). Vessel stacks are sliced: vertical bodies by full discs, horizontal ones by circle segments below the level (`circleSegmentBelow`: area r²·acos(−s/r) + s√(r² − s²), first moment −⅔(r² − s²)^{3/2} about the axis), integrated by composite 5-point Gauss–Legendre (`integrateGL`), so a horizontal partial liquid has an offset below the axis. Spheres and tanks use the level-axis form h̄ = L − ∫₀ᴸ V(h) dh / V(L) (`levelAxisCentroidMm`). Displacement by installed internals is ignored for the centroid. Exchanger tube side: the front and rear heads full plus the bores at the middle of the shell span.
+- *No position*: custom-body lines, hairpin runs and their liquids, loose attachments, project/library parts with no elevation and no element, and anything a rule above does not cover.
+
+Accuracy: shell positions are thin-shell (mid-surface) centroids; the error against the solid centroid is O(t/D). Reference cases check `cgMm` and `cgOffsetMm` (TESTING §2).
 
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 

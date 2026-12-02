@@ -5,7 +5,7 @@
 // so its mass, basis and negative-mass floor come from the same geometry code as every other line.
 import { fmtDim, fmtSig } from '../geometry/format';
 import type { Hydrotest, LiquidSpec } from '../model/equipment';
-import type { Diagnostic, LineItem, Primitive } from '../model/lines';
+import type { Diagnostic, LineItem, LinePosition, Primitive } from '../model/lines';
 import type { BucketOverride } from '../model/scalars';
 
 /** An exchanger side. */
@@ -42,6 +42,11 @@ export interface Compartment {
   maxLevelMm?: number | undefined;
   /** Inside volume below `levelMm`, m³, for `min ≤ levelMm ≤ (maxLevelMm ?? max)`. */
   volumeAtLevelM3: (levelMm: number) => number;
+  /**
+   * Where the inside space below `levelMm` has its centroid, in body layout coordinates (KERNEL §16.14, ADR-0111);
+   * the liquid line's position. Omitted or `undefined` → the line has no position (left out of the CG).
+   */
+  centroidMm?: ((levelMm: number) => LinePosition | undefined) | undefined;
 }
 
 /**
@@ -93,6 +98,24 @@ export interface LiquidContext {
 export interface LiquidLinesResult {
   lines: LineItem[];
   diagnostics: Diagnostic[];
+  /**
+   * Line id → position of the liquid (KERNEL §16.14): the centroid of the gross space below the level (displacement
+   * is left where the liquid is). Present only when a compartment gives centroids.
+   */
+  positions?: Record<string, LinePosition>;
+}
+
+/** Records the centroid of `c` below `level` (full: `fullLevelMm`, else the top of the range) as `id`'s position. */
+function place(
+  out: LiquidLinesResult,
+  id: string,
+  c: Compartment | undefined,
+  level: number | undefined,
+): void {
+  if (!c?.centroidMm) return;
+  const p = c.centroidMm(level ?? c.fullLevelMm ?? c.levelRangeMm.max);
+  if (!p) return;
+  (out.positions ??= {})[id] = p;
 }
 
 /**
@@ -274,7 +297,8 @@ function clampLevel(
 export function operatingLiquidLines(liquids: readonly LiquidSpec[], ctx: LiquidContext): LiquidLinesResult {
   const diagnostics: Diagnostic[] = [];
   const lines: LineItem[] = [];
-  if (liquids.length === 0) return { lines, diagnostics };
+  const out: LiquidLinesResult = { lines, diagnostics };
+  if (liquids.length === 0) return out;
   const ds = validDisplacers(ctx.displacers ?? [], diagnostics);
   liquids.forEach((spec, i) => {
     const base = `liquids[${i}]`;
@@ -338,8 +362,9 @@ export function operatingLiquidLines(liquids: readonly LiquidSpec[], ctx: Liquid
       ),
       flags: {},
     });
+    place(out, id, c, level);
   });
-  return { lines, diagnostics };
+  return out;
 }
 
 /** Test water lines land only in their own hydrotest bucket; the `test-water` rule row decides that one. */
@@ -359,6 +384,7 @@ const SITE_ONLY: BucketOverride = { fabrication: false, empty: false, operating:
 export function testWaterLines(hydrotest: Hydrotest, ctx: LiquidContext): LiquidLinesResult {
   const diagnostics: Diagnostic[] = [];
   const lines: LineItem[] = [];
+  const out: LiquidLinesResult = { lines, diagnostics };
   const ds = validDisplacers(ctx.displacers ?? [], diagnostics);
   const density = ctx.testWaterDensityKgM3;
   const tests: { key: 'shop' | 'site'; title: string; override: BucketOverride; path: string }[] = [];
@@ -406,6 +432,7 @@ export function testWaterLines(hydrotest: Hydrotest, ctx: LiquidContext): Liquid
         flags: {},
         bucketOverride: { ...t.override },
       });
+      place(out, id, ctx.resolveCompartment({}), undefined);
       continue;
     }
     const sides: (LiquidSide | undefined)[] =
@@ -446,7 +473,8 @@ export function testWaterLines(hydrotest: Hydrotest, ctx: LiquidContext): Liquid
         flags: {},
         bucketOverride: { ...t.override },
       });
+      place(out, lineId, c, level);
     }
   }
-  return { lines, diagnostics };
+  return out;
 }

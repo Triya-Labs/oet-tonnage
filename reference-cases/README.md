@@ -29,12 +29,13 @@ reference-cases/
 
 - Each weight is the bucket **total** (modelled + allowance) for one unit, kg, as the live panel shows it. Show the allowance step in the README.
 - `bundleKg` (optional, exchangers): the bundle **total** (modelled + allowance, KERNEL §6.6), checked with the same tolerance; on equipment without a bundle it fails the case.
+- `cgMm` (optional): `{ "<bucket>": mm }`, the axial CG of a bucket from the layout datum (KERNEL §16.14, ADR-0111), within `tolerancePct` % of the expected value. `cgOffsetMm` (optional): `{ "<bucket>": [a, b] }`, the offset across the axis, each within `tolerancePct` % of |expected| + 0.5 mm. A listed bucket fails the case when the kernel has no CG for it or leaves any of its mass without a position.
 - A case passes when every weight is within `tolerancePct` % of the expected value, and fails on:
   - any error diagnostic;
   - any warning whose code is not listed in `allowWarnings` (a missing builder is a warning, so a partial weight never passes);
   - two evaluations that differ (determinism);
   - a missing `README.md`, or a `case.json` without exactly one equipment;
-  - a missing weight or an unknown key in `expected.json`. `cgMm` (TESTING §2) is refused until the kernel computes it.
+  - a missing weight or an unknown key in `expected.json`.
 - Datasets come from the vendored `datasets/` (`--datasets <dir>` to use others); material families and specs from its `materials` dataset (ADR-0026).
 
 Run one case directory or all of them:

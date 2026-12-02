@@ -27,6 +27,7 @@ import type {
   EquipmentResult,
   EvaluatedLine,
   LineItem,
+  LinePosition,
   PartUseResult,
   PrimitiveResult,
   Provenance,
@@ -49,7 +50,9 @@ import {
   type ItemPlacement,
   type PartRef,
 } from './builders';
+import { centreOfGravity } from './cg';
 import { DEFAULT_BUILDERS } from './defaults';
+import { createPositioner } from './position';
 import { resolveSettings } from './settings';
 
 /** Everything outside the project document that an evaluation reads. Every field is optional. */
@@ -388,6 +391,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     if (item.side !== undefined) placement.side = item.side;
     if (item.levelRangeMm !== undefined) placement.levelRangeMm = item.levelRangeMm;
     if (item.displacementM3 !== undefined) placement.displacementM3 = item.displacementM3;
+    if (item.position !== undefined) placement.position = item.position;
     const slot: Slot = { placement, diagnostics: [] };
     if ('line' in item) {
       slot.outcome = evaluateLine(item.line, [], item.provenance);
@@ -435,6 +439,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
   // 6. liquids and test water (displacement from the item lines evaluated so far)
   const tail: LineOutcome[] = [];
   const tailDiagnostics: Diagnostic[] = [];
+  const liquidPositions: Record<string, LinePosition> = {};
   const body = equipment.body;
   if (equipment.liquids.length > 0 && (body.kind === 'custom' || !compartments)) {
     tailDiagnostics.push(volumeMissing(eqId, 'liquids', 'Operating liquids are not computed'));
@@ -461,6 +466,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     else tailDiagnostics.push(volumeMissing(eqId, 'hydrotest', 'Hydrotest water is not computed'));
     for (const r of parts) {
       tailDiagnostics.push(...r.diagnostics);
+      Object.assign(liquidPositions, r.positions);
       for (const l of r.lines) tail.push(evaluateLine(l));
     }
   }
@@ -487,6 +493,19 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     const m3 = displacedM3(s);
     if (m3 !== undefined && s.outcome) s.outcome.line.displacedM3 = m3;
   }
+  // Line positions and the CG per bucket (KERNEL §16.14, ADR-0111).
+  const positioner = createPositioner(equipment, settings);
+  if (positioner) {
+    for (const s of slots) {
+      if (!s.outcome) continue;
+      const p = positioner.position(s.outcome.line, s.placement, s.outcome.primitives);
+      if (p) s.outcome.line.position = p;
+    }
+    for (const t of tail) {
+      const p = liquidPositions[t.line.id];
+      if (p) t.line.position = p;
+    }
+  }
   const outcomes = [...slots.flatMap((s) => (s.outcome ? [s.outcome] : [])), ...tail];
   const lines = outcomes.map((o) => o.line);
   const diagnostics: Diagnostic[] = [
@@ -504,6 +523,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     parts: slots.flatMap((s) => (s.use ? [s.use] : [])),
   };
   if (bundleLineIds) result.bundle = bundleWeight(lines, bundleLineIds);
+  if (positioner) result.cg = centreOfGravity(lines, positioner.frame);
   return {
     result,
     resolved: {
