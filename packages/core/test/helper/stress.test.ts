@@ -62,7 +62,7 @@ describe('allowableStress (stress.sec2d-small)', () => {
       close(s.value.stressMPa, 131.7);
       expect(s.value.rows.map((x) => x.stressMPa)).toEqual([133.8, 129.6]);
       expect(s.value.basis).toContain(
-        'S 131.7 MPa (SA-516 Gr.70 at 329.45 °C, stress.sec2d-small v1.0.0: linear between 600 F 315.6 °C 133.8 and 650 F 343.3 °C 129.6)',
+        'S 131.7 MPa (SA-516 Gr.70 at 329.45 °C, stress.sec2d-small v1.1.0: linear between 600 F 315.6 °C 133.8 and 650 F 343.3 °C 129.6)',
       );
     }
   });
@@ -98,7 +98,19 @@ describe('allowableStress (stress.sec2d-small)', () => {
     const specs = stressSpecs(r);
     expect(specs).toContain('SA-516 Gr.70');
     expect(specs).toContain('SB-265 Gr.2');
-    expect(specs).toHaveLength(13);
+    // 1.1.0 (oet-datasets #26): 13 specs of 1.0.0 + SA-240 410S, 410, S32101, 317L, S30409, S30909, S30815, S31009 = 21
+    expect(specs).toContain('SA-240 S30409');
+    expect(specs).toHaveLength(21);
+  });
+
+  it('a high-temperature grade printed only from 600 C uses its 600 C row below it (SA-240 S30409 at 100 °C → 64, conservative)', () => {
+    // Outokumpu Table 8 prints S30409 (304H) at 600/700/800 C only: 64/27/11 MPa. Rows are upper bounds, so at
+    // or below 600 °C the 600 C row governs (64 MPa, lower than the RT-400 °C values of SA-240 304, 107-138).
+    const s = allowableStress(r, 'SA-240 S30409', 100);
+    expect(s.ok && s.value.stressMPa).toBe(64);
+    // 650 °C: 64 + (650 − 600)/(700 − 600) × (27 − 64) = 64 − 18.5 = 45.5
+    const mid = allowableStress(r, 'SA-240 S30409', 650);
+    expect(mid.ok && mid.value.stressMPa).toBe(45.5);
   });
 });
 
