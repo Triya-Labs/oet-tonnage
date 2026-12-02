@@ -432,3 +432,81 @@ describe('determinism', () => {
     expect(JSON.stringify({ specs, d: c.displacers })).toBe(before);
   });
 });
+
+/**
+ * A compartment whose full fill stops below its top (a tank: full = top of the shell, the roof space above it can
+ * still hold a stated level; KERNEL §8.1, ADR-0075). Stub: the DRUM cylinder (π m², levels 0 … 3000, full 3π m³)
+ * with 500 mm of space above the full level at 0.5 m² (3000 … 3500 mm):
+ *   V(L) = π·L/1000 for L ≤ 3000; 3π + 0.5·(L − 3000)/1000 above.
+ * Displacer D: 0.04 m³ spanning 2000 … 4000 mm (a dip pipe reaching above the full level).
+ */
+const TANKLIKE: Compartment = {
+  label: 'tank',
+  fullVolumeM3: 3 * PI,
+  levelRangeMm: { min: 0, max: 3000 },
+  fullLevelMm: 3000,
+  maxLevelMm: 3500,
+  volumeAtLevelM3: (l) => (l <= 3000 ? (PI * l) / 1000 : 3 * PI + (0.5 * (l - 3000)) / 1000),
+};
+const D: Displacer = {
+  lineId: 'dip-pipe',
+  displacedM3: 0.04,
+  installedDuringTest: true,
+  shopFitted: true,
+  levelRangeMm: { from: 2000, to: 4000 },
+};
+const codes = (ds: readonly { code: string }[]) => ds.map((d) => d.code);
+const tankCtx = (over: Partial<LiquidContext> = {}) =>
+  ctx({ resolveCompartment: (q) => (q.side === undefined ? TANKLIKE : undefined), ...over });
+
+describe('compartments with a full level below their top (tanks, ADR-0075)', () => {
+  it('a full test fills to fullLevelMm: D is (3000 − 2000)/(4000 − 2000) = ½ submerged → (3π − 0.02 − 0.03) × 1000', () => {
+    // gross 3π m³; D 0.04 × 0.5 = 0.02; B (no range) 0.03 whole → 3π − 0.05 = 9.374 777 96 m³ → 9374.777 96 kg
+    const r = testWaterLines({ shopFill: 'none', siteFill: 'full' }, tankCtx({ displacers: [D, B] }));
+    expect(r.diagnostics).toEqual([]);
+    expectClose(lineKg(r.lines[0]!), (3 * PI - 0.05) * 1000);
+    expect(r.lines[0]!.label).toContain('full');
+    expect(r.lines[0]!.primitives[1]!.note).toBe('displaced by dip-pipe 0.02 m³, trays-b 0.03 m³');
+  });
+
+  it('without fullLevelMm a full fill still submerges every item whole (vessels): 3π − 0.04 − 0.03', () => {
+    const r = testWaterLines({ shopFill: 'none', siteFill: 'full' }, ctx({ displacers: [D, B] }));
+    expectClose(lineKg(r.lines[0]!), (3 * PI - 0.07) * 1000);
+  });
+
+  it('an operating liquid with no level is full to fullLevelMm (½ of D): (3π − 0.02) × 800', () => {
+    const r = operatingLiquidLines([{ density: 800 }], tankCtx({ displacers: [D] }));
+    expectClose(lineKg(r.lines[0]!), (3 * PI - 0.02) * 800);
+  });
+
+  it('a level above the full level up to maxLevelMm is accepted: 3200 mm → 3π + 0.5 × 0.2 = 3π + 0.1 m³, info', () => {
+    // D at 3200: (3200 − 2000)/2000 = 0.6 → 0.024 m³; (3π + 0.1 − 0.024) × 1000
+    const r = testWaterLines(
+      { shopFill: 'none', siteFill: 'level', levelMm: 3200 },
+      tankCtx({ displacers: [D] }),
+    );
+    expect(r.diagnostics).toEqual([
+      expect.objectContaining({
+        severity: 'info',
+        code: 'liquid.level-above-full',
+        sourceId: EQ,
+        path: 'hydrotest.levelMm',
+      }),
+    ]);
+    expectClose(lineKg(r.lines[0]!), (3 * PI + 0.1 - 0.024) * 1000);
+    expect(r.lines[0]!.label).toContain('to 3200 mm');
+  });
+
+  it('above maxLevelMm the level is clamped to it with a warning: 3600 → 3500, 3π + 0.25 m³', () => {
+    const r = operatingLiquidLines([{ levelMm: 3600, density: 1000 }], tankCtx());
+    expect(codes(r.diagnostics)).toEqual(['liquid.level-out-of-range', 'liquid.level-above-full']);
+    expect(r.diagnostics[0]!.message).toContain('0 … 3500 mm');
+    expectClose(lineKg(r.lines[0]!), (3 * PI + 0.25) * 1000);
+  });
+
+  it('levelPct still maps over levelRangeMm: 100 % = 3000 mm (the full level), not maxLevelMm', () => {
+    const r = operatingLiquidLines([{ levelPct: 1, density: 1000 }], tankCtx());
+    expect(r.diagnostics).toEqual([]);
+    expectClose(lineKg(r.lines[0]!), 3 * PI * 1000);
+  });
+});
