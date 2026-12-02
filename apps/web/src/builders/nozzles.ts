@@ -15,7 +15,9 @@ import {
   type NozzleRow,
   type ProjectionRow,
   type RoundingTable,
+  type TankBody,
   type UnitSystem,
+  tankNozzleHost,
 } from '@oet/tonnage-core';
 import { t } from '../app/i18n';
 import {
@@ -217,6 +219,28 @@ export interface NozzleColumnsOptions {
   lines: ReadonlyMap<string, readonly EvaluatedLine[]>;
   /** From `nozzleDiagnostics`. */
   kernel: ReadonlyMap<string, ReadonlyMap<string, string>>;
+  /**
+   * A tank body (ADR-0076): the nozzle's host is read from its elevation, so the "On element" column becomes a
+   * read-only "On" column naming the plate (shell course, roof or bottom) the kernel will use.
+   */
+  tank?: Pick<TankBody, 'diameter' | 'courses' | 'roof' | 'bottom'> | undefined;
+}
+
+/** The plate a tank nozzle sits on, for the "On" column: `Course 2, t 8`, `Roof, t 5`, `Bottom, t 6`. */
+export function tankHostText(
+  body: NonNullable<NozzleColumnsOptions['tank']>,
+  elevation: number | undefined,
+  fmt: (mm: number) => string,
+): string {
+  const host = tankNozzleHost(body, elevation);
+  const at = { t: fmt(host.thicknessMm), n: String((host.courseIndex ?? 0) + 1) };
+  const text =
+    host.surface === 'roof'
+      ? tf('nozzles.host.roof', at)
+      : host.surface === 'bottom'
+        ? tf('nozzles.host.bottom', at)
+        : tf('nozzles.host.shell', at);
+  return elevation === undefined ? `${text} ${t('nozzles.host.guess')}` : text;
 }
 
 export const NOZZLE_COLUMN_ORDER = [
@@ -253,6 +277,23 @@ const MATERIAL_SLOTS: readonly {
   { slot: 'bolting', form: 'bolting', key: 'bolting' },
   { slot: 'pad', form: 'plate', key: 'pad' },
 ];
+
+function tankHostColumn(
+  body: NonNullable<NozzleColumnsOptions['tank']>,
+  unitSystem: UnitSystem,
+  rounding: RoundingTable | undefined,
+  kernel: NozzleColumnsOptions['kernel'],
+): Column<NozzleRow> {
+  const fmt = (mm: number) => display(mm, 'length', unitSystem, rounding ? { rounding } : {}).text;
+  return computedColumn<NozzleRow>({
+    id: 'element',
+    header: t('nozzles.col.host'),
+    description: t('nozzles.col.hostTank'),
+    width: 150,
+    get: (row) => tankHostText(body, row.elevation, fmt),
+    basis: (row) => kernel.get(row.id)?.get('element') ?? t('nozzles.col.hostTank'),
+  });
+}
 
 export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
   const { unitSystem, rounding } = o;
@@ -523,30 +564,35 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
       }),
       set: (row, value) => ({ ...row, davit: value === true }),
     },
-    {
-      ...selectColumn<NozzleRow>({
-        id: 'element',
-        field: 'elementId',
-        header: t('nozzles.col.element'),
-        description: t('nozzles.col.elementDescription'),
-        width: 130,
-        options: elementOptions,
-        aliases: ['element', 'on', 'location', 'course'],
-        validate: (_v, row) => kernel(row, 'element'),
-      }),
-      format: (value) =>
-        typeof value === 'string'
-          ? (elementOptions.find((e) => e.value === value)?.label ?? t('nozzles.elementUnknown'))
-          : t('nozzles.elementFirstShell'),
-      set: (row, value) => {
-        if (typeof value === 'string' && value !== '') return { ...row, elementId: value };
-        const { elementId: _drop, ...rest } = row;
-        return rest as NozzleRow;
-      },
-    },
+    ...(o.tank ? [tankHostColumn(o.tank, o.unitSystem, o.rounding, o.kernel)] : []),
+    ...(o.tank
+      ? []
+      : ([
+          {
+            ...selectColumn<NozzleRow>({
+              id: 'element',
+              field: 'elementId',
+              header: t('nozzles.col.element'),
+              description: t('nozzles.col.elementDescription'),
+              width: 130,
+              options: elementOptions,
+              aliases: ['element', 'on', 'location', 'course'],
+              validate: (_v, row) => kernel(row, 'element'),
+            }),
+            format: (value) =>
+              typeof value === 'string'
+                ? (elementOptions.find((e) => e.value === value)?.label ?? t('nozzles.elementUnknown'))
+                : t('nozzles.elementFirstShell'),
+            set: (row, value) => {
+              if (typeof value === 'string' && value !== '') return { ...row, elementId: value };
+              const { elementId: _drop, ...rest } = row;
+              return rest as NozzleRow;
+            },
+          },
+        ] as Column<NozzleRow>[])),
     lengthColumn('elevation', {
       header: t('nozzles.col.elevation'),
-      description: t('nozzles.col.elevationDescription'),
+      description: o.tank ? t('nozzles.col.elevationTank') : t('nozzles.col.elevationDescription'),
       width: 84,
       aliases: ['elev', 'elevation', 'el', 'height', 'position'],
     }),

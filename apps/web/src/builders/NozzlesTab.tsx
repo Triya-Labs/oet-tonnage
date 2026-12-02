@@ -38,6 +38,7 @@ export function NozzlesTab({
   const body = equipment.body;
   const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : NO_ELEMENTS;
   const rows = equipment.nozzles;
+  const tank = body.kind === 'tank' ? body : undefined;
 
   const specs = useMemo(() => {
     return specChoices(env, doc.scoped.specs);
@@ -55,8 +56,9 @@ export function NozzlesTab({
         specs,
         lines,
         kernel,
+        tank,
       }),
-    [doc.unitSystem, doc.settings.rounding, elements, projectionTable, specs, lines, kernel],
+    [doc.unitSystem, doc.settings.rounding, elements, projectionTable, specs, lines, kernel, tank],
   );
 
   return (

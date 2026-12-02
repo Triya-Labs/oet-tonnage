@@ -21,3 +21,9 @@
   font-size: var(--fs-13);
   font-weight: 600;
 }
+
+.note {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-13);
+}

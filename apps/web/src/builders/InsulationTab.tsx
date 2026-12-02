@@ -50,6 +50,7 @@ export function InsulationTab({
     () => (body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : []),
     [body],
   );
+  const isTank = body.kind === 'tank';
   const insulation = equipment.insulation;
   const lining = equipment.lining;
 
@@ -74,8 +75,10 @@ export function InsulationTab({
         kernel: insKernel,
         insulationPresets,
         claddingPresets,
+        tank: isTank,
       }),
     [
+      isTank,
       doc.unitSystem,
       doc.settings.rounding,
       elements,
@@ -112,24 +115,30 @@ export function InsulationTab({
             newInsulationLayer(newId(), insulation, newLayerRates(insulationPresets, claddingPresets))
           }
           duplicateRow={(r) => ({ ...r, id: newId() })}
-          emptyHint={t('insulation.empty')}
+          emptyHint={t(isTank ? 'insulation.emptyTank' : 'insulation.empty')}
           highlightRowId={hovered}
           onRowHover={setHovered}
         />
       </section>
-      <section className={styles.section} data-testid="lining-table">
-        <h2 className={styles.heading}>{t('lining.label')}</h2>
-        <EditableTable<LiningLayer>
-          label={t('lining.label')}
-          columns={linColumns}
-          rows={lining}
-          getRowId={(r) => r.id}
-          onChange={(next, change) => setRows(equipment.id, 'lining', next, changeKey(change))}
-          createRow={() => newLiningLayer(newId())}
-          duplicateRow={(r) => ({ ...r, id: newId() })}
-          emptyHint={t('lining.empty')}
-        />
-      </section>
+      {isTank ? (
+        <p className={styles.note} data-testid="lining-tank-note">
+          {t('lining.tank')}
+        </p>
+      ) : (
+        <section className={styles.section} data-testid="lining-table">
+          <h2 className={styles.heading}>{t('lining.label')}</h2>
+          <EditableTable<LiningLayer>
+            label={t('lining.label')}
+            columns={linColumns}
+            rows={lining}
+            getRowId={(r) => r.id}
+            onChange={(next, change) => setRows(equipment.id, 'lining', next, changeKey(change))}
+            createRow={() => newLiningLayer(newId())}
+            duplicateRow={(r) => ({ ...r, id: newId() })}
+            emptyHint={t('lining.empty')}
+          />
+        </section>
+      )}
     </div>
   );
 }

@@ -12,7 +12,6 @@ import {
 import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
-import { tf } from '../components/table/text';
 import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import { datasetResolverFor } from './exchanger';
@@ -25,6 +24,7 @@ import {
   hydrotestDiagnostics,
   liquidColumns,
   liquidDiagnostics,
+  levelRangeText,
   liquidLines,
   adoptId,
   newLiquid,
@@ -125,13 +125,7 @@ export function LiquidsPanel({
     () => [toHydrotestRow(equipment.hydrotest)],
     [equipment.hydrotest],
   );
-  const rangeText = whole
-    ? tf('liquids.levelRange', {
-        min: display(whole.levelRangeMm.min, 'length', unitSystem, { rounding }).text,
-        max: display(whole.levelRangeMm.max, 'length', unitSystem, { rounding }).text,
-        unit: unitLabel('length', unitSystem),
-      })
-    : t('liquids.noCompartment');
+  const rangeText = levelRangeText(whole, unitSystem, rounding);
   const hydroKernel = useMemo(() => hydrotestDiagnostics(result?.diagnostics ?? []), [result]);
   const hydroColumns = useMemo(
     () =>
