@@ -323,6 +323,43 @@ export async function clearLibrary(db: TonnageDb): Promise<void> {
 }
 
 /**
+ * User equipment templates (ADR-0095) live in the `meta` store under `template:<id>`, one record per template, the
+ * same prefix-range pattern as the library and packs (no IndexedDB version bump). Validated on read by the service.
+ */
+export const TEMPLATE_RECORD_SCHEMA_VERSION = 1;
+export const TEMPLATE_KEY_PREFIX = 'template:';
+
+export interface TemplateRecord {
+  key: string;
+  schemaVersion: number;
+  /** The stored `UserTemplate`, validated on read. */
+  template: unknown;
+}
+
+export function templateKey(id: string): string {
+  return `${TEMPLATE_KEY_PREFIX}${id}`;
+}
+
+const templateRange = () => IDBKeyRange.bound(TEMPLATE_KEY_PREFIX, `${TEMPLATE_KEY_PREFIX}\uffff`);
+
+export async function listTemplateRecords(db: TonnageDb): Promise<TemplateRecord[]> {
+  const rows = await db.getAll('meta', templateRange());
+  return rows.map((r) => r.value as TemplateRecord);
+}
+
+export async function writeTemplateRecords(
+  db: TonnageDb,
+  put: readonly TemplateRecord[],
+  remove: readonly string[] = [],
+): Promise<void> {
+  const tx = db.transaction('meta', 'readwrite');
+  for (const key of remove) await tx.store.delete(key);
+  for (const record of put)
+    await tx.store.put({ key: record.key, schemaVersion: META_SCHEMA_VERSION, value: record });
+  await tx.done;
+}
+
+/**
  * Installed standard packs (ADR-0053) live in the `meta` store under `pack:<id>`, one installed version per pack
  * id (the kernel picks an installed pack by id, KERNEL §16.1). Same prefix-range pattern as the library records;
  * values are validated on read (`loadPack`) by the pack service.

@@ -15,6 +15,7 @@ describe('template registry', () => {
       'filter-housing',
       'sphere',
       'custom',
+      'my-templates',
     ]);
     expect(new Set(TEMPLATES.map((x) => x.id)).size).toBe(TEMPLATES.length);
     expect(TEMPLATES.map((x) => x.order)).toEqual([...TEMPLATES.map((x) => x.order)].sort((a, b) => a - b));
@@ -71,6 +72,7 @@ describe('template registry', () => {
       'Filter housing',
       'Storage sphere',
       'Custom',
+      'My templates',
     ]);
   });
 
