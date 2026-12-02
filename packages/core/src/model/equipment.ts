@@ -24,8 +24,8 @@ import {
 // ── Shared pieces ───────────────────────────────────────────────────────────────────────────────
 
 /**
- * Operating liquid (PRD §8.3). Level from the bottom tangent line in mm, or as a fraction of the
- * inside height/diameter; at most one of the two. `side` is for exchangers.
+ * Operating liquid (PRD §8.3), or a silo's stored bulk material (ADR-0084). Level from the bottom tangent line
+ * in mm, or as a fraction of the inside height/diameter; at most one of the two. `side` is for exchangers.
  */
 export const LiquidSpecSchema = z
   .object({
@@ -34,6 +34,11 @@ export const LiquidSpecSchema = z
     levelPct: FractionSchema.optional(),
     density: NonNegSchema,
     elementId: IdSchema.optional(),
+    /**
+     * What is stored, e.g. `Crude` or `Cement`; printed in the line label. A silo's liquid is a stored bulk
+     * material whose `density` is its bulk density (ADR-0084).
+     */
+    label: LabelSchema.optional(),
   })
   .refine((l) => l.levelMm === undefined || l.levelPct === undefined, 'Give levelMm or levelPct, not both');
 export type LiquidSpec = z.infer<typeof LiquidSpecSchema>;

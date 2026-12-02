@@ -192,6 +192,44 @@ describe('bodyLayout — other stacks', () => {
     ]);
   });
 
+  it('silo: a skirt before a hopper cone ends at the cone-to-shell junction and surrounds the hopper (ADR-0084)', () => {
+    // Skirt OD 4016 × 8, L 4500; cone ID 400 → 4000 over 3117.69 (60° hopper); shell L 8000. The datum stays the
+    // outlet (start of the cone); the skirt's top is the cone top, 3117.69, so it runs 3117.69 − 4500 = −1382.31 …
+    // 3117.69 (1382.31 mm of clear height under the outlet).
+    const h = 1800 * Math.sqrt(3);
+    const layout = bodyLayout({
+      orientation: 'vertical',
+      elements: [
+        el('s1', { type: 'skirt', diameterBasis: 'OD', diameter: 4016, thickness: 8, length: 4500 }),
+        el('s2', { type: 'cone', diameterBasis: 'ID', diameter: 400, diameter2: 4000, thickness: 10, length: h }),
+        shell('s3', 4000, 8, 8000),
+      ],
+    });
+    const [skirt, cone, sh] = layout.elements;
+    close(skirt!.start, h - 4500);
+    close(skirt!.end, h);
+    expect(cone).toMatchObject({ start: 0, valid: true });
+    close(cone!.end, h);
+    close(sh!.start, h);
+    close(sh!.end, h + 8000);
+    close(layout.min, h - 4500);
+  });
+
+  it('a skirt before a cone that narrows upwards still ends at the datum', () => {
+    // Cone 2000 → 1000 (narrowing): no hopper, so the skirt keeps the ADR-0032 rule: −3000 … 0.
+    const layout = bodyLayout({
+      orientation: 'vertical',
+      elements: [
+        el('n1', { type: 'skirt', diameterBasis: 'OD', diameter: 2020, thickness: 10, length: 3000 }),
+        el('n2', { type: 'cone', diameterBasis: 'ID', diameter: 2000, diameter2: 1000, thickness: 10, length: 800 }),
+      ],
+    });
+    expect(layout.elements.map((l) => [l.start, l.end])).toEqual([
+      [-3000, 0],
+      [0, 800],
+    ]);
+  });
+
   it('an element with a missing length is laid out with zero length and flagged invalid', () => {
     const { length: _drop, ...noLength } = shell('i2', 1000, 10, 1);
     const layout = bodyLayout({

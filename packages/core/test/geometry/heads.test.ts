@@ -470,6 +470,65 @@ describe('vesselCompartment', () => {
     rel(comp.fullVolumeM3, PI + 0.583333333333 * PI);
   });
 
+  // Silo / hopper (M7 item 2, ADR-0084): a 60° hopper cone first in the stack, widening upwards from the outlet.
+  // Outlet ID 400, top ID 4000, wall 60° from horizontal → h = (4000 − 400)/2 × tan 60° = 1800√3 = 3117.6914536 mm.
+  const HOPPER_H = 1800 * Math.sqrt(3);
+  it('silo: 60° hopper cone first (outlet at the datum), shell 2000, flat roof; levels inside the cone', () => {
+    const c = vesselCompartment({
+      orientation: 'vertical',
+      segments: [
+        { kind: 'cone', diameter: 400, diameter2: 4000, thickness: 10, length: HOPPER_H },
+        { kind: 'cylinder', diameter: 4000, thickness: 8, length: 2000 },
+        { kind: 'head', head: { type: 'head-flat', diameter: 4000, thickness: 8 } },
+      ],
+    });
+    expect(c.diagnostics).toEqual([]);
+    const comp = c.compartment!;
+    // datum = the outlet (start of the first element); flat roof adds no depth → max = 3117.6914536 + 2000
+    expect(comp.levelRangeMm.min).toBe(0);
+    rel(comp.levelRangeMm.max, HOPPER_H + 2000);
+    expect(comp.volumeAtLevelM3(0)).toBe(0);
+    // level 1000 (inside the cone): r = 200 + 1000/tan 60° = 200 + 577.3502692 = 777.3502692 mm
+    //   frustum π·h·(r1² + r1·r + r²)/3 = π × 1.0 × (0.04 + 0.1554701 + 0.6042734)/3 = 0.2665812π m³
+    //   cross-check, apex cone below the outlet at a = 200·tan 60° = 346.41016 mm (r = z/√3):
+    //   π/9 × ((a + 1000)³ − a³) × 1e-9 = π/9 × (2.4392013 − 0.0415692) = 0.2665812π m³
+    rel(comp.volumeAtLevelM3(1000), 0.266581164949 * PI);
+    // cone full: π × 3.1176915 × (0.04 + 0.4 + 4.0)/3 = 4.6141834π m³ (= π/9 × ((a + h)³ − a³), a + h = 3464.1016)
+    rel(comp.volumeAtLevelM3(HOPPER_H), 4.614183351363 * PI);
+    // level h + 1000: cone + π × 2.0² × 1.0 = (4.6141834 + 4)π m³
+    rel(comp.volumeAtLevelM3(HOPPER_H + 1000), (4.614183351363 + 4) * PI);
+    // full: cone + π × 2.0² × 2.0 = (4.6141834 + 8)π = 12.6141834π m³ (a flat head holds nothing)
+    rel(comp.fullVolumeM3, (4.614183351363 + 8) * PI);
+  });
+
+  it('silo: an OD-basis hopper cone uses ID = OD − 2t at both ends', () => {
+    // OD 420 → 4020, t 10 → ID 400 → 4000: the same frustum as above, 4.6141834π m³ full
+    const c = vesselCompartment({
+      orientation: 'vertical',
+      segments: [{ kind: 'cone', diameter: 420, diameter2: 4020, basis: 'OD', thickness: 10, length: HOPPER_H }],
+    });
+    rel(c.compartment!.fullVolumeM3, 4.614183351363 * PI);
+    // half the height, 1558.8457 mm: r = 200 + 900 = 1100 mm →
+    //   π × 1.5588457 × (0.04 + 0.22 + 1.21)/3 = π × 1.5588457 × 0.49 = 0.7638344π m³
+    rel(c.compartment!.volumeAtLevelM3(HOPPER_H / 2), 1.558845726812 * 0.49 * PI);
+  });
+
+  it('silo: flat bottom, shell 3000, flat roof (a flat-bottom bin)', () => {
+    const c = vesselCompartment({
+      orientation: 'vertical',
+      segments: [
+        { kind: 'head', head: { type: 'head-flat', diameter: 4000, thickness: 10 } },
+        { kind: 'cylinder', diameter: 4000, thickness: 8, length: 3000 },
+        { kind: 'head', head: { type: 'head-flat', diameter: 4000, thickness: 8 } },
+      ],
+    });
+    const comp = c.compartment!;
+    // levels 0 … 3000 from the bottom plate; π × 2² × 3 = 12π m³; at 750: 3π m³
+    expect(comp.levelRangeMm).toEqual({ min: 0, max: 3000 });
+    rel(comp.fullVolumeM3, 12 * PI);
+    rel(comp.volumeAtLevelM3(750), 3 * PI);
+  });
+
   it('horizontal, flat bottom (kettle): shell 1000 Ø1000, cone Ø1000 → Ø2000 over 1000, shell 2000 Ø2000, 2:1 head', () => {
     const c = vesselCompartment({
       orientation: 'horizontal',
