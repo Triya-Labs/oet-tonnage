@@ -12,6 +12,7 @@ import {
   nozzleLines,
   nozzleWeight,
   parseNps,
+  tankHostText,
   type NozzleColumnsOptions,
 } from './nozzles';
 
@@ -233,5 +234,45 @@ describe('kernel diagnostics', () => {
   it('show on the cell through validate', () => {
     const kernel = new Map([['n1', new Map([['schedule', 'no pipe row']])]]);
     expect(validateCell(columns({ kernel })('schedule'), row(), [])).toBe('no pipe row');
+  });
+});
+
+// A tank: 3 courses 2400 high (thickness 14/10/6), roof 5 mm, bottom sketch 6 mm. Shell height 7200.
+const tank = {
+  diameter: 20000,
+  courses: [
+    { height: 2400, thickness: 14 },
+    { height: 2400, thickness: 10 },
+    { height: 2400, thickness: 6 },
+  ],
+  roof: { type: 'cone-self' as const, thickness: 5, slope: 1 / 16 },
+  bottom: { type: 'flat' as const, sketchThickness: 6 },
+};
+
+describe('tank nozzles (ADR-0076, ADR-0078)', () => {
+  const fmt = (mm: number) => String(mm);
+  it('the host text follows the elevation: course by band (seam to the upper), roof above the shell, bottom below 0', () => {
+    // 1500 is in course 1 (0…2400) t 14; 2400 is the seam, so course 2 (t 10); 7200 is the top edge, course 3.
+    expect(tankHostText(tank, 1500, fmt)).toBe('Course 1, t 14');
+    expect(tankHostText(tank, 2400, fmt)).toBe('Course 2, t 10');
+    expect(tankHostText(tank, 7200, fmt)).toBe('Course 3, t 6');
+    expect(tankHostText(tank, 7300, fmt)).toBe('Roof, t 5');
+    expect(tankHostText(tank, -50, fmt)).toBe('Bottom, t 6');
+  });
+
+  it('no elevation reads as the bottom course and says it is a guess', () => {
+    expect(tankHostText(tank, undefined, fmt)).toBe('Course 1, t 14 (no elevation)');
+  });
+
+  it('a tank has an On column in place of On element; it is read-only and follows the row', () => {
+    const col = columns({ tank })('element');
+    expect(col.header).toBe('On');
+    expect(col.kind).toBe('computed');
+    expect(formatCell(col, row({ elevation: 7300 }))).toBe('Roof, t 5');
+    expect(columns({ tank })('elevation').description).toMatch(/top of the bottom plate/);
+  });
+
+  it('a vessel keeps the On element selector', () => {
+    expect(columns()('element').header).toBe('On element');
   });
 });
