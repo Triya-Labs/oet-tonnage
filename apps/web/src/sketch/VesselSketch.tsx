@@ -18,6 +18,7 @@ import { useUiStore } from '../store/ui';
 import { sketchFittings } from './fittings';
 import { sketchGeometry } from './geometry';
 import { insulationBands } from './insulation';
+import type { JacketMark } from './jacket';
 import styles from './VesselSketch.module.css';
 
 const NONE: readonly never[] = [];
@@ -31,6 +32,7 @@ export function VesselSketch({
   supports = NONE,
   projectionTable = NONE,
   defaultElementId,
+  jackets = NONE,
 }: {
   layout: BodyLayout;
   tag: string;
@@ -42,6 +44,8 @@ export function VesselSketch({
   projectionTable?: readonly ProjectionRow[];
   /** Element a nozzle without `elementId` sits on (the first shell). */
   defaultElementId?: string | undefined;
+  /** Jackets round the stack, drawn as dashed outlines (ADR-0086). */
+  jackets?: readonly JacketMark[];
 }) {
   const hovered = useUiStore((s) => s.hoveredRowId);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
@@ -121,6 +125,20 @@ export function VesselSketch({
             <title>
               {tf('sketch.element', { type: t(`element.${s.type}` as StringKey), n: s.index + 1 })}
             </title>
+          </path>
+        ))}
+        {jackets.map((m) => (
+          <path
+            key={m.jacketId}
+            d={m.d}
+            className={styles.jacket}
+            data-testid="jacket-mark"
+            data-hovered={m.jacketId === hovered ? 'true' : undefined}
+            data-row-id={m.jacketId}
+            vectorEffect="non-scaling-stroke"
+            onMouseEnter={() => setHovered(m.jacketId)}
+          >
+            <title>{t('template.reactor.jacket.sketch')}</title>
           </path>
         ))}
         {fittings.supports.map((m) => (

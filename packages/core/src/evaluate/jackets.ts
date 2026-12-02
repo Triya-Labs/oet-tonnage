@@ -17,7 +17,7 @@ import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines
 import type { BucketOverride } from '../model/scalars';
 import type { ProjectSettings } from '../model/settings';
 import type { BuilderContext, BuiltItem } from './builders';
-import { elementDiameters, elementHeadGeometry, headBlankFromDatasets } from './elements';
+import { ELEMENT_TYPE_NAMES, elementDiameters, elementHeadGeometry, headBlankFromDatasets } from './elements';
 import { bodyLayout } from './layout';
 
 const PI = Math.PI;
@@ -73,7 +73,7 @@ interface Piece {
 /** The outside of a vessel stack as axial pieces: cylinders (shells, spools, head straight flanges) or blocked. */
 function outsidePieces(
   body: Pick<VesselBody, 'orientation' | 'elements'>,
-  settings: ProjectSettings,
+  settings: Pick<ProjectSettings, 'plateSeriesMm'>,
 ): Piece[] {
   const layout = bodyLayout(body, settings);
   const pieces: Piece[] = [];
@@ -122,7 +122,7 @@ const isDished = (e: Element | undefined): e is Element & { type: HeadType } =>
 export function vesselJacketGeometry(
   body: Pick<VesselBody, 'orientation' | 'elements'>,
   jacket: VesselJacket,
-  settings: ProjectSettings,
+  settings: Pick<ProjectSettings, 'plateSeriesMm'>,
   options: { path?: string; blank?: (type: HeadType) => Partial<HeadBlankFactors> | undefined } = {},
 ): { geometry?: JacketGeometry; diagnostics: Diagnostic[] } {
   const path = options.path ?? 'jacket';
@@ -352,7 +352,7 @@ export function jacketItems(ctx: BuilderContext): { items: BuiltItem[]; diagnost
           params: { volumeM3: hg.solidVolumeM3, areaM2: area, orderedVolumeM3: hg.blankSolidVolumeM3 },
           qty: 1,
           form: 'plate',
-          note: `jacket ${hg.basis.split(':')[0]} (mid area ${fmtSig(area)} m², blank Ø${fmtSig(hg.blankDiameterMm)} × t ${fmtSig(hg.orderedThicknessMm)} mm approx.)`,
+          note: `jacket ${ELEMENT_TYPE_NAMES[hg.type].toLowerCase()} (mid area ${fmtSig(area)} m², blank Ø${fmtSig(hg.blankDiameterMm)} × t ${fmtSig(hg.orderedThicknessMm)} mm approx.)`,
           ...material,
         });
         const b = blankRow(hg.type);
