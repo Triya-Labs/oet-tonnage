@@ -18,6 +18,7 @@ const KINDS = [
   'Storage sphere',
   'Jacketed reactor',
   'Hairpin / double pipe',
+  'Silo / hopper',
   'Custom',
 ] as const;
 

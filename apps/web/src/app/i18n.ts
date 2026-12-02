@@ -3,7 +3,6 @@
 import { exchangerStrings } from '../builders/strings.exchanger.en';
 import { tankStrings } from '../builders/strings.tank.en';
 import { helperStrings } from '../builders/strings.helper.en';
-import { siloStrings } from '../builders/strings.silo.en';
 import { rateStrings } from '../builders/strings.rates.en';
 import { internalsStrings } from '../builders/strings.internals.en';
 import { nozzleTabStrings } from '../builders/strings.nozzles.en';
@@ -38,7 +37,6 @@ const strings = {
   ...exchangerStrings,
   ...tankStrings,
   ...helperStrings,
-  ...siloStrings,
   ...rateStrings,
 };
 
