@@ -1,5 +1,8 @@
 // @vitest-environment node
+/// <reference types="node" />
+// Node environment: Vitest's CSS handling would blank a `?raw` import of tokens.css, so the file is read from disk.
 import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // WCAG 2.x AA over every text/background pair of every filled token set in `tokens.css` (ADR-0100, ADR-0101).
@@ -15,7 +18,7 @@ const SETS: { style: Style; theme: 'light' | 'dark'; selector: string }[] = [
   { style: 'workshop', theme: 'light', selector: ":root[data-style='workshop'][data-theme='light']" },
   { style: 'workshop', theme: 'dark', selector: ":root[data-style='workshop'][data-theme='dark']" },
 ];
-const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
+const css = readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8');
 const FILLED_NOW = new Set(['drafting-light', 'drafting-dark']);
 
 /** The declarations of the block whose selector list contains `selector`. */
@@ -24,7 +27,7 @@ function block(selector: string): Record<string, string> | undefined {
     const selectors = m[1]!
       .replace(/\/\*[\s\S]*?\*\//g, '')
       .split(',')
-      .map((s) => s.trim());
+      .map((sel) => sel.trim());
     if (!selectors.includes(selector)) continue;
     const out: Record<string, string> = {};
     for (const d of m[2]!.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) out[d[1]!] = d[2]!.trim();
