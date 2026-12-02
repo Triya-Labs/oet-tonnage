@@ -1,4 +1,4 @@
-// Tank elevation sketch geometry, M6 item 12 (docs/KERNEL.md §7.7, ADR-0072). Expected values are derived by hand
+// Tank elevation sketch geometry, M6 item 12 (docs/KERNEL.md §7.9, ADR-0072). Expected values are derived by hand
 // in the comments. Drawing geometry only: no weights.
 import { describe, expect, it } from 'vitest';
 import { SKETCH_DOME_SEGMENTS, SKETCH_LADDER_OFFSET_MM, tankSketch, type TankBody } from '../../src/index';

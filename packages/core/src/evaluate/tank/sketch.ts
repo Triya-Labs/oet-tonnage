@@ -1,4 +1,4 @@
-// Tank elevation sketch geometry (docs/KERNEL.md §7.7, PRD §8.2, ADR-0072): what the elevation drawing of a tank
+// Tank elevation sketch geometry (docs/KERNEL.md §7.9, PRD §8.2, ADR-0072): what the elevation drawing of a tank
 // shows, in mm from the top of the bottom plate (z up) and from the tank axis (r), so the web sketch and the PDF
 // draw the same figure. Drawing geometry only: nothing here is weighed or feeds a weight. Areas that are not
 // built or not entered (no roof slope, no girder size) are drawn schematically and flagged `schematic`; the
@@ -150,7 +150,7 @@ function roofSketch(
 }
 
 /**
- * Elevation geometry of a tank (KERNEL §7.7), pure, mm. Courses stack from 0 with OD radius (ID + 2·t)/2 each;
+ * Elevation geometry of a tank (KERNEL §7.9), pure, mm. Courses stack from 0 with OD radius (ID + 2·t)/2 each;
  * the bottom plate hangs below 0 with the outside radius `tankBottom` gives (Db / 2, §7.5) and its annular ring; the roof is
  * a cone (rise = slope·Rr), a spherical cap or a flat line over the top-course OD; the curb angle sits at the top
  * of the shell and each wind girder at its elevation (`tankRingAt`, clamped to the shell top); a spiral stairway
