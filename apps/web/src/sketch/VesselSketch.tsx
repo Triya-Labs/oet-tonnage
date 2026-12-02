@@ -117,17 +117,12 @@ export function VesselSketch({
               </pattern>
             ))}
           </defs>
-          <line
-            className={`sk-cl ${styles.axis}`}
-            {...g.axis}
-            vectorEffect="non-scaling-stroke"
-            pathLength={1}
-          />
+          <line className={`sk-cl ${styles.axis}`} {...g.axis} vectorEffect="non-scaling-stroke" />
           {bands.map((b) => (
             <path
               key={`${b.layerId}:${b.elementId}`}
               d={b.d}
-              className={styles.insulation}
+              className={`sk-ins ${styles.insulation}`}
               data-kind={b.kind}
               data-testid="insulation-band"
               data-layer-id={b.layerId}
@@ -145,7 +140,7 @@ export function VesselSketch({
               key={s.elementId}
               d={s.d}
               className={`sk-line ${styles.shape}`}
-              pathLength={1}
+
               data-role={s.role}
               data-valid={s.valid}
               data-hovered={s.elementId === hovered ? 'true' : undefined}
@@ -163,7 +158,7 @@ export function VesselSketch({
               key={m.jacketId}
               d={m.d}
               className={`sk-line ${styles.jacket}`}
-              pathLength={1}
+
               data-testid="jacket-mark"
               data-hovered={m.jacketId === hovered ? 'true' : undefined}
               data-row-id={m.jacketId}
@@ -178,7 +173,7 @@ export function VesselSketch({
               key={m.itemId}
               d={m.d}
               className={`sk-line ${styles.support}`}
-              pathLength={1}
+
               data-hovered={m.itemId === hovered ? 'true' : undefined}
               data-row-id={m.itemId}
               vectorEffect="non-scaling-stroke"
@@ -194,13 +189,8 @@ export function VesselSketch({
               data-testid="sketch-dimension"
               data-kind={d.kind}
             >
-              <path
-                d={d.ext}
-                className={`sk-ext ${styles.ext}`}
-                vectorEffect="non-scaling-stroke"
-                pathLength={1}
-              />
-              <line {...d.line} className={styles.dimLine} vectorEffect="non-scaling-stroke" pathLength={1} />
+              <path d={d.ext} className={`sk-ext ${styles.ext}`} vectorEffect="non-scaling-stroke" />
+              <line {...d.line} className={styles.dimLine} vectorEffect="non-scaling-stroke" />
               <path d={d.arrows} className={styles.arrow} />
               <text
                 x={d.label.x}
@@ -224,7 +214,7 @@ export function VesselSketch({
                 data-row-id={m.rowId}
                 onMouseEnter={() => setHovered(m.rowId)}
               >
-                <path d={m.d} className="sk-line" vectorEffect="non-scaling-stroke" pathLength={1} />
+                <path d={m.d} className="sk-line" vectorEffect="non-scaling-stroke" />
                 {!b.hidden && (
                   <g className={`sk-bal ${styles.balloon}`} data-nudged={b.nudged ? 'true' : undefined}>
                     <path d={b.leader} className={styles.leader} vectorEffect="non-scaling-stroke" />
@@ -257,13 +247,7 @@ export function VesselSketch({
             </g>
           )}
           {g.tangentLines.map((l, i) => (
-            <line
-              key={i}
-              className={`sk-tl ${styles.tl}`}
-              {...l}
-              vectorEffect="non-scaling-stroke"
-              pathLength={1}
-            />
+            <line key={i} className={`sk-tl ${styles.tl}`} {...l} vectorEffect="non-scaling-stroke" />
           ))}
         </svg>
       </SketchFrame>

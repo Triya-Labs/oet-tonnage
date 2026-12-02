@@ -9,8 +9,11 @@ import {
   unitLabel,
   type WeightTriple,
 } from '@oet/tonnage-core';
-import { useMemo, type CSSProperties } from 'react';
+import { useMemo, useRef, type CSSProperties } from 'react';
 import { t, type StringKey } from '../app/i18n';
+import { useChangeWash } from '../motion/useChangeWash';
+import { useDrawIn } from '../motion/useDrawIn';
+import { useTween } from '../motion/useTween';
 import { TankSketch } from '../sketch/TankSketch';
 import { jacketMarks } from '../sketch/jacket';
 import { VesselSketch } from '../sketch/VesselSketch';
@@ -19,6 +22,7 @@ import { selectDoc, selectEquipment, useProjectStore } from '../store/project';
 import { lengthText } from '../app/unitText';
 import { cgLine, sketchCg } from './cg';
 import { formatSummaryMass } from './format';
+import { useFabricationDelta } from './useFabricationDelta';
 import { WEIGHT_KINDS } from './weights';
 import { scaleFraction, weightScale } from './weightScale';
 import styles from './LivePanel.module.css';
@@ -26,6 +30,68 @@ import styles from './LivePanel.module.css';
 /** The unit label of the schedule's axis (t or sh tn), from the kernel's display unit for summary masses. */
 function axisUnit(unitSystem: 'metric' | 'imperial'): string {
   return unitLabel('summaryMass', unitSystem);
+}
+
+type Fmt = (kg: number | undefined) => { text: string; unit: string };
+
+/**
+ * One row of the weight schedule. The total ticks to its new value (`--dur-tick`) and the row washes in the accent
+ * when the kernel's total changed (`--dur-wash`); both only after an edit. The real text is always the final
+ * number: while it ticks, the moving figure is a decorative `::after` (`data-tick`) over the real one, so tests and
+ * screen readers read the kernel's value, never an in-between one.
+ */
+function WeightRow({
+  id,
+  label,
+  triple,
+  headline,
+  fmt,
+  fraction,
+}: {
+  id: string;
+  label: StringKey;
+  triple: WeightTriple | undefined;
+  headline: boolean;
+  fmt: Fmt;
+  fraction: (kg: number | undefined) => number;
+}) {
+  const total = fmt(triple?.total);
+  const wash = useChangeWash(triple?.total);
+  const moving = useTween(triple?.total);
+  return (
+    <div
+      className={styles.weight}
+      data-testid={`weight-${id}`}
+      data-headline={headline ? 'true' : undefined}
+      data-wash={wash}
+    >
+      <dt className={styles.name}>{t(label)}</dt>
+      <dd className={`num ${styles.value}`} data-live={triple ? 'true' : undefined}>
+        <span className={styles.total} title={triple ? undefined : t('live.notComputed')}>
+          <span className={styles.figure} data-tick={moving === undefined ? undefined : fmt(moving).text}>
+            {total.text}
+          </span>{' '}
+          <span className={styles.unit}>{total.unit}</span>
+        </span>
+        <span
+          className={styles.bar}
+          data-bar={id}
+          aria-hidden="true"
+          style={
+            {
+              '--f': fraction(triple?.total),
+              '--a': fraction(triple?.allowance),
+            } as CSSProperties
+          }
+        />
+        <span className={styles.split}>
+          {triple
+            ? `${t('live.modelledShort')} ${fmt(triple.modelled).text} + ${t('live.allowanceShort')} ${fmt(triple.allowance).text}`
+            : '\u00a0'}
+        </span>
+      </dd>
+    </div>
+  );
 }
 
 /**
@@ -92,6 +158,9 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
   const cgFacts = cgLine(eq?.cg);
   const len = (mm: number) => lengthText(mm, unitSystem, rounding);
   const maturity = equipment?.maturity;
+  const delta = useFabricationDelta(equipment?.id, eq?.weights.fabrication?.total, unitSystem, rounding);
+  const sketchRef = useRef<HTMLElement>(null);
+  useDrawIn(sketchRef, equipment?.id);
 
   const hint =
     envStatus === 'error'
@@ -110,7 +179,7 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
       // The panel scrolls when the schedule, bundle and BOM outgrow the window: keyboard users reach it (axe).
       tabIndex={0}
     >
-      <section className={styles.section} aria-labelledby="live-sketch-h">
+      <section ref={sketchRef} className={styles.section} aria-labelledby="live-sketch-h">
         <h2 id="live-sketch-h" className={`label ${styles.heading}`}>
           {t('live.sketch')}
         </h2>
@@ -152,8 +221,15 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
             {t('live.weights')}
             {equipment && <span className={styles.subject}> · {equipment.tag}</span>}
           </span>
-          {/* Slot for the fabrication delta chip (M8 R6); fixed width so filling it moves nothing. */}
-          <span className={styles.delta} data-delta="" aria-hidden="true" />
+          {/* Fabrication delta chip (M8 R6) in its fixed-width slot, so filling it moves nothing. */}
+          <span
+            key={delta?.seq ?? 0}
+            className={styles.delta}
+            data-delta={delta?.direction ?? ''}
+            aria-hidden="true"
+          >
+            {delta?.text}
+          </span>
           {maturity && (
             <span className={styles.maturity} data-maturity={maturity} data-testid="live-maturity">
               {t(`maturity.${maturity}`)}
@@ -161,41 +237,17 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
           )}
         </h2>
         <dl className={styles.weights} aria-live="polite">
-          {rows.map((w) => {
-            const triple = w.triple;
-            const total = fmt(triple?.total);
-            return (
-              <div
-                key={w.id}
-                className={styles.weight}
-                data-testid={`weight-${w.id}`}
-                data-headline={w.id === 'fabrication' ? 'true' : undefined}
-              >
-                <dt className={styles.name}>{t(w.label)}</dt>
-                <dd className={`num ${styles.value}`} data-live={triple ? 'true' : undefined}>
-                  <span className={styles.total} title={triple ? undefined : t('live.notComputed')}>
-                    {total.text} <span className={styles.unit}>{total.unit}</span>
-                  </span>
-                  <span
-                    className={styles.bar}
-                    data-bar={w.id}
-                    aria-hidden="true"
-                    style={
-                      {
-                        '--f': fraction(triple?.total),
-                        '--a': fraction(triple?.allowance),
-                      } as CSSProperties
-                    }
-                  />
-                  <span className={styles.split}>
-                    {triple
-                      ? `${t('live.modelledShort')} ${fmt(triple.modelled).text} + ${t('live.allowanceShort')} ${fmt(triple.allowance).text}`
-                      : '\u00a0'}
-                  </span>
-                </dd>
-              </div>
-            );
-          })}
+          {rows.map((w) => (
+            <WeightRow
+              key={`${equipment?.id ?? ''}:${w.id}`}
+              id={w.id}
+              label={w.label}
+              triple={w.triple}
+              headline={w.id === 'fabrication'}
+              fmt={fmt}
+              fraction={fraction}
+            />
+          ))}
         </dl>
         <div className={`mono ${styles.scale}`} aria-hidden="true" data-testid="weight-scale">
           {scale.ticks.map((tick) => (

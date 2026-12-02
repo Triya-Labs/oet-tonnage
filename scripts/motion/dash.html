@@ -1,0 +1,43 @@
+<!doctype html>
+<meta charset="utf-8" />
+<!-- Fixture for scripts/motion/dash-check.mjs: a horizontal line in a scaled viewBox (x6), non-scaling stroke, the
+     draw-in dash of apps/web/src/styles/motion.css. `?pathLength` adds pathLength="1" to show why the sketch paths
+     carry none. -->
+<style>
+  body {
+    margin: 0;
+    background: #fff;
+  }
+  svg {
+    display: block;
+    width: 600px;
+    height: 300px;
+  }
+  path {
+    fill: none;
+    stroke: #000;
+    stroke-width: 6;
+    vector-effect: non-scaling-stroke;
+  }
+  path {
+    animation: draw 1000s linear paused backwards;
+  }
+  @keyframes draw {
+    from {
+      stroke-dasharray: var(--len) calc(var(--len) * 2);
+      stroke-dashoffset: var(--len);
+    }
+    to {
+      stroke-dasharray: var(--len) calc(var(--len) * 2);
+      stroke-dashoffset: 0;
+    }
+  }
+</style>
+<svg viewBox="0 0 100 50"><path id="p" d="M5 25 H95" /></svg>
+<script>
+  const p = document.getElementById('p');
+  if (location.search.includes('pathLength')) p.setAttribute('pathLength', '1');
+  // The hook's rule (src/motion/useDrawIn.ts): the path's length times the scale of its coordinate system, in px.
+  const m = p.getScreenCTM();
+  p.style.setProperty('--len', p.getTotalLength() * Math.hypot(m.a, m.b) + 'px');
+</script>

@@ -1,8 +1,9 @@
 // The sample project (PRD §22 First run, ADR-0047 amended by ADR-0105): one piece of equipment of each type,
 // taken from the reference cases so every number in it was derived by hand (reference-cases/*/README.md) and
-// checked on every build. The kettle has no reference case yet; it is built by the kettle quick-start from the
-// form's own defaults (ADR-0105). The app writes no weights of its own. Each call returns a fresh editable copy
-// with new ids, so "Open sample project" doubles as the template the PRD asks for.
+// checked on every build. The kettle is built by the kettle quick-start from the form's own defaults (ADR-0105);
+// reference-cases/kettle-reboiler is that same equipment, so its weights are checked too. The app writes no
+// weights of its own. Each call returns a fresh editable copy with new ids, so "Open sample project" doubles as
+// the template the PRD asks for.
 import { migrate, type Equipment, type ProjectDoc } from '@oet/tonnage-core';
 import { defaultKettleQuickStart, kettleQuickStartEquipment } from '../builders/exchangerQuickstart';
 import type { PartVersion } from '../builders/exchanger';
@@ -20,7 +21,7 @@ import tankCase from '../../../../reference-cases/tank-api650-cone/case.json';
 
 export { SAMPLE_PROJECT_NAME };
 
-/** Tag of the kettle reboiler the sample builds from the quick-start form (no reference case, ADR-0105). */
+/** Tag of the kettle reboiler the sample builds from the quick-start form (ADR-0105; case `kettle-reboiler`). */
 export const SAMPLE_KETTLE_TAG = 'E-301';
 
 export interface SampleOptions {

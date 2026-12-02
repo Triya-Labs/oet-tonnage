@@ -115,24 +115,14 @@ export function TankSketch({
           data-testid="tank-sketch"
           onMouseLeave={() => setHovered(undefined)}
         >
-          <line
-            className={`sk-cl ${styles.axis}`}
-            {...view.axis}
-            vectorEffect="non-scaling-stroke"
-            pathLength={1}
-          />
-          <line
-            className={`sk-tl ${styles.tl}`}
-            {...view.datum}
-            vectorEffect="non-scaling-stroke"
-            pathLength={1}
-          />
+          <line className={`sk-cl ${styles.axis}`} {...view.axis} vectorEffect="non-scaling-stroke" />
+          <line className={`sk-tl ${styles.tl}`} {...view.datum} vectorEffect="non-scaling-stroke" />
           {view.shapes.map((s, i) => (
             <path
               key={`${s.id}:${s.kind}:${i}`}
               d={s.d}
               className={`sk-line ${styles.shape}`}
-              pathLength={1}
+
               data-role={s.kind === 'bottom' ? 'support' : 'pressure'}
               data-tank-part={s.kind}
               data-schematic={s.schematic ? 'true' : undefined}
@@ -153,13 +143,8 @@ export function TankSketch({
               data-testid="sketch-dimension"
               data-kind={d.kind}
             >
-              <path
-                d={d.ext}
-                className={`sk-ext ${styles.ext}`}
-                vectorEffect="non-scaling-stroke"
-                pathLength={1}
-              />
-              <line {...d.line} className={styles.dimLine} vectorEffect="non-scaling-stroke" pathLength={1} />
+              <path d={d.ext} className={`sk-ext ${styles.ext}`} vectorEffect="non-scaling-stroke" />
+              <line {...d.line} className={styles.dimLine} vectorEffect="non-scaling-stroke" />
               <path d={d.arrows} className={styles.arrow} />
               <text
                 x={d.label.x}
@@ -198,7 +183,7 @@ export function TankSketch({
                 key={s.kind}
                 d={s.d}
                 className={`sk-line ${styles.shape}`}
-                pathLength={1}
+
                 data-plan-part={s.kind}
                 data-hovered={s.id === hovered ? 'true' : undefined}
                 data-element-id={s.id}
