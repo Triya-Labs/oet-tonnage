@@ -27,6 +27,19 @@ export const TANK_BODY: TankBody = {
   stairs: { type: 'spiral', kgPerM: 45, height: 12000 },
 };
 
+/**
+ * A supported cone's structure for the roof-plan view (ADR-0073): the IS 803 default counts for D 20 m (32 rafters,
+ * a ring of 4 girders, 5 columns); the sections are any `section.is` designations, nothing is weighed by the e2e.
+ */
+export const TANK_ROOF_STRUCTURE: Partial<TankBody> = {
+  roof: {
+    ...TANK_BODY.roof,
+    rafters: { sectionId: 'ISMB 200', count: 32 },
+    girders: { sectionId: 'ISMB 300', count: 4 },
+    columns: { sectionId: 'ISHB 200', count: 5 },
+  },
+};
+
 export async function tankPackage(over: Partial<TankBody> = {}): Promise<FilePayload> {
   const doc = JSON.parse(await readFile(CASE, 'utf8')) as ProjectDoc;
   const project: ProjectDoc = {

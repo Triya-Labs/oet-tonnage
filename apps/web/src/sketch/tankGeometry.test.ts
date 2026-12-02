@@ -1,7 +1,7 @@
 // Tank sketch → SVG (ADR-0072): mirroring the kernel's elevation geometry about the axis. Coordinates in mm.
-import { tankSketch, type TankBody } from '@oet/tonnage-core';
+import { tankRoofPlan, tankSketch, type TankBody } from '@oet/tonnage-core';
 import { describe, expect, it } from 'vitest';
-import { roofPath, tankSketchView } from './tankGeometry';
+import { roofPath, tankRoofPlanView, tankSketchView } from './tankGeometry';
 
 const EQ = 'eq1';
 
@@ -85,5 +85,60 @@ describe('tank sketch view', () => {
     const standIn = tankSketchView(EQ, tankSketch(body({ stairs }))).shapes.find((s) => s.kind === 'stairs')!;
     expect(standIn.schematic).toBe(true);
     expect(standIn.d).toBe('M560 0 L560 -3000');
+  });
+});
+
+describe('tank roof plan view (ADR-0073)', () => {
+  /**
+   * ID 1000, top course t 10 → roof edge radius 510; column ring 255. Supported cone with 4 rafters (0°, 90°, 180°,
+   * 270°), 4 girders and 5 columns (centre + 4 on the ring).
+   */
+  const plan = tankRoofPlan(
+    body({
+      roof: {
+        type: 'cone-supported',
+        thickness: 5,
+        slope: 0.1,
+        rafters: { sectionId: 'AA 100', count: 4 },
+        girders: { sectionId: 'AA 100', count: 4 },
+        columns: { sectionId: 'BB 200', count: 5 },
+      },
+    }),
+  )!;
+  const v = tankRoofPlanView(EQ, plan);
+  const shape = (kind: string) => v.shapes.find((s) => s.kind === kind)!;
+
+  it('draws the roof edge as a circle of radius 510 about the axis, tagged with the roof id', () => {
+    expect(shape('plan-edge').id).toBe('eq1:roof');
+    expect(shape('plan-edge').d).toBe('M510 0 A510 510 0 1 0 -510 0 A510 510 0 1 0 510 0 Z');
+  });
+
+  it('draws each rafter edge → centre (y flipped: 90° points up the page), tagged with the rafters line id', () => {
+    const r = shape('rafters');
+    expect(r.id).toBe('eq1:roof:rafters');
+    expect(r.d).toBe('M510 0 L0 0 M0 -510 L0 0 M-510 0 L0 0 M0 510 L0 0');
+  });
+
+  it('draws the girder polygon on the ring r 255 through the column corners', () => {
+    const g = shape('girders');
+    expect(g.id).toBe('eq1:roof:girders');
+    expect(g.d).toBe('M255 0 L0 -255 L-255 0 L0 255 Z');
+  });
+
+  it('draws every column as a square mark centred on its position, tagged with the columns line id', () => {
+    const c = shape('columns');
+    expect(c.id).toBe('eq1:roof:columns');
+    // 5 columns → 5 closed squares.
+    expect(c.d.match(/Z/g)).toHaveLength(5);
+    expect(c.d.startsWith(`M${-v.glyph / 2} ${-v.glyph / 2}`)).toBe(true);
+  });
+
+  it('a view box square round the edge with a margin; nothing drawn for absent members', () => {
+    const [x, y, w, h] = v.viewBox.split(' ').map(Number);
+    expect(w).toBe(h);
+    expect(x).toBeLessThan(-510);
+    expect(y).toBeLessThan(-510);
+    const bare = tankRoofPlanView(EQ, { edgeRadiusMm: 510, rafterAnglesDeg: [], columns: [] });
+    expect(bare.shapes.map((s) => s.kind)).toEqual(['plan-edge']);
   });
 });
