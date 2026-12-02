@@ -51,7 +51,7 @@ export const ThicknessHelperRecordSchema = z.object({
   allowableStressMPa: PositiveSchema,
   jointEfficiency: FractionSchema,
   corrosionAllowance: NonNegSchema,
-  /** Calculated thickness incl. CA, before rounding up to the plate series. */
+  /** Calculated thickness incl. CA and mill tolerance, before rounding up to the plate series (KERNEL §20). */
   requiredThickness: NonNegSchema,
   /** Thickness written into the element. */
   selectedThickness: PositiveSchema,

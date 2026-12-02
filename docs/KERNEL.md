@@ -773,3 +773,28 @@ Reports print what the evaluation produced; `outputs/` regroups it and sums subt
 - `sketch`: `tankSketch(body, { insulationMm, stairRules })`, the same geometry the live panel draws (ADR-0072); `stairRules` = `tankSketchStairRules(datasets)`, without it a spiral without entered turns is a stand-in.
 
 `bodyCompartment(equipment, effectiveSettings, query?)` (evaluate/elements.ts, ADR-0035) returns the liquid compartment the body builder offers for a query (whole vessel, or one element alone), so the UI can show the valid level range and full inside volume without computing geometry. `undefined` for bodies with no volume model.
+
+## 20. Quick-thickness helper (`helper/`, PRD §15, ADR-0088)
+
+A preliminary ASME VIII-1 internal-pressure thickness for one element, written into the element as a `ThicknessHelperRecord` (DATA-MODEL §3). It is a sizing aid, loudly labelled preliminary: no nozzle reinforcement, external pressure, cone-junction reinforcement (Appendix 1-5), liquid head (the user adds it to P), MDMT, VIII-2 or EN 13445. The forms below are the standard published ones; the code text is paywalled, so Review issue "Review: quick-thickness formulas and paragraph labels against ASME VIII-1" asks a human to check them and the paragraph labels (which move between editions) against the edition in force.
+
+### 20.1 Formulas (`quickThickness`, `thicknessHelperGeometry`)
+
+P design pressure MPa (gauge, > 0), S allowable stress MPa, E joint efficiency (0 < E ≤ 1), CA corrosion allowance mm. Dimensions are in the corroded condition: on an ID basis the inside radius grows by CA (R = D/2 + CA, D + 2·CA, L + CA, r + CA); on an OD basis the outside dimension does not corrode and the outside forms apply (each equals the inside form with inside = outside − 2·t, which the tests check).
+
+| Component (element) | ID basis | OD basis | Range check (warning `helper.out-of-range`) |
+| --- | --- | --- | --- |
+| cylinder (`shell`) | UG-27(c)(1): t = P·R/(S·E − 0.6·P) | Appendix 1-1(a)(1): t = P·Ro/(S·E + 0.4·P) | P ≤ 0.385·S·E and t ≤ R/2 (else Appendix 1-2) |
+| hemispherical (`head-hemi`; `sphere-shell` labelled UG-27(d)) | UG-32(f): t = P·R/(2·S·E − 0.2·P) | Appendix 1-1(a)(2): t = P·Ro/(2·S·E + 0.8·P) | P ≤ 0.665·S·E and t ≤ 0.356·R (else Appendix 1-3) |
+| 2:1 ellipsoidal (`head-ellip`) | UG-32(d): t = P·D/(2·S·E − 0.2·P) | Appendix 1-4(c), K = 1: t = P·Do·K/(2·S·E + 2·P·(K − 0.1)) | — |
+| torispherical (`head-tori`) | Appendix 1-4(d): t = P·L·M/(2·S·E − 0.2·P), M = (3 + √(L/r))/4 | same, inside D = Do − 2·(t + CA), solved by fixed-point iteration (the defaults depend on t) | L/r ≤ 16 2/3 (end of the M table); L ≤ Do and r ≥ 3·t (UG-32(j)) |
+| cone (`cone`) | UG-32(g): t = P·D/(2·cos α·(S·E − 0.6·P)) | Appendix 1-4(e): t = P·Do/(2·cos α·(S·E + 0.4·P)) | α ≤ 30° (else `helper.cone-angle`: Appendix 1-5(g) analysis) |
+
+- Torispherical L and r are the element's inside crown and knuckle radii, defaults L = D and r = 0.06·D of the inside diameter (as §2). The general Appendix 1-4(d) form is used for every proportion; the UG-32(e) shortcut 0.885·P·L/(S·E − 0.1·P) for L = D, r = 0.06·D differs from it by 0.04 %.
+- Cone: D is the larger end; `thicknessHelperGeometry` takes α = atan(|D1 − D2|/2 ÷ height) from the element. Flat heads, skirts, girth flanges and spools are `helper.element-unsupported`.
+- Then t_p = max(t, 1.5 mm) (UG-16(b), exclusive of CA); required = (t_p + CA) ÷ (1 − m) with m the mill under-tolerance (fraction, default 0; 0.125 for pipe-made shells is the UI's choice); selected = the smallest plate of `plateSeriesMm` ≥ required (10⁻⁹ mm slack), above the series required rounded up to 0.1 mm with `helper.plate-series-exceeded`, an empty series rounds up to 0.1 mm.
+- The record: `component`, `method` (the paragraph label above), P, T, S, E, CA, `requiredThickness` (incl. CA and mill tolerance, before rounding), `selectedThickness`, `calcLine` (the whole calculation with the numbers substituted, KERNEL §11, ending "Preliminary (PRD §15), not a design calculation."). The result also returns `formulaThicknessMm`, `stressMPa`, `stressBasis` and `diagnostics`; an input error (`helper.input-invalid`, `-cone-angle-missing`, `-pressure-too-high` when a denominator is ≤ 0, an S lookup miss) gives diagnostics and no record. `applyThicknessHelper(element, record)` returns the element with `thickness` = selected and `thicknessFromHelper` = record (the report appendix prints `calcLine`, §19.3).
+
+### 20.2 Allowable stress (`allowableStress`, `stressSpecs`)
+
+S is typed (`{ mpa }`) or looked up (`{ spec, dataset? }`, default `stress.sec2d-small`) through the dataset resolver, so pack/library/project overrides (the Settings S table editor) apply. Rows of the spec (key normalisation: case and spaces ignored) with a numeric `tempC` (the upper bound of the printed row) define S(T) piecewise linearly; at or below the lowest bound S is that row's value; above the highest bound there is no value (`helper.stress-above-table`, type S). A row without `tempC` (`RT`, whose bound the source does not state) is used only when the spec has no numeric rows; otherwise the lowest numeric row governs below it, which is conservative whenever S falls with temperature. The basis names the spec, temperature, dataset version, the row(s) and any override layer. The lookup reads `rows()`, so it does not enter `used()`: the S used is persisted in the record itself. The S table rows' verification is open (oet-datasets #20); the helper works with a typed S.
