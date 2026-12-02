@@ -16,7 +16,8 @@ import {
   type CustomQuickStartField,
   type CustomQuickStartInput,
 } from './customQuickstart';
-import { QuickStartField, useQuickStartDialogKeys } from './QuickStartField';
+import { QuickStartField } from './QuickStartField';
+import { useQuickStartDialogKeys } from './useQuickStartDialogKeys';
 import styles from './QuickStartDialog.module.css';
 
 export function CustomQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
