@@ -187,6 +187,8 @@ export const en = {
   'elements.label': 'Elements',
   'elements.notVessel':
     'This equipment has no element stack. Create a vessel with the quick-start form to model heads, shells and cones.',
+  'elements.notVesselTank':
+    'A tank has no element stack: its shell, bottom and roof are on the Tank tab. The liquids and hydrotest panel is below.',
   'elements.empty': 'No elements yet. Add a row (Ctrl+Enter), or paste heads and shells from Excel.',
   'elements.col.type': 'Element',
   'elements.col.basis': 'Basis',

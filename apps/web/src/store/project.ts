@@ -10,6 +10,7 @@ import { canRedo, canUndo, commit, createHistory, redo, undo, type History } fro
 export const EDITOR_TABS = [
   'elements',
   'exchanger',
+  'tank',
   'nozzles',
   'supports',
   'internals',
@@ -21,9 +22,15 @@ export const EDITOR_TABS = [
 ] as const;
 export type EditorTab = (typeof EDITOR_TABS)[number];
 
-/** The tabs an equipment shows: the Exchanger tab only for an exchanger body (ADR-0058). */
-export const tabsFor = (equipment: Equipment | null | undefined): readonly EditorTab[] =>
-  equipment?.body.kind === 'exchanger' ? EDITOR_TABS : EDITOR_TABS.filter((tab) => tab !== 'exchanger');
+/**
+ * The tabs an equipment shows: the Exchanger tab only for an exchanger body (ADR-0058), the Tank tab only for a
+ * tank body (ADR-0077; first, since a tank has no element stack, the Elements tab keeps its liquids).
+ */
+export const tabsFor = (equipment: Equipment | null | undefined): readonly EditorTab[] => {
+  const kind = equipment?.body.kind;
+  if (kind === 'tank') return ['tank', ...EDITOR_TABS.filter((tab) => tab !== 'exchanger' && tab !== 'tank')];
+  return EDITOR_TABS.filter((tab) => tab !== 'tank' && (kind === 'exchanger' || tab !== 'exchanger'));
+};
 
 /** List sections of an equipment that the section tabs edit as whole row arrays. */
 export type SectionKey = 'internals' | 'platforms' | 'piping' | 'insulation' | 'lining' | 'attachments';

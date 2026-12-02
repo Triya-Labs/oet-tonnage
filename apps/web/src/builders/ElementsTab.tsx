@@ -74,7 +74,9 @@ export function ElementsTab({
   );
 
   if (!elements) {
-    return <p className={styles.hint}>{t('elements.notVessel')}</p>;
+    return (
+      <p className={styles.hint}>{t(body.kind === 'tank' ? 'elements.notVesselTank' : 'elements.notVessel')}</p>
+    );
   }
   return (
     <EditableTable<Element>
