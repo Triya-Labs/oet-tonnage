@@ -83,7 +83,7 @@ export const nozzleTabStrings = {
   // Supports
   'supports.label': 'Supports',
   'supports.empty':
-    'No supports yet. Add a row (Ctrl+Enter) and pick a part: skirt base ring, anchor chairs, saddles, legs or lugs.',
+    'No supports yet. Add a row (Ctrl+Enter) and pick a part: skirt base ring, anchor chairs, saddles, legs, lugs or a ring girder.',
   'supports.col.part': 'Support',
   'supports.col.partDescription':
     'A built-in parametric support part. Its dimensions come from the vessel; override them in Inputs.',

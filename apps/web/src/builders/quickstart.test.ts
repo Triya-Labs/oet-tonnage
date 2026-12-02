@@ -30,6 +30,7 @@ const VERSIONS: Record<string, string> = {
   'builtin.anchor-chairs': '1.0.0',
   'builtin.leg-set': '1.0.0',
   'builtin.support-lugs': '1.0.0',
+  'builtin.ring-girder': '1.0.0',
 };
 const ctx = (over: Partial<Parameters<typeof quickStartEquipment>[1]> = {}) => ({
   newId: ids(),
@@ -92,12 +93,15 @@ describe('quick-start equipment', () => {
     expect(eq.supports.map((s) => s.part.partId)).toEqual(['builtin.saddle-set']);
   });
 
-  it('legs, lugs and none', () => {
+  it('legs, lugs, ring girder and none', () => {
     expect(quickStartEquipment({ ...column, support: 'legs' }, ctx()).supports[0]!.part.partId).toBe(
       'builtin.leg-set',
     );
     expect(quickStartEquipment({ ...column, support: 'lugs' }, ctx()).supports[0]!.part.partId).toBe(
       'builtin.support-lugs',
+    );
+    expect(quickStartEquipment({ ...column, support: 'ring-girder' }, ctx()).supports[0]!.part.partId).toBe(
+      'builtin.ring-girder',
     );
     const none = quickStartEquipment({ ...column, support: 'none' }, ctx());
     expect(none.supports).toEqual([]);
