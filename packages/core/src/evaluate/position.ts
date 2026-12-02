@@ -230,7 +230,9 @@ export function createPositioner(
   };
 
   // No element ids: every element except skirts and girth flanges (KERNEL §5).
-  const covered = body.elements.filter((e) => e.type !== 'skirt' && e.type !== 'girth-flange').map((e) => e.id);
+  const covered = body.elements
+    .filter((e) => e.type !== 'skirt' && e.type !== 'girth-flange')
+    .map((e) => e.id);
   const areaWeighted = (ids: readonly string[]): LinePosition | undefined => {
     let m = 0;
     let w = 0;
@@ -314,7 +316,8 @@ export function createPositioner(
         break;
     }
     if (placement.elementId !== undefined) return elementAt(placement.elementId);
-    if (vertical && placement.levelRangeMm) return at((placement.levelRangeMm.from + placement.levelRangeMm.to) / 2);
+    if (vertical && placement.levelRangeMm)
+      return at((placement.levelRangeMm.from + placement.levelRangeMm.to) / 2);
     return undefined;
   };
 
@@ -362,7 +365,8 @@ function tankPositioner(
   const fixed = new Map<string, LinePosition>();
   for (const c of sk.courses) fixed.set(tankCourseLineId(eq, c.index), at((c.bottomMm + c.topMm) / 2));
   const bottom = -sk.bottom.sketchThicknessMm / 2;
-  for (const part of ['annular', 'sketch', 'upper'] as const) fixed.set(tankBottomLineId(eq, part), at(bottom));
+  for (const part of ['annular', 'sketch', 'upper'] as const)
+    fixed.set(tankBottomLineId(eq, part), at(bottom));
   fixed.set(tankBottomStiffenerLineId(eq), at(bottom));
   fixed.set(tankCurbAngleLineId(eq), at(sk.curbAngle?.zMm ?? H));
   for (const g of sk.windGirders) fixed.set(tankWindGirderLineId(eq, g.index), at(g.zMm));

@@ -12,10 +12,7 @@
     "siteHydro": 1354.69
   },
   "cgOffsetMm": {
-    "operating": [
-      -282.5,
-      0
-    ]
+    "operating": [-282.5, 0]
   },
   "tolerancePct": 0.5
 }

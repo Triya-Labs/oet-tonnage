@@ -91,9 +91,4 @@ export { evaluatePrimitive, localPrimitiveId, type PrimitiveDeps, type Primitive
 export { evaluateProject, type ProjectResult, type SoftItem } from './project';
 export { resolveSettings } from './settings';
 export { centreOfGravity } from './cg';
-export {
-  createPositioner,
-  outsideRadiusAtMm,
-  type PositionFrame,
-  type Positioner,
-} from './position';
+export { createPositioner, outsideRadiusAtMm, type PositionFrame, type Positioner } from './position';

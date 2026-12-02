@@ -543,7 +543,13 @@ export * from './evaluate/tank/index';
 export * from './geometry/sphere';
 export * from './geometry/centroid';
 export * from './evaluate/sphere';
-export { centreOfGravity, createPositioner, outsideRadiusAtMm, type PositionFrame, type Positioner } from './evaluate/index';
+export {
+  centreOfGravity,
+  createPositioner,
+  outsideRadiusAtMm,
+  type PositionFrame,
+  type Positioner,
+} from './evaluate/index';
 
 // ── exchanger/: TEMA type, default stack, OTL, bundle hardware (docs/KERNEL.md §6, ADR-0055, ADR-0057) ──
 export {

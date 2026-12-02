@@ -157,10 +157,19 @@ describe('vesselCompartment centroidAtLevelMm (stack coordinates)', () => {
     kind: 'head',
     head: { type: 'head-hemi', diameter: 2000, basis: 'ID', thickness: 10, straightFlange: 0 },
   };
-  const cyl = (L: number): StackSegment => ({ kind: 'cylinder', diameter: 2000, basis: 'ID', thickness: 10, length: L });
+  const cyl = (L: number): StackSegment => ({
+    kind: 'cylinder',
+    diameter: 2000,
+    basis: 'ID',
+    thickness: 10,
+    length: L,
+  });
 
   it('vertical 2:1 drum ID 2000, shell 3000, full: symmetric about the middle, 1500 from the bottom TL', () => {
-    const c = vesselCompartment({ orientation: 'vertical', segments: [ellip, cyl(3000), ellip] }).compartment!;
+    const c = vesselCompartment({
+      orientation: 'vertical',
+      segments: [ellip, cyl(3000), ellip],
+    }).compartment!;
     const g = c.centroidAtLevelMm(c.levelRangeMm.max);
     close(g?.axialMm, 1500, 0.01);
     close(g?.upMm, 0);
@@ -168,7 +177,10 @@ describe('vesselCompartment centroidAtLevelMm (stack coordinates)', () => {
 
   it('vertical, level 1500: bottom dish π/3·10⁹ mm³ at −3b/8 = −187.5 (b = 500) + shell 1.5π·10⁹ at 750 → 579.545', () => {
     // (π/3·(−187.5) + 1.5π·750) / (π/3 + 1.5π) = (−62.5 + 1125) / 1.833333 = 579.5455.
-    const c = vesselCompartment({ orientation: 'vertical', segments: [ellip, cyl(3000), ellip] }).compartment!;
+    const c = vesselCompartment({
+      orientation: 'vertical',
+      segments: [ellip, cyl(3000), ellip],
+    }).compartment!;
     close(c.centroidAtLevelMm(1500)?.axialMm, 1062.5 / (1 / 3 + 1.5), 0.01);
   });
 

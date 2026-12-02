@@ -397,7 +397,10 @@ function laidOutSphere(
       if (!g) return undefined;
       if (orientation === 'vertical') return { axialMm: start + g.axialMm };
       const up = g.axialMm - id / 2;
-      return { axialMm: start + t + id / 2, ...(Math.abs(up) > 1e-9 && { offsetMm: [up, 0] as [number, number] }) };
+      return {
+        axialMm: start + t + id / 2,
+        ...(Math.abs(up) > 1e-9 && { offsetMm: [up, 0] as [number, number] }),
+      };
     },
   };
 }
