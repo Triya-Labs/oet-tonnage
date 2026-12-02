@@ -185,7 +185,7 @@ describe('hairpin sides (ADR-0087)', () => {
       body: { kind: 'vessel', orientation: 'horizontal', elements: [] },
       piping: [inner, outer],
     });
-    const ds = createDatasetResolver(ENV.datasets);
+    const ds = createDatasetResolver(ENV.datasets!);
     const st = project([eq]).settings;
     close(bodyCompartment(eq, st, { side: 'tube' }, ds)?.fullVolumeM3, TUBE_M3);
     close(bodyCompartment(eq, st, {}, ds)?.fullVolumeM3, SHELL_M3);
