@@ -45,3 +45,38 @@ describe('ReportsMenu prepared-by', () => {
     expect('preparedBy' in (await runProjectPdf())).toBe(false);
   });
 });
+
+describe('ReportsMenu strip cost data (ADR-0092)', () => {
+  const withCard = () =>
+    useEvaluationStore.setState({
+      evaluated: {
+        ...useEvaluationStore.getState().evaluated!,
+        settings: {
+          ...useEvaluationStore.getState().evaluated!.settings,
+          rateCard: { currency: 'XC', material: [], fabrication: [], extras: [] },
+        },
+      },
+    });
+
+  it('offers no checkbox without a rate card and never strips', async () => {
+    const req = await runProjectPdf();
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Strip cost data' })).toBeNull();
+    expect(req['stripCost']).toBe(false);
+  });
+
+  it('with a rate card the checkbox is off by default and ticking it asks the generator to strip', async () => {
+    withCard();
+    render(<ReportsMenu />);
+    fireEvent.click(screen.getByRole('button', { name: 'Reports' }));
+    const box = screen.getByRole('menuitemcheckbox', { name: 'Strip cost data' });
+    expect(box.getAttribute('aria-checked')).toBe('false');
+    fireEvent.click(box);
+    expect(box.getAttribute('aria-checked')).toBe('true');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('menuitem', { name: 'Project summary (PDF)' }));
+    });
+    await waitFor(() => expect(generateReport).toHaveBeenCalled());
+    const req = (generateReport.mock.calls[0] as unknown as [string, Record<string, unknown>])[1];
+    expect(req['stripCost']).toBe(true);
+  });
+});

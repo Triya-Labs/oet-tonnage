@@ -6,6 +6,7 @@ import { jsPDF } from 'jspdf';
 import { autoTable, type CellHookData } from 'jspdf-autotable';
 import { t } from '../../app/i18n';
 import { tf } from '../../components/table/text';
+import { costNote, type CostPage } from '../cost';
 import { drawTankSketch, tankSketchBoxHeight } from './tank-sketch';
 import {
   appendixTables,
@@ -160,6 +161,15 @@ class Writer {
     this.y = (this.doc as unknown as { lastAutoTable: { finalY: number } }).lastAutoTable.finalY + 5;
   }
 
+  /** A cost page (ADR-0092): its own page, headed "Cost (estimate)", the note, then the cost tables. */
+  costPage(cost: CostPage): void {
+    this.doc.addPage();
+    this.y = TOP;
+    this.heading(t('cost.title'));
+    this.note(costNote(cost.currency));
+    for (const tb of cost.tables) this.table(tb);
+  }
+
   /** Running header and footer on every page, with page x of n. */
   finish(): Uint8Array {
     const n = this.doc.getNumberOfPages();
@@ -196,6 +206,8 @@ function versionsText(v: [string, string][]): string {
 }
 
 export interface EquipmentPdfOptions {
+  /** The cost page (after the MTO), present only when the report carries a rate card. */
+  cost?: CostPage;
   /** Elevation sketch drawn by the caller (M3.3 sketch module); left out when absent. */
   drawSketch?: (doc: jsPDF, box: { x: number; y: number; width: number; height: number }) => void;
 }
@@ -265,6 +277,7 @@ export function equipmentPdf(
   w.heading(t('report.sheet.mto'));
   w.table(mtoFamilyTable(rep.mto, ctx));
   w.table(mtoSpecTable(rep.mto, ctx));
+  if (options.cost) w.costPage(options.cost);
   w.heading(t('report.diagnostics'));
   w.table({ ...diagnosticsTable(rep), title: '' }, { widths: { 0: 18, 1: 44 } });
   for (const tb of appendixTables(rep)) w.table(tb);
@@ -281,7 +294,12 @@ function projectRunning(rep: ProjectReport, title: string): Running {
 }
 
 /** Project summary (PRD §19): equipment list with five weights × qty, totals by sub-category, soft items. */
-export function projectSummaryPdf(rep: ProjectReport, ctx: ReportContext, fonts: PdfFonts): Uint8Array {
+export function projectSummaryPdf(
+  rep: ProjectReport,
+  ctx: ReportContext,
+  fonts: PdfFonts,
+  cost?: CostPage,
+): Uint8Array {
   const w = new Writer(
     fonts,
     rep.header.date,
@@ -293,6 +311,7 @@ export function projectSummaryPdf(rep: ProjectReport, ctx: ReportContext, fonts:
   w.table(subCategoryTable(rep, ctx));
   w.table(softItemsTable(rep, ctx));
   if (rep.diagnostics.length) w.table(diagnosticsTable(rep), { widths: { 0: 18, 1: 44 } });
+  if (cost) w.costPage(cost);
   return w.finish();
 }
 

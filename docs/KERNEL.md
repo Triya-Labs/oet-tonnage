@@ -820,7 +820,7 @@ Reports print what the evaluation produced; `outputs/` regroups it and sums subt
 
 ### 19.6 Cost (`outputs/cost.ts`, PRD §16, ADR-0090)
 
-The rate card (`settings.rateCard`, DATA-MODEL §1) is applied to the weights the evaluation already produced; nothing is re-weighed and nothing is stored in `EquipmentResult` (cost is not hashed, §17.1). No rate card → `equipmentCost` and `projectCost` return `undefined`, so a cost page exists only with a card. The product ships no prices; tests use synthetic cards in a made-up currency. Every cost is a triple `{ modelled, allowance, total }`: the cost of the modelled weight, the cost of the allowance weight (the uncertainty, from the allowance matrix, §9) and their sum, so the margin is never hidden (PRD §7).
+The rate card (`settings.rateCard`, DATA-MODEL §1) is applied to the weights the evaluation already produced; nothing is re-weighed and nothing is stored in `EquipmentResult` (cost is not hashed, §17.1). No rate card → `equipmentCost` and `projectCost` return `undefined`, so a cost page exists only with a card. The product ships no prices; tests use synthetic cards in a made-up currency. The reports lay the kernel's cost out as cost pages (ADR-0092): `equipmentCost` for an equipment report (`snapshotCost` for an issued revision), `projectCost` for the project roll-up; they exist only with a card and are left out when the export strips cost. Every cost is a triple `{ modelled, allowance, total }`: the cost of the modelled weight, the cost of the allowance weight (the uncertainty, from the allowance matrix, §9) and their sum, so the margin is never hidden (PRD §7).
 
 `equipmentCost(equipment, result, rateCard, { scrapPct })`, one unit, in the card's currency:
 
