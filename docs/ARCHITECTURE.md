@@ -155,7 +155,7 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 | 0001 | Pure TS kernel; no Pyodide |
 | 0002 | pnpm workspace with `packages/core` and `apps/web` |
 | 0003 | UI framework: React 19 + TypeScript + Vite + TanStack Table + Zustand (decided in M0, benchmark in `docs/adr/0003-grid-bench/`) |
-| 0004 | Reports: PDF with jsPDF + jspdf-autotable + svg2pdf.js and a subset Inter TTF; XLSX written in-house over fflate; CSV plain; generators lazy-loaded (measured sizes in DECISIONS) |
+| 0004 | Reports: PDF with jsPDF + jspdf-autotable + svg2pdf.js and a subset Inter TTF (Plex since ADR-0102); XLSX written in-house over fflate; CSV plain; generators lazy-loaded (measured sizes in DECISIONS) |
 | 0005 | Schema validation with zod; UUID v7 ids; semver for parts and datasets |
 | 0006 | Expression language grammar is fixed in docs/KERNEL.md; changes need an ADR |
 | 0009 | M0 toolchain: pnpm 9 via `engines`, TypeScript 6.0, ESLint 10 + Prettier, Vitest 5, Playwright |

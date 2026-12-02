@@ -7,6 +7,12 @@ import {
   cellText,
   diagnosticsTable,
   equipmentHeaderTable,
+  equipmentTitleBlock,
+  omitRows,
+  projectTitleBlock,
+  TITLE_BLOCK_EQUIPMENT,
+  TITLE_BLOCK_PROJECT,
+  type TitleCell,
   flatBomTable,
   insulationTable,
   liquidsTable,
@@ -32,14 +38,22 @@ function costSheet(currency: string, tables: readonly ReportTable[]): Sheet {
   };
 }
 
-/** Stack tables on one sheet: optional title row, bold header row, rows, one blank row between tables. */
+/** A table's head row in the Drafting sheet style (ADR-0102): capitals on the sunken fill, ruled; right-aligned over numbers. */
+function headRow(tb: ReportTable): Cell[] {
+  const numeric = new Set(tb.numeric ?? []);
+  return tb.columns.map((c, i) => ({
+    v: c,
+    style: numeric.has(i) ? ('headRight' as const) : ('head' as const),
+  }));
+}
+
+/** Stack tables on one sheet: optional title row, ruled header row, rows, one blank row between tables. */
 export function stackTables(tables: readonly ReportTable[]): Cell[][] {
   const rows: Cell[][] = [];
   tables.forEach((tb, i) => {
     if (i > 0) rows.push([]);
     if (tb.title) rows.push([{ v: tb.title, style: 'title' }]);
-    if (tb.columns.some((c) => c !== ''))
-      rows.push(tb.columns.map((c) => ({ v: c, style: 'bold' as const })));
+    if (tb.columns.some((c) => c !== '')) rows.push(headRow(tb));
     rows.push(...tb.rows);
   });
   return rows;
@@ -47,22 +61,28 @@ export function stackTables(tables: readonly ReportTable[]): Cell[][] {
 
 /** A sheet holding exactly one table with a frozen header row. */
 function tableSheet(name: string, tb: ReportTable): Sheet {
-  return {
-    name,
-    rows: [tb.columns.map((c) => ({ v: c, style: 'bold' as const })), ...tb.rows],
-    freezeRows: 1,
-  };
+  return { name, rows: [headRow(tb), ...tb.rows], freezeRows: 1 };
+}
+
+/** The title block as two rows of cells: small capital labels over their values (the tag in large mono). */
+export function titleBlockRows(cells: readonly TitleCell[]): Cell[][] {
+  return [
+    cells.map((c) => ({ v: c.label.toUpperCase(), style: 'label' as const })),
+    cells.map((c) => ({ v: c.value, style: c.kind === 'tag' ? ('tag' as const) : ('block' as const) })),
+  ];
 }
 
 function equipmentSummaryRows(rep: EquipmentReport, ctx: ReportContext): Cell[][] {
   const tables = [
-    equipmentHeaderTable(rep),
+    omitRows(equipmentHeaderTable(rep), TITLE_BLOCK_EQUIPMENT),
     weightsTable(rep.weights, 'totalMass', ctx, t('report.weightsPerUnit')),
   ];
   if (rep.liquids.length) tables.push(liquidsTable(rep, ctx));
   if (rep.insulation.length) tables.push(insulationTable(rep, ctx));
   return [
     [{ v: `${t('report.equipmentReport')} — ${rep.header.tag}`, style: 'title' }],
+    [],
+    ...titleBlockRows(equipmentTitleBlock(rep)),
     [],
     ...stackTables(tables),
   ];
@@ -71,7 +91,11 @@ function equipmentSummaryRows(rep: EquipmentReport, ctx: ReportContext): Cell[][
 /** Sheets of the per-equipment workbook (PRD §19): Summary, BOM, Nozzles, MTO, Notes. */
 export function equipmentSheets(rep: EquipmentReport, ctx: ReportContext, cost?: CostPage): Sheet[] {
   const sheets: Sheet[] = [
-    { name: t('report.sheet.summary'), rows: equipmentSummaryRows(rep, ctx), widths: [24, 18, 18, 18] },
+    {
+      name: t('report.sheet.summary'),
+      rows: equipmentSummaryRows(rep, ctx),
+      widths: [24, 30, 14, 18, 18, 22, 24],
+    },
     tableSheet(t('report.sheet.bom'), flatBomTable(rep, ctx)),
   ];
   if (rep.nozzles.length) sheets.push(tableSheet(t('report.sheet.nozzles'), nozzleTable(rep, ctx)));
@@ -111,8 +135,10 @@ export function projectWorkbook(
     rows: [
       [{ v: `${t('report.projectSummary')} — ${rep.header.projectName}`, style: 'title' }],
       [],
+      ...titleBlockRows(projectTitleBlock(rep)),
+      [],
       ...stackTables([
-        projectHeaderTable(rep),
+        omitRows(projectHeaderTable(rep), TITLE_BLOCK_PROJECT),
         projectEquipmentTable(rep, ctx),
         subCategoryTable(rep, ctx),
         softItemsTable(rep, ctx),

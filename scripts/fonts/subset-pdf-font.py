@@ -1,17 +1,19 @@
 #!/usr/bin/env python3
-"""Subset Inter TTFs for PDF reports (docs/DECISIONS.md ADR-0004).
+"""Subset IBM Plex TTFs for the PDF reports (docs/DECISIONS.md ADR-0102, replacing the Inter subset of ADR-0004).
 
-Input: the static Inter 4.001 TTFs from the npm package @expo-google-fonts/inter@0.4.2
-(400Regular/Inter_400Regular.ttf, 700Bold/Inter_700Bold.ttf; OFL-1.1). Their SHA-256 are checked so the
-committed subsets are reproducible:
+Input: the static IBM Plex 6.x TTFs from the npm packages @expo-google-fonts/ibm-plex-sans@0.4.1 and
+@expo-google-fonts/ibm-plex-mono@0.4.1 (400Regular and 600SemiBold; OFL-1.1). Source URLs and SHA-256 are in
+scripts/fonts/SOURCE.md; the script checks every input hash so the committed subsets are reproducible:
 
-    npm pack @expo-google-fonts/inter@0.4.2 && tar xzf expo-google-fonts-inter-0.4.2.tgz
+    npm pack @expo-google-fonts/ibm-plex-sans@0.4.1 @expo-google-fonts/ibm-plex-mono@0.4.1
+    mkdir plex && for f in expo-google-fonts-ibm-plex-*.tgz; do mkdir plex/${f%.tgz}; tar xzf $f -C plex/${f%.tgz}; done
     pip install fonttools
-    python3 -I scripts/fonts/subset-pdf-font.py package apps/web/src/reports/pdf/fonts
+    python3 -I scripts/fonts/subset-pdf-font.py plex apps/web/src/reports/pdf/fonts
 
-Glyphs kept: Basic Latin, Latin-1, Latin Extended-A, Greek (ρ, Δ, Σ), general punctuation, super/subscripts,
-currency, letterlike symbols, arrows (→ ⇒), math operators (× ≤ ≥ √), geometric shapes. Layout tables and
-hinting are dropped: jsPDF lays out glyph by glyph and subsets again per document.
+Glyphs kept: Basic Latin, Latin-1, Latin Extended-A, Greek (Plex Sans only: rho, Delta, Sigma; Plex Mono has no
+Greek, so the report falls back to Plex Sans for such strings), general punctuation, super/subscripts, currency,
+letterlike symbols, arrows, math operators, geometric shapes. Layout tables and hinting are dropped: jsPDF lays
+out glyph by glyph and subsets again per document.
 """
 import hashlib
 import sys
@@ -19,14 +21,23 @@ from pathlib import Path
 
 from fontTools import subset
 
+PKG = "expo-google-fonts-ibm-plex-{}-0.4.1/package/{}/IBMPlex{}_{}.ttf"
 SOURCES = {
-    "Inter-Regular.ttf": (
-        "400Regular/Inter_400Regular.ttf",
-        "a414b48aa577ef2c62ebb135341ddeef33ee26a4f5dc9f787f93c1aab08ebb50",
+    "PlexSans-Regular.ttf": (
+        PKG.format("sans", "400Regular", "Sans", "400Regular"),
+        "8685116dfbcfa639621631c4af0ad62e52ddeb9979acbec0007ccef2e4801a27",
     ),
-    "Inter-Bold.ttf": (
-        "700Bold/Inter_700Bold.ttf",
-        "fbe825cbfc749317f57a1433d3905aa9d3f388732fd29b8e8a36f34845e3bc3e",
+    "PlexSans-SemiBold.ttf": (
+        PKG.format("sans", "600SemiBold", "Sans", "600SemiBold"),
+        "659f916ce1922bd4fecac7cd5f26018817a2946327a5dd00169c8bab14ae2c58",
+    ),
+    "PlexMono-Regular.ttf": (
+        PKG.format("mono", "400Regular", "Mono", "400Regular"),
+        "ab08018ccd276b79fb2c636bb95b9c543598f9d50505fe92506fcb4dae7810cd",
+    ),
+    "PlexMono-SemiBold.ttf": (
+        PKG.format("mono", "600SemiBold", "Mono", "600SemiBold"),
+        "b1a936f96266fbe036b112f659155f7c32222af44a9a20f3bb011f51050669d5",
     ),
 }
 UNICODES = (
@@ -59,5 +70,5 @@ def main(src_dir: str, out_dir: str) -> None:
 
 if __name__ == "__main__":
     if len(sys.argv) != 3:
-        sys.exit("usage: subset-pdf-font.py <unpacked npm package dir> <output dir>")
+        sys.exit("usage: subset-pdf-font.py <dir holding the unpacked npm packages> <output dir>")
     main(sys.argv[1], sys.argv[2])

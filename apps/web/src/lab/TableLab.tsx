@@ -61,7 +61,7 @@ export function TableLab() {
           createRow={() => blankNozzle(nextId())}
           duplicateRow={(r) => ({ ...r, id: nextId() })}
           onChange={setRows}
-          density={comfortable ? 'comfortable' : 'dense'}
+          density={comfortable ? 'comfortable' : 'default'}
         />
       </main>
     </div>
