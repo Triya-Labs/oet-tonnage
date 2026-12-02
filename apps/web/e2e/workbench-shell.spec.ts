@@ -36,7 +36,10 @@ test('empty-workbench-shell', async ({ page, baseURL }) => {
   // Self-hosted font, actually in use.
   await page.evaluate(() => document.fonts.ready);
   expect(await page.evaluate(() => document.fonts.check('13px "IBM Plex Sans Variable"'))).toBe(true);
-  expect(await page.evaluate(() => document.fonts.check('500 13px "IBM Plex Mono"'))).toBe(true);
+  // A face downloads only when text uses it, so ask for the mono face explicitly: it must load from this origin.
+  expect(
+    await page.evaluate(async () => (await document.fonts.load('500 13px "IBM Plex Mono"', '0')).length),
+  ).toBeGreaterThan(0);
   expect(problems).toEqual([]);
 });
 
