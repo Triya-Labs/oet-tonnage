@@ -1,4 +1,4 @@
-// UI preferences that are not project data: theme and the live-panel drawer. Persisted to
+// UI preferences that are not project data: theme, style and the live-panel drawer. Persisted to
 // localStorage (not IndexedDB) because the theme must be readable synchronously before first paint
 // by public/theme-init.js. Project documents will live in IndexedDB (docs/ARCHITECTURE.md §4).
 import { create } from 'zustand';
@@ -7,6 +7,15 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 export type DefaultUnitSystem = 'metric' | 'imperial';
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
+/** Visual style (ADR-0100): one layout, three skins. Drafting sheet is the default. */
+export type StylePreference = 'drafting' | 'instrument' | 'workshop';
+export const STYLES: readonly StylePreference[] = ['drafting', 'instrument', 'workshop'];
+export const DEFAULT_STYLE: StylePreference = 'drafting';
+
+/** Anything that is not a known style (an old or hand-edited store) reads as the default. */
+export function resolveStyle(value: unknown): StylePreference {
+  return STYLES.includes(value as StylePreference) ? (value as StylePreference) : DEFAULT_STYLE;
+}
 
 /** Storage key read by public/theme-init.js; change both together. */
 export const UI_STORAGE_KEY = 'tonnage.ui';
@@ -16,6 +25,8 @@ export const UI_SCHEMA_VERSION = 1;
 interface UiState {
   /** Light is the default (PRD §21); 'system' follows prefers-color-scheme. */
   theme: ThemePreference;
+  /** Visual style (ADR-0100), written to <html data-style> before first paint by public/theme-init.js. */
+  style: StylePreference;
   /** Live-panel drawer, only used at widths ≤1366 px where the panel is not docked. */
   livePanelOpen: boolean;
   /** Project-tree drawer, only used at widths ≤1366 px where the tree is an icon rail. */
@@ -42,6 +53,7 @@ interface UiState {
   hoveredRowId: string | undefined;
   toggleTheme: (systemPrefersDark: boolean) => void;
   setTheme: (theme: ThemePreference) => void;
+  setStyle: (style: StylePreference) => void;
   setDefaultUnitSystem: (system: DefaultUnitSystem) => void;
   setHomeOpen: (open: boolean) => void;
   setSettingsOpen: (open: boolean) => void;
@@ -70,6 +82,7 @@ export const useUiStore = create<UiState>()(
   persist(
     (set) => ({
       theme: 'light',
+      style: DEFAULT_STYLE,
       defaultUnitSystem: 'metric',
       homeOpen: false,
       settingsOpen: false,
@@ -88,6 +101,7 @@ export const useUiStore = create<UiState>()(
       closeThicknessHelper: () => set({ thicknessHelper: null }),
       setHoveredRowId: (id) => set((s) => (s.hoveredRowId === id ? s : { hoveredRowId: id })),
       setTheme: (theme) => set({ theme }),
+      setStyle: (style) => set({ style: resolveStyle(style) }),
       setDefaultUnitSystem: (defaultUnitSystem) => set({ defaultUnitSystem }),
       setHomeOpen: (homeOpen) =>
         set(homeOpen ? { homeOpen, treeOpen: false, livePanelOpen: false } : { homeOpen }),
@@ -111,8 +125,16 @@ export const useUiStore = create<UiState>()(
       name: UI_STORAGE_KEY,
       version: UI_SCHEMA_VERSION,
       storage: createJSONStorage(() => localStorage),
+      // `style` was added after the first release of this store (ADR-0100): additive, so the version stays 1 and a
+      // stored document without it (or with an unknown value) reads as the default.
+      merge: (persisted, current) => ({
+        ...current,
+        ...(persisted as Partial<UiState>),
+        style: resolveStyle((persisted as { style?: unknown } | undefined)?.style),
+      }),
       partialize: (s) => ({
         theme: s.theme,
+        style: s.style,
         defaultUnitSystem: s.defaultUnitSystem,
         tourDone: s.tourDone,
       }),

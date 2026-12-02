@@ -20,7 +20,13 @@ describe('workbench shell', () => {
   beforeEach(() => {
     localStorage.clear();
     act(() =>
-      useUiStore.setState({ theme: 'light', livePanelOpen: false, treeOpen: false, quickStart: null }),
+      useUiStore.setState({
+        theme: 'light',
+        style: 'drafting',
+        livePanelOpen: false,
+        treeOpen: false,
+        quickStart: null,
+      }),
     );
     act(() => useProjectStore.getState().close());
   });
@@ -53,6 +59,15 @@ describe('workbench shell', () => {
     expect(document.documentElement.dataset['theme']).toBe('dark');
     fireEvent.click(screen.getByRole('button', { name: 'Switch to light theme' }));
     expect(document.documentElement.dataset['theme']).toBe('light');
+  });
+
+  it('writes the style preference to <html data-style> and follows changes', () => {
+    render(<App />);
+    expect(document.documentElement.dataset['style']).toBe('drafting');
+    act(() => useUiStore.getState().setStyle('workshop'));
+    expect(document.documentElement.dataset['style']).toBe('workshop');
+    act(() => useUiStore.getState().setStyle('drafting'));
+    expect(document.documentElement.dataset['style']).toBe('drafting');
   });
 
   it('has a unit toggle only with a project open; it switches the project between metric and imperial', () => {
@@ -97,7 +112,13 @@ describe('workbench wired to the project store', () => {
     });
     act(() => useProjectStore.getState().close());
     act(() =>
-      useUiStore.setState({ theme: 'light', livePanelOpen: false, treeOpen: false, quickStart: null }),
+      useUiStore.setState({
+        theme: 'light',
+        style: 'drafting',
+        livePanelOpen: false,
+        treeOpen: false,
+        quickStart: null,
+      }),
     );
   });
   afterEach(() => {

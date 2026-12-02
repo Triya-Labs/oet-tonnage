@@ -1,7 +1,8 @@
 import { Workbench } from '../workbench/Workbench';
-import { useApplyTheme } from './useApplyTheme';
+import { useApplyStyle, useApplyTheme } from './useApplyTheme';
 
 export function App() {
   useApplyTheme();
+  useApplyStyle();
   return <Workbench />;
 }
