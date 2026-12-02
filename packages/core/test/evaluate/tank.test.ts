@@ -274,7 +274,7 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
     }
   });
 
-  it('curb angle, wind girders and stairs are reported when entered (bottom stiffeners M6.3 and roof M6.4 are built)', () => {
+  it('stairs are reported when entered (bottom stiffeners M6.3, roof M6.4, curb angle and wind girders M6.6 are built)', () => {
     const r = run(
       tank({
         body: body({
@@ -286,12 +286,7 @@ describe('tank body builder: courses and liquids through evaluateEquipment', () 
       }),
     );
     const missing = r.diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
-    expect(missing.map((d) => d.path)).toEqual([
-      'body.bottom',
-      'body.curbAngle',
-      'body.windGirders',
-      'body.stairs',
-    ]);
+    expect(missing.map((d) => d.path)).toEqual(['body.bottom', 'body.stairs']);
   });
 
   it('the result validates against EquipmentResultSchema', () => {
