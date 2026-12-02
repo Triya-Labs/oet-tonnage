@@ -35,7 +35,7 @@ test('offline-create-equipment-and-export-pdf', async ({ page, context, baseURL 
         };
       }),
     )
-    .toEqual({ datasets: true, fonts: 2, reports: true, lab: false });
+    .toEqual({ datasets: true, fonts: 4, reports: true, lab: false });
 
   await context.setOffline(true);
   await page.reload();
