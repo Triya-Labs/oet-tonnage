@@ -22,6 +22,7 @@ import {
   type ProjectDoc,
   type RoundingTable,
   type TankBody,
+  type TankRoofStructureDefault,
   type UnitSystem,
 } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
@@ -1012,17 +1013,46 @@ export function roofPartRows(eq: string, b: TankBody): RoofPartRow[] {
   });
 }
 
-/** The body with one roof-structure row written back; ticking Fitted seeds a blank section and one member. */
-export function withRoofPartRow(b: TankBody, r: RoofPartRow): TankBody {
+/**
+ * The body with one roof-structure row written back; ticking Fitted seeds a blank section and the member count
+ * (`seedCount`, the IS 803 default of the kernel's `tankDefaultRoofStructure` when it has one, else one member).
+ * An entered count is kept; the seed is never applied by itself, only when the row is ticked on.
+ */
+export function withRoofPartRow(b: TankBody, r: RoofPartRow, seedCount?: number): TankBody {
   const roof = { ...b.roof };
   delete roof[r.part];
   if (r.fitted)
     roof[r.part] = {
       sectionId: r.sectionId ?? '',
-      count: r.count ?? DEFAULT_ROOF_PART_COUNT,
+      count: r.count ?? (seedCount !== undefined && seedCount >= 1 ? seedCount : DEFAULT_ROOF_PART_COUNT),
       ...(r.length !== undefined && { length: r.length }),
     };
   return { ...b, roof };
+}
+
+/**
+ * The Roof structure hint: the table's help plus, when the kernel has the IS 803 default for this diameter, the
+ * counts it gives and its warnings (ADR-0073). The counts are the kernel's; nothing is computed here.
+ */
+export function roofStructureHint(
+  def: TankRoofStructureDefault | undefined,
+  diameterMm: number,
+  unitSystem: UnitSystem,
+  rounding?: RoundingTable,
+): string {
+  const base = t('tank.roofStructure.hint');
+  if (!def) return base;
+  const warnings = def.diagnostics.map((d) => d.message).join(' ');
+  if (!def.counts) return warnings ? `${base} ${warnings}` : base;
+  const dia = display(diameterMm, 'length', unitSystem, rounding ? { rounding } : {}).text;
+  const text = tf('tank.roofStructure.default', {
+    d: dia,
+    unit: unitLabel('length', unitSystem),
+    rafters: String(def.counts.rafters),
+    girders: String(def.counts.girders),
+    columns: String(def.counts.columns),
+  });
+  return [base, text, warnings].filter((x) => x !== '').join(' ');
 }
 
 export interface RoofPartColumnsOptions extends Common {

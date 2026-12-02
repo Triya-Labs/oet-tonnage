@@ -96,3 +96,28 @@ test('roof-structure-appears-for-a-supported-cone-and-has-no-axe-violations', as
   const results = await new AxeBuilder({ page }).include('main').analyze();
   expect(results.violations).toEqual([]);
 });
+
+test('supported-cone-structure-takes-the-is-803-counts-when-ticked', async ({ page }) => {
+  await quickStartTank(page, 'T-103', async (dialog) => {
+    await dialog.getByRole('combobox', { name: 'Roof' }).selectOption('cone-supported');
+  });
+  // 20 000 ID: rafters ceil(π × 20 000 ÷ 2000) = 32; over 15 000 → one ring, girders 4 (side 7071 ≤ 8500), columns 5.
+  await expect(
+    page.getByText('IS 803 default for ID 20000 mm: 32 rafters, 4 girders, 5 columns'),
+  ).toBeVisible();
+  const parts = page.getByRole('grid', { name: 'Roof structure' });
+  for (const [row, count] of [
+    [0, '32'],
+    [1, '4'],
+    [2, '5'],
+  ] as const) {
+    await parts.locator(`[data-cell="${row}:1"]`).click();
+    await page.keyboard.press('Space');
+    await expect(parts.locator(`[data-cell="${row}:3"]`)).toHaveText(new RegExp(`^${count}(Basis:.*)?$`));
+  }
+  // Not added by themselves: the count is typed over to change it, and the structure stays until unticked.
+  await parts.locator('[data-cell="0:3"]').click();
+  await page.keyboard.type('36');
+  await page.keyboard.press('Enter');
+  await expect(parts.locator('[data-cell="0:3"]')).toHaveText(/^36/);
+});

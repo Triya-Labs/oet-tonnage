@@ -5,6 +5,7 @@
 // carry the kernel's line ids, so hovering one lights the same part of the tank sketch and the other way round.
 import {
   tankDefaultCurbAngle,
+  tankDefaultRoofStructure,
   tankDefaultWindGirder,
   type Equipment,
   type EquipmentResult,
@@ -38,6 +39,7 @@ import {
   roofColumns,
   roofPartColumns,
   roofPartRows,
+  roofStructureHint,
   roofRow,
   shellColumns,
   shellRow,
@@ -132,6 +134,13 @@ export function TankTab({
     const c = tankDefaultCurbAngle(body.diameter, resolver);
     return c.designation ? { designation: c.designation, sectionFound: c.sectionFound } : undefined;
   }, [resolver, body]);
+  const roofDefault = useMemo(
+    () =>
+      resolver && body && body.roof.type === 'cone-supported'
+        ? tankDefaultRoofStructure(body, resolver)
+        : undefined,
+    [resolver, body],
+  );
   const girderDefaults = useMemo(() => {
     const m = new Map<number, { label: string; kgPerM: number }>();
     if (!resolver || !body) return m;
@@ -317,7 +326,7 @@ export function TankTab({
         <Section
           id="roof-structure"
           title={t('tank.roofStructure.title')}
-          hint={t('tank.roofStructure.hint')}
+          hint={roofStructureHint(roofDefault, body.diameter, doc.unitSystem, doc.settings.rounding)}
           height={tableHeight(3, 0)}
         >
           <EditableTable<RoofPartRow>
@@ -334,7 +343,7 @@ export function TankTab({
                   for (const row of rows) {
                     const was = before.find((x) => x.id === row.id);
                     if (!was || JSON.stringify(was) === JSON.stringify(row)) continue;
-                    next = withRoofPartRow(next, row);
+                    next = withRoofPartRow(next, row, roofDefault?.counts?.[row.part]);
                   }
                   return next;
                 },
