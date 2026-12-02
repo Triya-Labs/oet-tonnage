@@ -267,6 +267,7 @@ export {
   DEFAULT_HEAD_BLANK,
   HEAD_TYPES,
   circleSegmentAreaMm2,
+  horizontalConcentricFrustumVolumeM3,
   horizontalFrustumVolumeM3,
   headGeometry,
   headHorizontalVolumeM3,

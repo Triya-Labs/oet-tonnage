@@ -119,10 +119,10 @@ test('add-element-picker-places-skirt-first-and-heads-last', async ({ page }) =>
     '2:1 ellipsoidal head',
     'Flat head',
   ];
-  // A head after the closing head is appended as asked; the old closing head is now mid-stack and the kernel says so
-  // on its cell (issue #168), so match the type by prefix.
+  // A head after the closing head is appended as asked; the old closing head is now mid-stack, where it divides the
+  // vessel (ADR-0099): no stack error on its cell.
   for (const [i, type] of types.entries()) await expect(elementCell(grid, i, 0)).toContainText(type);
-  await expect(elementCell(grid, 5, 0)).toContainText('a head can only be the first or the last segment');
+  await expect(elementCell(grid, 5, 0)).not.toContainText('vessel stack');
   // One undo step per addition.
   await page.getByRole('tab', { name: 'Elements' }).focus();
   await page.keyboard.press('Control+z');

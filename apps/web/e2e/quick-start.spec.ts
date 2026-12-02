@@ -71,9 +71,9 @@ test('elements-grid-adds-a-cone-by-keyboard', async ({ page }) => {
   await page.keyboard.type('cone');
   await page.keyboard.press('Enter');
   await expect(grid.locator('[data-cell="2:0"]')).toHaveText('Cone');
-  // A cone gets a small end equal to its diameter; a horizontal stack cannot hold a cone, and the kernel says so.
+  // A cone gets a small end equal to its diameter; a horizontal stack holds a concentric cone (ADR-0099), so no error.
   await expect(grid.locator('[data-cell="2:6"]')).toHaveText('2000');
-  await expect(page.getByRole('main').getByText(/^[1-9]\d* errors ·/)).toBeVisible();
+  await expect(page.getByRole('main').getByText(/^0 errors/)).toBeVisible();
 });
 
 test('no-axe-violations-quick-start-and-elements', async ({ page }) => {
