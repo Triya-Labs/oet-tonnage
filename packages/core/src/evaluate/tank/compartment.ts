@@ -1,4 +1,4 @@
-// Tank liquid compartment (docs/KERNEL.md §7.1, §7.7, §8.1, ADR-0066, ADR-0075): a vertical cylinder of the inside
+// Tank liquid compartment (docs/KERNEL.md §7.1, §7.8, §8.1, ADR-0066, ADR-0075): a vertical cylinder of the inside
 // diameter from the top of the bottom plate (level 0) to the top of the shell, and above it the roof space under a
 // cone or dome roof. A full fill (design level not given, a full hydrotest) stops at the top of the shell (PRD §10:
 // "hydrotest to top of shell or a stated level"); a stated level may rise into the roof space up to the apex.
@@ -7,7 +7,7 @@ import type { TankBody } from '../../model/equipment';
 import { tankShellHeightMm } from './courses';
 import { tankRoof } from './roof';
 
-/** The space inside the shell under the roof, above the top of the shell (KERNEL §7.7). */
+/** The space inside the shell under the roof, above the top of the shell (KERNEL §7.8). */
 export interface TankRoofSpace {
   /** Apex over the roof edge, mm (`tankRoof`): cone slope·Rr, dome Rd − √(Rd² − Rr²), flat 0. */
   riseMm: number;
@@ -18,7 +18,7 @@ export interface TankRoofSpace {
 }
 
 /**
- * The roof space of a tank (KERNEL §7.7), pure. The roof surface is the one `tankRoof` weighs (edge radius
+ * The roof space of a tank (KERNEL §7.8), pure. The roof surface is the one `tankRoof` weighs (edge radius
  * Rr = ID/2 + t_top over the outside of the top course); inside the shell (r ≤ a = ID/2) its height over the top of
  * the shell is f(r): cone slope·(Rr − r), dome √(Rd² − r²) − √(Rd² − Rr²), flat 0. Plate thickness is not deducted.
  * Below y: for y ≤ f(a) a disc π·a²·y; above, the whole space less the solid of the roof above level y, which lies
@@ -65,7 +65,7 @@ export function tankRoofSpace(
 }
 
 /**
- * The tank's inside space (KERNEL §7.1, §7.7): levels 0 … H mm from the top of the bottom plate (H = Σ course
+ * The tank's inside space (KERNEL §7.1, §7.8): levels 0 … H mm from the top of the bottom plate (H = Σ course
  * heights; `levelPct` spans these); full = π/4·D²·H m³ with D the inside diameter, the volume of a full fill, which
  * stops at the top of the shell (`fullLevelMm` = H: items reaching above it displace their part below H). Below a
  * level h ≤ H: π/4·D²·h; above, a stated level rises into the roof space (`tankRoofSpace`) up to the apex

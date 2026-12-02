@@ -102,7 +102,7 @@ export interface TankReport {
   access: { stairsType?: 'spiral' | 'ladder'; lines: TankReportLine[] };
   hydrotest: Hydrotest;
   liquids: LiquidSpec[];
-  /** Elevation drawing geometry (KERNEL §7.7), drawn into the PDF. */
+  /** Elevation drawing geometry (KERNEL §7.9), drawn into the PDF. */
   sketch: TankSketchData;
 }
 
