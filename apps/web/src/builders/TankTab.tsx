@@ -19,6 +19,7 @@ import { useEvaluationStore } from '../store/evaluation';
 import { useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { datasetResolverFor } from './exchanger';
+import { LiquidsPanel } from './LiquidsPanel';
 import {
   bottomColumns,
   bottomRow,
@@ -435,6 +436,8 @@ export function TankTab({
           {...hover}
         />
       </Section>
+
+      <LiquidsPanel doc={doc} equipment={equipment} result={result} />
     </div>
   );
 }

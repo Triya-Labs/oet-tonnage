@@ -125,5 +125,6 @@ export function tankQuickStartEquipment(input: TankQuickStartInput, ctx: TankQui
     },
     windGirders: [],
   };
-  return { ...base, type: 'tank', body };
+  // A tank is field-erected: no shop test by default (ADR-0077); the site test fills it.
+  return { ...base, type: 'tank', body, hydrotest: { shopFill: 'none', siteFill: 'full' } };
 }

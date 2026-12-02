@@ -53,6 +53,8 @@ describe('tank quick-start', () => {
     const cone = tankQuickStartEquipment(defaultTankQuickStart('T-1'), ctx);
     expect(cone.type).toBe('tank');
     expect(cone.tag).toBe('T-1');
+    // Field-erected: no shop test, the site test fills the tank.
+    expect(cone.hydrotest).toEqual({ shopFill: 'none', siteFill: 'full' });
     expect(TankBodySchema.safeParse(cone.body).success).toBe(true);
     if (cone.body.kind !== 'tank') throw new Error('not a tank');
     expect(cone.body.roof).toEqual({ type: 'cone-self', thickness: 5, slope: 0.0625 });

@@ -4,7 +4,7 @@ export const tankStrings = {
   'tabHint.tank': 'Shell courses, bottom, roof, curb angle, wind girders and access of an atmospheric tank.',
 
   'tank.intro':
-    'Shell courses, bottom, roof, curb angle, wind girders and access. Plate counts, areas and weights are the kernel’s; the liquids and hydrotest panel is on the Elements tab. Hover a row to light the same part of the sketch.',
+    'Shell courses, bottom, roof, curb angle, wind girders and access. Plate counts, areas and weights are the kernel’s; the liquids and hydrotest panel is at the end. Hover a row to light the same part of the sketch.',
   'tank.notTank': 'This equipment is not a tank.',
   'tank.checks': 'Checks',
   'tank.none': 'None',

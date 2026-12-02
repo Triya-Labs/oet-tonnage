@@ -23,12 +23,12 @@ export const EDITOR_TABS = [
 export type EditorTab = (typeof EDITOR_TABS)[number];
 
 /**
- * The tabs an equipment shows: the Exchanger tab only for an exchanger body (ADR-0058), the Tank tab only for a
- * tank body (ADR-0077; first, since a tank has no element stack, the Elements tab keeps its liquids).
+ * The tabs an equipment shows: the Exchanger tab only for an exchanger body (ADR-0058); a tank has the Tank tab
+ * instead of Elements (ADR-0077: it has no element stack, and the Tank tab carries the liquids panel).
  */
 export const tabsFor = (equipment: Equipment | null | undefined): readonly EditorTab[] => {
   const kind = equipment?.body.kind;
-  if (kind === 'tank') return ['tank', ...EDITOR_TABS.filter((tab) => tab !== 'exchanger' && tab !== 'tank')];
+  if (kind === 'tank') return ['tank', ...EDITOR_TABS.filter((tab) => !['elements', 'exchanger', 'tank'].includes(tab))];
   return EDITOR_TABS.filter((tab) => tab !== 'tank' && (kind === 'exchanger' || tab !== 'exchanger'));
 };
 
