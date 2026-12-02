@@ -1,0 +1,94 @@
+// Tank elevation sketch (PRD §8.2, UI-DESIGN §4 Sketch, ADR-0072): `tankSketch` from the kernel drawn as SVG.
+// Shell courses, bottom, roof, curb angle, wind girders and the stairway or ladder; an area that is not entered
+// or not built yet is drawn as a stand-in (dashed) or left out. Hover highlights the matching row, and back.
+import { display, tankSketch, unitLabel, type TankBody, type UnitSystem } from '@oet/tonnage-core';
+import { useMemo } from 'react';
+import { t, type StringKey } from '../app/i18n';
+import { tf } from '../components/table/text';
+import { useUiStore } from '../store/ui';
+import { tankSketchView, type TankSketchShape } from './tankGeometry';
+import styles from './VesselSketch.module.css';
+
+function title(s: TankSketchShape, roofType: TankBody['roof']['type']): string {
+  switch (s.kind) {
+    case 'course':
+      return tf('sketch.tankCourse', { n: (s.index ?? 0) + 1 });
+    case 'bottom':
+      return t('sketch.tankBottom');
+    case 'roof':
+      return t(`sketch.tankRoof.${roofType}` as StringKey);
+    case 'curb-angle':
+      return t('sketch.tankCurbAngle');
+    case 'wind-girder':
+      return tf('sketch.tankWindGirder', { n: (s.index ?? 0) + 1 });
+    case 'stairs':
+      return t('sketch.tankSpiral');
+    default:
+      return t('sketch.tankLadder');
+  }
+}
+
+export function TankSketch({
+  equipmentId,
+  tag,
+  body,
+  unitSystem,
+}: {
+  equipmentId: string;
+  tag: string;
+  body: TankBody;
+  unitSystem: UnitSystem;
+}) {
+  const hovered = useUiStore((s) => s.hoveredRowId);
+  const setHovered = useUiStore((s) => s.setHoveredRowId);
+  const sketch = useMemo(() => tankSketch(body), [body]);
+  const view = useMemo(() => tankSketchView(equipmentId, sketch), [equipmentId, sketch]);
+  const len = (v: number) => display(v, 'length', unitSystem).text;
+  const unit = unitLabel('length', unitSystem);
+  const hasMarks = view.shapes.some((s) => s.schematic && s.kind !== 'roof');
+
+  return (
+    <figure className={styles.figure}>
+      <svg
+        className={styles.svg}
+        viewBox={view.viewBox}
+        preserveAspectRatio="xMidYMid meet"
+        role="img"
+        aria-label={tf('sketch.tankLabel', { tag })}
+        data-testid="tank-sketch"
+        onMouseLeave={() => setHovered(undefined)}
+      >
+        <line className={styles.axis} {...view.axis} vectorEffect="non-scaling-stroke" />
+        <line className={styles.tl} {...view.datum} vectorEffect="non-scaling-stroke" />
+        {view.shapes.map((s, i) => (
+          <path
+            key={`${s.id}:${s.kind}:${i}`}
+            d={s.d}
+            className={styles.shape}
+            data-role={s.kind === 'bottom' ? 'support' : 'pressure'}
+            data-tank-part={s.kind}
+            data-schematic={s.schematic ? 'true' : undefined}
+            data-valid="true"
+            data-hovered={s.id === hovered ? 'true' : undefined}
+            data-element-id={s.id}
+            fill={s.kind === 'stairs' || s.kind === 'ladder' ? 'none' : undefined}
+            vectorEffect="non-scaling-stroke"
+            onMouseEnter={() => setHovered(s.id)}
+          >
+            <title>{title(s, sketch.roof.type)}</title>
+          </path>
+        ))}
+      </svg>
+      <figcaption className={`num ${styles.caption}`}>
+        {tf('sketch.tankCaption', {
+          d: len(body.diameter),
+          h: len(sketch.shellHeightMm),
+          overall: len(sketch.overallHeightMm),
+          unit,
+        })}
+        {sketch.roof.schematic && <span> · {t('sketch.tankRoofSchematic')}</span>}
+        {hasMarks && <span> · {t('sketch.tankMarks')}</span>}
+      </figcaption>
+    </figure>
+  );
+}

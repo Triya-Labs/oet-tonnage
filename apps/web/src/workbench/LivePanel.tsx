@@ -1,6 +1,7 @@
 import { bodyLayout, type WeightTriple } from '@oet/tonnage-core';
 import { useMemo } from 'react';
 import { t, type StringKey } from '../app/i18n';
+import { TankSketch } from '../sketch/TankSketch';
 import { VesselSketch } from '../sketch/VesselSketch';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { selectDoc, selectEquipment, useProjectStore } from '../store/project';
@@ -55,7 +56,9 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
         <h2 id="live-sketch-h" className={styles.heading}>
           {t('live.sketch')}
         </h2>
-        {layout && equipment ? (
+        {body?.kind === 'tank' && equipment ? (
+          <TankSketch equipmentId={equipment.id} tag={equipment.tag} body={body} unitSystem={unitSystem} />
+        ) : layout && equipment ? (
           <VesselSketch
             layout={layout}
             tag={equipment.tag}

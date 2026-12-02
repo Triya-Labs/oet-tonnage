@@ -28,6 +28,19 @@ export {
 } from './girders';
 export { pendingTankAreas } from './pending';
 export {
+  SKETCH_BOTTOM_PROJECTION_MM,
+  SKETCH_DOME_SEGMENTS,
+  SKETCH_STAIR_ANGLE_DEG,
+  SKETCH_STAIR_OFFSET_MM,
+  tankSketch,
+  type TankSketchCourse,
+  type TankSketchData,
+  type TankSketchGirder,
+  type TankSketchPoint,
+  type TankSketchRoof,
+  type TankSketchStairs,
+} from './sketch';
+export {
   SECTION_GRID_MAX_MEMBERS,
   sectionArrayPrimitive,
   sectionGridItem,

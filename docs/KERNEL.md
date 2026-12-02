@@ -221,6 +221,14 @@ Same coordinates as §6.2 (crossflow vertical, y up), so cut chords are horizont
 - **Problems**: a girder with neither a section nor built-up parts → `tank.girder-size-missing` (warning, path `body.windGirders.<i>`, no line); above the top of the shell → `tank.girder-above-shell` (warning, path `…<i>.elevation`, weighed on the top course); a designation with no section row → geometry's `geometry.dataset-missing` (error, zero mass) on the line.
 - Example (ID 10 000, top course t 6, section 6 kg/m): OD 10 012, L = 10 012π mm = 31 453.6 mm → 6 × 31.4536 = 188.7 kg.
 
+### 7.9 Tank elevation sketch (`evaluate/tank/sketch.ts`, ADR-0072)
+
+- **What.** `tankSketch(body)` (pure, mm from the top of the bottom plate, radii from the axis) gives the elevation figure the web sketch and the PDF draw: courses (bottom, top, ID radius, OD radius = (ID + 2t)/2), the bottom plate (hangs below 0, radius = lowest course OD radius + `SKETCH_BOTTOM_PROJECTION_MM` 50, thickness = annular ring thickness else sketch plate), the roof profile edge → apex, the curb angle (top of shell), wind girders (`tankRingAt`, elevation clamped to the shell top, `aboveShell` flagged), the stairway or ladder and the overall extents. It is drawing geometry: nothing here is weighed, and a weight never reads it.
+- **Roof.** Edge radius Rr = ID/2 + t_top. Cone: rise = slope × Rr, straight profile. Dome: base = √(Rd² − Rr²), rise = Rd − base, profile z(r) = √(Rd² − r²) − base over the edge in `SKETCH_DOME_SEGMENTS` (24) steps. Flat: rise 0. A cone without a slope, or a dome without a radius or with Rd < Rr, gives a flat profile flagged `schematic` (the roof builder reports the missing input).
+- **Access.** A ladder stands at the lowest course OD radius + `SKETCH_STAIR_OFFSET_MM` 500 (drawing offset, not a weighed value). A spiral stairway winds at that radius for turns = (H / tan 45°) / (2π × radius), the 45° default of the access builder when no turns are entered (`SKETCH_STAIR_ANGLE_DEG`).
+- **Glyph sizes** (curb angle leg, girder projection, ladder cage) are not in the kernel: sections are designations, so the web sketch draws them at a fixed fraction of the figure and marks them schematic.
+- Example (ID 9988, courses 2000 t10 / 2000 t8 / 1500 t6, slope 0.0625): top OD radius 4994 + 6 = 5000, shell 5500, rise 0.0625 × 5000 = 312.5, overall 5812.5; bottom radius 4994 + 10 + 50 = 5054.
+
 ## 8. Buckets, liquids, test water, displacement
 
 ```

@@ -1,0 +1,140 @@
+// Tank elevation sketch geometry, M6 item 12 (docs/KERNEL.md §7.7, ADR-0072). Expected values are derived by hand
+// in the comments. Drawing geometry only: no weights.
+import { describe, expect, it } from 'vitest';
+import {
+  SKETCH_BOTTOM_PROJECTION_MM,
+  SKETCH_DOME_SEGMENTS,
+  SKETCH_STAIR_OFFSET_MM,
+  tankSketch,
+  type TankBody,
+} from '../../src/index';
+
+/**
+ * ID 9988, courses (bottom first) 0–2000 t 10, 2000–4000 t 8, 4000–5500 t 6 → shell 5500.
+ * OD radii: 4994 + 10 = 5004, 4994 + 8 = 5002, 4994 + 6 = 5000 (roof edge Rr = 5000).
+ */
+function tank(over: Partial<TankBody> = {}): TankBody {
+  return {
+    kind: 'tank',
+    diameter: 9988,
+    courses: [
+      { height: 2000, thickness: 10 },
+      { height: 2000, thickness: 8 },
+      { height: 1500, thickness: 6 },
+    ],
+    plateLength: 8000,
+    bottom: { type: 'flat', sketchThickness: 6 },
+    roof: { type: 'cone-self', thickness: 5, slope: 0.0625 },
+    windGirders: [],
+    ...over,
+  };
+}
+
+describe('tankSketch', () => {
+  it('stacks the courses with their outside radii', () => {
+    const s = tankSketch(tank());
+    expect(s.shellHeightMm).toBe(5500);
+    expect(s.courses.map((c) => [c.bottomMm, c.topMm, c.outerRadiusMm])).toEqual([
+      [0, 2000, 5004],
+      [2000, 4000, 5002],
+      [4000, 5500, 5000],
+    ]);
+    expect(s.courses.every((c) => c.innerRadiusMm === 4994)).toBe(true);
+  });
+
+  it('projects the bottom plate past the lowest course OD', () => {
+    // Lowest OD radius 5004 + 50 = 5054; no annular ring → plate thickness is the sketch plate's 6.
+    const s = tankSketch(tank());
+    expect(SKETCH_BOTTOM_PROJECTION_MM).toBe(50);
+    expect(s.bottom).toEqual({ thicknessMm: 6, radiusMm: 5054, double: false });
+    // An annular ring's thickness is the one at the edge.
+    expect(
+      tankSketch(tank({ bottom: { type: 'double', sketchThickness: 6, annularThickness: 12 } })).bottom,
+    ).toEqual({ thicknessMm: 12, radiusMm: 5054, double: true });
+  });
+
+  it('draws a cone roof with rise slope × Rr', () => {
+    // 0.0625 × 5000 = 312.5 → apex at 5500 + 312.5 = 5812.5.
+    const s = tankSketch(tank());
+    expect(s.roof.riseMm).toBe(312.5);
+    expect(s.roof.schematic).toBe(false);
+    expect(s.roof.profile).toEqual([
+      { r: 5000, z: 5500 },
+      { r: 0, z: 5812.5 },
+    ]);
+    expect(s.overallHeightMm).toBe(5812.5);
+  });
+
+  it('draws a dome as a spherical cap: Rd 13000 over Rr 5000 → rise 1000', () => {
+    // base = √(13000² − 5000²) = √(169e6 − 25e6) = √144e6 = 12000; rise = 13000 − 12000 = 1000.
+    const s = tankSketch(tank({ roof: { type: 'dome', thickness: 5, domeRadius: 13000 } }));
+    expect(s.roof.riseMm).toBe(1000);
+    expect(s.roof.profile).toHaveLength(SKETCH_DOME_SEGMENTS + 1);
+    expect(s.roof.profile[0]).toEqual({ r: 5000, z: 5500 });
+    const apex = s.roof.profile[SKETCH_DOME_SEGMENTS]!;
+    expect(apex.r).toBe(0);
+    expect(apex.z).toBeCloseTo(5500 + 1000, 9);
+    // Mid-point r 2500: z = √(169e6 − 6.25e6) − 12000 = √162.75e6 − 12000 = 12756.9… − 12000 above the edge.
+    const mid = s.roof.profile[SKETCH_DOME_SEGMENTS / 2]!;
+    expect(mid.r).toBeCloseTo(2500, 9);
+    expect(mid.z).toBeCloseTo(5500 + Math.sqrt(162.75e6) - 12000, 9);
+    expect(s.overallHeightMm).toBeCloseTo(6500, 9);
+  });
+
+  it('draws a flat roof as a line on the shell top', () => {
+    const s = tankSketch(tank({ roof: { type: 'flat', thickness: 5 } }));
+    expect(s.roof.riseMm).toBe(0);
+    expect(s.roof.schematic).toBe(false);
+    expect(s.overallHeightMm).toBe(5500);
+  });
+
+  it('degrades to a flat stand-in when the cone slope or the dome radius is missing or too small', () => {
+    for (const roof of [
+      { type: 'cone-self', thickness: 5 },
+      { type: 'cone-supported', thickness: 5 },
+      { type: 'dome', thickness: 5 },
+      { type: 'dome', thickness: 5, domeRadius: 4000 }, // Rd < Rr = 5000
+    ] as const) {
+      const s = tankSketch(tank({ roof }));
+      expect(s.roof.schematic).toBe(true);
+      expect(s.roof.riseMm).toBe(0);
+      expect(s.overallHeightMm).toBe(5500);
+    }
+  });
+
+  it('puts the curb angle on the top course and wind girders on their course', () => {
+    const s = tankSketch(
+      tank({
+        curbAngle: { sectionId: 'ISA 65X65X6' },
+        windGirders: [{ elevation: 3000 }, { elevation: 4000 }, { elevation: 9000 }],
+      }),
+    );
+    expect(s.curbAngle).toEqual({ zMm: 5500, outerRadiusMm: 5000 });
+    // 3000 is on course 2 (2000–4000, OD radius 5002); 4000 is a seam → upper course (radius 5000);
+    // 9000 is above the 5500 shell → drawn at the top, flagged.
+    expect(s.windGirders).toEqual([
+      { index: 0, zMm: 3000, outerRadiusMm: 5002, aboveShell: false },
+      { index: 1, zMm: 4000, outerRadiusMm: 5000, aboveShell: false },
+      { index: 2, zMm: 5500, outerRadiusMm: 5000, aboveShell: true },
+    ]);
+    expect(tankSketch(tank()).curbAngle).toBeUndefined();
+  });
+
+  it('places a ladder and a spiral stairway off the shell OD', () => {
+    // Ladder: radius 5004 + 500 = 5504, no turns.
+    const ladder = tankSketch(tank({ stairs: { type: 'ladder', kgPerM: 14, height: 5000 } }));
+    expect(SKETCH_STAIR_OFFSET_MM).toBe(500);
+    expect(ladder.stairs).toEqual({ type: 'ladder', heightMm: 5000, radiusMm: 5504, turns: 0 });
+    expect(ladder.maxRadiusMm).toBe(5504);
+    // Spiral at 45°: run = 5000 / tan 45° = 5000; one turn = 2π·5504 = 34581.8 → turns = 5000 / 34581.8.
+    const spiral = tankSketch(tank({ stairs: { type: 'spiral', kgPerM: 40, height: 5000 } }));
+    expect(spiral.stairs!.turns).toBeCloseTo(5000 / (2 * Math.PI * 5504), 12);
+    expect(spiral.stairs!.turns).toBeCloseTo(0.14458, 5);
+  });
+
+  it('is deterministic and never throws on a single thin course', () => {
+    const body = tank({ courses: [{ height: 1000, thickness: 5 }] });
+    expect(tankSketch(body)).toEqual(tankSketch(body));
+    expect(tankSketch(body).overallHeightMm).toBeGreaterThan(1000);
+  });
+});
