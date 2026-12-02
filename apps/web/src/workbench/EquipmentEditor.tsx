@@ -22,6 +22,7 @@ import { selectDoc, selectEquipment, tabsFor, useProjectStore, type EditorTab } 
 import { formatSummaryMass } from './format';
 import { IconButton } from './IconButton';
 import { RevisionsButton } from '../revisions/RevisionsButton';
+import { SaveTemplateButton } from '../templates/user/SaveTemplateButton';
 import { WEIGHT_KINDS } from './weights';
 import styles from './EquipmentEditor.module.css';
 
@@ -134,6 +135,7 @@ function EquipmentHeader({ equipment }: { equipment: Equipment }) {
         <span className={styles.readonlyValue}>{equipment.workingRev}</span>
       </div>
       <RevisionsButton equipmentId={id} />
+      <SaveTemplateButton equipment={equipment} />
       <div className={styles.readonly}>
         <span className={styles.fieldLabel}>{t('equipment.type')}</span>
         <span className={styles.readonlyValue}>{t(`type.${equipment.type}`)}</span>
