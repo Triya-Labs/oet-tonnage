@@ -18,7 +18,7 @@ import {
   type ReactNode,
 } from 'react';
 import { tableFeatures, useTable, type ColumnDef, type RowData } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, Check, Copy, Keyboard, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Calculator, Check, Copy, Keyboard, Plus, Trash2 } from 'lucide-react';
 import { t } from '../../app/i18n';
 import { CellEditor, type EditMode, type EditorExit } from './CellEditor';
 import {
@@ -338,6 +338,14 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       return;
     }
     if (!pos) return;
+    const action = activeColumn?.action;
+    if (action && e.altKey && !mod && e.key === 'Enter' && activeRow) {
+      if (action.available?.(activeRow.original) ?? true) {
+        e.preventDefault();
+        action.run(activeRow.original);
+        return;
+      }
+    }
     if (readOnly) {
       // Navigation only.
     } else if (mod && (e.key === 'd' || e.key === 'D')) {
@@ -830,6 +838,24 @@ function RowView<R>(p: RowProps<R>) {
               </span>
             ) : (
               <span className={styles.text}>{formatCell(c, row)}</span>
+            )}
+            {c.action && !editing && (c.action.available?.(row) ?? true) && (
+              <button
+                type="button"
+                tabIndex={-1}
+                className={styles.cellAction}
+                data-active={c.action.active?.(row) || undefined}
+                aria-label={c.action.label}
+                title={c.action.label}
+                onMouseDown={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  c.action!.run(row);
+                }}
+              >
+                <Calculator aria-hidden="true" />
+                {c.action.active?.(row) && c.action.marker ? <span>{c.action.marker}</span> : null}
+              </button>
             )}
             {tip && !editing && (
               <span id={tipId} role="tooltip" className={error ? styles.tipError : styles.tip}>

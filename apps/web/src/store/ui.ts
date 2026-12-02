@@ -36,6 +36,8 @@ interface UiState {
   packsOpen: boolean;
   /** Quick-start dialog: open with the sub-category the equipment goes to (undefined → the default). */
   quickStart: { subCategoryId: string | undefined } | null;
+  /** Quick-thickness helper dialog (PRD §15, ADR-0089): the element it is for. Not persisted. */
+  thicknessHelper: { equipmentId: string; elementId: string } | null;
   /** Element (or other row) hovered in the sketch or a table, highlighted in both. Not persisted. */
   hoveredRowId: string | undefined;
   toggleTheme: (systemPrefersDark: boolean) => void;
@@ -52,6 +54,8 @@ interface UiState {
   endTour: () => void;
   openQuickStart: (subCategoryId?: string) => void;
   closeQuickStart: () => void;
+  openThicknessHelper: (equipmentId: string, elementId: string) => void;
+  closeThicknessHelper: () => void;
   setHoveredRowId: (id: string | undefined) => void;
   setLivePanelOpen: (open: boolean) => void;
   setTreeOpen: (open: boolean) => void;
@@ -76,9 +80,12 @@ export const useUiStore = create<UiState>()(
       livePanelOpen: false,
       treeOpen: false,
       quickStart: null,
+      thicknessHelper: null,
       hoveredRowId: undefined,
       openQuickStart: (subCategoryId) => set({ quickStart: { subCategoryId }, treeOpen: false }),
       closeQuickStart: () => set({ quickStart: null }),
+      openThicknessHelper: (equipmentId, elementId) => set({ thicknessHelper: { equipmentId, elementId } }),
+      closeThicknessHelper: () => set({ thicknessHelper: null }),
       setHoveredRowId: (id) => set((s) => (s.hoveredRowId === id ? s : { hoveredRowId: id })),
       setTheme: (theme) => set({ theme }),
       setDefaultUnitSystem: (defaultUnitSystem) => set({ defaultUnitSystem }),
