@@ -120,3 +120,41 @@
 .nozzle[data-hovered='true'] .nozzleMark {
   fill: var(--accent);
 }
+
+/* Tank sketch (ADR-0072): stand-ins are dashed; the stairway and ladder are lines, not outlines. */
+.shape[data-schematic='true'] {
+  stroke-dasharray: 4 3;
+}
+
+.shape[data-tank-part='roof'] {
+  fill: var(--surface-hover);
+}
+
+.shape[data-tank-part='stairs'],
+.shape[data-tank-part='ladder'] {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 1.5;
+}
+
+.shape[data-tank-part='cage'] {
+  fill: none;
+  stroke: var(--text-muted);
+}
+
+.shape[data-tank-part='curb-angle'],
+.shape[data-tank-part='wind-girder'] {
+  fill: var(--surface-hover);
+  stroke: var(--text-muted);
+}
+
+.shape[data-tank-part][data-hovered='true'] {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.shape[data-tank-part='roof'][data-hovered='true'],
+.shape[data-tank-part='curb-angle'][data-hovered='true'],
+.shape[data-tank-part='wind-girder'][data-hovered='true'] {
+  fill: var(--accent-soft);
+}

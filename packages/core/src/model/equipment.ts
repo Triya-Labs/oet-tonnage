@@ -230,16 +230,27 @@ export const TankBodySchema = z.object({
   stairs: z
     .object({
       type: z.enum(['spiral', 'ladder']),
-      kgPerM: NonNegSchema,
+      /**
+       * Ladder: kg per metre of height (none → `preset.ladder` STEEL FIXED LADDER). Spiral: a lump kg per metre
+       * along the centreline helix; none → stringers, treads and handrails from the geometry (ADR-0070).
+       */
+      kgPerM: NonNegSchema.optional(),
       height: PositiveSchema,
       handrailKgPerM: NonNegSchema.optional(),
       cageKgPerM: NonNegSchema.optional(),
-      /** Spiral only: revolutions of the helix (0.25 = a quarter turn); none → the 45° default (ADR-0070). */
+      /** Ladder only: a safety cage; its kg/m is `cageKgPerM` ?? `preset.ladder` STEEL LADDER CAGE. */
+      cage: z.boolean().optional(),
+      /** Spiral only: revolutions of the helix (0.25 = a quarter turn); none → from rise and tread (ADR-0070). */
       turns: PositiveSchema.optional(),
-      /** Spiral only: gap between the shell (or its insulation) and the stair's inner edge, mm (default 50). */
+      /** Spiral only: gap between the shell (or its insulation) and the inner stringer, mm (default 50). */
       clearance: NonNegSchema.optional(),
-      /** Spiral only: stair width, mm; the helix is measured on the centreline (none → the inner edge). */
+      /** Spiral only: stair width between stringers, mm (none → `rules.tank` STAIR WIDTH). */
       width: NonNegSchema.optional(),
+      /** Spiral only: stringer section designation (`section.*`), one inner and one outer stringer. */
+      stringerSectionId: RefSchema.optional(),
+      /** Spiral only: tread rate, kg/m² (none → `preset.platform` row `treadPresetId`). */
+      treadKgPerM2: NonNegSchema.optional(),
+      treadPresetId: RefSchema.optional(),
     })
     .optional(),
   /** Handrail along the roof edge at the top-course OD (ADR-0070); kg/m none → `preset.handrail` default. */
@@ -428,8 +439,14 @@ export const PlatformItemSchema = z.object({
   /** Gap between shell OD (or insulation) and platform, mm. */
   clearance: NonNegSchema.optional(),
   handrailKgPerM: NonNegSchema.optional(),
+  /** kg/m none → `preset.ladder` STEEL FIXED LADDER; `cage: true` without a rate → STEEL LADDER CAGE (ADR-0070). */
   ladder: z
-    .object({ height: PositiveSchema, kgPerM: NonNegSchema, cageKgPerM: NonNegSchema.optional() })
+    .object({
+      height: PositiveSchema,
+      kgPerM: NonNegSchema.optional(),
+      cageKgPerM: NonNegSchema.optional(),
+      cage: z.boolean().optional(),
+    })
     .optional(),
   clips: PartInstanceSchema.optional(),
 });

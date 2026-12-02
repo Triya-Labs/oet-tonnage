@@ -59,10 +59,16 @@ export {
   type NozzleBuilderOptions,
 } from './nozzles';
 export {
+  DEFAULT_CAGE_PRESET,
   DEFAULT_HANDRAIL_PRESET,
+  DEFAULT_LADDER_PRESET,
   DEFAULT_PLATFORM_CLEARANCE_MM,
   insulationThicknessOn,
+  ladderPrimitives,
   platformsBuilder,
+  rateOrPreset,
+  tankInsulationThickness,
+  type LadderSpec,
 } from './platforms';
 export {
   createEvaluationContext,
