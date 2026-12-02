@@ -783,4 +783,22 @@ describe('shipped reference cases', () => {
     expect(r.lines.find((l) => tail(l.id) === 'test-water:site')?.finishedKg).toBeCloseTo(115026.849, 2);
     expect(r.lines.some((l) => tail(l.id).startsWith('test-water:shop'))).toBe(false);
   });
+
+  // Jacketed reactor case (M7 item 3, TESTING §2), worked in jacketed-reactor/README.md and repeated by its
+  // hand_calc.py (KERNEL §2, §16.12). Jacket Dj = 2428 + 2 × 75 = 2578; jacket head tangent z = −(614 + 75) + 644.5
+  // = −44.5 mm; shell L 2844.5 → shell 1815.4728 + 2:1 head 570.9840 + top ring 55.5550 = 2442.0117 kg. Jacket side
+  // 2.221065 m³ (inside 2:1 dish + cylinder − vessel dish inside + material − π/4 × 2.428² × 2.8 − ring) → fluid
+  // × 980 = 2176.644 kg, test water × 1000 = 2221.065 kg in each hydrotest bucket.
+  it('jacketed-reactor passes ref; the jacket steel, fluid and test water match the hand calculation', () => {
+    const c = capture();
+    expect(run(['ref', join(ROOT, 'jacketed-reactor')], c.io), c.err.join('\n')).toBe(0);
+    const r = evaluated('jacketed-reactor');
+    expect(r.diagnostics.filter((d) => d.severity !== 'info')).toEqual([]);
+    const kg = (t: string) => r.lines.find((l) => tail(l.id) === t)?.finishedKg;
+    expect(kg('jacket')).toBeCloseTo(2442.0117, 3);
+    expect(kg('jacket:fluid')).toBeCloseTo(2176.644, 2);
+    expect(kg('jacket:test-water:shop')).toBeCloseTo(2221.0653, 3);
+    expect(kg('jacket:test-water:site')).toBeCloseTo(2221.0653, 3);
+    expect(r.lines.filter((l) => l.category === 'loose').map((l) => l.finishedKg)).toEqual([1200, 900]);
+  });
 });
