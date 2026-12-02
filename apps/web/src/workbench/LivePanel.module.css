@@ -93,9 +93,9 @@
   grid-column: 2;
   grid-row: 1;
   padding-left: var(--sp-8);
-  font-family: var(--font-mono);
-  font-size: var(--fs-22);
-  font-weight: var(--fw-medium);
+  font-family: var(--font-figure);
+  font-size: var(--fs-total);
+  font-weight: var(--fw-total);
   line-height: 1;
   letter-spacing: -0.01em;
   color: var(--text);
@@ -136,6 +136,7 @@
 
 .unit {
   margin-left: 2px;
+  font-family: var(--font-unit);
   font-size: var(--fs-12);
   font-weight: var(--fw-regular);
   letter-spacing: 0;
