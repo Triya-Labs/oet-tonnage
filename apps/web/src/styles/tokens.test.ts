@@ -76,7 +76,10 @@ for (const fg of [
   for (const bg of ['--bg', '--surface', '--surface-sunken']) PAIRS.push([fg, bg, 4.5]);
 }
 // Outlines and rules that carry meaning (table frame, focus ring) need 3:1 against the sheet; hairlines do not.
-PAIRS.push(['--focus-ring', '--surface', 3], ['--focus-ring', '--bg', 3]);
+// The ring also lands on sunken (dialog foot, table head) and hovered grounds, and a rule or input border that
+// identifies a control (`--text-faint`) needs the same 3:1 (WCAG 1.4.11).
+for (const bg of ['--surface', '--bg', '--surface-sunken', '--surface-hover', '--accent-soft'])
+  PAIRS.push(['--focus-ring', bg, 3]);
 
 // A set may also define a dark display for the live panel (Instrument panel, ADR-0100): `--display-*` text on its
 // grounds. Sets without `--display-bg` skip these.

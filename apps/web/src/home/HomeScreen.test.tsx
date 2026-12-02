@@ -88,7 +88,7 @@ describe('HomeScreen', () => {
     const [alpha] = await seed(['Alpha', 'Bravo']);
     useUiStore.setState({ homeOpen: true });
     render(<HomeScreen />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Open Alpha' }));
+    fireEvent.click(await screen.findByRole('button', { name: /^Open Alpha/ }));
     await waitFor(() => expect(selectDoc(useProjectStore.getState())?.id).toBe(alpha));
     await waitFor(() => expect(useUiStore.getState().homeOpen).toBe(false));
   });
@@ -101,10 +101,10 @@ describe('HomeScreen', () => {
     await session?.flush();
     useUiStore.setState({ homeOpen: true });
     render(<HomeScreen />);
-    const row = (await screen.findByRole('button', { name: 'Open Open one' })).closest('li')!;
+    const row = (await screen.findByRole('button', { name: /^Open Open one/ })).closest('li')!;
     expect(row.getAttribute('data-open')).toBe('true');
     expect(within(row).getByText('Open now')).toBeTruthy();
-    fireEvent.click(within(row).getByRole('button', { name: 'Open Open one' }));
+    fireEvent.click(within(row).getByRole('button', { name: /^Open Open one/ }));
     expect(useUiStore.getState().homeOpen).toBe(false);
   });
 
@@ -112,13 +112,13 @@ describe('HomeScreen', () => {
     await seed(['Alpha', 'Bravo']);
     render(<HomeScreen />);
     fireEvent.click(await screen.findByRole('button', { name: 'Delete Alpha' }));
-    expect(screen.getByRole('button', { name: 'Open Alpha' })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Open Alpha/ })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Keep' }));
     expect(screen.getByRole('button', { name: 'Delete Alpha' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Delete Alpha' }));
     fireEvent.click(screen.getByRole('button', { name: 'Delete project' }));
-    await waitFor(() => expect(screen.queryByRole('button', { name: 'Open Alpha' })).toBeNull());
-    expect(screen.getByRole('button', { name: 'Open Bravo' })).toBeTruthy();
+    await waitFor(() => expect(screen.queryByRole('button', { name: /^Open Alpha/ })).toBeNull());
+    expect(screen.getByRole('button', { name: /^Open Bravo/ })).toBeTruthy();
   });
 
   it('creates a project in the default unit system and leaves Home', async () => {

@@ -131,6 +131,8 @@ Decided in ADR-0100 (replaces the v0.1 Inter/teal system). Three styles share on
 
 Keyboard-complete (every table op, dialogs, tabs), visible focus rings, WCAG AA contrast in both themes, `prefers-reduced-motion` respected, labels on every input, live-panel updates announced politely.
 
+As verified (M8 A, ADR-0108): `e2e/a11y.spec.ts` runs axe (WCAG 2.x A/AA, zero violations) on every route in all three styles and both themes (Home, each tab of each equipment type, menus, every dialog); `e2e/a11y-keyboard.spec.ts` covers tabs, dialogs (focus trapped and returned), menus and a visible ring on every Tab stop in all six style/theme pairs; `tokens.test.ts` holds text pairs to 4.5:1 and the focus ring to 3:1 on every ground. Rules a screen must keep: an accessible name starts with, or contains, the text the control shows; text is never faded with `opacity` (reveal with a clip or move it); names that are read (dialog field names) are sentence case, only heads and short section names are capitals; the weight list is not a live region, a hidden `role="status"` announces one sentence after edits pause; a new route is added to the sweep.
+
 ## 7. Review checklist for UI PRs
 
 - Screenshots at 1366×768 and 1920×1080, light and dark, in Drafting sheet; the changed screen also in Instrument panel and Workshop ticket (1920×1080, light and dark).

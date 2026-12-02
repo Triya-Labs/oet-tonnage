@@ -290,6 +290,7 @@ export const en = {
   'live.sketch': 'Sketch',
   'live.sketchHint': 'The elevation sketch appears here.',
   'live.weights': 'Weight schedule',
+  'live.announce': '{tag} weights: {weights}.',
   'live.modelledShort': 'mod',
   'live.allowanceShort': 'alw',
   'live.softItems': 'Soft items',

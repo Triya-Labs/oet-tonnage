@@ -48,17 +48,25 @@ function ProjectRow({
       <button
         type="button"
         className={styles.rowMain}
-        aria-label={t('home.open', { name: project.name })}
+        // The name starts with the action and then carries the row's text as it shows, in order and with the same
+        // spacing and punctuation (WCAG 2.5.3 label in name: the visible text must be a substring of the name).
+        aria-label={[
+          t('home.open', { name: project.name }),
+          isOpen ? t('home.openNow') : '',
+          countText(project.equipmentCount),
+          age(project.updatedAt, now),
+        ]
+          .filter(Boolean)
+          .join(' ')}
         onClick={() => onOpen(project)}
       >
-        <span className={styles.rowNo} aria-hidden="true">
-          {String(no).padStart(2, '0')}
-        </span>
+        {/* The register number is drawn as generated content: it is decoration, not part of the label (WCAG 2.5.3). */}
+        <span className={styles.rowNo} aria-hidden="true" data-no={String(no).padStart(2, '0')} />
         <span className={styles.rowTitle}>
-          <span className={styles.rowName}>{project.name}</span>
+          <span className={styles.rowName}>{project.name}</span>{' '}
           {isOpen && <span className={styles.badge}>{t('home.openNow')}</span>}
-        </span>
-        <span className={styles.rowMeta}>{countText(project.equipmentCount)}</span>
+        </span>{' '}
+        <span className={styles.rowMeta}>{countText(project.equipmentCount)}</span>{' '}
         <span className={styles.rowMeta}>{age(project.updatedAt, now)}</span>
       </button>
       {confirming ? (

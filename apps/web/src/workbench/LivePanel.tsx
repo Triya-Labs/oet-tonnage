@@ -23,6 +23,7 @@ import { lengthText } from '../app/unitText';
 import { cgLine, sketchCg } from './cg';
 import { formatSummaryMass } from './format';
 import { useFabricationDelta } from './useFabricationDelta';
+import { useWeightAnnouncement } from './useWeightAnnouncement';
 import { WEIGHT_KINDS } from './weights';
 import { scaleFraction, weightScale } from './weightScale';
 import styles from './LivePanel.module.css';
@@ -159,6 +160,19 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
   const len = (mm: number) => lengthText(mm, unitSystem, rounding);
   const maturity = equipment?.maturity;
   const delta = useFabricationDelta(equipment?.id, eq?.weights.fabrication?.total, unitSystem, rounding);
+  // One polite sentence per pause in editing, from the same formatted totals the schedule shows.
+  const announcement = useWeightAnnouncement(
+    equipment?.id,
+    eq && equipment
+      ? t('live.announce', {
+          tag: equipment.tag,
+          weights: rows
+            .map((w) => ({ label: t(w.label), total: fmt(w.triple?.total) }))
+            .map((w) => `${w.label} ${w.total.text} ${w.total.unit}`)
+            .join(', '),
+        })
+      : undefined,
+  );
   const sketchRef = useRef<HTMLElement>(null);
   useDrawIn(sketchRef, equipment?.id);
 
@@ -237,7 +251,10 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
             </span>
           )}
         </h2>
-        <dl className={styles.weights} aria-live="polite" data-ui="weights">
+        <p className="visually-hidden" role="status" data-testid="live-announcement">
+          {announcement}
+        </p>
+        <dl className={styles.weights} data-ui="weights">
           {rows.map((w) => (
             <WeightRow
               key={`${equipment?.id ?? ''}:${w.id}`}

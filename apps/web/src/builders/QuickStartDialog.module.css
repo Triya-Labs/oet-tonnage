@@ -73,11 +73,8 @@
   justify-content: space-between;
   gap: var(--sp-8);
   color: var(--text-faint);
-  font-size: var(--fs-label);
-  font-weight: var(--label-weight);
-  font-stretch: var(--label-stretch);
-  text-transform: var(--label-case);
-  letter-spacing: var(--label-tracking);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
 }
 
 .unit {

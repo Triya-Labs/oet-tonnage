@@ -344,15 +344,17 @@
   }
 }
 
+/* The chip is revealed and hidden by a clip from its right edge, not faded: text that is half transparent mid-fade
+   fails a contrast check (an intermittent axe flag in e2e) and is briefly unreadable for low-vision users. */
 @keyframes delta-in {
   from {
-    opacity: 0;
+    clip-path: inset(0 0 0 100%);
   }
 }
 
 @keyframes delta-out {
   to {
-    opacity: 0;
+    clip-path: inset(0 0 0 100%);
   }
 }
 
