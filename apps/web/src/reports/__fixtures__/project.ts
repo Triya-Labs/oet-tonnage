@@ -116,3 +116,37 @@ export function fixtureReports() {
   );
   return { project, result, equipment, project_: projectReport(project, result, OPTS) };
 }
+
+/**
+ * A tank report: ID 10 000, courses 2000 t10 / 2000 t8 / 1500 t6 (H = 5500), plate length 8000, annular ring
+ * 600 × 10, self-supported cone 1:16, two wind girders, a ladder; liquid at 3000 mm, full site hydrotest.
+ */
+export function fixtureTankReport() {
+  const project = fixtureProject();
+  const tank: Equipment = {
+    ...drum(0x30, 'T-301'),
+    type: 'tank',
+    service: 'Diesel storage',
+    body: {
+      kind: 'tank',
+      diameter: 10000,
+      courses: [
+        { height: 2000, thickness: 10 },
+        { height: 2000, thickness: 8 },
+        { height: 1500, thickness: 6 },
+      ],
+      plateLength: 8000,
+      bottom: { type: 'flat', sketchThickness: 8, annularWidth: 600, annularThickness: 10 },
+      roof: { type: 'cone-self', thickness: 6, slope: 0.0625 },
+      windGirders: [{ elevation: 3000 }, { elevation: 5500 }],
+      stairs: { type: 'ladder', kgPerM: 20, height: 5500 },
+    },
+    attachments: [],
+    liquids: [{ levelMm: 3000, density: 850 }],
+    hydrotest: { shopFill: 'none', siteFill: 'full' },
+  };
+  project.equipment = [tank];
+  const result = evaluateProject(project, ENV);
+  const report = equipmentReport(project, { equipment: tank, evaluation: result.equipment[0]! }, OPTS);
+  return { project, result, report };
+}
