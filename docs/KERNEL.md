@@ -705,7 +705,7 @@ Per `run` with a `side` (pipe row OD, wall; ID = OD − 2·wall):
 - each `elbow90`, `elbow45`, `returnBend`: V = count · m / ρ_cat · A_f / A_metal, with m the `fitting.b169` mass, ρ_cat = 7850 kg/m³ (the density the catalogues are printed at: B36.10M 0.0246615 = π·ρ·1e-6) and A_metal = π/4·(OD² − ID²). A bend with the pipe's wall holds A_f / A_metal of its metal volume, so no centreline dimension is needed. Tees, caps, reducers and flanges are left out (small).
 - Full volume = Σ over the side; levels run 0 … the side's largest bore ID and fill the side linearly (a pipe circuit runs full; a level is read as a share). A run without a pipe row or a fitting without a row adds nothing (reported by the piping builder).
 
-Runs are usually `external`, so nothing displaces. Elements on a hairpin are weighed but hold no fluid (info `hairpin.elements-no-liquid`); no sided run → no compartment (`evaluate.volume-missing`). A hairpin at maturity detailed is not asked for nozzle rows (its connections are run flanges, `maturity.mismatch` on supports only). A hairpin with a legacy exchanger body is evaluated as that body (§6).
+`bodyCompartment` returns the same side compartments for the UI (it needs the dataset resolver). Runs are usually `external`, so nothing displaces. Elements on a hairpin are weighed but hold no fluid (info `hairpin.elements-no-liquid`); no sided run → no compartment (`evaluate.volume-missing`). A hairpin at maturity detailed is not asked for nozzle rows (its connections are run flanges, `maturity.mismatch` on supports only). A hairpin with a legacy exchanger body is evaluated as that body (§6).
 
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 

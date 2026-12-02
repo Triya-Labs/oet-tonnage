@@ -5,7 +5,9 @@
 //   fitting returnBend 1-1/4|80 = 2 kg and returnBend 6|40 = 20 kg (added here)
 import { describe, expect, it } from 'vitest';
 import {
+  bodyCompartment,
   buildDatasetIndex,
+  createDatasetResolver,
   createEvaluationContext,
   evaluateEquipment,
   type Element,
@@ -174,6 +176,21 @@ describe('hairpin sides (ADR-0087)', () => {
     expect(q.diagnostics.filter((d) => d.code === 'maturity.mismatch').map((d) => d.path)).toEqual([
       'supports',
     ]);
+  });
+
+  it('bodyCompartment gives the UI the same sides (with datasets), none without them', () => {
+    const eq = equipment({
+      id: EQ,
+      type: 'hairpin',
+      body: { kind: 'vessel', orientation: 'horizontal', elements: [] },
+      piping: [inner, outer],
+    });
+    const ds = createDatasetResolver(ENV.datasets);
+    const st = project([eq]).settings;
+    close(bodyCompartment(eq, st, { side: 'tube' }, ds)?.fullVolumeM3, TUBE_M3);
+    close(bodyCompartment(eq, st, {}, ds)?.fullVolumeM3, SHELL_M3);
+    expect(bodyCompartment(eq, st, { side: 'tube' }, ds)?.levelRangeMm).toEqual({ min: 0, max: 30 });
+    expect(bodyCompartment(eq, st, { side: 'tube' })).toBeUndefined();
   });
 
   it('is deterministic', () => {

@@ -352,7 +352,8 @@ function compartmentResolver(
  * and the full volume without computing geometry itself. `undefined` for a body with no volume model
  * (custom, a sphere shell with other elements, an invalid stack). Tanks: `tankCompartment` (KERNEL §7), whole tank only. `settings` are the effective settings. Exchangers (KERNEL §6.6):
  * `side` `shell` (also when omitted) or `tube`, gross (the bundle displaces in the liquid lines, not here); the tube
- * side needs `datasets` for the tube count, and is `undefined` without them.
+ * side needs `datasets` for the tube count, and is `undefined` without them. Hairpins (KERNEL §16.13): the side's
+ * piping runs, `undefined` without `datasets`.
  */
 export function bodyCompartment(
   equipment: Equipment,
@@ -371,6 +372,10 @@ export function bodyCompartment(
     return query.side === 'tube' ? sides.tube : sides.shell;
   }
   if (body.kind !== 'vessel') return undefined;
+  if (equipment.type === 'hairpin') {
+    // A hairpin's sides are its piping runs (KERNEL §16.13); they need the pipe and fitting rows.
+    return datasets ? hairpinBodyLiquids(equipment, datasets).compartments?.(query) : undefined;
+  }
   const whole = vesselStackCompartment(equipment, settings, []);
   return whole ? compartmentResolver(body, settings, whole)(query) : undefined;
 }
