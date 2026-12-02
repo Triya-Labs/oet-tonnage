@@ -799,6 +799,6 @@ describe('shipped reference cases', () => {
     expect(kg('jacket:fluid')).toBeCloseTo(2176.644, 2);
     expect(kg('jacket:test-water:shop')).toBeCloseTo(2221.0653, 3);
     expect(kg('jacket:test-water:site')).toBeCloseTo(2221.0653, 3);
-    expect(r.lines.filter((l) => l.category === 'loose').map((l) => l.finishedKg)).toEqual([1200, 900]);
+    expect(r.lines.filter((l) => tail(l.id).endsWith('loose')).map((l) => l.finishedKg)).toEqual([1200, 900]);
   });
 });
