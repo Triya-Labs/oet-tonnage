@@ -3,7 +3,7 @@
 import type { Equipment } from '../model/equipment';
 import type { EquipmentResult, EvaluatedLine } from '../model/lines';
 import type { ProjectSettings } from '../model/settings';
-import type { BucketFlags, Category } from '../model/scalars';
+import type { Bucket, BucketFlags, Category } from '../model/scalars';
 import { projectionFor } from '../evaluate/nozzles';
 
 /** BOM sections in PRD §19.4 order. */
@@ -80,6 +80,55 @@ export function bomSections(result: Pick<EquipmentResult, 'lines'>): BomSection[
     out.push({ id, lines, finishedKg, orderedKg });
   }
   return out;
+}
+
+export interface BomSubtotal {
+  id: BomSectionId;
+  /** Σ finished mass of the section's lines that land in the bucket, kg (per unit). */
+  kg: number;
+  /** `kg` as a fraction of the bucket total (0 when the total is 0). */
+  share: number;
+}
+
+export interface BomSubtotals {
+  bucket: Bucket;
+  /** Sections with a non-zero mass in the bucket, in `BOM_SECTIONS` order. */
+  sections: BomSubtotal[];
+  /** Σ line allowance of the bucket, kg (per unit): `weights[bucket].allowance`. */
+  allowanceKg: number;
+  allowanceShare: number;
+  /** Modelled + allowance, kg (per unit): `weights[bucket].total`. */
+  totalKg: number;
+}
+
+/**
+ * One bucket's weight split by BOM section (live panel, UI-DESIGN §4): per section Σ finished mass of the lines
+ * flagged for the bucket, the allowance on its own row, and shares of the bucket total. Uses the same sums as
+ * `weightTriples` (KERNEL §9), so `Σ sections + allowance = total`. Pure; no new weight is computed.
+ */
+export function bomSubtotals(
+  result: Pick<EquipmentResult, 'lines'>,
+  bucket: Bucket = 'fabrication',
+): BomSubtotals {
+  const by = new Map<BomSectionId, number>();
+  let allowanceKg = 0;
+  let modelledKg = 0;
+  for (const l of result.lines) {
+    if (!l.buckets[bucket]) continue;
+    const id = BOM_SECTION_OF[l.category] ?? 'loose';
+    by.set(id, (by.get(id) ?? 0) + l.finishedKg);
+    modelledKg += l.finishedKg;
+    allowanceKg += l.finishedKg * l.allowancePct;
+  }
+  const totalKg = modelledKg + allowanceKg;
+  const share = (kg: number): number => (totalKg > 0 ? kg / totalKg : 0);
+  const sections: BomSubtotal[] = [];
+  for (const id of BOM_SECTIONS) {
+    const kg = by.get(id);
+    if (kg === undefined || kg === 0) continue;
+    sections.push({ id, kg, share: share(kg) });
+  }
+  return { bucket, sections, allowanceKg, allowanceShare: share(allowanceKg), totalKg };
 }
 
 /** Bucket flags as the compact code printed in BOM columns: `F E O SH SS`, `–` for none (KERNEL §19.1). */

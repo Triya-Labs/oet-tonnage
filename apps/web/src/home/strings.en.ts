@@ -34,6 +34,12 @@ export const homeStrings = {
   'settings.title': 'Settings',
   'settings.close': 'Close',
   'settings.appearance': 'Appearance and units',
+  'settings.style': 'Style',
+  'settings.style.drafting': 'Drafting sheet',
+  'settings.style.instrument': 'Instrument panel',
+  'settings.style.workshop': 'Workshop ticket',
+  'settings.styleHint':
+    'Changes the look of the whole app. Layout, keyboard use and numbers stay the same, and reports always use the Drafting sheet look.',
   'settings.theme': 'Theme',
   'settings.theme.light': 'Light',
   'settings.theme.dark': 'Dark',

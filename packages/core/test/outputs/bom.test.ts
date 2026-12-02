@@ -5,6 +5,7 @@ import {
   BOM_SECTION_OF,
   CATEGORIES,
   bomSections,
+  bomSubtotals,
   bucketCode,
   buildDatasetIndex,
   createEvaluationContext,
@@ -12,6 +13,7 @@ import {
   evaluateEquipment,
   insulationRows,
   nozzleSchedule,
+  weightTriples,
   type Equipment,
   type EvaluationEnvironment,
 } from '../../src/index';
@@ -42,6 +44,47 @@ describe('bomSections', () => {
 
   it('no lines → no sections', () => {
     expect(bomSections({ lines: [] })).toEqual([]);
+  });
+});
+
+describe('bomSubtotals', () => {
+  it('splits a bucket by section with the allowance on its own row', () => {
+    // pressure 4000 kg at 10 % allowance (400), nozzle 500 kg at 20 % (100), support 500 kg at 0 %.
+    // A liquid line is operating-only, so the fabrication bucket skips it.
+    // fabrication: modelled 4000 + 500 + 500 = 5000, allowance 400 + 100 = 500, total 5500.
+    const lines = [
+      line('P', 'pressure', 4000, { allowancePct: 0.1 }),
+      line('N', 'nozzle', 500, { allowancePct: 0.2 }),
+      line('S', 'support', 500),
+      line('W', 'liquid', 9000, { buckets: { ...NONE, operating: true } }),
+    ];
+    const s = bomSubtotals({ lines });
+    expect(s.bucket).toBe('fabrication');
+    expect(s.sections.map((x) => x.id)).toEqual(['pressure', 'nozzles', 'supports']);
+    expect(s.sections.map((x) => x.kg)).toEqual([4000, 500, 500]);
+    expect(s.allowanceKg).toBeCloseTo(500, 9);
+    expect(s.totalKg).toBeCloseTo(5500, 9);
+    // shares of 5500: 4000/5500 = 8/11, 500/5500 = 1/11, allowance 500/5500 = 1/11
+    expect(s.sections[0]!.share).toBeCloseTo(8 / 11, 12);
+    expect(s.sections[1]!.share).toBeCloseTo(1 / 11, 12);
+    expect(s.allowanceShare).toBeCloseTo(1 / 11, 12);
+    // operating adds the liquid: modelled 14000, allowance 500, total 14500
+    const o = bomSubtotals({ lines }, 'operating');
+    expect(o.sections.map((x) => x.id)).toEqual(['pressure', 'nozzles', 'supports', 'liquids']);
+    expect(o.totalKg).toBeCloseTo(14000 + 500, 9);
+  });
+
+  it('equals the kernel weight triple of the bucket', () => {
+    const lines = [line('P', 'pressure', 1234.5, { allowancePct: 0.07 }), line('X', 'insulation', 88)];
+    const t = weightTriples(lines).fabrication;
+    const s = bomSubtotals({ lines });
+    expect(s.totalKg).toBeCloseTo(t.total, 9);
+    expect(s.allowanceKg).toBeCloseTo(t.allowance, 9);
+  });
+
+  it('no lines in the bucket → empty, zero shares', () => {
+    const s = bomSubtotals({ lines: [] });
+    expect(s).toEqual({ bucket: 'fabrication', sections: [], allowanceKg: 0, allowanceShare: 0, totalKg: 0 });
   });
 });
 

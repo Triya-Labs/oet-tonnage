@@ -1,7 +1,7 @@
 .panel {
   display: flex;
   flex-direction: column;
-  gap: var(--sp-16);
+  gap: var(--sp-12);
   min-height: 0;
   overflow: auto;
   padding: var(--sp-16);
@@ -16,11 +16,10 @@
 }
 
 .heading {
-  font-size: var(--fs-12);
-  font-weight: var(--fw-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  color: var(--text);
 }
 
 .sketch {
@@ -36,18 +35,21 @@
   text-align: center;
 }
 
+/* Weight schedule (UI-DESIGN §4): a 2 px ink rule on top, a 1 px rule under, hairlines between the rows. */
 .weights {
   margin: 0;
-  border: var(--hairline) solid var(--border);
-  border-radius: var(--radius-panel);
-  overflow: hidden;
+  border-top: var(--rule-schedule) solid var(--text);
+  border-bottom: var(--rule-head) solid var(--text);
 }
 
+/* Row grid: name and total share the first line (the name's dotted leader runs to the total), the bar and the
+   modelled + allowance line span the row. The dd takes the whole row as a subgrid so nothing is positioned by
+   hand and every row has the same three lines, filled or not. */
 .weight {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  padding: var(--sp-8) var(--sp-12);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-rows: auto var(--sp-12) auto;
+  padding: var(--sp-8) 0;
   border-top: var(--hairline) solid var(--border);
 }
 
@@ -55,48 +57,201 @@
   border-top: 0;
 }
 
-.weight dt {
+.name {
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-8);
+  align-self: end;
+  min-width: 0;
   color: var(--text);
   font-size: var(--fs-13);
+  font-weight: var(--fw-medium);
+  white-space: nowrap;
 }
 
-.weight dd {
+.name::after {
+  content: '';
+  flex: 1;
+  min-width: var(--sp-8);
+  border-bottom: var(--hairline) dotted var(--border-strong);
+  transform: translateY(-3px);
+}
+
+.value {
+  grid-column: 1 / -1;
+  grid-row: 1 / span 3;
+  display: grid;
+  grid-template-columns: subgrid;
+  grid-template-rows: subgrid;
   margin: 0;
   color: var(--text-faint);
 }
 
-.value {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 2px;
-}
-
 .total {
+  grid-column: 2;
+  grid-row: 1;
+  padding-left: var(--sp-8);
+  font-family: var(--font-mono);
   font-size: var(--fs-22);
-  font-weight: var(--fw-semibold);
+  font-weight: var(--fw-medium);
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  white-space: nowrap;
 }
 
 .value[data-live='true'] .total {
+  color: var(--text);
+}
+
+.weight[data-headline='true'] .value[data-live='true'] .total {
   color: var(--accent);
 }
 
+.unit {
+  margin-left: 2px;
+  font-size: var(--fs-12);
+  font-weight: var(--fw-regular);
+  letter-spacing: 0;
+  color: var(--text-muted);
+}
+
+/* Bar: a fixed 6 px track as wide as the panel, so a new value only changes what is painted inside it. `--f` is
+   the total and `--a` the allowance as fractions of the shared axis; the allowance is hatched at the end. */
+.bar {
+  --f: 0;
+  --a: 0;
+  grid-column: 1 / -1;
+  grid-row: 2;
+  align-self: center;
+  position: relative;
+  height: 6px;
+  border: var(--hairline) solid var(--border-strong);
+  background: var(--surface-sunken);
+}
+
+.bar::before,
+.bar::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+
+.bar::before {
+  left: 0;
+  width: calc(var(--f) * 100%);
+  background: var(--text);
+}
+
+.bar::after {
+  left: calc((var(--f) - var(--a)) * 100%);
+  width: calc(var(--a) * 100%);
+  background: repeating-linear-gradient(45deg, var(--surface) 0 1.5px, var(--text) 1.5px 3px);
+}
+
 .split {
+  grid-column: 1 / -1;
+  grid-row: 3;
+  text-align: right;
+  font-family: var(--font-mono);
   font-size: var(--fs-12);
   color: var(--text-muted);
   white-space: nowrap;
 }
 
+/* The axis under the last row, ticks at their position on the shared scale (edge-aligned at both ends). */
+.scale {
+  position: relative;
+  height: 20px;
+  border-top: var(--hairline) solid var(--border-strong);
+  color: var(--text-faint);
+  font-size: var(--fs-label);
+}
+
+.tick {
+  --x: 0;
+  position: absolute;
+  top: 0;
+  left: calc(var(--x) * 100%);
+  padding-top: var(--sp-4);
+  transform: translateX(calc(var(--x) * -100%));
+  white-space: nowrap;
+}
+
+.tick::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: calc(var(--x) * 100%);
+  height: 3px;
+  border-left: var(--hairline) solid var(--border-strong);
+  transform: translateY(-3px);
+}
+
 .subject {
-  text-transform: none;
-  letter-spacing: 0;
   color: var(--text);
 }
 
-.unit {
-  font-size: var(--fs-13);
-  font-weight: var(--fw-regular);
+.facts {
+  margin: 0;
   color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.facts b {
+  font-weight: var(--fw-medium);
+  color: var(--text);
+}
+
+/* Maturity as an outlined tag with a diamond, in the maturity colour. */
+.maturity {
+  --m: var(--maturity-datasheet);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-4);
+  margin-left: auto;
+  padding: 0 var(--sp-8);
+  height: 20px;
+  border: var(--hairline) solid var(--m);
+  border-radius: var(--radius-control);
+  color: var(--m);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+}
+
+.maturity::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  background: var(--m);
+  transform: rotate(45deg);
+}
+
+.maturity[data-maturity='preliminary'] {
+  --m: var(--maturity-preliminary);
+}
+
+.maturity[data-maturity='detailed'] {
+  --m: var(--maturity-detailed);
+}
+
+.maturity[data-maturity='vendor-verified'] {
+  --m: var(--maturity-vendor);
+}
+
+/* Slot for the fabrication delta chip (R6 fills it): fixed width, so showing it moves nothing. */
+.delta {
+  min-width: 6ch;
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  color: var(--accent);
+  text-align: right;
 }
 
 .hint {
@@ -108,19 +263,49 @@
   color: var(--warning);
 }
 
-/* WeightCard allowance share (UI-DESIGN §4): a thin bar, allowance part in the accent. */
-.bar {
-  display: flex;
-  justify-content: flex-end;
-  width: 96px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--border);
-  overflow: hidden;
+/* Fabrication BOM subtotals: only where the panel is docked and wide (UI-DESIGN §2, ≥ 1920 px). */
+.bomSection {
+  display: none;
+  flex-direction: column;
+  gap: var(--sp-8);
 }
 
-.barAllowance {
-  height: 100%;
-  background: var(--accent);
-  transition: width var(--dur) var(--ease-out);
+@media (min-width: 1920px) {
+  .bomSection {
+    display: flex;
+  }
+}
+
+.bomHeading {
+  color: var(--text-muted);
+}
+
+.bom {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--fs-13);
+}
+
+.bom tr {
+  border-bottom: var(--hairline) dotted var(--border);
+}
+
+.bom th {
+  padding: var(--sp-4) 0;
+  text-align: left;
+  font-weight: var(--fw-regular);
+  color: var(--text);
+}
+
+.bom td {
+  padding: var(--sp-4) 0 var(--sp-4) var(--sp-8);
+  text-align: right;
+  font-size: var(--fs-12);
+  white-space: nowrap;
+}
+
+.bom td:last-child {
+  width: 6ch;
+  padding-left: var(--sp-12);
+  color: var(--text-muted);
 }

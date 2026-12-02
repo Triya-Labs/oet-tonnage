@@ -6,8 +6,9 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // WCAG 2.x AA over every text/background pair of every filled token set in `tokens.css` (ADR-0100, ADR-0101).
-// The six sets are Drafting, Instrument and Workshop, each light and dark. Drafting is filled by M8 R1; the
-// other two are empty blocks until M8 9b and 10, which add their values and turn them from "expected" to required.
+// The six sets are Drafting, Instrument and Workshop, each light and dark. Drafting is filled by M8 R1; the other
+// two are empty blocks until M8 9b and 10. A block with any declaration is required to be complete and pass; an
+// empty block is listed as a todo, so 9b and 10 need no edit here: filling a block is what turns its checks on.
 
 type Style = 'drafting' | 'instrument' | 'workshop';
 const SETS: { style: Style; theme: 'light' | 'dark'; selector: string }[] = [
@@ -19,7 +20,6 @@ const SETS: { style: Style; theme: 'light' | 'dark'; selector: string }[] = [
   { style: 'workshop', theme: 'dark', selector: ":root[data-style='workshop'][data-theme='dark']" },
 ];
 const css = readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8');
-const FILLED_NOW = new Set(['drafting-light', 'drafting-dark']);
 
 /** The declarations of the block whose selector list contains `selector`. */
 function block(selector: string): Record<string, string> | undefined {
@@ -93,10 +93,8 @@ describe('tokens.css contrast (WCAG AA)', () => {
     const key = `${set.style}-${set.theme}`;
     describe(key, () => {
       const decl = block(set.selector) ?? {};
-      if (!FILLED_NOW.has(key)) {
-        it('is an empty placeholder until its skin lands', () => {
-          expect(Object.keys(decl)).toEqual([]);
-        });
+      if (Object.keys(decl).length === 0) {
+        it.todo(`${key}: token set not filled yet (M8 9b / 10); contrast is required once it is`);
         return;
       }
       it.each(PAIRS)('%s on %s ≥ %s:1', (fg, bg, min) => {

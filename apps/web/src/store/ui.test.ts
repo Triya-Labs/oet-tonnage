@@ -1,5 +1,12 @@
 import { beforeEach, describe, expect, it } from 'vitest';
-import { resolveTheme, UI_SCHEMA_VERSION, UI_STORAGE_KEY, useUiStore } from './ui';
+import {
+  DEFAULT_STYLE,
+  resolveStyle,
+  resolveTheme,
+  UI_SCHEMA_VERSION,
+  UI_STORAGE_KEY,
+  useUiStore,
+} from './ui';
 
 describe('resolveTheme', () => {
   it('uses an explicit preference regardless of the system setting', () => {
@@ -40,9 +47,57 @@ describe('useUiStore', () => {
       version: number;
     };
     expect(saved).toEqual({
-      state: { theme: 'dark', defaultUnitSystem: 'metric', tourDone: false },
+      state: { theme: 'dark', style: 'drafting', defaultUnitSystem: 'metric', tourDone: false },
       version: UI_SCHEMA_VERSION,
     });
+  });
+});
+
+describe('style preference (ADR-0100)', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    useUiStore.setState({ style: DEFAULT_STYLE });
+  });
+
+  it('resolves unknown values to Drafting sheet', () => {
+    expect(resolveStyle('workshop')).toBe('workshop');
+    expect(resolveStyle('neon')).toBe('drafting');
+    expect(resolveStyle(undefined)).toBe('drafting');
+  });
+
+  it('defaults to drafting and persists a change in the store theme-init.js reads', () => {
+    expect(useUiStore.getState().style).toBe('drafting');
+    useUiStore.getState().setStyle('instrument');
+    const saved = JSON.parse(localStorage.getItem(UI_STORAGE_KEY) ?? 'null') as {
+      state: { style: string };
+      version: number;
+    };
+    expect(saved.state.style).toBe('instrument');
+    expect(saved.version).toBe(1);
+  });
+
+  it('reads a store saved before the style existed (or with a bad value) as drafting', async () => {
+    localStorage.setItem(
+      UI_STORAGE_KEY,
+      JSON.stringify({ state: { theme: 'dark', defaultUnitSystem: 'imperial', tourDone: true }, version: 1 }),
+    );
+    await useUiStore.persist.rehydrate();
+    expect(useUiStore.getState()).toMatchObject({
+      theme: 'dark',
+      style: 'drafting',
+      defaultUnitSystem: 'imperial',
+    });
+
+    localStorage.setItem(
+      UI_STORAGE_KEY,
+      JSON.stringify({ state: { theme: 'light', style: 'neon' }, version: 1 }),
+    );
+    await useUiStore.persist.rehydrate();
+    expect(useUiStore.getState().style).toBe('drafting');
+
+    localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ state: { style: 'workshop' }, version: 1 }));
+    await useUiStore.persist.rehydrate();
+    expect(useUiStore.getState().style).toBe('workshop');
   });
 });
 
