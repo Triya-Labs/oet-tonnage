@@ -768,3 +768,17 @@ Context: ROADMAP M6 item 1 ("course table with plate count"; tank builder regist
 - **Line source** `elements` (as exchanger bundle lines) with `sourceId` = the equipment, so no new `LineSource` value (that would change the persisted result shape).
 
 Consequences: no persisted shape change, no migration. Tank equipment now gets shell course lines with ordered weight, operating liquids and test water; bottom and roof stay `evaluate.builder-missing` until M6 items 2 and 4. No reference case has a tank yet (M6 item 13). Tests: `packages/core/test/evaluate/tank.test.ts` (hand-derived plate counts incl. the round-up and exact-multiple cases, three-course masses incl. a per-course material, ordered masses, liquid at a level and a percentage, site test full and to a level, pending-area diagnostics, `bodyCompartment`).
+
+## ADR-0068 — Tank section grids and section arrays; bottom stiffeners (2026-12-02, accepted)
+
+Context: ROADMAP M6 item 3 (section grid and section array helpers, used for bottom stiffeners now and flat-roof stiffeners and rafters/girders/columns later), KERNEL §7 ("count × length × kg/m"). `SectionGrid { sectionId, spacing }` and `SectionArray { sectionId, count, length? }` have been in `TankBody` since M1 without a defined layout or meaning of `sectionId`. Decision:
+
+- **`sectionId` is a `section.*` designation**, resolved like the `section` primitive (every loaded `section.*` dataset, label key). No new reference kind; the Library and packs override rows by designation as for any dataset.
+- **Grid layout:** square, centred on the tank axis (a member through the centre each way), lines at k·s while k·s < R, a tangent line is no member; each member is the full chord. Rejected: an offset grid (lines at ±s/2, ±3s/2 …), which is equally common but leaves the centre unstiffened and gives a different count; a member count from area/spacing (π·D²/(2·s)), which is not a buildable layout and gives no cut lengths for the MTO. Crossings are not deducted: one direction continuous, the other intercostal in practice, and the overlap (flange width × kg/m per crossing) is small next to the allowance (PRD §6).
+- **Primitives:** one `section` primitive per chord length (qty = members of that length), so the basis is recomputable by hand (chord formula in the note) and the MTO shows each cut length. Rejected: one primitive of the summed length (no cut lengths, harder to check).
+- **Density guard:** more than 1000 members is an error, not a line (a spacing typed in m would otherwise give ~10⁶ members and stall evaluation).
+- **Bottom stiffeners** cover the inside diameter (stiffeners sit within the shell footprint; for an elevated tank on a grillage the grillage is its own structure), category `welded-external` (welded under the bottom plate), source `elements`. Their own file `stiffeners.ts` so the bottom-plate builder (M6 item 2, `bottom.ts`) and this item touch different files.
+- **Arrays:** a given length wins; otherwise the area builder passes the geometry length and names it; neither → error, no silent zero.
+
+Consequences: no persisted shape change, no migration. `evaluate.builder-missing` for `body.bottom.stiffeners` is gone; roof stiffeners, rafters, girders and columns (M6 items 4–5) reuse `sectionGridItem` / `sectionArrayPrimitive`. Tests: `packages/core/test/evaluate/tank-sections.test.ts` (hand-derived chords incl. the tangent and wide-spacing cases, the density guard, array lengths and diagnostics, bottom stiffeners through `evaluateEquipment` with the synthetic `section.aa` fixture).
+
