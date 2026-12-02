@@ -146,12 +146,17 @@ export const VesselJacketSchema = z.object({
   bottomHead: z.boolean().optional(),
   /** Conventional: annular gap, mm; dimple/limpet: mean channel depth, mm (fluid and test volume ≈ area × gap). */
   gap: NonNegSchema.optional(),
-  /** Conventional jacket shell and head thickness, mm. */
+  /**
+   * Conventional: jacket shell and head thickness, mm. Dimple: the jacket sheet thickness, mm (weighed as covered area
+   * × t × the material density when no kg/m² is entered; omitted → `preset.dimple` row `presetId`, ADR-0097).
+   */
   thickness: NonNegSchema.optional(),
   /** Closure ring thickness, mm; omitted → the jacket thickness. */
   closureThickness: NonNegSchema.optional(),
-  /** Dimple/limpet: mass per covered outside area, kg/m² (user-entered). */
+  /** Dimple/limpet: mass per covered outside area, kg/m² (user-entered; wins over a dimple's sheet thickness). */
   kgPerM2: NonNegSchema.optional(),
+  /** Dimple: `preset.dimple` row giving the sheet thickness when neither kg/m² nor thickness is entered (ADR-0097). */
+  presetId: z.string().min(1).optional(),
   materialSpecId: RefSchema.optional(),
   /** Jacket fluid in operating, kg/m³; the jacket runs full. Omitted → no fluid. */
   fluidDensity: NonNegSchema.optional(),

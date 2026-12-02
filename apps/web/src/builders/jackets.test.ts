@@ -46,9 +46,11 @@ describe('jackets table', () => {
 
   it('flags cells the kind does not use', () => {
     expect(col('kgPerM2').validate!(30, J, [J])).toBe('Not used by this jacket kind.');
-    expect(col('thickness').validate!(8, { ...J, kind: 'dimple' }, [J])).toBe(
+    expect(col('thickness').validate!(8, { ...J, kind: 'limpet' }, [J])).toBe(
       'Not used by this jacket kind.',
     );
+    // dimple: the jacket sheet thickness (ADR-0097)
+    expect(col('thickness').validate!(2, { ...J, kind: 'dimple' }, [J])).toBeUndefined();
     expect(col('bottom').validate!(100, J, [J])).toBe('Not used by this jacket kind.');
     expect(col('gap').validate!(50, J, [J])).toBeUndefined();
   });

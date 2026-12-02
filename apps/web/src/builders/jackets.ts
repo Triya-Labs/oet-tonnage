@@ -237,7 +237,7 @@ export function jacketColumns(o: JacketColumnsOptions): Column<VesselJacket>[] {
       'template.reactor.jacket.col.thicknessHelp',
       80,
       ['t', 'thickness', 'wall'],
-      conventional,
+      (row) => row.kind !== 'limpet',
     ),
     optional(
       'closureThickness',

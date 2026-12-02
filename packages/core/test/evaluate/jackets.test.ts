@@ -4,7 +4,9 @@
 // by hand in the comments; carbon steel ρ 7850 kg/m³ (materials fixture, form-default plate SA-516 70).
 import { describe, expect, it } from 'vitest';
 import {
+  DEFAULT_DIMPLE_PRESET,
   VesselBodySchema,
+  buildDatasetIndex,
   createEvaluationContext,
   evaluateEquipment,
   vesselJacketGeometry,
@@ -67,9 +69,24 @@ function reactor(jackets: VesselJacket[], patch: Partial<Equipment> = {}): Equip
   });
 }
 
-function run(eq: Equipment) {
+/** Synthetic `preset.dimple` rows (jacket sheet thickness by gauge, oet-datasets preset.dimple columns). */
+const DIMPLE = {
+  name: 'preset.dimple',
+  version: '0.1.0',
+  kind: 'preset',
+  source: 'synthetic test fixture',
+  units: { length: 'mm' },
+  columns: ['key', 'process', 'gauge', 'tMm'],
+  rows: [
+    [DEFAULT_DIMPLE_PRESET, 'dimple', 14, 1.9],
+    ['DIMPLE JACKET 12 GA', 'dimple', 12, 2.7],
+  ],
+};
+
+function run(eq: Equipment, opts: { datasets?: boolean } = {}) {
   const env: EvaluationEnvironment = {
     materials: { families: FAMILIES, builtin: BUILTIN_SPECS, datasetVersion: '0.0.0-test' },
+    ...(opts.datasets ? { datasets: buildDatasetIndex([DIMPLE]).index } : {}),
   };
   return evaluateEquipment(createEvaluationContext(project([eq]), env), eq).result;
 }
@@ -265,6 +282,52 @@ describe('dimple and limpet jackets by kg/m²', () => {
   });
 });
 
+describe('dimple jackets by sheet thickness (preset.dimple, M7 D1)', () => {
+  // band 100 … 2900 on OD 2024: A = π × 2.024 × 2.800 = 17.804034 m² (as above); carbon steel ρ 7850
+  const A = PI * 2.024 * 2.8;
+  const dimple: VesselJacket = { id: J, kind: 'dimple', bottom: 100, top: 2900, testFill: 'none' };
+
+  it('an entered sheet thickness: A × t × ρ (solid volume of the jacket material)', () => {
+    // 17.804034 × 0.002 = 0.0356081 m³ × 7850 = 279.5233 kg
+    const r = run(reactor([{ ...dimple, thickness: 2 }]));
+    const l = r.lines.find((x) => x.id === `${J}:jacket`)!;
+    close(l.finishedKg, A * 0.002 * RHO);
+    close(l.finishedKg, 279.5233, 1e-6);
+    close(l.areaM2, A);
+    expect(l.basis).toContain('solid');
+  });
+
+  it('no rate and no thickness: the preset.dimple default row (14 GA) thickness, with its provenance', () => {
+    // 17.804034 × 0.0019 × 7850 = 265.5472 kg
+    const r = run(reactor([dimple]), { datasets: true });
+    const l = r.lines.find((x) => x.id === `${J}:jacket`)!;
+    close(l.finishedKg, 265.5472, 1e-6);
+    expect(l.provenance).toContainEqual(
+      expect.objectContaining({ source: 'preset.dimple', rowId: DEFAULT_DIMPLE_PRESET }),
+    );
+    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+  });
+
+  it('presetId picks another gauge row', () => {
+    // 17.804034 × 0.0027 × 7850 = 377.3565 kg
+    const r = run(reactor([{ ...dimple, presetId: 'DIMPLE JACKET 12 GA' }]), { datasets: true });
+    close(r.lines.find((x) => x.id === `${J}:jacket`)!.finishedKg, 377.3565, 1e-6);
+  });
+
+  it('an entered kg/m² wins over the thickness and the preset', () => {
+    const r = run(reactor([{ ...dimple, kgPerM2: 25, thickness: 2 }]), { datasets: true });
+    close(r.lines.find((x) => x.id === `${J}:jacket`)!.finishedKg, A * 25);
+  });
+
+  it('no preset row: the dataset diagnostic on presetId, no line', () => {
+    const r = run(reactor([dimple]));
+    expect(r.diagnostics.filter((d) => d.severity === 'error').map((d) => d.path)).toEqual([
+      'body.jackets.0.presetId',
+    ]);
+    expect(r.lines.some((x) => x.id.startsWith(`${J}:`))).toBe(false);
+  });
+});
+
 describe('jacket test water rules and problems', () => {
   it('a hydrotest water override is the whole test water: no jacket test lines, info', () => {
     const r = run(
@@ -299,7 +362,7 @@ describe('jacket test water rules and problems', () => {
       ['jacket.dimension-missing', 'body.jackets.0.thickness'],
     ]);
     expect(codes({ ...band, gap: 0 })).toEqual([['jacket.dimension-missing', 'body.jackets.0.gap']]);
-    expect(codes({ id: J, kind: 'dimple', bottom: 0, top: 100 })).toEqual([
+    expect(codes({ id: J, kind: 'limpet', bottom: 0, top: 100 })).toEqual([
       ['jacket.rate-missing', 'body.jackets.0.kgPerM2'],
     ]);
     expect(codes({ ...band, bottom: undefined })).toEqual([['jacket.band-invalid', 'body.jackets.0.bottom']]);

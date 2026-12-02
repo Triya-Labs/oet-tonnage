@@ -45,3 +45,31 @@ for (const size of SIZES) {
     });
   }
 }
+
+// ADR-0097: a dimple jacket with no kg/m², weighed from the preset.dimple sheet (M7 D1).
+for (const size of SIZES) {
+  for (const theme of ['light', 'dark'] as const) {
+    test(`reactor dimple ${size.width}x${size.height} ${theme}`, async ({ page }) => {
+      await page.setViewportSize(size);
+      await page.goto('/');
+      await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+      await page.getByRole('textbox', { name: 'Project name' }).fill('Polymer plant');
+      if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
+      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
+      const dialog = page.getByRole('dialog', { name: 'New equipment' });
+      await dialog.getByRole('radio', { name: 'Jacketed reactor', exact: true }).check({ force: true });
+      await dialog.getByRole('textbox', { name: 'Tag' }).fill('R-302');
+      await dialog.getByRole('combobox', { name: 'Jacket', exact: true }).selectOption('dimple');
+      await dialog.getByRole('button', { name: 'Create' }).click();
+      const grid = page.getByRole('grid', { name: 'Jackets' });
+      await expect(grid.locator('[data-cell="0:11"]')).not.toHaveText('—');
+      await grid.locator('[data-cell="0:11"]').hover();
+      await grid.scrollIntoViewIfNeeded();
+      await page.evaluate(() => document.fonts.ready);
+      await page.screenshot({
+        path: `screenshots/m7-reactor-dimple-${size.width}x${size.height}-${theme}.png`,
+      });
+    });
+  }
+}
