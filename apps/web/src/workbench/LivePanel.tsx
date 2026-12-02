@@ -1,6 +1,7 @@
 import {
   bodyLayout,
   createDatasetResolver,
+  elementDiameters,
   tankInsulationThickness,
   tankSketchStairRules,
   type WeightTriple,
@@ -40,6 +41,11 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
       stack && stack.elements.length > 0 ? bodyLayout(stack, { plateSeriesMm: plateSeriesMm ?? [] }) : null,
     [stack, plateSeriesMm],
   );
+  // ID dimension of the sketch: the widest shell, from the kernel's own ID/OD rule.
+  const insideDiameterMm = useMemo(() => {
+    const ids = (stack?.elements ?? []).filter((e) => e.type === 'shell').map((e) => elementDiameters(e).id);
+    return ids.length > 0 ? Math.max(...ids) : undefined;
+  }, [stack]);
   const jackets = useMemo(
     () =>
       stack?.kind === 'vessel' && stack.jackets?.length
@@ -96,6 +102,7 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
             projectionTable={equipment.settingsOverride?.projectionTable ?? projectionTable ?? []}
             defaultElementId={stack?.elements.find((e) => e.type === 'shell')?.id}
             jackets={jackets}
+            insideDiameterMm={insideDiameterMm}
           />
         ) : (
           <div className={styles.sketch}>
