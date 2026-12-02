@@ -226,6 +226,64 @@ describe('compareRevisions', () => {
     expect(compareRevisions(doc, null, { snapshotId: SNAP1 }, { snapshotId: SNAP1 })).not.toBeNull();
   });
 
+  describe('cost delta (ADR-0093)', () => {
+    // SYNTHETIC rate card in a made-up currency; the product ships no prices.
+    const card = (plate: number) => ({
+      currency: 'XC',
+      material: [{ familyId: 'cs', form: 'plate' as const, ratePerKg: plate }],
+      fabrication: [{ equipmentClass: 'vessel-horizontal', familyId: 'cs', ratePerKg: 4 }],
+      extras: [],
+    });
+    const priced = (plate: number) => {
+      const doc = fixtureProject();
+      doc.settings.rateCard = card(plate);
+      return doc;
+    };
+    function workingOf(doc: ProjectDoc, eqId: string) {
+      const result = evaluateProject(doc, ENV);
+      const i = doc.equipment.findIndex((e) => e.id === eqId);
+      return { equipment: doc.equipment[i]!, result: result.equipment[i]!.result };
+    }
+
+    it('prices the working state with the project card and the snapshot with the card it froze', () => {
+      const first = priced(2);
+      const eqId = first.equipment[0]!.id;
+      const r = issueEquipmentRevision(first, ENV, eqId, form(), META);
+      if (!r.ok) throw new Error('issue');
+      // Same inputs, plate rate 2 → 3 XC/kg: the snapshot keeps 2, the working state is priced at 3.
+      const next = { ...r.project, settings: { ...r.project.settings, rateCard: card(3) } };
+      const c = compareRevisions(next, workingOf(next, eqId), { snapshotId: SNAP1 }, 'working')!;
+      expect(c.diff.weights.fabrication.delta.total).toBe(0);
+      expect(c.cost?.currency).toBe('XC');
+      // material = plate kg × rate on the same kg: 3 / 2 = 1.5 × (modelled and allowance alike);
+      // fabrication = 4 XC/kg on the same weight: unchanged.
+      expect(c.cost!.material.b.modelled).toBeCloseTo(c.cost!.material.a.modelled * 1.5, 9);
+      expect(c.cost!.material.delta.modelled).toBeCloseTo(c.cost!.material.a.modelled * 0.5, 9);
+      expect(c.cost!.fabrication.delta.total).toBe(0);
+      expect(c.costDiagnostics).toEqual([]);
+    });
+
+    it('gives no cost delta, with the reason, when one side has no rate card', () => {
+      const first = priced(2);
+      const eqId = first.equipment[0]!.id;
+      const r = issueEquipmentRevision(first, ENV, eqId, form(), META);
+      if (!r.ok) throw new Error('issue');
+      const next = structuredClone(r.project);
+      delete next.settings.rateCard;
+      const c = compareRevisions(next, workingOf(next, eqId), { snapshotId: SNAP1 }, 'working')!;
+      expect(c.cost).toBeUndefined();
+      expect(c.costDiagnostics.map((d) => d.code)).toEqual(['diff.cost-one-side']);
+    });
+
+    it('has neither when no side is priced', () => {
+      const { doc, eqId } = issued();
+      const { doc: next, working } = thicker(doc, eqId, 14);
+      const c = compareRevisions(next, working, { snapshotId: SNAP1 }, 'working')!;
+      expect(c.cost).toBeUndefined();
+      expect(c.costDiagnostics).toEqual([]);
+    });
+  });
+
   it('defaults to latest issued → working and round-trips side keys', () => {
     const { doc, eqId } = issued();
     expect(defaultSides(revisionRows(doc, eqId))).toEqual({ a: { snapshotId: SNAP1 }, b: 'working' });
