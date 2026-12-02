@@ -192,7 +192,7 @@ describe('environment loading (bin/env.ts)', () => {
   it('the vendored datasets/ loads its built-in parts with no diagnostics', () => {
     const r = loadDatasetsDir(DEFAULT_DATASETS_DIR);
     expect(r.diagnostics).toEqual([]);
-    expect(r.parts.length).toBe(18);
+    expect(r.parts.length).toBe(19);
   });
 
   it('reads a materials catalogue { families, specs } and refuses a malformed one', () => {
@@ -682,7 +682,14 @@ describe('shipped reference cases', () => {
   type Evaluated = {
     equipment: {
       result: {
-        lines: { id: string; label?: string; finishedKg: number; displacedM3?: number }[];
+        lines: {
+          id: string;
+          label?: string;
+          category?: string;
+          finishedKg: number;
+          displacedM3?: number;
+          primitives?: { id: string; qty: number }[];
+        }[];
         bundle?: { total: number; lineIds: string[] };
         diagnostics: { severity: string; code: string }[];
       };
@@ -890,7 +897,7 @@ describe('shipped reference cases', () => {
     const girder = r.lines.find((l) => l.label === 'Ring girder support')!;
     expect(girder.category).toBe('support');
     expect(girder.finishedKg).toBeCloseTo(1170.585, 2);
-    const p = (id: string) => girder.primitives.find((x) => x.id.endsWith(`:part:${id}`))!;
+    const p = (id: string) => girder.primitives!.find((x) => x.id.endsWith(`:part:${id}`))!;
     expect([p('ring').qty, p('gusset').qty, p('web').qty]).toEqual([2, 16, 1]);
     expect(line('test-water:shop')?.finishedKg).toBeCloseTo(27478.464, 2);
   });
