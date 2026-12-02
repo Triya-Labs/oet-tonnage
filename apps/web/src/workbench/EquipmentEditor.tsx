@@ -186,11 +186,11 @@ function Tabs({
     };
     update();
     el.addEventListener('scroll', update, { passive: true });
-    const ro = new ResizeObserver(update);
-    ro.observe(el);
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
+    ro?.observe(el);
     return () => {
       el.removeEventListener('scroll', update);
-      ro.disconnect();
+      ro?.disconnect();
     };
   }, [tabs]);
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
