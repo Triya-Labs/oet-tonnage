@@ -5,6 +5,7 @@ import { display, parse, unitLabel } from '@oet/tonnage-core';
 import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { t, type StringKey } from '../app/i18n';
+import { unitVars } from '../app/unitText';
 import { nextTag } from '../store/defaults';
 import { newId, selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
@@ -100,7 +101,7 @@ export function TankQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
     dialogRef.current?.querySelector<HTMLElement>('input[name="tag"]')?.focus();
   }, []);
 
-  const errors: TankQuickStartErrors = { ...validateTankQuickStart(input), ...parseErrors };
+  const errors: TankQuickStartErrors = { ...validateTankQuickStart(input, unitSystem), ...parseErrors };
   const hasErrors = Object.keys(errors).length > 0;
   const shown = (f: TankQuickStartField) => (submitted || touched.has(f) ? errors[f] : undefined);
   const touch = (f: TankQuickStartField) => setTouched((s) => (s.has(f) ? s : new Set([...s, f])));
@@ -154,7 +155,7 @@ export function TankQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
       label={t(label)}
       unit={unitLabel(quantityOf(f), unitSystem)}
       error={shown(f)}
-      {...(title && { title: t(title) })}
+      {...(title && { title: t(title, unitVars(unitSystem)) })}
     >
       {({ inputId, errorId }) => (
         <input
@@ -218,7 +219,11 @@ export function TankQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
           {lengthInput('insideDiameter', 'quickstart.tank.insideDiameter')}
           {lengthInput('shellHeight', 'quickstart.tank.shellHeight')}
           {lengthInput('courseHeight', 'quickstart.tank.courseHeight', 'quickstart.tank.courseHeightHint')}
-          <Field label={t('quickstart.tank.plateLength')} unit="mm" error={shown('plateLength')}>
+          <Field
+            label={t('quickstart.tank.plateLength')}
+            unit={unitLabel('length', unitSystem)}
+            error={shown('plateLength')}
+          >
             {({ inputId }) => (
               <select
                 id={inputId}
@@ -232,7 +237,7 @@ export function TankQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
               >
                 {TANK_PLATE_LENGTHS.map((n) => (
                   <option key={n} value={n}>
-                    {n}
+                    {display(n, 'length', unitSystem).text}
                   </option>
                 ))}
               </select>

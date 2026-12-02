@@ -168,6 +168,8 @@ describe('quick-start validation', () => {
     ]);
     // 2 × 50 mm straight flange = 100 ≥ 80.
     expect(errors.tlToTl).toContain('100');
+    // Imperial: 100 mm ÷ 25.4 = 3.937 in → 3 7/8 in at the 1/8 in step (ADR-0096).
+    expect(validateQuickStart({ ...column, tlToTl: 80 }, 'imperial').tlToTl).toContain('3 7/8 in');
   });
 
   it('refuses saddles on a vertical vessel and a skirt on a horizontal one', () => {

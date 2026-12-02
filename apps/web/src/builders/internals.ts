@@ -18,6 +18,7 @@ import {
   type UnitSystem,
 } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
+import { unitVars } from '../app/unitText';
 import {
   checkboxColumn,
   computedColumn,
@@ -285,7 +286,7 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
       id,
       field: 'id',
       header: t(spec.header),
-      ...(spec.description && { description: t(spec.description) }),
+      ...(spec.description && { description: t(spec.description, unitVars(unitSystem)) }),
       width: spec.width,
       quantity: spec.quantity,
       unitSystem,
@@ -416,7 +417,7 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
         id: 'presetId',
         field: 'kind',
         header: t('internals.col.preset'),
-        description: t('internals.col.presetDescription'),
+        description: t('internals.col.presetDescription', unitVars(unitSystem)),
         width: 190,
         options: allPresets,
         validate: (value, row) => {

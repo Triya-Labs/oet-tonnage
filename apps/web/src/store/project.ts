@@ -101,6 +101,8 @@ export interface ProjectState {
    */
   checkpoint: (doc: ProjectDoc) => void;
   renameProject: (name: string) => void;
+  /** Sets the project's display units (ADR-0096); storage stays SI. One undo step. */
+  setUnitSystem: (unitSystem: ProjectDoc['unitSystem']) => void;
   /** Adds a blank equipment (to `subCategoryId`, else the selected equipment's, else the first) and selects it. */
   addEquipment: (subCategoryId?: string) => string;
   /** Appends a complete equipment (the quick-start dialog), selects it and opens its Elements tab. */
@@ -209,6 +211,9 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
       const trimmed = name.trim();
       if (trimmed === '') return;
       edit((doc) => (doc.name === trimmed ? doc : { ...doc, name: trimmed }), 'project:name');
+    },
+    setUnitSystem: (unitSystem) => {
+      edit((doc) => (doc.unitSystem === unitSystem ? doc : { ...doc, unitSystem }), 'project:units');
     },
     addEquipment: (subCategoryId) => {
       const id = deps.newId();

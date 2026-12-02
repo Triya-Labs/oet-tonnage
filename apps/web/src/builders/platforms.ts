@@ -12,6 +12,7 @@ import {
   type UnitSystem,
 } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
+import { unitVars } from '../app/unitText';
 import {
   computedColumn,
   quantityColumn,
@@ -122,7 +123,7 @@ export function platformColumns(o: PlatformColumnsOptions): Column<Row>[] {
       id,
       field: 'id',
       header: t(spec.header),
-      description: t(spec.description),
+      description: t(spec.description, unitVars(unitSystem)),
       width: spec.width,
       quantity: spec.quantity,
       unitSystem,
@@ -187,7 +188,7 @@ export function platformColumns(o: PlatformColumnsOptions): Column<Row>[] {
         id: 'presetId',
         field: 'id',
         header: t('platforms.col.preset'),
-        description: t('platforms.col.presetDescription'),
+        description: t('platforms.col.presetDescription', unitVars(unitSystem)),
         width: 220,
         options: o.gratings.map((k) => ({ value: k, label: k })),
         required: true,

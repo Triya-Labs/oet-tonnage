@@ -6,6 +6,7 @@ import { display, parse, unitLabel, type Quantity } from '@oet/tonnage-core';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { t, type StringKey } from '../app/i18n';
+import { unitVars } from '../app/unitText';
 import { tf } from '../components/table/text';
 import { nextTag } from '../store/defaults';
 import { useEvaluationStore } from '../store/evaluation';
@@ -120,7 +121,7 @@ export function SiloQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
   const activeParseErrors = Object.fromEntries(
     Object.entries(parseErrors).filter(([f]) => cone || (f !== 'hopperAngleDeg' && f !== 'outletDiameter')),
   );
-  const errors: SiloQuickStartErrors = { ...validateSiloQuickStart(input), ...activeParseErrors };
+  const errors: SiloQuickStartErrors = { ...validateSiloQuickStart(input, unitSystem), ...activeParseErrors };
   const hasErrors = Object.keys(errors).length > 0;
   const shown = (f: SiloQuickStartField) => (submitted || touched.has(f) ? errors[f] : undefined);
   const touch = (f: SiloQuickStartField) => setTouched((s) => (s.has(f) ? s : new Set([...s, f])));
@@ -192,7 +193,7 @@ export function SiloQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
       label={t(label)}
       unit={unitLabel(UNIT_FIELDS[f], unitSystem)}
       error={disabled ? undefined : shown(f)}
-      {...(title && { title: t(title) })}
+      {...(title && { title: t(title, unitVars(unitSystem)) })}
     >
       {({ inputId, errorId }) => (
         <input
@@ -210,7 +211,12 @@ export function SiloQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
     </Field>
   );
   const plainInput = (f: PlainField, label: StringKey, unit: string, title: StringKey, disabled = false) => (
-    <Field label={t(label)} unit={unit} title={t(title)} error={disabled ? undefined : shown(f)}>
+    <Field
+      label={t(label)}
+      unit={unit}
+      title={t(title, unitVars(unitSystem))}
+      error={disabled ? undefined : shown(f)}
+    >
       {({ inputId, errorId }) => (
         <input
           id={inputId}

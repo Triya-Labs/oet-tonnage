@@ -16,6 +16,8 @@ import {
   type UnitSystem,
 } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
+import { localizeLabel } from '../app/lineLabel';
+import { unitVars } from '../app/unitText';
 import {
   computedColumn,
   quantityColumn,
@@ -218,7 +220,7 @@ export function liquidColumns(o: LiquidColumnsOptions): Column<LiquidRow>[] {
     id: 'levelMm',
     field: 'levelMm',
     header: t('liquids.col.level'),
-    description: t('liquids.col.levelDescription'),
+    description: t('liquids.col.levelDescription', unitVars(unitSystem)),
     width: 96,
     quantity: 'length',
     unitSystem,
@@ -483,7 +485,13 @@ export function displacerColumns(o: {
 }): Column<DisplacerRow>[] {
   const opts = o.rounding ? { rounding: o.rounding } : {};
   return [
-    { id: 'label', header: t('liquids.col.item'), kind: 'text', width: 320, get: (r) => r.label },
+    {
+      id: 'label',
+      header: t('liquids.col.item'),
+      kind: 'text',
+      width: 320,
+      get: (r) => localizeLabel(r.label, o.unitSystem, o.rounding),
+    },
     { id: 'source', header: t('liquids.col.section'), kind: 'text', width: 110, get: (r) => r.source },
     {
       id: 'shop',

@@ -31,8 +31,10 @@ import {
   type RoundingTable,
   type TemaLetters,
   type UnitSystem,
+  unitLabel,
 } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
+import { unitVars } from '../app/unitText';
 import {
   checkboxColumn,
   computedColumn,
@@ -231,7 +233,7 @@ function requiredLength<R extends { id: string }>(
     id: spec.id,
     field: 'id' as never, // placeholder; get/set replaced below
     header: t(spec.header),
-    ...(spec.description && { description: t(spec.description) }),
+    ...(spec.description && { description: t(spec.description, unitVars(o.unitSystem)) }),
     width: spec.width,
     quantity: spec.quantity,
     unitSystem: o.unitSystem,
@@ -268,7 +270,7 @@ function optionalLength<R extends { id: string }>(
     id: spec.id,
     field: 'id' as never,
     header: t(spec.header),
-    ...(spec.description && { description: t(spec.description) }),
+    ...(spec.description && { description: t(spec.description, unitVars(o.unitSystem)) }),
     width: spec.width,
     quantity: spec.quantity,
     unitSystem: o.unitSystem,
@@ -352,8 +354,9 @@ export const LAYOUT_OPTIONS: readonly SelectOption[] = [30, 45, 60, 90].map((deg
   aliases: [`${deg}`, `${deg}°`],
 }));
 
-const WALL_BASIS_OPTIONS: readonly SelectOption[] = [
-  { value: 'mm', label: 'mm', aliases: ['metric'] },
+/** The stored basis `mm` is a thickness; it is labelled in the project's thickness unit (ADR-0096). */
+const wallBasisOptions = (unitSystem: UnitSystem): readonly SelectOption[] => [
+  { value: 'mm', label: unitLabel('thickness', unitSystem), aliases: ['mm', 'in', 'metric', 'thickness'] },
   { value: 'BWG', label: 'BWG', aliases: ['gauge', 'bwg'] },
 ];
 
@@ -422,9 +425,9 @@ export function tubesColumns(o: TubesColumnsOptions): Column<TubesRow>[] {
     id: 'wallBasis',
     field: 'wallBasis',
     header: t('exchanger.col.wallBasis'),
-    description: t('exchanger.col.wallBasisHelp'),
+    description: t('exchanger.col.wallBasisHelp', unitVars(o.unitSystem)),
     width: 84,
-    options: WALL_BASIS_OPTIONS,
+    options: wallBasisOptions(o.unitSystem),
     required: true,
   });
   const length = {

@@ -19,6 +19,7 @@ import {
   type WeightTriple,
 } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
+import { localizeLabel } from '../app/lineLabel';
 import type { Cell, NumberCell, TextCell } from './xlsx/writer';
 
 export interface ReportContext {
@@ -168,7 +169,7 @@ export function liquidsTable(rep: EquipmentReport, ctx: ReportContext): ReportTa
     ],
     numeric: [2, 3],
     rows: rep.liquids.map((l) => [
-      l.label,
+      localizeLabel(l.label, ctx.system, ctx.rounding),
       bucketCode(l.buckets),
       num(l.volumeM3, 'volume', ctx),
       num(l.kg, 'itemMass', ctx),
@@ -191,7 +192,7 @@ export function bomTables(rep: EquipmentReport, ctx: ReportContext): ReportTable
     numeric: [2, 3, 4],
     rows: [
       ...s.lines.map((l) => [
-        l.label,
+        localizeLabel(l.label, ctx.system, ctx.rounding),
         bucketCode(l.buckets),
         num(l.finishedKg, 'itemMass', ctx),
         num(l.orderedKg ?? l.finishedKg, 'itemMass', ctx),
@@ -234,7 +235,7 @@ export function flatBomTable(rep: EquipmentReport, ctx: ReportContext, withTag =
         ...(withTag ? [rep.header.tag] : []),
         sectionText(s.id),
         l.id,
-        l.label,
+        localizeLabel(l.label, ctx.system, ctx.rounding),
         l.category,
         bucketCode(l.buckets),
         num(l.finishedKg, 'itemMass', ctx),

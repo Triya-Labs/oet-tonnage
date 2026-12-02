@@ -55,8 +55,13 @@ export function InternalsTab({
     [env, doc.scoped.parts, doc.scoped.packs],
   );
   const lines = useMemo(
-    () => linesBySource((result?.lines ?? []).filter((l) => l.source === 'internals')),
-    [result],
+    () =>
+      linesBySource(
+        (result?.lines ?? []).filter((l) => l.source === 'internals'),
+        doc.unitSystem,
+        doc.settings.rounding,
+      ),
+    [result, doc.unitSystem, doc.settings.rounding],
   );
   const kernel = useMemo(() => internalDiagnostics(result?.diagnostics ?? [], items), [result, items]);
   const columns = useMemo(

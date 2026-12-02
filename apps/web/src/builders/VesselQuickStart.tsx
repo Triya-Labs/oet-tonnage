@@ -6,6 +6,7 @@ import { display, parse, unitLabel, type HeadType, type UnitSystem } from '@oet/
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { t, type StringKey } from '../app/i18n';
+import { unitVars } from '../app/unitText';
 import { tf } from '../components/table/text';
 import { nextTag } from '../store/defaults';
 import { useEvaluationStore } from '../store/evaluation';
@@ -123,7 +124,7 @@ export function VesselQuickStart({
     dialogRef.current?.querySelector<HTMLElement>('input[name="tag"]')?.focus();
   }, []);
 
-  const errors: QuickStartErrors = { ...validateQuickStart(input), ...parseErrors };
+  const errors: QuickStartErrors = { ...validateQuickStart(input, unitSystem), ...parseErrors };
   const hasErrors = Object.keys(errors).length > 0;
   // Errors show once the field was edited, or after a Create attempt.
   const shown = (f: QuickStartField) => (submitted || touched.has(f) ? errors[f] : undefined);
@@ -194,7 +195,7 @@ export function VesselQuickStart({
     <Field
       label={t(label)}
       unit={quantityOf(f) === 'length' ? lengthUnit : thicknessUnit}
-      {...(title && { title: t(title) })}
+      {...(title && { title: t(title, unitVars(unitSystem)) })}
       error={shown(f)}
     >
       {({ inputId, errorId }) => (

@@ -3,6 +3,7 @@
 // dialog; `DiffTables.tsx` renders them.
 import type { Bucket, CostDiff, EquipmentDiff, ProjectCostDiff } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
+import { localizeLabel } from '../app/lineLabel';
 import { computedColumn, type Column } from '../components/table';
 import { WEIGHT_KINDS } from '../workbench/weights';
 import { item, mass, money, signed, signedMoney, type Fmt } from './format';
@@ -105,7 +106,7 @@ export function lineColumns(f: Fmt): Column<LineRow>[] {
         id: 'line',
         header: t('rev.col.line'),
         width: 220,
-        get: (r) => r.label,
+        get: (r) => localizeLabel(r.label, f.system, f.rounding),
         basis: () => undefined,
       }),
     ),

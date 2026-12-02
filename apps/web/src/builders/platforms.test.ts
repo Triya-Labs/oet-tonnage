@@ -50,7 +50,7 @@ describe('platform columns', () => {
     expect(withLadder.ladder).toEqual({ kgPerM: 0, height: 6000 });
     // Rate 0 weighs nothing: flagged until entered.
     expect(validateCell(cols()('ladderRate'), withLadder, [])).toBe(
-      'Enter the ladder kg/m; 0 weighs nothing.',
+      'Enter the ladder weight per length; 0 weighs nothing.',
     );
     const rated = cols()('ladderRate').set!(withLadder, 12.5);
     expect(validateCell(cols()('ladderRate'), rated, [])).toBeUndefined();

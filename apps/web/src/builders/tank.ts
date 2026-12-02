@@ -26,6 +26,7 @@ import {
   type UnitSystem,
 } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
+import { unitVars } from '../app/unitText';
 import {
   checkboxColumn,
   computedColumn,
@@ -138,10 +139,12 @@ function lengthColumn<R extends { id: string }>(
     header: StringKey;
     description?: StringKey;
     width: number;
-    quantity: 'length' | 'thickness';
+    quantity: 'length' | 'thickness' | 'linearMass';
     get: (row: R) => number | null;
     set: (row: R, value: number | undefined) => R;
     required?: boolean;
+    /** Optional value that may be 0 (a rate: kg/m). */
+    allowZero?: boolean;
     unused?: (row: R) => string | undefined;
     kernel?: (row: R) => string | undefined;
     aliases?: readonly string[];
@@ -151,7 +154,7 @@ function lengthColumn<R extends { id: string }>(
     id: spec.id,
     field: 'id' as never,
     header: t(spec.header),
-    ...(spec.description && { description: t(spec.description) }),
+    ...(spec.description && { description: t(spec.description, unitVars(o.unitSystem)) }),
     width: spec.width,
     quantity: spec.quantity,
     unitSystem: o.unitSystem,
@@ -163,7 +166,8 @@ function lengthColumn<R extends { id: string }>(
       } else if (value !== null) {
         const unused = spec.unused?.(row);
         if (unused) return unused;
-        if (typeof value === 'number' && !(value > 0)) return t('quickstart.error.positive');
+        if (typeof value === 'number' && (spec.allowZero ? value < 0 : !(value > 0)))
+          return t(spec.allowZero ? 'tank.error.notNegative' : 'quickstart.error.positive');
       }
       return spec.kernel?.(row);
     },
@@ -1456,11 +1460,12 @@ export function stairsColumns(o: StairsColumnsOptions): Column<StairsRow>[] {
       }),
     ),
     gated(
-      plainColumn<StairsRow>({
+      lengthColumn<StairsRow>(o, {
         id: 'kgPerM',
         header: 'tank.col.kgPerM',
         description: 'tank.col.stairsKgPerMHelp',
-        unit: 'kg/m',
+        quantity: 'linearMass',
+        allowZero: true,
         width: 84,
         get: (r) => r.kgPerM ?? null,
         set: (r, v) => (v !== undefined ? { ...r, kgPerM: v } : without(r, 'kgPerM')),
@@ -1468,11 +1473,12 @@ export function stairsColumns(o: StairsColumnsOptions): Column<StairsRow>[] {
       }),
     ),
     gated(
-      plainColumn<StairsRow>({
+      lengthColumn<StairsRow>(o, {
         id: 'handrailKgPerM',
         header: 'tank.col.handrail',
         description: 'tank.col.handrailHelp',
-        unit: 'kg/m',
+        quantity: 'linearMass',
+        allowZero: true,
         width: 90,
         get: (r) => r.handrailKgPerM ?? null,
         set: (r, v) => (v !== undefined ? { ...r, handrailKgPerM: v } : without(r, 'handrailKgPerM')),
@@ -1554,15 +1560,15 @@ export function handrailColumns(
       }),
     },
     {
-      ...decimalColumn<HandrailRow>({
+      ...quantityColumn<HandrailRow>({
         id: 'kgPerM',
+        field: 'kgPerM',
         header: t('tank.col.kgPerM'),
-        unit: 'kg/m',
         description: t('tank.col.handrailDefaultHelp'),
         width: 90,
-        min: 0,
-        get: (r) => r.kgPerM ?? null,
-        set: (r, v) => (typeof v === 'number' ? { ...r, kgPerM: v } : without(r, 'kgPerM')),
+        quantity: 'linearMass',
+        unitSystem: o.unitSystem,
+        ...roundingOpt(o),
         validate: (value, row) =>
           !row.fitted
             ? value !== null
@@ -1570,7 +1576,12 @@ export function handrailColumns(
               : undefined
             : o.kernel.get('roofHandrail.kgPerM'),
       }),
-      format: (v) => (typeof v === 'number' ? String(v) : t('tank.handrailDefault')),
+      get: (r) => r.kgPerM ?? null,
+      set: (r, v) => (typeof v === 'number' ? { ...r, kgPerM: v } : without(r, 'kgPerM')),
+      format: (v) =>
+        typeof v === 'number'
+          ? display(v, 'linearMass', o.unitSystem, roundingOpt(o)).text
+          : t('tank.handrailDefault'),
     },
     weightColumn<HandrailRow>(o),
   ];

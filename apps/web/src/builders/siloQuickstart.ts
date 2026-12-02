@@ -3,8 +3,16 @@
 // in the tabs. Inputs only: the kernel weighs. There are no public steel-silo rules to take defaults from, so the
 // bulk density, hopper angle, fill and the support proportions are product choices recorded in ADR-0084 and open for
 // review (issue #144 "Review: silo quick-start defaults").
-import type { Element, Equipment, LiquidSpec, PartInstance, SupportItem } from '@oet/tonnage-core';
+import type {
+  Element,
+  Equipment,
+  LiquidSpec,
+  PartInstance,
+  SupportItem,
+  UnitSystem,
+} from '@oet/tonnage-core';
 import { t } from '../app/i18n';
+import { lengthText } from '../app/unitText';
 import { tf } from '../components/table/text';
 import { createEquipment } from '../store/defaults';
 
@@ -102,7 +110,10 @@ export function defaultSiloQuickStart(tag = ''): SiloQuickStartInput {
 }
 
 /** Field → message for every value that cannot build a silo; `{}` when the form can be created. */
-export function validateSiloQuickStart(input: SiloQuickStartInput): SiloQuickStartErrors {
+export function validateSiloQuickStart(
+  input: SiloQuickStartInput,
+  unitSystem: UnitSystem = 'metric',
+): SiloQuickStartErrors {
   const errors: SiloQuickStartErrors = {};
   const positive = (field: SiloQuickStartField, v: number) => {
     if (!(Number.isFinite(v) && v > 0)) errors[field] = t('quickstart.error.positive');
@@ -127,14 +138,16 @@ export function validateSiloQuickStart(input: SiloQuickStartInput): SiloQuickSta
       errors.insideDiameter === undefined &&
       !(input.outletDiameter < input.insideDiameter)
     )
-      errors.outletDiameter = tf('template.silo.error.outlet', { max: input.insideDiameter });
+      errors.outletDiameter = tf('template.silo.error.outlet', {
+        max: lengthText(input.insideDiameter, unitSystem),
+      });
   }
   if (
     input.roof === 'cone' &&
     errors.insideDiameter === undefined &&
     !(input.insideDiameter > SILO_ROOF_OPENING_MM)
   )
-    errors.roof = tf('template.silo.error.coneRoof', { min: SILO_ROOF_OPENING_MM });
+    errors.roof = tf('template.silo.error.coneRoof', { min: lengthText(SILO_ROOF_OPENING_MM, unitSystem) });
   if (!SILO_BOTTOMS.includes(input.bottom)) errors.bottom = t('quickstart.error.positive');
   if (!SILO_ROOFS.includes(input.roof)) errors.roof = t('quickstart.error.positive');
   if (!SILO_SUPPORTS.includes(input.support)) errors.support = t('quickstart.error.support');

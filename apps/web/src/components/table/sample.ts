@@ -4,6 +4,7 @@
 
 import { display, type UnitSystem } from '@oet/tonnage-core';
 import { t } from '../../app/i18n';
+import { unitVars } from '../../app/unitText';
 import {
   checkboxColumn,
   computedColumn,
@@ -110,7 +111,7 @@ export function sampleColumns(unitSystem: UnitSystem = 'metric'): Column<SampleN
       id: 'projection',
       field: 'projection',
       header: t('lab.col.projection'),
-      description: t('lab.col.projectionDescription'),
+      description: t('lab.col.projectionDescription', unitVars(unitSystem)),
       width: 104,
       quantity: 'length',
       unitSystem,

@@ -22,6 +22,7 @@ import {
 } from '@oet/tonnage-core';
 import type { DatasetIndex } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
+import { unitVars } from '../app/unitText';
 import {
   computedColumn,
   integerColumn,
@@ -277,7 +278,7 @@ export function pipingColumns(o: PipingColumnsOptions): Column<PipingItem>[] {
       id: field,
       field: 'nps' as never,
       header: t(header),
-      description: t(help),
+      description: t(help, unitVars(unitSystem)),
       width,
       quantity,
       unitSystem,

@@ -6,6 +6,7 @@ import { display, parse, unitLabel, type Quantity } from '@oet/tonnage-core';
 import { useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { t, type StringKey } from '../app/i18n';
+import { unitVars } from '../app/unitText';
 import { nextTag } from '../store/defaults';
 import { newId, selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
@@ -122,7 +123,7 @@ export function HairpinQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
       label={t(label)}
       {...(isQuantity(f) && { unit: unitLabel(QUANTITY[f], unitSystem) })}
       error={shown(f)}
-      {...(title && { title: t(title) })}
+      {...(title && { title: t(title, unitVars(unitSystem)) })}
     >
       {({ inputId, errorId }) => (
         <input

@@ -92,7 +92,7 @@ export const nozzleTabStrings = {
     'Number of complete sets of this part (a saddle set already has its saddles).',
   'supports.col.inputs': 'Inputs',
   'supports.col.inputsDescription':
-    'Only the values that differ from the part defaults, as name=value pairs separated by semicolons, in mm, count or degrees: n_saddles=2; arc=150. Hover the weight for the part inputs.',
+    'Only the values that differ from the part defaults, as name=value pairs separated by semicolons, in the units of the part inputs (mm, kg, count or degrees, whatever the unit system): n_saddles=2; arc=150. Hover the weight for the part inputs.',
   'supports.col.element': 'On element',
   'supports.col.elementDescription':
     'The element whose diameter and thickness the part reads. Empty uses the first shell.',

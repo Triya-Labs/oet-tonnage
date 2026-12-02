@@ -92,10 +92,10 @@ export const exchangerStrings = {
   'exchanger.col.od': 'Tube OD',
   'exchanger.col.odHelp': 'Outside diameter of a tube.',
   'exchanger.col.wall': 'Wall',
-  'exchanger.col.wallHelp': 'Wall thickness in mm, or the BWG gauge number when the basis is BWG.',
+  'exchanger.col.wallHelp': 'Wall thickness in {len}, or the BWG gauge number when the basis is BWG.',
   'exchanger.col.wallBasis': 'Basis',
   'exchanger.col.wallBasisHelp':
-    'mm: the wall is a thickness. BWG: the wall is a gauge number (from the tube dataset).',
+    'Thickness: the wall is a thickness in {len}. BWG: the wall is a gauge number (from the tube dataset).',
   'exchanger.col.length': 'Tube length',
   'exchanger.col.lengthHelp':
     'Straight tube length between the tubesheets’ outer faces; for U-tubes the straight leg length.',

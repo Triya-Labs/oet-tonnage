@@ -4,7 +4,8 @@ export const strings = {
   'template.hairpin.hint':
     'One hairpin built from pipe: an inner pipe (tube side) with a return bend inside an outer pipe (shell side, the annulus) closed at each end, plus annulus nozzles and a crossover. Everything lands on the Piping/coils tab and stays editable there.',
   'template.hairpin.legLength': 'Leg length',
-  'template.hairpin.legLengthHint': 'Outer pipe length of one leg; the inner pipe runs 150 mm past each end.',
+  'template.hairpin.legLengthHint':
+    'Outer pipe length of one leg; the inner pipe runs {mm150} past each end.',
   'template.hairpin.innerNps': 'Inner pipe NPS',
   'template.hairpin.innerSchedule': 'Inner schedule',
   'template.hairpin.outerNps': 'Outer pipe NPS',
