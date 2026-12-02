@@ -74,10 +74,18 @@ export const sectionStrings = {
 
   'sketch.insulation': 'Insulation ({kind}), {t} {unit}',
   'insulation.label': 'Insulation',
+  'insulation.emptyTank': 'No insulation. Add a layer (Ctrl+Enter), or leave the tank bare.',
   'insulation.empty': 'No insulation. Add a layer (Ctrl+Enter), or leave the vessel bare.',
   'insulation.col.applies': 'Applies to',
   'insulation.col.appliesHelp':
     'Elements covered: Shell 2, 1-3, shell, heads. Whole body = every element except skirts and girth flanges.',
+  'insulation.col.surfaces': 'Covers',
+  'insulation.col.surfacesHelp':
+    'The tank surfaces the layer covers: shell and roof (the default), the shell only, or the roof only. The bottom is never insulated.',
+  'insulation.surfaces.both': 'Shell and roof',
+  'insulation.surfaces.shell': 'Shell only',
+  'insulation.surfaces.roof': 'Roof only',
+  'lining.tank': 'A tank has no lining table; the lining weights are for vessels and exchangers.',
   'insulation.col.kind': 'Type',
   'insulation.col.kindHelp': 'Hot (heat conservation) or cold (cold-service) insulation.',
   'insulation.kind.hot': 'Hot',

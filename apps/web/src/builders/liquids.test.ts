@@ -8,6 +8,7 @@ import {
   displacerRows,
   hydrotestColumns,
   hydrotestDiagnostics,
+  levelRangeText,
   liquidColumns,
   liquidDiagnostics,
   liquidLines,
@@ -276,5 +277,31 @@ describe('hydrotest row', () => {
     const col = h({ kernel: m })('levelMm');
     const row = { ...base, siteFill: 'level' as const };
     expect(validateCell(col, row, [row])).toBe('no level');
+  });
+});
+
+describe('level range hint (ADR-0075)', () => {
+  it('a vessel states its range only', () => {
+    expect(levelRangeText(comp, 'metric')).toMatch(/^Valid level 0 to 1000 mm, from the bottom tangent line/);
+    expect(levelRangeText(comp, 'metric')).not.toMatch(/roof|Full is/);
+  });
+
+  it('a tank adds where stated levels end in the roof space and what full is', () => {
+    // Shell 12 000, cone rise 625: levels to 12 625 count the roof space; full is the shell top.
+    const tank: Compartment = {
+      ...comp,
+      levelRangeMm: { min: 0, max: 12000 },
+      maxLevelMm: 12625,
+      fullLevelMm: 12000,
+    };
+    const text = levelRangeText(tank, 'metric');
+    expect(text).toMatch(/Valid level 0 to 12000 mm/);
+    expect(text).toMatch(/up to 12625 mm counts the roof space/);
+    expect(text).toMatch(/Full is the top of the shell, 12000 mm\./);
+  });
+
+  it('a compartment whose max equals its range adds nothing about a roof; no compartment says so', () => {
+    expect(levelRangeText({ ...comp, maxLevelMm: 1000 }, 'metric')).not.toMatch(/roof space/);
+    expect(levelRangeText(undefined, 'metric')).toMatch(/no volume model/);
   });
 });

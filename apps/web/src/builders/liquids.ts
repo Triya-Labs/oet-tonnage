@@ -156,6 +156,34 @@ export function scopeOptions(elements: readonly Element[]): SelectOption[] {
   ];
 }
 
+/**
+ * The valid-level hint of a compartment: `Valid level 0 to 12 000 mm …`; a compartment that accepts levels above
+ * its range (`maxLevelMm`, a tank's roof space, ADR-0075) adds where they end, and one with a `fullLevelMm` says
+ * what a full fill reaches. Levels come from the kernel; nothing is computed here.
+ */
+export function levelRangeText(
+  c: Compartment | undefined,
+  unitSystem: UnitSystem,
+  rounding?: RoundingTable,
+): string {
+  if (!c) return t('liquids.noCompartment');
+  const opts = rounding ? { rounding } : {};
+  const len = (mm: number) => display(mm, 'length', unitSystem, opts).text;
+  const unit = unitLabel('length', unitSystem);
+  const range = tf('liquids.levelRange', {
+    min: len(c.levelRangeMm.min),
+    max: len(c.levelRangeMm.max),
+    unit,
+  });
+  const roof =
+    c.maxLevelMm !== undefined && c.maxLevelMm > c.levelRangeMm.max
+      ? ` ${tf('liquids.levelRoof', { max: len(c.maxLevelMm), unit })}`
+      : '';
+  const full =
+    c.fullLevelMm !== undefined ? ` ${tf('liquids.levelFull', { level: len(c.fullLevelMm), unit })}` : '';
+  return range + roof + full;
+}
+
 export interface LiquidColumnsOptions {
   unitSystem: UnitSystem;
   rounding?: RoundingTable | undefined;
@@ -180,16 +208,8 @@ export function liquidColumns(o: LiquidColumnsOptions): Column<LiquidRow>[] {
   const kernel = (row: LiquidRow, _rows: readonly LiquidRow[], field: string) =>
     o.kernel.get(row.id)?.get(field);
   const scopeOf = (row: LiquidRow) => row.elementId ?? WHOLE;
-  const rangeText = (row: LiquidRow): string => {
-    const c = o.compartment(scopeOf(row), row.side);
-    return c
-      ? tf('liquids.levelRange', {
-          min: display(c.levelRangeMm.min, 'length', unitSystem, opts).text,
-          max: display(c.levelRangeMm.max, 'length', unitSystem, opts).text,
-          unit: unitLabel('length', unitSystem),
-        })
-      : t('liquids.noCompartment');
-  };
+  const rangeText = (row: LiquidRow): string =>
+    levelRangeText(o.compartment(scopeOf(row), row.side), unitSystem, rounding);
 
   const level = quantityColumn<LiquidRow>({
     id: 'levelMm',

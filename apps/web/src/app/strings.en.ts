@@ -142,6 +142,9 @@ export const en = {
   'liquids.scopeElement': 'Element {n}: {type}',
   'liquids.levelRange':
     'Valid level {min} to {max} {unit}, from the bottom tangent line (vertical) or the bottom of the inside diameter (horizontal).',
+  'liquids.levelRoof':
+    'A stated level up to {max} {unit} counts the roof space; a percentage spans the range above.',
+  'liquids.levelFull': 'Full is the top of the shell, {level} {unit}.',
   'liquids.noCompartment': 'This body has no volume model yet, so levels cannot be checked.',
   'liquids.col.scope': 'Where',
   'liquids.col.scopeDescription':
