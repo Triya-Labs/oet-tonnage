@@ -3,7 +3,8 @@
 // the bottom head, an agitator nozzle on the top head and two loose weights for the agitator and its drive. Inputs only:
 // the kernel weighs (KERNEL §16.12, ADR-0085). Defaults the PRD does not state are product choices recorded in
 // ADR-0086 and open for review (issue "Review: jacketed reactor quick-start defaults"). Agitator and drive masses and a
-// dimple/limpet kg/m² have no dataset: they are user entries, never typed defaults.
+// limpet kg/m² have no dataset: they are user entries, never typed defaults. A dimple jacket without a kg/m² is weighed
+// by the kernel from the preset.dimple sheet thickness (ADR-0097).
 import type {
   AttachmentItem,
   Equipment,
@@ -43,7 +44,7 @@ export interface ReactorQuickStartInput {
   jacketGap: number;
   /** Conventional jacket wall. */
   jacketThickness: number;
-  /** Dimple/limpet: mass per covered area, kg/m² (no dataset: entered). */
+  /** Dimple/limpet: mass per covered area, kg/m² (entered; dimple 0 → the kernel's preset.dimple sheet, ADR-0097). */
   jacketKgPerM2: number;
   /** Agitator nozzle NPS on the top head. */
   agitatorNps: number;
@@ -112,7 +113,8 @@ export function validateReactorQuickStart(input: ReactorQuickStartInput): Reacto
       positive('jacketThickness', input.jacketThickness);
     } else {
       notNegative('jacketGap', input.jacketGap);
-      positive('jacketKgPerM2', input.jacketKgPerM2);
+      if (input.jacket === 'limpet') positive('jacketKgPerM2', input.jacketKgPerM2);
+      else notNegative('jacketKgPerM2', input.jacketKgPerM2);
     }
     // The jacket covers the bottom head, which must be dished (KERNEL §16.12).
     if (input.headType === 'head-flat') errors.headType = t('template.reactor.error.flatHead');
@@ -131,7 +133,7 @@ export function reactorJacket(input: ReactorQuickStartInput, id: string): Vessel
     return { ...common, gap: input.jacketGap, thickness: input.jacketThickness };
   return {
     ...common,
-    kgPerM2: input.jacketKgPerM2,
+    ...(input.jacket === 'limpet' || input.jacketKgPerM2 > 0 ? { kgPerM2: input.jacketKgPerM2 } : {}),
     ...(input.jacketGap > 0 ? { gap: input.jacketGap } : {}),
   };
 }

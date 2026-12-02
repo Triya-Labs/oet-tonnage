@@ -19,9 +19,14 @@ import type { ProjectSettings } from '../model/settings';
 import type { BuilderContext, BuiltItem } from './builders';
 import { ELEMENT_TYPE_NAMES, elementDiameters, elementHeadGeometry, headBlankFromDatasets } from './elements';
 import { bodyLayout } from './layout';
+import { rateOrPreset } from './platforms';
 
 const PI = Math.PI;
 const EPS_MM = 1e-6;
+
+/** `preset.dimple` row whose sheet thickness weighs a dimple jacket with no kg/m² and no thickness (ADR-0097):
+ * the gauge every dimple jacket maker in oet-datasets preset.dimple 1.0.0 offers. */
+export const DEFAULT_DIMPLE_PRESET = 'DIMPLE JACKET 14 GA';
 
 /** Display names of jacket kinds, for line labels. */
 export const JACKET_KIND_NAMES: Readonly<Record<VesselJacket['kind'], string>> = Object.freeze({
@@ -138,10 +143,10 @@ export function vesselJacketGeometry(
       return fail('jacket.dimension-missing', `The ${name} needs a wall thickness.`, 'thickness');
     if (!(jacket.gap !== undefined && jacket.gap > 0))
       return fail('jacket.dimension-missing', `The ${name} needs an annular gap.`, 'gap');
-  } else if (jacket.kgPerM2 === undefined) {
+  } else if (jacket.kind === 'limpet' && jacket.kgPerM2 === undefined) {
     return fail(
       'jacket.rate-missing',
-      `The ${name} is weighed by mass per area: enter its kg/m² (from the jacket supplier; no dataset yet).`,
+      `The ${name} is weighed by mass per area: enter its kg/m² (from the jacket supplier; no dataset).`,
       'kgPerM2',
     );
   }
@@ -305,7 +310,9 @@ const SITE_ONLY: BucketOverride = { fabrication: false, empty: false, operating:
  * Jacket lines of a vessel body (KERNEL §16.12, ADR-0085), in jacket order:
  * - `<jacketId>:jacket` (category `pressure`, source `elements`): conventional `:shell` cylinder (Dj ID, t, L),
  *   `:head` solid volume (jacket head, blank from `heads.blank`), `:closure-top` / `:closure-bottom` annulus; dimple /
- *   limpet `:area` area(A, kg/m²). Material `materialSpecId`, else the plate form-default.
+ *   limpet `:area` area(A, kg/m²); a dimple without kg/m² `:area` solid volume A × t (t = `thickness` ??
+ *   `preset.dimple` row `presetId ?? DEFAULT_DIMPLE_PRESET` tMm, ADR-0097). Material `materialSpecId`, else the plate
+ *   form-default.
  * - `<jacketId>:jacket:fluid` (category `liquid`, operating only): volume × `fluidDensity`, the jacket full.
  * - `<jacketId>:jacket:test-water:shop|site` (category `test-water`, each kept to its own hydrotest bucket): volume ×
  *   the test water density, the shop line only when `hydrotest.shopFill` is `full`; none when `testFill` is `none`
@@ -369,15 +376,38 @@ export function jacketItems(ctx: BuilderContext): { items: BuiltItem[]; diagnost
           ...material,
         });
     } else {
-      primitives.push({
-        id: `${lineId}:area`,
-        kind: 'area',
-        params: { areaM2: g.coveredAreaM2, kgPerM2: j.kgPerM2! },
-        qty: 1,
-        form: 'plate',
-        note: `${JACKET_KIND_NAMES[j.kind]} jacket over the covered outside area (${fmtDim(g.band.from)} … ${fmtDim(g.band.to)} mm${j.bottomHead ? ' + bottom head' : ''})`,
-        ...material,
-      });
+      const over = `over the covered outside area (${fmtDim(g.band.from)} … ${fmtDim(g.band.to)} mm${j.bottomHead ? ' + bottom head' : ''})`;
+      if (j.kgPerM2 !== undefined) {
+        primitives.push({
+          id: `${lineId}:area`,
+          kind: 'area',
+          params: { areaM2: g.coveredAreaM2, kgPerM2: j.kgPerM2 },
+          qty: 1,
+          form: 'plate',
+          note: `${JACKET_KIND_NAMES[j.kind]} jacket ${over}`,
+          ...material,
+        });
+      } else {
+        // Dimple by sheet thickness (ADR-0097): solid A × t of the jacket material, t entered or preset.dimple tMm.
+        const t = rateOrPreset(
+          j.thickness,
+          ctx.datasets,
+          { group: 'dimple', key: j.presetId ?? DEFAULT_DIMPLE_PRESET, column: 'tMm' },
+          { sourceId: j.id, path: `${path}.${j.thickness === undefined ? 'presetId' : 'thickness'}` },
+          diagnostics,
+        );
+        if (!t) return;
+        primitives.push({
+          id: `${lineId}:area`,
+          kind: 'volume',
+          params: { volumeM3: g.coveredAreaM2 * (t.value / 1000), areaM2: g.coveredAreaM2 },
+          qty: 1,
+          form: 'plate',
+          note: `${JACKET_KIND_NAMES[j.kind]} jacket sheet ${fmtSig(g.coveredAreaM2)} m² × t ${fmtSig(t.value)} mm ${over} (flat sheet, approx.)`,
+          ...material,
+        });
+        if (t.provenance) provenance[`${lineId}:area`] = [t.provenance];
+      }
     }
     const line: LineItem = {
       id: lineId,

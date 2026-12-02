@@ -6,7 +6,7 @@ export const strings = {
   'template.reactor.service': 'Jacketed reactor',
   'template.reactor.jacket': 'Jacket',
   'template.reactor.jacketTitle':
-    'Conventional: a jacket shell and head round the vessel. Dimple or limpet: weighed by mass per area. A geometric half-pipe coil goes on the Piping/coils tab instead.',
+    'Conventional: a jacket shell and head round the vessel. Dimple: covered area × sheet thickness (14 gauge from the dimple dataset unless you enter a mass per area). Limpet: weighed by mass per area. A geometric half-pipe coil goes on the Piping/coils tab instead.',
   'template.reactor.jacketHeight': 'Jacket top',
   'template.reactor.jacketHeightTitle':
     'Top of the jacket above the bottom tangent line; the jacket covers the bottom head and the shell up to here.',
@@ -18,7 +18,7 @@ export const strings = {
   'template.reactor.jacketThickness': 'Jacket thickness',
   'template.reactor.jacketKgPerM2': 'Jacket mass',
   'template.reactor.jacketKgPerM2Title':
-    'Mass per covered area from the jacket supplier. There is no dataset for dimple or limpet jackets yet.',
+    'Mass per covered area from the jacket supplier. Limpet: required. Dimple: blank weighs the 14 gauge jacket sheet (dimple dataset) × covered area.',
   'template.reactor.agitatorNps': 'Agitator nozzle',
   'template.reactor.agitatorNpsTitle':
     'Nozzle A1 on the top head for the agitator mount: Sch 40 neck, class 150 WN flange, no blind (the agitator flange closes it).',
@@ -47,7 +47,7 @@ export const strings = {
   'template.reactor.jacket.error.notUsed': 'Not used by this jacket kind.',
   'template.reactor.jacket.col.kind': 'Kind',
   'template.reactor.jacket.col.kindHelp':
-    'Conventional: jacket shell, closure rings or a jacket head, by geometry. Dimple and limpet: covered area × mass per area.',
+    'Conventional: jacket shell, closure rings or a jacket head, by geometry. Dimple: covered area × mass per area, else × sheet thickness. Limpet: covered area × mass per area.',
   'template.reactor.jacket.col.label': 'Label',
   'template.reactor.jacket.col.labelHelp': 'Name in the BOM, e.g. "Lower zone".',
   'template.reactor.jacket.col.bottomHead': 'Bottom head',
@@ -63,12 +63,13 @@ export const strings = {
   'template.reactor.jacket.col.gapHelp':
     'Conventional: annular gap, vessel OD to jacket ID. Dimple/limpet: mean channel depth for the fluid volume.',
   'template.reactor.jacket.col.thickness': 'Wall',
-  'template.reactor.jacket.col.thicknessHelp': 'Jacket shell and head thickness (conventional).',
+  'template.reactor.jacket.col.thicknessHelp':
+    'Conventional: jacket shell and head thickness. Dimple: jacket sheet thickness; blank = 14 gauge from the dimple dataset.',
   'template.reactor.jacket.col.closure': 'Closure',
   'template.reactor.jacket.col.closureHelp': 'Closure ring thickness; blank = the jacket wall.',
   'template.reactor.jacket.col.kgPerM2': 'Mass/area',
   'template.reactor.jacket.col.kgPerM2Help':
-    'Dimple/limpet: mass per covered area from the supplier (no dataset yet).',
+    'Dimple/limpet: mass per covered area from the supplier. Wins over a dimple sheet thickness; required for limpet.',
   'template.reactor.jacket.col.fluid': 'Fluid ρ',
   'template.reactor.jacket.col.fluidHelp': 'Jacket fluid density in operating; blank = no fluid.',
   'template.reactor.jacket.col.test': 'Test',

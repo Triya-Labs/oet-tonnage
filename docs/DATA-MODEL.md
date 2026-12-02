@@ -162,9 +162,10 @@ interface VesselJacket {               // heating/cooling jacket round the stack
   bottom?: number; top: number;        // band, mm from the datum; bottom unused with bottomHead
   bottomHead?: boolean;                // the jacket also covers the first (dished) head
   gap?: number;                        // conventional: annular gap; dimple/limpet: mean channel depth, mm
-  thickness?: number;                  // conventional jacket shell and head
+  thickness?: number;                  // conventional jacket shell and head; dimple: jacket sheet thickness
   closureThickness?: number;           // closure rings; omitted → thickness
-  kgPerM2?: number;                    // dimple/limpet: entered mass per covered area (no preset.dimple yet)
+  kgPerM2?: number;                    // dimple/limpet: entered mass per covered area (wins; limpet requires it)
+  presetId?: string;                   // dimple: preset.dimple row for the sheet thickness; omitted → DIMPLE JACKET 14 GA (ADR-0097)
   materialSpecId?: string;
   fluidDensity?: number;               // jacket fluid in operating, kg/m³, the jacket full
   testFill?: 'full' | 'none';          // jacket test water in the hydrotest buckets; omitted → full

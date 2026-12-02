@@ -485,6 +485,7 @@ export {
   localPrimitiveId,
   hostElement,
   insulationBuilder,
+  DEFAULT_DIMPLE_PRESET,
   JACKET_KIND_NAMES,
   jacketItems,
   vesselJacketGeometry,
