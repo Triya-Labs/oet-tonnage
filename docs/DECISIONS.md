@@ -1258,6 +1258,8 @@ Context: PRD §22 First run asks for a sample "with one of each equipment type, 
 
 Consequences: no persisted document shape change. Tests: `sample/sample.test.ts`, `sample/annotations.test.ts`, `sample/SampleNote.test.tsx`, `sample/openSample.test.ts`, e2e `sample-tour.spec.ts`. Deferred: kettle reference case (issue), screenshots of every tab (M8 item Q).
 
+Update (issue #179): `reference-cases/kettle-reboiler` is the quick-start kettle E-301 with a hand calculation (flat-bottom levels of ADR-0064). `sample.test.ts` now compares E-301's five weights with its `expected.json` like the other nine, and checks that the sample's kettle is the case's equipment (ids aside), so a change to the quick-start defaults shows up as a case to re-derive.
+
 ## ADR-0104 — Sketch drafting layer: frame, dimensions, balloons, CG mark, label nudging (M8 R5) (2026-12-02, accepted)
 
 Context: ADR-0100 asks for sketches that read as a drawing: framed, gridded, dimensioned, with numbered marks. The sketches of ADR-0032/0033/0072 had a plain box, a caption and loose nozzle text. Decision (UI-DESIGN §4 Sketch, `apps/web/src/sketch/`):
