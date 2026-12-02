@@ -1,4 +1,4 @@
-// Tank roofs, M6 item 4 (docs/KERNEL.md §7.4, ADR-0071): self-supported and supported cone, dome and flat roof
+// Tank roofs, M6 item 4 (docs/KERNEL.md §7.5, ADR-0071): self-supported and supported cone, dome and flat roof
 // plates (developed area × (1 + lap) × t × ρ) over the outside of the top shell course, and the flat-roof stiffener
 // grid. Expected values are derived by hand in the comments; carbon steel ρ 7850 kg/m³ (the plate form-default of
 // the materials fixture). Section rows are the synthetic test fixtures `AA 100` = 10 kg/m and `BB 200` = 20 kg/m,
@@ -56,7 +56,7 @@ function body(roof: TankBody['roof'], patch: Partial<TankBody> = {}): TankBody {
   };
 }
 
-describe('tankRoof: developed roof plate geometry (KERNEL §7.4)', () => {
+describe('tankRoof: developed roof plate geometry (KERNEL §7.5)', () => {
   it('cone 3:4 (slope 0.75) over Rr 5000: rise 3750, slant √(5000² + 3750²) = 6250, area π × 5 × 6.25 = 31.25π m²', () => {
     // Lap 5 %: plate area 31.25π × 1.05 = 32.8125π m²; × t 0.006 = 0.196875π m³.
     const g = tankRoof(body({ type: 'cone-self', thickness: 6, slope: 0.75 }), { lapPct: 0.05 });

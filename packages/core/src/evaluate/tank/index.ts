@@ -1,10 +1,11 @@
 // Tank body builder (docs/KERNEL.md §7, PRD §10, ADR-0066). One file per area so the M6 items can be built in
 // parallel: courses.ts (shell courses, plate count, ordered weight), compartment.ts (liquid volume), section
-// grids/arrays (sections.ts, bottom stiffeners in stiffeners.ts), girders.ts (curb angle, wind girders), roof.ts
-// (roof plates, flat-roof stiffeners); bottom and access follow as their own files, each removing its entry from
-// pending.ts.
+// grids/arrays (sections.ts, bottom stiffeners in stiffeners.ts), girders.ts (curb angle, wind girders),
+// access.ts (stairway or ladder, roof handrail, ADR-0070), roof.ts (roof plates, flat-roof stiffeners, ADR-0071);
+// the bottom follows as its own file, removing its entry from pending.ts.
 import type { Builder, BuiltItem } from '../builders';
 import type { Diagnostic } from '../../model/lines';
+import { accessItems } from './access';
 import { tankCompartment } from './compartment';
 import { courseItems } from './courses';
 import { girderItems } from './girders';
@@ -12,6 +13,14 @@ import { pendingTankAreas } from './pending';
 import { roofItems } from './roof';
 import { bottomStiffenerItems } from './stiffeners';
 
+export {
+  DEFAULT_STAIR_ANGLE_DEG,
+  accessItems,
+  spiralStairGeometry,
+  tankRoofHandrailLineId,
+  tankStairsLineId,
+  type SpiralStairGeometry,
+} from './access';
 export { tankCompartment } from './compartment';
 export {
   courseItems,
@@ -19,6 +28,7 @@ export {
   tankCourseLineId,
   tankCourses,
   tankShellHeightMm,
+  tankShellOdAtMm,
   type TankCourseGeometry,
 } from './courses';
 export {
@@ -52,7 +62,7 @@ export const tankBodyBuilder: Builder = (ctx) => {
   if (body.kind !== 'tank') return { items: [], diagnostics: [] };
   const items: BuiltItem[] = [];
   const diagnostics: Diagnostic[] = [];
-  for (const area of [courseItems, bottomStiffenerItems, girderItems, roofItems]) {
+  for (const area of [courseItems, bottomStiffenerItems, girderItems, accessItems, roofItems]) {
     const out = area(ctx);
     items.push(...out.items);
     diagnostics.push(...out.diagnostics);

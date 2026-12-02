@@ -18,7 +18,6 @@ const PENDING: readonly PendingArea[] = [
     present: (b) => b.roof.type === 'cone-supported',
     what: 'The supported cone roof structure (rafters, girders, columns)',
   },
-  { path: 'body.stairs', present: (b) => b.stairs !== undefined, what: 'The stairway or ladder' },
 ];
 
 /** `evaluate.builder-missing` warnings for the tank areas present in `body` that no builder weighs yet. */

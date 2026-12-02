@@ -1,4 +1,4 @@
-// Tank roofs (docs/KERNEL.md §7.4, PRD §10, ADR-0071): the roof plates of a self-supported or supported cone, a
+// Tank roofs (docs/KERNEL.md §7.5, PRD §10, ADR-0071): the roof plates of a self-supported or supported cone, a
 // dome or a flat roof, developed over the outside of the top shell course, with the lap-weld allowance, and the
 // stiffener grid under a flat roof. A supported cone's rafters, girders and columns are their own area (M6 item 5),
 // which reads `tankRoof` for the slant length and rise. Lengths mm, areas m², volumes m³. The builder never
@@ -13,7 +13,7 @@ import { sectionGridItem } from './sections';
 type Roof = TankBody['roof'];
 type RoofType = Roof['type'];
 
-/** Geometry of a tank roof (KERNEL §7.4), as the roof form, the sketch and the roof structure read it. */
+/** Geometry of a tank roof (KERNEL §7.5), as the roof form, the sketch and the roof structure read it. */
 export interface TankRoofGeometry {
   type: RoofType;
   /** Lap allowance in force: `roof.lapPct` ?? the project's `lapAllowancePct.roof` (fraction). */
@@ -55,7 +55,7 @@ const TYPE_NAME: Record<RoofType, string> = {
 };
 
 /**
- * Tank roof geometry (KERNEL §7.4), pure. The roof plates cover a circle of Dr = ID + 2·t_top (t_top = top course
+ * Tank roof geometry (KERNEL §7.5), pure. The roof plates cover a circle of Dr = ID + 2·t_top (t_top = top course
  * thickness): a cone of rise slope·Rr has the lateral area π·Rr·√(Rr² + rise²); a dome (spherical cap) of radius
  * Rd has rise Rd − √(Rd² − Rr²) and area 2π·Rd·rise; a flat roof π/4·Dr². Plate area = area × (1 + lap), lap =
  * `roof.lapPct` ?? `opts.lapPct`. A cone without a slope, a dome without a radius or with Rd < Rr → error, no
@@ -170,7 +170,7 @@ function areaNote(g: TankRoofGeometry, roof: Roof): string {
 }
 
 /**
- * Tank roof lines (KERNEL §7.4): `<eq>:roof:plate` (label `Roof plates`, category `pressure`) of one solid `volume`
+ * Tank roof lines (KERNEL §7.5): `<eq>:roof:plate` (label `Roof plates`, category `pressure`) of one solid `volume`
  * primitive `:plate` (form `plate`, the plate form-default): volumeM3 = developed area × (1 + lap) × t, areaM2 =
  * developed area; and, on a flat roof with `roof.stiffeners`, `<eq>:roof:stiffeners` (label `Roof stiffeners`,
  * category `welded-internal`) of the grid over the inside diameter (`sectionGridItem`). Source `elements`,

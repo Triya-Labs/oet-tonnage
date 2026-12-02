@@ -234,8 +234,16 @@ export const TankBodySchema = z.object({
       height: PositiveSchema,
       handrailKgPerM: NonNegSchema.optional(),
       cageKgPerM: NonNegSchema.optional(),
+      /** Spiral only: revolutions of the helix (0.25 = a quarter turn); none → the 45° default (ADR-0070). */
+      turns: PositiveSchema.optional(),
+      /** Spiral only: gap between the shell (or its insulation) and the stair's inner edge, mm (default 50). */
+      clearance: NonNegSchema.optional(),
+      /** Spiral only: stair width, mm; the helix is measured on the centreline (none → the inner edge). */
+      width: NonNegSchema.optional(),
     })
     .optional(),
+  /** Handrail along the roof edge at the top-course OD (ADR-0070); kg/m none → `preset.handrail` default. */
+  roofHandrail: z.object({ spanDeg: DegreesSchema, kgPerM: NonNegSchema.optional() }).optional(),
 });
 export type TankBody = z.infer<typeof TankBodySchema>;
 
