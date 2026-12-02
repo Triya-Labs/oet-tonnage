@@ -193,12 +193,12 @@ Same coordinates as §6.2 (crossflow vertical, y up), so cut chords are horizont
 - Bottom: area = π/4·(D + 2·annularOverhang)² × (1 + lap%) × t × ρ (annular ring separately when given).
 - Roof: cone area = π·(D/2)·√((D/2)² + h²) with h from slope; dome = 2π·R·h_cap; flat = π/4·D²; × (1 + lap%) × t × ρ.
 - Rafters/girders/columns: count × length × kg/m (lengths from geometry: rafter = slant length, girder ring = chord/polygon by column count, columns = height).
-- Wind girder: section kg/m × π·D or built-up primitives.
+- Curb angle and wind girders: section kg/m × π·OD of the course they sit on, plus built-up primitives (§7.3).
 - Stairs: helix length = √((π·D·turns)² + H²) × kg/m.
 
 ### 7.1 Tank builder contract (`evaluate/tank/`, ADR-0066)
 
-- **Where.** `tankBodyBuilder` in `evaluate/tank/index.ts`; the default body builder (`elementStackBodyBuilder`) hands tank bodies to it. One file per area so the M6 items build in parallel: `courses.ts` (shell courses), `compartment.ts` (liquid volume), `sections.ts` + `stiffeners.ts` (§7.2), `access.ts` (§7.3), later `bottom.ts`, `roof.ts`, `girders.ts`. An area not built yet is an `evaluate.builder-missing` warning from `pending.ts` (`body.bottom` and `body.roof` always; `body.curbAngle`, `body.windGirders` when entered); each area's PR deletes its entry. Everything `tank/index.ts` exports is re-exported from the package root.
+- **Where.** `tankBodyBuilder` in `evaluate/tank/index.ts`; the default body builder (`elementStackBodyBuilder`) hands tank bodies to it. One file per area so the M6 items build in parallel: `courses.ts` (shell courses), `compartment.ts` (liquid volume), `sections.ts` + `stiffeners.ts` (§7.2), `girders.ts` (curb angle, wind girders, §7.3), `access.ts` (stairs, ladder, roof handrail, §7.4), later `bottom.ts`, `roof.ts`. An area not built yet is an `evaluate.builder-missing` warning from `pending.ts` (`body.bottom` and `body.roof`); each area's PR deletes its entry. Everything `tank/index.ts` exports is re-exported from the package root.
 - **Courses** (`tankCourses(body)`, pure, for the course table and the BOM): bottom course first; elevations stack from 0 (top of the bottom plate); per course Dm = ID + t, π·Dm, `plateCount` = `coursePlateCount(Dm, plateLength)` = ceil(π·Dm / plateLength) (a perimeter within 10⁻⁹ relative of a whole number of plates orders exactly that many; at least 1), mid area π·Dm·h, volume π·Dm·h·t, ordered area n·plateLength·h and volume n·plateLength·h·t (mm → m² × 10⁻⁶, m³ × 10⁻⁹). The tank diameter is the inside diameter of every course.
 - **Course lines** (`courseItems`): line `<eq>:course:<i>` (source `elements`, sourceId the equipment, category `pressure`, label `Shell course <i+1>`) of one solid `volume` primitive `:plate` (§1, ADR-0022; form `plate`, the course's `materialSpecId`, else the plate form-default): volumeM3 = π·Dm·h·t, areaM2 = π·Dm·h, orderedVolumeM3 = n·plateLength·h·t. The note carries what a checker needs: `course 1 ID 10000 × h 2000 × t 10 mm (Dm 10010, π·Dm 31,447.3 mm, mid area 62.89 m²; 4 plates × 8000 mm): solid 0.6289 m³, SA-516 Gr.70, ρ 7850 → 4,937 kg; ordered 0.64 m³ → 5,024 kg`. Ordered thickness is the nominal t (no plate-series rounding for flat plate).
 - **Liquid compartment** (`tankCompartment(body)`): a vertical cylinder of the inside diameter, levels 0 … H = Σ course heights from the top of the bottom plate; full = π/4·D²·H, below level h = π/4·D²·h. The roof space is not liquid volume: design levels and the hydrotest ("to top of shell or a stated level", PRD §10) stay within the shell, so a full test is to the top of the shell. One side; queries with `side: 'tube'` or an `elementId` have none (`liquid.compartment-missing`). `bodyCompartment` serves tanks the same way for the Tank tab. Example: D 10 000, H 5500 → 137.5π m³; at 3000 mm 75π m³.
@@ -211,7 +211,17 @@ Same coordinates as §6.2 (crossflow vertical, y up), so cut chords are horizont
 - **Array** (`sectionArrayPrimitive`): `count` × designation × L, L = the given `length`, else the length the area builder takes from the geometry (rafter slant, column height, girder chord; M6 items 4–5), named in the note. Count 0 → nothing; no length either way → `tank.section-length-missing` (error) on `<path>.length`.
 - **Bottom stiffeners** (`bottomStiffenerItems`): with `bottom.stiffeners`, line `<eq>:bottom-stiffeners` (source `elements`, category `welded-external`, label `Bottom stiffeners`) of the grid over the tank's inside diameter. Flat-roof stiffeners use `sectionGridItem` from the roof builder.
 
-### 7.3 Tank access (`evaluate/tank/access.ts`, ADR-0070)
+### 7.3 Curb angle and wind girders (`evaluate/tank/girders.ts`, ADR-0069)
+
+- **Ring position** (`tankRingAt(body, elevation)`, pure): the course with bottom ≤ elevation < top carries the ring (on a seam, the upper course); at or above the top of the shell, the top course (`aboveShell` when above). The ring is rolled on the shell outside: OD = ID + 2·t of that course, length π·OD. The section's own centroid offset is not modelled (the dataset gives kg/m only); for a 10 m tank with a 65 mm angle that is under 1.5 % of the ring length.
+- **Curb angle**: line `<eq>:curb-angle` (label `Curb angle`) of one `section` primitive `:section`, designation = `curbAngle.sectionId`, L = π × OD of the top course, form `section`.
+- **Wind girders**: per girder `i`, line `<eq>:wind-girder:<i>` (label `Wind girder <i+1>`): a `section` primitive `:section` at the girder's elevation when `sectionId` is given, plus each `builtUp` primitive unchanged as `:built-up:<id>` (the user enters their full geometry, e.g. an `annulus` ring plate). Both may be given (an angle plus a ring plate); both are weighed.
+- All lines `welded-external`, source `elements`, sourceId the equipment, after the course lines. The note gives section, elevation, course, ID, t, OD and L, so mass = kg/m × L is recomputable.
+- **No default sizes.** There is no public source for a default girder or curb-angle size table, so the section is entered (never a typed-in default). A later dataset may supply defaults.
+- **Problems**: a girder with neither a section nor built-up parts → `tank.girder-size-missing` (warning, path `body.windGirders.<i>`, no line); above the top of the shell → `tank.girder-above-shell` (warning, path `…<i>.elevation`, weighed on the top course); a designation with no section row → geometry's `geometry.dataset-missing` (error, zero mass) on the line.
+- Example (ID 10 000, top course t 6, section 6 kg/m): OD 10 012, L = 10 012π mm = 31 453.6 mm → 6 × 31.4536 = 188.7 kg.
+
+### 7.4 Tank access (`evaluate/tank/access.ts`, ADR-0070)
 
 - **Shell OD at an elevation** (`tankShellOdAtMm(body, el)`): ID + 2·t of the course whose band holds `el` (bottom edge inclusive, from the top of the bottom plate); above the shell the top course, below it the bottom course.
 - **Stairway or ladder** (`body.stairs`): line `<eq>:stairs` (source `elements`, sourceId the equipment, category `platform`).
@@ -560,7 +570,7 @@ Rates come from the item or a preset row; a looked-up row travels as builder pro
 
 Grid rates: item `kgPerM2`, else `preset('packing-support' | 'packing-holddown', presetId).kgPerM2`; neither → `internals.rate-missing` (warning, grid left out). Top below bottom without an entered count → `internals.range-invalid` (error, no tray lines). A preset row without the numeric column → `dataset.value-missing` (error); a missing dataset or row is the resolver's diagnostic on `.presetId`. The rest of the item still counts.
 
-**Platforms (`platformsBuilder`).** Per platform, line `<id>:platform` (category `platform`), label `Platform EL <elevation>, <span>° × <width> mm`. On a tank the shell is the course at the platform's elevation (§7.3, ADR-0070) and the platform never reports `platform.shell-missing`:
+**Platforms (`platformsBuilder`).** Per platform, line `<id>:platform` (category `platform`), label `Platform EL <elevation>, <span>° × <width> mm`. On a tank the shell is the course at the platform's elevation (§7.4, ADR-0070) and the platform never reports `platform.shell-missing`:
 
 - D_in = shell OD + 2·Σ thickness of the insulation layers covering the shell (`insulationThicknessOn`; an empty element list covers all but skirts and girth flanges) + 2·(clearance ?? `DEFAULT_PLATFORM_CLEARANCE_MM` = 50); D_out = D_in + 2·width.
 - `:grating` `area((span/360)·π/4·(D_out² − D_in²), preset('platform', presetId).kgPerM2)`.

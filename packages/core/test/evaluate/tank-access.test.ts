@@ -1,4 +1,4 @@
-// Tank access, M6 item 7 (docs/KERNEL.md §7, §7.3, ADR-0070, PRD §10 "Access"): the spiral stairway and its
+// Tank access, M6 item 7 (docs/KERNEL.md §7, §7.4, ADR-0070, PRD §10 "Access"): the spiral stairway and its
 // handrail along the helix, a ladder with cage, the roof-edge handrail, and Platforms-tab platforms hosted on the
 // tank shell. Preset rows are synthetic round values (not catalogue data). Expected values are derived by hand
 // in the comments.

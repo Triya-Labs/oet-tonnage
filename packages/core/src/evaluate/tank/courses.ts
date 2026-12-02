@@ -133,7 +133,7 @@ export function courseItems(ctx: Pick<BuilderContext, 'equipment'>): {
 }
 
 /**
- * Shell OD at an elevation, mm (KERNEL §7.3, ADR-0070): ID + 2·t of the course whose band holds `elevationMm`
+ * Shell OD at an elevation, mm (KERNEL §7.4, ADR-0070): ID + 2·t of the course whose band holds `elevationMm`
  * (bottom edge inclusive, measured from the top of the bottom plate); above the shell (roof level) the top
  * course, below it the bottom course. Platforms, the stairway and the roof handrail are sized from it.
  */

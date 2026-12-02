@@ -14,8 +14,6 @@ interface PendingArea {
 const PENDING: readonly PendingArea[] = [
   { path: 'body.bottom', present: () => true, what: 'The tank bottom (sketch and annular plates)' },
   { path: 'body.roof', present: () => true, what: 'The tank roof' },
-  { path: 'body.curbAngle', present: (b) => b.curbAngle !== undefined, what: 'The curb angle' },
-  { path: 'body.windGirders', present: (b) => b.windGirders.length > 0, what: 'The wind girders' },
 ];
 
 /** `evaluate.builder-missing` warnings for the tank areas present in `body` that no builder weighs yet. */
