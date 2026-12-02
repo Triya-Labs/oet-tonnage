@@ -56,7 +56,7 @@ describe('tank sketch view', () => {
         body({
           curbAngle: { sectionId: 'x' },
           windGirders: [{ elevation: 1500 }],
-          stairs: { type: 'ladder', kgPerM: 14, height: 3000 },
+          stairs: { type: 'ladder', height: 3000 },
         }),
       ),
     );
@@ -66,20 +66,24 @@ describe('tank sketch view', () => {
     expect(v.shapes.filter((s) => s.kind === 'wind-girder').every((s) => s.schematic)).toBe(true);
   });
 
-  it('flags a roof without a slope as a stand-in and draws a spiral as one polyline', () => {
-    const v = tankSketchView(
-      EQ,
-      tankSketch(
-        body({
-          roof: { type: 'cone-self', thickness: 5 },
-          stairs: { type: 'spiral', kgPerM: 40, height: 3000 },
-        }),
-      ),
-    );
+  it('flags a roof without a slope as a stand-in', () => {
+    const v = tankSketchView(EQ, tankSketch(body({ roof: { type: 'cone-self', thickness: 5 } })));
     expect(v.shapes.find((s) => s.kind === 'roof')!.schematic).toBe(true);
-    const spiral = v.shapes.find((s) => s.kind === 'stairs')!;
-    expect(spiral.d.startsWith('M')).toBe(true);
-    // D_h = 1020 + 2 × 50 = 1120; turns = 3000 / (π × 1120) = 0.8526; segments = ceil(0.8526 × 48) = 41 → 42 points.
-    expect(spiral.d.split(' L')).toHaveLength(42);
+  });
+
+  it('draws a spiral as one polyline, or a straight stand-in when its turns are unknown', () => {
+    const stairs = { type: 'spiral', height: 3000 } as const;
+    // Rules (synthetic): width 60, rise 200, tread 250. D_i = 1020 + 2 × 50 = 1120, D_c = 1180, run_c = 3000 ×
+    // 250 / 200 = 3750, turns = 3750 / (π × 1180) = 1.0115; segments = ceil(1.0115 × 48) = 49 → 50 points.
+    const rules = { widthMm: 60, riseMm: 200, treadMm: 250 };
+    const spiral = tankSketchView(EQ, tankSketch(body({ stairs }), { stairRules: rules })).shapes.find(
+      (s) => s.kind === 'stairs',
+    )!;
+    expect(spiral.schematic).toBe(false);
+    expect(spiral.d.split(' L')).toHaveLength(50);
+    // No rules, no turns: a straight dashed line up the right side at D_i / 2 = 560.
+    const standIn = tankSketchView(EQ, tankSketch(body({ stairs }))).shapes.find((s) => s.kind === 'stairs')!;
+    expect(standIn.schematic).toBe(true);
+    expect(standIn.d).toBe('M560 0 L560 -3000');
   });
 });

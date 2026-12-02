@@ -1,13 +1,7 @@
 // Tank elevation sketch geometry, M6 item 12 (docs/KERNEL.md §7.7, ADR-0072). Expected values are derived by hand
 // in the comments. Drawing geometry only: no weights.
 import { describe, expect, it } from 'vitest';
-import {
-  SKETCH_BOTTOM_PROJECTION_MM,
-  SKETCH_DOME_SEGMENTS,
-  SKETCH_LADDER_OFFSET_MM,
-  tankSketch,
-  type TankBody,
-} from '../../src/index';
+import { SKETCH_DOME_SEGMENTS, SKETCH_LADDER_OFFSET_MM, tankSketch, type TankBody } from '../../src/index';
 
 /**
  * ID 9988, courses (bottom first) 0–2000 t 10, 2000–4000 t 8, 4000–5500 t 6 → shell 5500.
@@ -42,15 +36,23 @@ describe('tankSketch', () => {
     expect(s.courses.every((c) => c.innerRadiusMm === 4994)).toBe(true);
   });
 
-  it('projects the bottom plate past the lowest course OD', () => {
-    // Lowest OD radius 5004 + 50 = 5054; no annular ring → plate thickness is the sketch plate's 6.
+  it('takes the bottom outline and annular ring from tankBottom', () => {
+    // Db / 2 = lowest OD radius 5004 + 50 projection (ADR-0067) = 5054; sketch plate 6 thick, no ring.
     const s = tankSketch(tank());
-    expect(SKETCH_BOTTOM_PROJECTION_MM).toBe(50);
-    expect(s.bottom).toEqual({ thicknessMm: 6, radiusMm: 5054, double: false });
-    // An annular ring's thickness is the one at the edge.
+    expect(s.bottom).toEqual({ radiusMm: 5054, sketchThicknessMm: 6, double: false });
+    // An annular ring 700 wide, 12 thick sits at the edge; a double bottom is flagged.
     expect(
-      tankSketch(tank({ bottom: { type: 'double', sketchThickness: 6, annularThickness: 12 } })).bottom,
-    ).toEqual({ thicknessMm: 12, radiusMm: 5054, double: true });
+      tankSketch(
+        tank({
+          bottom: { type: 'double', sketchThickness: 6, annularWidth: 700, annularThickness: 12 },
+        }),
+      ).bottom,
+    ).toEqual({
+      radiusMm: 5054,
+      sketchThicknessMm: 6,
+      annular: { widthMm: 700, thicknessMm: 12 },
+      double: true,
+    });
   });
 
   it('draws a cone roof with rise slope × Rr', () => {
@@ -122,26 +124,49 @@ describe('tankSketch', () => {
 
   it('places a ladder off the shell OD and a spiral stairway on the access builder helix', () => {
     // Ladder: bottom-course OD radius 5004 + 300 drawing offset = 5304; 100 insulation moves it to 5404.
-    const ladder = tankSketch(tank({ stairs: { type: 'ladder', kgPerM: 14, height: 5000 } }));
+    const ladder = tankSketch(tank({ stairs: { type: 'ladder', height: 5000 } }));
     expect(SKETCH_LADDER_OFFSET_MM).toBe(300);
-    expect(ladder.stairs).toEqual({ type: 'ladder', heightMm: 5000, radiusMm: 5304, turns: 0 });
+    expect(ladder.stairs).toEqual({
+      type: 'ladder',
+      heightMm: 5000,
+      radiusMm: 5304,
+      turns: 0,
+      schematic: false,
+    });
     expect(ladder.maxRadiusMm).toBe(5304);
     expect(
-      tankSketch(tank({ stairs: { type: 'ladder', kgPerM: 14, height: 5000 } }), { insulationMm: 100 })
-        .stairs!.radiusMm,
+      tankSketch(tank({ stairs: { type: 'ladder', height: 5000 } }), { insulationMm: 100 }).stairs!.radiusMm,
     ).toBe(5404);
-    // Spiral, no turns: D_h = OD 10008 + 2 × 50 clearance = 10108 → radius 5054; the 45° default gives
-    // run = 5000 / tan 45° = 5000 and turns = 5000 / (π × 10108) = 0.15745.
-    const spiral = tankSketch(tank({ stairs: { type: 'spiral', kgPerM: 40, height: 5000 } }));
-    expect(spiral.stairs!.radiusMm).toBe(5054);
-    expect(spiral.stairs!.turns).toBeCloseTo(5000 / (Math.PI * 10108), 12);
-    expect(spiral.stairs!.turns).toBeCloseTo(0.15745, 5);
-    // Entered turns, clearance, width and insulation: D_h = 10008 + 2 × 100 + 2 × 80 + 600 = 10968, radius 5484.
+    // Spiral with rules (synthetic: width 600, rise 200, tread 250): D_i = 10008 + 2 × 50 = 10108,
+    // D_c = 10708 → radius 5354; run_c = 5000 × 250 / 200 = 6250, turns = 6250 / (π × 10708) = 0.18579.
+    const rules = { widthMm: 600, riseMm: 200, treadMm: 250 };
+    const spiral = tankSketch(tank({ stairs: { type: 'spiral', height: 5000 } }), { stairRules: rules });
+    expect(spiral.stairs!.radiusMm).toBe(5354);
+    expect(spiral.stairs!.turns).toBeCloseTo(6250 / (Math.PI * 10708), 12);
+    expect(spiral.stairs!.turns).toBeCloseTo(0.18579, 5);
+    expect(spiral.stairs!.schematic).toBe(false);
+    // Without rise and tread (no rules loaded, no turns entered) the turns are unknown: a flagged stand-in on D_i.
+    const noRules = tankSketch(tank({ stairs: { type: 'spiral', height: 5000 } }));
+    expect(noRules.stairs).toEqual({
+      type: 'spiral',
+      heightMm: 5000,
+      radiusMm: 5054,
+      turns: 0,
+      schematic: true,
+    });
+    // Entered turns, clearance, width and insulation: D_i = 10008 + 2 × 100 + 2 × 80 = 10368, D_c = 10968,
+    // radius 5484; the entered turns win over the rules.
     const entered = tankSketch(
-      tank({ stairs: { type: 'spiral', kgPerM: 40, height: 5000, turns: 0.75, clearance: 80, width: 600 } }),
-      { insulationMm: 100 },
+      tank({ stairs: { type: 'spiral', height: 5000, turns: 0.75, clearance: 80, width: 600 } }),
+      { insulationMm: 100, stairRules: rules },
     );
-    expect(entered.stairs).toEqual({ type: 'spiral', heightMm: 5000, radiusMm: 5484, turns: 0.75 });
+    expect(entered.stairs).toEqual({
+      type: 'spiral',
+      heightMm: 5000,
+      radiusMm: 5484,
+      turns: 0.75,
+      schematic: false,
+    });
   });
 
   it('is deterministic and never throws on a single thin course', () => {

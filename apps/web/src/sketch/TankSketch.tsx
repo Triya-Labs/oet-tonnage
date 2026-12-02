@@ -1,7 +1,14 @@
 // Tank elevation sketch (PRD §8.2, UI-DESIGN §4 Sketch, ADR-0072): `tankSketch` from the kernel drawn as SVG.
 // Shell courses, bottom, roof, curb angle, wind girders and the stairway or ladder; an area that is not entered
 // or not built yet is drawn as a stand-in (dashed) or left out. Hover highlights the matching row, and back.
-import { display, tankSketch, unitLabel, type TankBody, type UnitSystem } from '@oet/tonnage-core';
+import {
+  display,
+  tankSketch,
+  unitLabel,
+  type TankBody,
+  type TankSketchStairRules,
+  type UnitSystem,
+} from '@oet/tonnage-core';
 import { useMemo } from 'react';
 import { t, type StringKey } from '../app/i18n';
 import { tf } from '../components/table/text';
@@ -34,6 +41,7 @@ export function TankSketch({
   body,
   unitSystem,
   insulationMm = 0,
+  stairRules,
 }: {
   equipmentId: string;
   tag: string;
@@ -41,10 +49,15 @@ export function TankSketch({
   unitSystem: UnitSystem;
   /** Shell insulation thickness, mm (the stairway stands off it, as the access builder measures). */
   insulationMm?: number;
+  /** Stair width, rise and tread from `rules.tank`, for the stairway's turns (the access builder's inputs). */
+  stairRules?: TankSketchStairRules | undefined;
 }) {
   const hovered = useUiStore((s) => s.hoveredRowId);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
-  const sketch = useMemo(() => tankSketch(body, { insulationMm }), [body, insulationMm]);
+  const sketch = useMemo(
+    () => tankSketch(body, { insulationMm, ...(stairRules ? { stairRules } : {}) }),
+    [body, insulationMm, stairRules],
+  );
   const view = useMemo(() => tankSketchView(equipmentId, sketch), [equipmentId, sketch]);
   const len = (v: number) => display(v, 'length', unitSystem).text;
   const unit = unitLabel('length', unitSystem);

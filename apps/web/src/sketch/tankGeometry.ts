@@ -63,12 +63,26 @@ export function tankSketchView(equipmentId: string, s: TankSketchData): TankSket
       d: rect(-c.outerRadiusMm, c.outerRadiusMm, c.bottomMm, c.topMm),
       schematic: false,
     });
+  const bt = s.bottom;
   shapes.push({
     id: `${equipmentId}:bottom`,
     kind: 'bottom',
-    d: rect(-s.bottom.radiusMm, s.bottom.radiusMm, -s.bottom.thicknessMm, 0),
+    d: rect(-bt.radiusMm, bt.radiusMm, -bt.sketchThicknessMm, 0),
     schematic: false,
   });
+  if (bt.annular)
+    for (const side of [1, -1] as const)
+      shapes.push({
+        id: `${equipmentId}:bottom`,
+        kind: 'bottom',
+        d: rect(
+          Math.min(side * bt.radiusMm, side * (bt.radiusMm - bt.annular.widthMm)),
+          Math.max(side * bt.radiusMm, side * (bt.radiusMm - bt.annular.widthMm)),
+          -bt.annular.thicknessMm,
+          0,
+        ),
+        schematic: false,
+      });
   shapes.push({
     id: `${equipmentId}:roof`,
     kind: 'roof',
@@ -102,7 +116,15 @@ export function tankSketchView(equipmentId: string, s: TankSketchData): TankSket
   if (s.stairs) {
     const st = s.stairs;
     const id = `${equipmentId}:stairs`;
-    if (st.type === 'spiral') {
+    if (st.type === 'spiral' && st.schematic) {
+      // Turns unknown (no rise/tread rule loaded): a straight stand-in up the right side.
+      shapes.push({
+        id,
+        kind: 'stairs',
+        d: `M${pt(st.radiusMm, 0)} L${pt(st.radiusMm, -st.heightMm)}`,
+        schematic: true,
+      });
+    } else if (st.type === 'spiral') {
       const n = Math.max(24, Math.ceil(st.turns * 48));
       const pts = Array.from({ length: n + 1 }, (_, i) => {
         const f = i / n;
@@ -128,7 +150,7 @@ export function tankSketchView(equipmentId: string, s: TankSketchData): TankSket
   }
   const halfW = s.maxRadiusMm + 1.5 * g;
   const top = s.overallHeightMm;
-  const bottom = -s.bottom.thicknessMm;
+  const bottom = -Math.max(s.bottom.sketchThicknessMm, s.bottom.annular?.thicknessMm ?? 0);
   const m = 0.06 * Math.max(top - bottom, 2 * halfW);
   const box = [-halfW - m, -top - m, 2 * (halfW + m), top - bottom + 2 * m];
   return {

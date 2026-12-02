@@ -237,7 +237,7 @@ export function platformColumns(o: PlatformColumnsOptions): Column<Row>[] {
       validate: (v, r) =>
         v !== null && !r.ladder
           ? t('platforms.error.noLadder')
-          : r.ladder && !(r.ladder.kgPerM > 0)
+          : r.ladder && r.ladder.kgPerM !== undefined && !(r.ladder.kgPerM > 0)
             ? t('platforms.error.ladderRate')
             : undefined,
     }),
