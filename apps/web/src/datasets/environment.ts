@@ -1,8 +1,9 @@
 // The evaluation environment of the app (ARCHITECTURE §6, KERNEL §16.1, ADR-0028): the vendored `datasets/`
 // (synced from oet-datasets by `pnpm sync:datasets`) and the built-in parts in `datasets/parts/` (ADR-0025).
-// Every file is a lazy JSON module, so each dataset is its own chunk (`chunk-ds-*`, outside the initial-bundle
-// budget) fetched after the shell paints and precached by the service worker for offline use. Materials and
-// head blank factors come from the `materials` and `heads.blank` datasets (ADR-0026), as in the CLI.
+// Every file is a lazy JSON module, so each dataset is its own chunk (`chunk-ds-*`, off the critical path and
+// counted in the first-visit budget, ADR-0109) fetched after the shell paints and precached by the service worker
+// for offline use. Materials and head blank factors come from the `materials` and `heads.blank` datasets
+// (ADR-0026), as in the CLI.
 import {
   createDatasetRegistry,
   materialCatalogFromDataset,

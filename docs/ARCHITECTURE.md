@@ -93,13 +93,13 @@ evaluateProject(project, { datasets, library, profile }) → ProjectResult
 - Every step is a pure function of its inputs. No step reads IndexedDB or the DOM.
 - Contract: `docs/KERNEL.md` §16 (ADR-0018). Builders are registered by section (`DEFAULT_BUILDERS`); a section with rows and no builder yet is reported, never silently skipped.
 - `ProjectResult` is fully serialisable; snapshots store it alongside resolved inputs.
-- The UI debounces edits (≈50 ms) and re-runs `evaluateEquipment` for the open equipment, and `evaluateProject` lazily for tree totals. Budget: 300-line equipment < 50 ms.
+- The UI re-runs `evaluateProject` on the newest document after each edit: an edit after a quiet spell is evaluated at once, in the committing task, and edits within ≈50 ms of the last run coalesce into one trailing run (ADR-0109), so the live panel never blanks between an edit and its result. Budgets: 300-line equipment < 50 ms (`packages/core/test/bench/evaluate-budget.test.ts`); the whole sample project < 50 ms (`apps/web/src/perf/evaluate-budget.test.ts`); interaction to live-panel update < 100 ms (`e2e/perf.spec.ts`).
 - Builders are *templates over primitives*: a builder never computes a weight; it emits primitives with dimensions (or expressions) and category tags. A custom part can produce the identical primitive tree by hand.
 
 ## 4. Data flow and persistence
 
 ```
-UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evaluate → view
+UI edit → in-memory ProjectDoc (immutable updates) → leading-edge throttle → core.evaluate → view
                                    │
                                    ├─ autosave → IndexedDB (projects, library, settings, backups)
                                    ├─ optional → linked local file (.tonnage.zip via FS Access API)
@@ -129,7 +129,7 @@ UI edit → in-memory ProjectDoc (immutable updates) → debounce → core.evalu
 
 ## 6. Datasets at runtime
 
-- Shipped datasets are imported as JSON modules, code-split per dataset (`apps/web/src/datasets/environment.ts`, ADR-0028): each `datasets/*.json` and `datasets/parts/*.json` is a lazy `chunk-ds-*` chunk loaded after first paint through `createDatasetRegistry`, outside the initial-bundle budget and precached for offline use. Loading only the datasets an equipment uses is a later optimisation.
+- Shipped datasets are imported as JSON modules, code-split per dataset (`apps/web/src/datasets/environment.ts`, ADR-0028): each `datasets/*.json` and `datasets/parts/*.json` is a lazy `chunk-ds-*` chunk loaded after first paint through `createDatasetRegistry` and precached for offline use. They count in the first-visit size budget (`scripts/size-budget.mjs`, ADR-0109: ≈ 100 kB gz in all, the largest 17 kB); loading per equipment family becomes required when one dataset passes 64 kB gz or all of them 256 kB gz, and the script fails then.
 - `core/datasets` exposes typed accessors (DATASETS §3, ADR-0016): `pipe(nps, sched)`, `tube(od, bwg)`, `flange(catalogue, nps, cls, type)`, `bolting(nps, cls)`, `fitting(kind, nps, sched)`, `section(designation)`, `preset(group, key)`, and `rows('materials')` for `materials/`, which owns spec, alias and density resolution. Accessors return dimensions or catalogue masses; material density is applied by geometry, so `pipe` takes no material.
 - Override layering: `builtin ← pack ← user library ← project-scoped ← item override`. Each resolved value carries its provenance (`{ layer, datasetVersion, rowId, source }`) which the BOM prints.
 - Dataset versions and the catalogue chosen are recorded in every snapshot and PDF footer.
