@@ -258,7 +258,8 @@ interface PlatformItem  { id: string; elevation: number; spanDeg: number; width:
                           clearance?: number /* mm beyond shell OD + insulation; default 50 (ADR-0027) */;
                           handrailKgPerM?: number /* default preset.handrail row; 0 = none */;
                           ladder?: { height: number; kgPerM?: number; cageKgPerM?: number; cage?: boolean }; clips?: PartInstance }
-interface InsulationLayer { id: string; elementIds: string[]; kind: 'hot' | 'cold'; thickness: number; density: number; claddingKgPerM2: number; extraPct: number }
+interface InsulationLayer { id: string; elementIds: string[]; kind: 'hot' | 'cold'; thickness: number; density: number; claddingKgPerM2: number; extraPct: number;
+                            tankSurfaces?: ('shell' | 'roof')[] }   // tank bodies only (no element ids): omitted → shell and roof (KERNEL §7.10, ADR-0076)
 interface LiningLayer     { id: string; elementIds: string[]; thickness?: number; density?: number; kgPerM2?: number; materialSpecId?: string }
 interface AttachmentItem  { id: string; part?: PartInstance; loose?: { description: string; kg: number; bucket: 'operating' | 'empty' } } // exactly one
 interface LiquidSpec      { side?: 'shell' | 'tube'; levelMm?: number; levelPct?: number; density: number; elementId?: string } // levelMm xor levelPct
