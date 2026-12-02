@@ -48,8 +48,19 @@ export function PipingTab({
         elements: elements ?? [],
         results,
         kernel,
+        rows,
       }),
-    [doc.unitSystem, doc.settings.rounding, schedules, pipeSpecs, formDefaultName, elements, results, kernel],
+    [
+      doc.unitSystem,
+      doc.settings.rounding,
+      schedules,
+      pipeSpecs,
+      formDefaultName,
+      elements,
+      results,
+      kernel,
+      rows,
+    ],
   );
 
   if (!elements) return <p className={styles.hint}>{t('piping.notVessel')}</p>;
