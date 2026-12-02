@@ -273,20 +273,7 @@
       "thicknessMode": "shell"
     },
     "cutoutDeduction": true,
-    "plateSeriesMm": [
-      6,
-      8,
-      10,
-      12,
-      14,
-      16,
-      18,
-      20,
-      22,
-      25,
-      28,
-      30
-    ],
+    "plateSeriesMm": [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30],
     "scrapPct": {
       "plate": 0,
       "forging": 0,

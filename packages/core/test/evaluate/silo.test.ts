@@ -24,7 +24,15 @@ function close(actual: number | undefined, expected: number, rel = 1e-9): void {
 /** Hopper wall 60° from horizontal, outlet ID 400, top ID 4000: h = 1800 · tan 60° = 1800√3 = 3117.6914536 mm. */
 const H = 1800 * Math.sqrt(3);
 const ELEMENTS: Element[] = [
-  { id: uid('c1'), type: 'cone', diameterBasis: 'ID', diameter: 400, diameter2: 4000, thickness: 10, length: H },
+  {
+    id: uid('c1'),
+    type: 'cone',
+    diameterBasis: 'ID',
+    diameter: 400,
+    diameter2: 4000,
+    thickness: 10,
+    length: H,
+  },
   { id: uid('c2'), type: 'shell', diameterBasis: 'ID', diameter: 4000, thickness: 8, length: 2000 },
   { id: uid('c3'), type: 'head-flat', diameterBasis: 'ID', diameter: 4000, thickness: 8 },
 ];

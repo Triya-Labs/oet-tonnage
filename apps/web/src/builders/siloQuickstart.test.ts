@@ -66,7 +66,13 @@ describe('silo quick-start', () => {
     const [cone, shell, roof] = eq.body.elements;
     expect(eq.body.orientation).toBe('vertical');
     expect(eq.body.elements).toHaveLength(3);
-    expect(cone).toMatchObject({ type: 'cone', diameterBasis: 'ID', diameter: 400, diameter2: 4000, thickness: 10 });
+    expect(cone).toMatchObject({
+      type: 'cone',
+      diameterBasis: 'ID',
+      diameter: 400,
+      diameter2: 4000,
+      thickness: 10,
+    });
     expect(cone!.length).toBeCloseTo(H, 9);
     expect(shell).toMatchObject({ type: 'shell', diameter: 4000, thickness: 8, length: 8000 });
     expect(roof).toMatchObject({ type: 'head-flat', diameter: 4000, thickness: 6 });
@@ -115,7 +121,12 @@ describe('silo quick-start', () => {
     expect(bottom).toMatchObject({ type: 'head-flat', diameter: 4000, thickness: 10 });
     expect(shell).toMatchObject({ type: 'shell', length: 8000 });
     // Cone roof 15° to the 600 crown opening: rise = (4000 − 600)/2 × tan 15° = 1700 × 0.26794919 = 455.513627 mm
-    expect(roof).toMatchObject({ type: 'cone', diameter: 4000, diameter2: SILO_ROOF_OPENING_MM, thickness: 6 });
+    expect(roof).toMatchObject({
+      type: 'cone',
+      diameter: 4000,
+      diameter2: SILO_ROOF_OPENING_MM,
+      thickness: 6,
+    });
     expect(roof!.length).toBeCloseTo(455.513627, 5);
     expect(eq.supports).toEqual([]);
     // Fill 75 % of 8000 (no hopper) = 6000 mm
@@ -124,7 +135,10 @@ describe('silo quick-start', () => {
   });
 
   it('leaves out a support part the environment does not have', () => {
-    const eq = siloQuickStartEquipment(defaultSiloQuickStart('S'), { ...ctx(), partVersion: () => undefined });
+    const eq = siloQuickStartEquipment(defaultSiloQuickStart('S'), {
+      ...ctx(),
+      partVersion: () => undefined,
+    });
     expect(eq.supports).toEqual([]);
     expect(elementsOf(defaultSiloQuickStart('S'))).toHaveLength(3);
   });
@@ -146,7 +160,9 @@ describe('silo quick-start', () => {
       'A cone roof needs an inside diameter above its 600 mm crown opening.',
     );
     // A flat bottom ignores the hopper fields.
-    expect(validateSiloQuickStart({ ...ok, bottom: 'flat', hopperAngleDeg: 0, outletDiameter: 0 })).toEqual({});
+    expect(validateSiloQuickStart({ ...ok, bottom: 'flat', hopperAngleDeg: 0, outletDiameter: 0 })).toEqual(
+      {},
+    );
   });
 });
 
@@ -171,7 +187,9 @@ describe('silo quick-start through the kernel', () => {
     expect(result.diagnostics.filter((x) => x.severity !== 'info')).toEqual([]);
     if (eq.body.kind !== 'vessel') throw new Error('not a vessel body');
     // Shell π × 4.008 × 8.000 × 0.008 × 7850 = 6325.971 kg
-    const shell = result.lines.find((l) => l.id === `${eq.body.kind === 'vessel' && eq.body.elements[1]!.id}:element`);
+    const shell = result.lines.find(
+      (l) => l.id === `${eq.body.kind === 'vessel' && eq.body.elements[1]!.id}:element`,
+    );
     expect(shell?.finishedKg).toBeCloseTo(6325.971, 2);
     // Stored material, full: hopper 4.6141834π + cylinder π × 2² × 8 = 36.6141834π = 115.0267 m³ × 800 = 92 021.4 kg
     const stored = result.lines.find((l) => l.id === `${eq.id}:liquid:0`)!;

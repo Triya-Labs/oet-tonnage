@@ -505,7 +505,9 @@ describe('vesselCompartment', () => {
     // OD 420 → 4020, t 10 → ID 400 → 4000: the same frustum as above, 4.6141834π m³ full
     const c = vesselCompartment({
       orientation: 'vertical',
-      segments: [{ kind: 'cone', diameter: 420, diameter2: 4020, basis: 'OD', thickness: 10, length: HOPPER_H }],
+      segments: [
+        { kind: 'cone', diameter: 420, diameter2: 4020, basis: 'OD', thickness: 10, length: HOPPER_H },
+      ],
     });
     rel(c.compartment!.fullVolumeM3, 4.614183351363 * PI);
     // half the height, 1558.8457 mm: r = 200 + 900 = 1100 mm →

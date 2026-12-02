@@ -127,7 +127,10 @@ describe('operatingLiquidLines: partialVolume(level) × density − displacement
 
   it('line label: "Operating liquid" by default; the spec label names the liquid', () => {
     const r = operatingLiquidLines(
-      [{ levelMm: 1500, density: 850 }, { levelMm: 1500, density: 850, label: 'Crude' }],
+      [
+        { levelMm: 1500, density: 850 },
+        { levelMm: 1500, density: 850, label: 'Crude' },
+      ],
       ctx(),
     );
     expect(r.lines[0]!.label).toBe('Operating liquid, whole vessel, 850 kg/m³, level 1500 mm');
@@ -148,7 +151,9 @@ describe('operatingLiquidLines: partialVolume(level) × density − displacement
     // full 3π = 9.424 777 96 m³ × 800 = 7539.822 369 kg; the diagnostic says "stored material", not "liquid"
     expectClose(lineKg(b!), 7539.822369);
     const missing = r.diagnostics.find((d) => d.code === 'liquid.level-missing');
-    expect(missing?.message).toBe('No fill level given; the compartment is taken as full of stored material.');
+    expect(missing?.message).toBe(
+      'No fill level given; the compartment is taken as full of stored material.',
+    );
   });
 
   it('a blank spec label is refused by the schema', () => {

@@ -201,7 +201,14 @@ describe('bodyLayout — other stacks', () => {
       orientation: 'vertical',
       elements: [
         el('s1', { type: 'skirt', diameterBasis: 'OD', diameter: 4016, thickness: 8, length: 4500 }),
-        el('s2', { type: 'cone', diameterBasis: 'ID', diameter: 400, diameter2: 4000, thickness: 10, length: h }),
+        el('s2', {
+          type: 'cone',
+          diameterBasis: 'ID',
+          diameter: 400,
+          diameter2: 4000,
+          thickness: 10,
+          length: h,
+        }),
         shell('s3', 4000, 8, 8000),
       ],
     });
@@ -221,7 +228,14 @@ describe('bodyLayout — other stacks', () => {
       orientation: 'vertical',
       elements: [
         el('n1', { type: 'skirt', diameterBasis: 'OD', diameter: 2020, thickness: 10, length: 3000 }),
-        el('n2', { type: 'cone', diameterBasis: 'ID', diameter: 2000, diameter2: 1000, thickness: 10, length: 800 }),
+        el('n2', {
+          type: 'cone',
+          diameterBasis: 'ID',
+          diameter: 2000,
+          diameter2: 1000,
+          thickness: 10,
+          length: 800,
+        }),
       ],
     });
     expect(layout.elements.map((l) => [l.start, l.end])).toEqual([
