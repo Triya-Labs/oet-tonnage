@@ -156,11 +156,16 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
               type="button"
               className={styles.secondary}
               title={t('home.sampleTitle')}
-              onClick={openSampleProject}
+              onClick={() => void openSampleProject()}
             >
               {t('home.sample')}
             </button>
-            <button type="button" className={styles.secondary} title={t('home.tourTitle')} onClick={takeTour}>
+            <button
+              type="button"
+              className={styles.secondary}
+              title={t('home.tourTitle')}
+              onClick={() => void takeTour()}
+            >
               {t('home.tour')}
             </button>
           </div>
