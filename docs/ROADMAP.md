@@ -104,7 +104,9 @@ Acceptance: all remaining reference cases pass; cost page appears only with a ra
 
 ## M8 — Polish and release 1.0
 
-Items: full sample project (one of each type); accessibility audit fixes; performance budget check; visual QA pass against UI-DESIGN; docs for users (in-app help + README); community validation issue template live; `CHANGELOG` via changesets; tag v1.0.0 and deploy.
+Items: full sample project (one of each type); accessibility audit fixes; performance budget check; visual restyle per ADR-0100, one PR each: (1) Drafting sheet tokens and fonts (Plex replaces Inter, six-set token file ready for the other styles, size budget), (2) shell: top bar, project tree, title-block equipment header, numbered tabs, status strip, (3) EditableTable and every tab table as ruled schedules, (4) live panel weight schedule (shared scale, delta after an edit, BOM subtotals at 1920), (5) sketch drafting layer for vessel, exchanger and tank sketches (frame, dimensions, balloons, CG, label collisions), (6) motion layer with reduced-motion e2e, (7) dialogs, Home and Library, (8) reports (PDF and workbook) in Drafting sheet, (9) style setting and the Instrument panel skin, (10) Workshop ticket skin; visual QA pass against UI-DESIGN with refreshed screenshots; docs for users (in-app help + README); community validation issue template live; `CHANGELOG` via changesets; tag v1.0.0 and deploy.
+
+Acceptance (restyle, ADR-0100): every screen in the screenshot gallery matches UI-DESIGN §3 in Drafting sheet, light and dark; the style setting switches all screens to Instrument panel and Workshop ticket without layout change; automated contrast checks find no WCAG AA failures in any of the six token sets; motion stops under `prefers-reduced-motion` in e2e.
 
 ## Issue labels
 
