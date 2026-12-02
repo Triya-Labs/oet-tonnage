@@ -135,6 +135,7 @@ export {
   NozzleRowSchema,
   PipingItemSchema,
   PlatformItemSchema,
+  SphereSupportsSchema,
   SupportItemSchema,
   TankBodySchema,
   ThicknessHelperRecordSchema,
@@ -159,6 +160,7 @@ export {
   type PlatformItem,
   type SectionArray,
   type SectionGrid,
+  type SphereSupports,
   type SupportItem,
   type TankBody,
   type ThicknessHelperRecord,
@@ -519,6 +521,9 @@ export {
 } from './evaluate/index';
 // Tank builder (docs/KERNEL.md §7, ADR-0066): every export of evaluate/tank/, so M6 items add theirs there.
 export * from './evaluate/tank/index';
+// Storage sphere (docs/KERNEL.md §2.2, §4.1, ADR-0082, ADR-0083): liquid volume, columns and bracing.
+export * from './geometry/sphere';
+export * from './evaluate/sphere';
 
 // ── exchanger/: TEMA type, default stack, OTL, bundle hardware (docs/KERNEL.md §6, ADR-0055, ADR-0057) ──
 export {
