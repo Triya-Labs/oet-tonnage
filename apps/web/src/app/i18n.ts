@@ -4,6 +4,7 @@ import { exchangerStrings } from '../builders/strings.exchanger.en';
 import { tankStrings } from '../builders/strings.tank.en';
 import { helperStrings } from '../builders/strings.helper.en';
 import { siloStrings } from '../builders/strings.silo.en';
+import { rateStrings } from '../builders/strings.rates.en';
 import { internalsStrings } from '../builders/strings.internals.en';
 import { nozzleTabStrings } from '../builders/strings.nozzles.en';
 import { sectionStrings } from '../builders/sectionStrings.en';
@@ -38,6 +39,7 @@ const strings = {
   ...tankStrings,
   ...helperStrings,
   ...siloStrings,
+  ...rateStrings,
 };
 
 // Template strings (ADR-0081): each template adds `templates/strings/<id>.en.ts` and nothing else shared. Their keys are

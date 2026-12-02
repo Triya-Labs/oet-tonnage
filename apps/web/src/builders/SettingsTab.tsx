@@ -26,6 +26,7 @@ import {
   type RuleMatrixRow,
 } from './settings';
 import styles from './SettingsTab.module.css';
+import { RateCardSection } from './RateCardSection';
 import { StressTableSection } from './StressTableSection';
 import { specChoices } from '../library/available';
 
@@ -216,6 +217,8 @@ export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Eq
       </Section>
 
       <StressTableSection doc={doc} />
+
+      <RateCardSection doc={doc} />
     </div>
   );
 }
