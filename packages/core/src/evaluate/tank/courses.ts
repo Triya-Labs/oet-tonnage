@@ -131,3 +131,19 @@ export function courseItems(ctx: Pick<BuilderContext, 'equipment'>): {
   });
   return { items, diagnostics: [] };
 }
+
+/**
+ * Shell OD at an elevation, mm (KERNEL §7.2, ADR-0070): ID + 2·t of the course whose band holds `elevationMm`
+ * (bottom edge inclusive, measured from the top of the bottom plate); above the shell (roof level) the top
+ * course, below it the bottom course. Platforms, the stairway and the roof handrail are sized from it.
+ */
+export function tankShellOdAtMm(body: Pick<TankBody, 'diameter' | 'courses'>, elevationMm: number): number {
+  let z = 0;
+  let t = body.courses[0]?.thickness ?? 0;
+  for (const c of body.courses) {
+    if (elevationMm < z) break;
+    t = c.thickness;
+    z += c.height;
+  }
+  return body.diameter + 2 * t;
+}
