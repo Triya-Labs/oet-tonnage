@@ -24,12 +24,12 @@ import { baffleItems } from '../exchanger/baffles';
 import { temaDiagnostics } from '../exchanger/tema';
 import { exchangerSideElements, placeBundleItems, tubeBoreM3 } from '../exchanger/sides';
 import { tubeBundleItems, type ExchangerTubeGeometry } from '../exchanger/tubes';
-import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
+import type { Diagnostic, LineItem, LinePosition, Primitive, Provenance } from '../model/lines';
 import type { ProjectSettings } from '../model/settings';
 import { type Builder, type BuiltItem, customBodyBuilder } from './builders';
 import { jacketItems } from './jackets';
 import { sphereCompartment } from '../geometry/sphere';
-import { bodyLayout } from './layout';
+import { bodyLayout, type BodyLayout } from './layout';
 import { hairpinBodyLiquids } from './hairpin';
 import { sphereSupportItems } from './sphere';
 import { tankBodyBuilder, tankCompartment } from './tank/index';
@@ -327,29 +327,101 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
 function compartmentResolver(
   body: Extract<Equipment['body'], { kind: 'vessel' | 'exchanger' }>,
   settings: ProjectSettings,
-  whole: VesselCompartment | undefined,
-): (q: CompartmentQuery) => VesselCompartment | undefined {
-  const perElement = new Map<string, VesselCompartment | undefined>();
+  whole: Compartment | undefined,
+): (q: CompartmentQuery) => Compartment | undefined {
+  const perElement = new Map<string, Compartment | undefined>();
+  let layout: BodyLayout | undefined;
   return (q) => {
     if (q.side === 'tube' && body.kind === 'vessel') return undefined;
     if (q.elementId === undefined) return whole;
     if (perElement.has(q.elementId)) return perElement.get(q.elementId);
-    const e = body.elements.find((x) => x.id === q.elementId);
+    const index = body.elements.findIndex((x) => x.id === q.elementId);
+    const e = body.elements[index];
     const seg = e ? segmentOf(e) : undefined;
-    let c: VesselCompartment | undefined;
+    let c: Compartment | undefined;
+    layout ??= bodyLayout(body, settings);
     if (seg === 'sphere') {
       // A sphere shell alone, levels from its own outside bottom (vertical) or the bottom of its ID (horizontal).
       const { id, t } = elementDiameters(e!);
-      c = sphereCompartment(id, body.orientation === 'vertical' ? t : 0, `element ${q.elementId}`);
+      const sc = sphereCompartment(id, body.orientation === 'vertical' ? t : 0, `element ${q.elementId}`);
+      c = sc && laidOutSphere(sc, body.orientation, layout.elements[index]!.start, id, t);
     } else if (seg) {
-      c = vesselCompartment(
+      const vc = vesselCompartment(
         { orientation: body.orientation, segments: [seg], label: `element ${q.elementId}` },
         { sourceId: e!.id, head: { plateSeriesMm: settings.plateSeriesMm } },
       ).compartment;
+      c = vc && laidOut(vc, body.orientation, stackAxialMap(body, settings, layout, [index]));
     }
     perElement.set(q.elementId, c);
     return c;
   };
+}
+
+/**
+ * A stack compartment with `centroidMm` in body layout coordinates (KERNEL §16.14, ADR-0111): `map` takes the stack's
+ * axial coordinate to the layout's; a horizontal body's height above the axis becomes `offsetMm[0]` (0° is up).
+ */
+function laidOut(
+  c: VesselCompartment,
+  orientation: 'vertical' | 'horizontal',
+  map: (x: number) => number,
+): VesselCompartment & Compartment {
+  return {
+    ...c,
+    centroidMm: (level) => {
+      const g = c.centroidAtLevelMm(level);
+      if (!g) return undefined;
+      const p: LinePosition = { axialMm: map(g.axialMm) };
+      if (orientation === 'horizontal' && Math.abs(g.upMm) > 1e-9) p.offsetMm = [g.upMm, 0];
+      return p;
+    },
+  };
+}
+
+/**
+ * A sphere-shell compartment in layout coordinates (KERNEL §16.14): vertical, its levels are axial positions (from
+ * `start`, the shell's outside bottom in the layout, when `bottomMm` is its own t); horizontal, the centroid is at the
+ * centre along the axis (start + t + ID/2) and the level-axis centroid less the inside radius above it.
+ */
+function laidOutSphere(
+  c: VesselCompartment,
+  orientation: 'vertical' | 'horizontal',
+  start: number,
+  id: number,
+  t: number,
+): VesselCompartment & Compartment {
+  return {
+    ...c,
+    centroidMm: (level) => {
+      const g = c.centroidAtLevelMm(level);
+      if (!g) return undefined;
+      if (orientation === 'vertical') return { axialMm: start + g.axialMm };
+      const up = g.axialMm - id / 2;
+      return { axialMm: start + t + id / 2, ...(Math.abs(up) > 1e-9 && { offsetMm: [up, 0] as [number, number] }) };
+    },
+  };
+}
+
+/**
+ * The map from a sub-stack's own axial coordinate (`vesselCompartment` lays its first segment from 0: a first head
+ * faces down with its tangent line at 0) to the body layout (KERNEL §16.8), for the elements at `index` (layout order).
+ * The body's leading head is at the layout datum already; a later head that starts a sub-stack faces +z in the layout,
+ * so a one-head stack is mirrored about its tangent line (start + sf); any other first element shifts by its start.
+ */
+function stackAxialMap(
+  body: Extract<Equipment['body'], { kind: 'vessel' | 'exchanger' }>,
+  settings: ProjectSettings,
+  layout: BodyLayout,
+  index: readonly number[],
+): (x: number) => number {
+  const i0 = index[0];
+  if (i0 === undefined) return (x) => x;
+  const e = body.elements[i0]!;
+  const l = layout.elements[i0]!;
+  if (!isHead(e.type)) return (x) => l.start + x;
+  if (i0 === body.elements.findIndex((x) => x.type !== 'skirt')) return (x) => x;
+  const tl = l.start + elementHeadGeometry(e as Element & { type: HeadType }, settings).straightFlangeMm;
+  return index.length === 1 ? (x) => tl - x : (x) => tl + x;
 }
 
 /**
@@ -443,6 +515,11 @@ function exchangerSides(
   const split = exchangerSideElements(body);
   if (!split) return {};
   const head = { plateSeriesMm: settings.plateSeriesMm };
+  const layout = bodyLayout(body, settings);
+  // Each sub-stack's compartment with its centroid in layout coordinates (KERNEL §16.14).
+  const usedOf = new Map<VesselCompartment, number[]>();
+  const placed = (c: VesselCompartment): VesselCompartment & Compartment =>
+    laidOut(c, body.orientation, stackAxialMap(body, settings, layout, usedOf.get(c) ?? []));
   const stack = (
     index: readonly number[],
     label: string,
@@ -466,7 +543,8 @@ function exchangerSides(
       { sourceId: equipment.id, head },
     );
     pushStackDiagnostics(r.diagnostics, used, equipment, sink);
-    return r.compartment;
+    if (r.compartment) usedOf.set(r.compartment, used);
+    return r.compartment && placed(r.compartment);
   };
 
   const shellIndex = split.rearSide === 'shell' ? [...split.shell, ...split.rear] : split.shell;
@@ -496,8 +574,32 @@ function exchangerSides(
     split.rearSide === 'tube' ? stack(split.rear, 'rear head', body.orientation, diagnostics) : 'empty';
   if (!front || !rear) return { shell };
   const vol = (x: VesselCompartment | 'empty') => (x === 'empty' ? 0 : x.fullVolumeM3);
-  const full = vol(front) + vol(rear) + tubeBoreM3(tubes);
+  const bores = tubeBoreM3(tubes);
+  const full = vol(front) + vol(rear) + bores;
   const s = shell;
+  // Tube-side centroid (KERNEL §16.14): the front and rear heads full at their own centroids and the bores at the
+  // middle of the shell side, by volume; a part fill keeps this full-side centroid (the side's level model is a share).
+  let m = 0;
+  let w = 0;
+  let up = 0;
+  for (const x of [front, rear]) {
+    if (x === 'empty') continue;
+    const g = (x as Compartment).centroidMm?.(x.levelRangeMm.max);
+    if (!g) continue;
+    m += x.fullVolumeM3 * g.axialMm;
+    up += x.fullVolumeM3 * (g.offsetMm?.[0] ?? 0);
+    w += x.fullVolumeM3;
+  }
+  const first = layout.elements[split.shell[0]!];
+  const last = layout.elements[split.shell[split.shell.length - 1]!];
+  if (first && last && bores > 0) {
+    m += (bores * (first.start + last.end)) / 2;
+    w += bores;
+  }
+  const tubeCentroid: LinePosition | undefined =
+    w > 0
+      ? { axialMm: m / w, ...(Math.abs(up) > 1e-9 * w && { offsetMm: [up / w, 0] as [number, number] }) }
+      : undefined;
   return {
     shell,
     tube: {
@@ -505,6 +607,7 @@ function exchangerSides(
       fullVolumeM3: full,
       levelRangeMm: s.levelRangeMm,
       volumeAtLevelM3: (h) => (s.fullVolumeM3 > 0 ? (full * s.volumeAtLevelM3(h)) / s.fullVolumeM3 : 0),
+      centroidMm: (h) => (s.volumeAtLevelM3(h) > 0 ? tubeCentroid : undefined),
     },
   };
 }
@@ -519,11 +622,15 @@ function sphereStackCompartment(
   body: Extract<Equipment['body'], { kind: 'vessel' }>,
   index: number,
   settings: ProjectSettings,
-): VesselCompartment | undefined {
+): Compartment | undefined {
   const { id, t } = elementDiameters(body.elements[index]!);
-  if (body.orientation === 'horizontal') return sphereCompartment(id, 0, 'whole vessel');
   const start = bodyLayout(body, settings).elements[index]!.start;
-  return sphereCompartment(id, start + t, 'whole vessel');
+  if (body.orientation === 'horizontal') {
+    const c = sphereCompartment(id, 0, 'whole vessel');
+    return c && laidOutSphere(c, 'horizontal', start, id, t);
+  }
+  const c = sphereCompartment(id, start + t, 'whole vessel');
+  return c && laidOutSphere(c, 'vertical', 0, id, t);
 }
 
 /**
@@ -535,7 +642,7 @@ function vesselStackCompartment(
   equipment: Equipment,
   settings: ProjectSettings,
   diagnostics: Diagnostic[],
-): VesselCompartment | undefined {
+): Compartment | undefined {
   const body = equipment.body;
   if (body.kind !== 'vessel') return undefined;
   const segments: StackSegment[] = [];
@@ -578,7 +685,8 @@ function vesselStackCompartment(
       path: at === undefined ? 'body.elements' : `body.elements.${at}`,
     });
   }
-  return r.compartment;
+  // The whole stack starts at the layout datum (KERNEL §16.8): its coordinate is the layout's.
+  return r.compartment && laidOut(r.compartment, body.orientation, (x) => x);
 }
 
 /**

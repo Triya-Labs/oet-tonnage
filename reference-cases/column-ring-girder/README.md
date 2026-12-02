@@ -44,5 +44,15 @@ Test water, full: two 2:1 dishes 2 × π × 2³/24 + cylinder π × 1² × (8.00
 | Operating | 7491.80 |
 | Shop hydro | 7491.80 + 27 478.46 = 34 970.26 |
 | Site hydro | 34 970.26 |
+| CG (fab / empty / operating; hydro) | 4242.81; 4083.45 mm |
+
+## 4. Centre of gravity (KERNEL §16.14, ADR-0111)
+
+Heights above the bottom tangent line (the layout datum). The two heads are identical and mirror each other about the middle of the tangent lines, and the shell is centred there, so heads + shell sit at TL–TL / 2 = (40 + 8000 + 40) / 2 = **4040 mm**. The girder stands from its elevation up h + 2·t_r = 400 + 40 = 440 mm, so its mass is at 5000 + 220 = **5220 mm**. The 10 % allowance is on every steel line, so it cancels:
+
+- steel: (5640.1405 × 4040 + 1170.5855 × 5220) / 6810.7259 = **4242.81 mm** (fabrication, empty, operating);
+- hydrotest: the full water is symmetric, at 4040: (7491.80 × 4242.81 + 27 478.464 × 4040) / 34 970.26 = **4083.45 mm**.
+
+`expected.json` `cgMm` holds these (±0.5 %); the CG is on the axis (no offset).
 
 The girder is 17 % of the steel, so a missing primitive moves fabrication far outside ±0.5 %; `packages/core/test/cli.test.ts` also pins the girder line itself.

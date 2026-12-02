@@ -48,6 +48,16 @@ All elements share one axis, R = 1000 mm above the bottom of the largest ID; lev
 
 Operating liquid 2.454075 × 850 = **2085.964 kg** (0 % allowance).
 
+## 3. Centre of gravity (KERNEL §16.14, ADR-0111)
+
+Positions along the axis from the big head's tangent line (the layout datum); `hand_calc.py` prints each step.
+
+**Steel** sits at the centroid of each element's outside surface: big hemi R_o/2 = 1010/2 beyond its tangent line, **−505.00**; big shell **1000**; cone (outside radii 1010 → 510) 2000 + 1000 × (1010 + 2 × 510)/(3 × 1520) = **2445.18**; small shell **3750**; small hemi 4500 + 508/2 = **4754.00**. (498.1788 × −505 + 991.3924 × 1000 + 416.3432 × 2445.18 + 298.3055 × 3750 + 100.2328 × 4754) / 2304.4527 = **1455.01 mm** (fabrication, empty; the 10 % allowance is on every line).
+
+**Full water** at the volume centroids: big hemi −3R/8 = **−375**; big shell **1000**; cone frustum (r 1000 → 500) 2000 + 1000 × (1 + 1 + 0.75)/(4 × 1.75) = **2392.86**; small shell **3750**; small hemi 4500 + 3 × 500/8 = **4687.50**. By volume (2.094395, 6.283185, 1.832596, 1.178097, 0.261799 m³): **1332.87 mm**. Hydro: (2534.90 × 1455.01 + 11 650.073 × 1332.87) / 14 184.97 = **1354.69 mm**.
+
+**Operating liquid** at 600 mm (400 mm below the axis): slices across the axis, each the circle segment of its inside radius below the level (area A(r, s), first moment −(2/3)·(r² − s²)^{3/2} about the axis), integrated along every element by the midpoint rule; the slices hold the 2.454075 m³ of §2. The liquid is at **1022.22 mm**, **625.80 mm below the axis**. Operating: (2534.90 × 1455.01 + 2085.964 × 1022.22) / 4620.86 = **1259.64 mm**, and 2085.964 × −625.80 / 4620.86 = **−282.50 mm** across (0° is up on a horizontal vessel: `cgOffsetMm` [−282.5, 0]).
+
 ## Expected (expected.json, ±0.5 %)
 
 | Bucket | kg |
@@ -57,5 +67,6 @@ Operating liquid 2.454075 × 850 = **2085.964 kg** (0 % allowance).
 | Operating | 2534.90 + 2085.96 = 4620.86 |
 | Shop hydro | 2534.90 + 11 650.07 = 14 184.97 |
 | Site hydro | 14 184.97 |
+| CG fab, empty / operating / hydro | 1455.01 / 1259.64 (−282.50 up) / 1354.69 mm |
 
 The test water dominates the hydro buckets, so `packages/core/test/cli.test.ts` also pins the liquid line (2085.964 kg) and the test-water line (11 650.073 kg).

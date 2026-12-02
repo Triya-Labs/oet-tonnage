@@ -57,6 +57,12 @@ Tolerance ±0.5 % (deterministic formulas, TESTING §2). The kernel and `hand_ca
 
 **What the tolerance pins.** Fabrication, empty and shop hydro are ±829 kg: they pin the shell and the columns (6553 kg with allowance) and the bracing (2034 kg). In operating and site hydro the liquid and water dominate (±2.95 t, ±5.35 t), so `packages/core/test/cli.test.ts` pins the column, bracing, liquid and test-water lines one by one against this hand calculation.
 
+## 5. Centre of gravity (KERNEL §16.14, ADR-0111)
+
+Heights above the sphere's outside bottom (the layout datum); the column bases are H_e − R_o = 8540 − 6040 = 2500 mm below it. The shell is at its centre, **6040**; the columns run from the bases to the equator, −2500 + 8540/2 = **1770**; the bracing from the bases up h = 7228.6 mm, −2500 + 7228.6/2 = **614.30**. Steel (the 10 % allowance on every line): (142 998.833 × 6040 + 5957.504 × 1770 + 1849.188 × 614.30) / 150 805.525 = **5804.79 mm** (fabrication, empty, shop hydro), 8304.79 mm above the bases.
+
+The liquid is a cap of depth h = 0.85 × 12 000 = 10 200 in a sphere of inside radius r = 6000: ∫₀ʰ z·π(2rz − z²) dz / (πh²(3r − h)/3) = h(8r − 3h) / (4(3r − h)) = 10 200 × 17 400 / 31 200 = 5688.46 above the inside bottom, **5728.46** above the datum. Operating: (165 886.08 × 5804.79 + 424 906.69 × 5728.46) / 590 792.77 = **5749.89 mm**. The full site test water is at the centre: (165 886.08 × 5804.79 + 904 778.68 × 6040) / 1 070 664.76 = **6003.56 mm**.
+
 ## Not covered
 
 - Nozzles, manways, the top platform, stairs and insulation (ordinary vessel rows; unit-tested elsewhere).

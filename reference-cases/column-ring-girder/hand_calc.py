@@ -64,6 +64,17 @@ fab = steel * (1 + ALLOW)
 full_m3 = 2 * (pi * ID**3 / 24) + pi * a**2 * (L + 2 * SF)
 water = full_m3 * WATER
 
+# ── Centre of gravity (KERNEL §16.14, ADR-0111), mm above the bottom tangent line ─────────────────────────────
+# The two heads are the same and mirror each other about the middle of the tangent lines, and the shell is centred
+# there: heads + shell sit at (0 + TL_top) / 2 with TL_top = sf + L + sf. The ring girder stands from its elevation
+# up h + 2·t_r: its mass at 5000 + (400 + 2 × 20)/2 = 5220. The full test water is symmetric too: TL_top / 2.
+# The 10 % allowance is the same on every steel line, so it cancels; the water has none.
+TL_TOP = (SF + L + SF) * 1000
+mid = TL_TOP / 2
+girder_z = 5000 + (H + 2 * T_R) * 1000 / 2
+cg_steel = ((2 * head_kg + shell_kg) * mid + girder * girder_z) / steel
+cg_hydro = (fab * cg_steel + water * mid) / (fab + water)
+
 if __name__ == '__main__':
     print(f'heads  2 × {head_kg:.4f} = {2 * head_kg:.4f} kg  (dish solid {dish_v:.8f} m³)')
     print(f'shell  {shell_kg:.4f} kg')
@@ -81,3 +92,5 @@ if __name__ == '__main__':
         'shopHydroKg': round(fab + water, 2),
         'siteHydroKg': round(fab + water, 2),
     }, indent=2))
+    print(f'CG steel ({2 * head_kg + shell_kg:.4f} × {mid:.1f} + {girder:.4f} × {girder_z:.1f}) / {steel:.4f} = {cg_steel:.2f} mm')
+    print(f'CG hydro ({fab:.2f} × {cg_steel:.2f} + {water:.3f} × {mid:.1f}) / {fab + water:.2f} = {cg_hydro:.2f} mm')

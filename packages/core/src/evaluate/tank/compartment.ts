@@ -3,6 +3,7 @@
 // cone or dome roof. A full fill (design level not given, a full hydrotest) stops at the top of the shell (PRD §10:
 // "hydrotest to top of shell or a stated level"); a stated level may rise into the roof space up to the apex.
 import type { Compartment } from '../../buckets/liquids';
+import { levelAxisCentroidMm } from '../../geometry/centroid';
 import type { TankBody } from '../../model/equipment';
 import { tankShellHeightMm } from './courses';
 import { tankRoof } from './roof';
@@ -76,12 +77,19 @@ export function tankCompartment(body: Pick<TankBody, 'diameter' | 'courses' | 'r
   const perMm = (Math.PI / 4) * body.diameter * body.diameter * 1e-9;
   const roof = tankRoofSpace(body);
   const full = perMm * H;
+  const volume = (h: number): number =>
+    h <= H ? perMm * Math.max(h, 0) : full + (roof?.volumeBelowM3(h - H) ?? 0);
   return {
     label: 'tank',
     fullVolumeM3: full,
     levelRangeMm: { min: 0, max: H },
     fullLevelMm: H,
     maxLevelMm: H + (roof?.riseMm ?? 0),
-    volumeAtLevelM3: (h) => (h <= H ? perMm * Math.max(h, 0) : full + (roof?.volumeBelowM3(h - H) ?? 0)),
+    volumeAtLevelM3: volume,
+    // The fill's centroid along the axis (KERNEL §16.14): h/2 below the shell top, the roof space by parts above it.
+    centroidMm: (h) => {
+      const axialMm = h <= H ? (h > 0 ? h / 2 : undefined) : levelAxisCentroidMm(volume, 0, h);
+      return axialMm === undefined ? undefined : { axialMm };
+    },
   };
 }

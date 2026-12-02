@@ -1,5 +1,6 @@
 // Liquid volume of a whole sphere (docs/KERNEL.md §2.2, ADR-0082): the inside space of a `sphere-shell` element
 // as a compartment, full and to a level. Lengths mm, volumes m³.
+import { levelAxisCentroidMm } from './centroid';
 import type { VesselCompartment } from './heads';
 
 const PI = Math.PI;
@@ -34,5 +35,11 @@ export function sphereCompartment(
     fullVolumeM3: (PI * D * D * D * MM3) / 6,
     levelRangeMm: { min: bottomMm, max: bottomMm + D },
     volumeAtLevelM3: (levelMm) => sphereVolumeBelowM3(D, levelMm - bottomMm),
+    // Along the level axis (KERNEL §16.14); a sphere has no other offset in the stack's coordinate.
+    centroidAtLevelMm: (levelMm) => {
+      const y = Math.min(levelMm, bottomMm + D);
+      const axialMm = levelAxisCentroidMm((h) => sphereVolumeBelowM3(D, h - bottomMm), bottomMm, y);
+      return axialMm === undefined ? undefined : { axialMm, upMm: 0 };
+    },
   };
 }

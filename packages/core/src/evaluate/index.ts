@@ -90,3 +90,10 @@ export { evaluatePart, type PartEvaluation, type PartEvaluationOptions } from '.
 export { evaluatePrimitive, localPrimitiveId, type PrimitiveDeps, type PrimitiveOutcome } from './primitive';
 export { evaluateProject, type ProjectResult, type SoftItem } from './project';
 export { resolveSettings } from './settings';
+export { centreOfGravity } from './cg';
+export {
+  createPositioner,
+  outsideRadiusAtMm,
+  type PositionFrame,
+  type Positioner,
+} from './position';

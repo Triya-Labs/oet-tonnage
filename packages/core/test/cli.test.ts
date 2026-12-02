@@ -416,16 +416,19 @@ describe('tonnage-cli ref', () => {
     expect(err).toMatch(/FAIL invalid: case\.json/);
   });
 
-  it('fails an expected.json it cannot check fully: missing weights, unknown keys, CG not computed yet', () => {
+  it('fails an expected.json it cannot check fully: missing weights, unknown keys, a CG not per bucket or absent', () => {
     const { siteHydroKg: _omit, ...partial } = expected();
     addCase('partial', caseProject(), partial);
     addCase('cg', caseProject(), expected({ cgMm: 1000 }));
+    // A custom body has no geometry, so no CG (KERNEL §16.14).
+    addCase('cg-none', caseProject(), expected({ cgMm: { fabrication: 1000 } }));
     addCase('typo', caseProject(), expected({ operatinKg: 1 }));
     const r = ref();
     expect(r.code).toBe(1);
     const err = r.err.join('\n');
     expect(err).toMatch(/FAIL partial: expected\.json siteHydroKg/);
-    expect(err).toMatch(/FAIL cg: expected\.json cgMm is not checked by this kernel yet/);
+    expect(err).toMatch(/FAIL cg: expected\.json cgMm/);
+    expect(err).toMatch(/FAIL cg-none: expected\.json gives a fabrication CG, but the kernel has none/);
     expect(err).toMatch(/FAIL typo: expected\.json/);
   });
 
@@ -506,6 +509,21 @@ describe('tonnage-cli ref', () => {
       const err = r.err.join('\n');
       expect(err).toMatch(/FAIL heavy: bundle 9\.70 kg, expected 9\.79 kg ±0\.5 %/);
       expect(err).toMatch(/FAIL drum: expected\.json bundleKg, but the equipment has no bundle/);
+    });
+
+    // CG (KERNEL §16.14, ADR-0111): one shell 0 … 1000 mm with the tubes and both sides' water centred on it (no
+    // channels, so the tube side is the bores at the middle of the shell side): every bucket at 500 mm, on the axis.
+    it('passes a CG within tolerance and fails one outside it or off the axis', () => {
+      const all = { fabrication: 500, empty: 500, operating: 500, shopHydro: 500, siteHydro: 500 };
+      addCase('cg-ok', exchangerCase(), exchangerExpected({ cgMm: all, cgOffsetMm: { operating: [0, 0] } }));
+      addCase('cg-off', exchangerCase(), exchangerExpected({ cgMm: { fabrication: 510 } }));
+      addCase('cg-side', exchangerCase(), exchangerExpected({ cgOffsetMm: { shopHydro: [-100, 0] } }));
+      const r = ref();
+      expect(r.code).toBe(1);
+      expect(r.out.join('\n')).toMatch(/PASS cg-ok: .*fabrication CG 500\.0 mm \([+−]0\.00 %\)/);
+      const err = r.err.join('\n');
+      expect(err).toMatch(/FAIL cg-off: fabrication CG 500\.0 mm, expected 510\.0 mm ±0\.5 %/);
+      expect(err).toMatch(/FAIL cg-side: shopHydro CG offset \[0\.0, 0\.0\] mm, expected \[-100, 0\] mm/);
     });
   });
 

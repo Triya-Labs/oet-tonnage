@@ -103,6 +103,18 @@ export const ProvenanceSchema = z.object({
 });
 export type Provenance = z.infer<typeof ProvenanceSchema>;
 
+/**
+ * Where a line's mass sits (KERNEL §16.14, ADR-0111): `axialMm` along the main axis from the body layout datum (vessels
+ * and exchangers: the first tangent line, KERNEL §16.8; tanks: the top of the bottom plate), and `offsetMm` across it in
+ * the nozzle orientation frame: [towards 0°, towards 90°]. Horizontal bodies: 0° is up, so `offsetMm[0]` is the height
+ * above the axis; vertical bodies: the plan directions of 0° and 90°. Omitted offset = on the axis.
+ */
+export const LinePositionSchema = z.object({
+  axialMm: FiniteSchema,
+  offsetMm: z.tuple([FiniteSchema, FiniteSchema]).optional(),
+});
+export type LinePosition = z.infer<typeof LinePositionSchema>;
+
 /** A line after evaluation: masses in kg, area m², volume m³, allowance as a fraction. */
 export const EvaluatedLineSchema = LineItemSchema.extend({
   finishedKg: NonNegSchema,
@@ -118,6 +130,8 @@ export const EvaluatedLineSchema = LineItemSchema.extend({
   provenance: z.array(ProvenanceSchema),
   buckets: BucketFlagsSchema,
   allowancePct: FractionSchema,
+  /** Where the line's mass sits, when the kernel knows (KERNEL §16.14, ADR-0111; absent on older results). */
+  position: LinePositionSchema.optional(),
 });
 export type EvaluatedLine = z.infer<typeof EvaluatedLineSchema>;
 
@@ -192,6 +206,19 @@ export const PartUseResultSchema = z.object({
 export type PartUseResult = z.infer<typeof PartUseResultSchema>;
 
 /**
+ * Centre of gravity of one bucket (KERNEL §16.14, ADR-0111): the line totals (modelled + allowance) of the placed lines
+ * as weights; `axialMm` from the layout datum, `offsetMm` as `LinePosition`. `placedKg` / `totalKg` is the share of the
+ * bucket total it covers.
+ */
+export const BucketCgSchema = z.object({
+  axialMm: FiniteSchema,
+  offsetMm: z.tuple([FiniteSchema, FiniteSchema]),
+  placedKg: NonNegSchema,
+  totalKg: NonNegSchema,
+});
+export type BucketCg = z.infer<typeof BucketCgSchema>;
+
+/**
  * Full evaluation output for one equipment, stored in snapshots (KERNEL §16, ADR-0018). Weights are for one
  * unit (the project roll-up multiplies by `Equipment.qty`). `primitives` and `parts` were added by
  * `evaluate/` (M1.10) as optional fields, so v1 documents written before them still parse; outputs added
@@ -212,5 +239,16 @@ export const EquipmentResultSchema = z.looseObject({
    * allowance (added in M5; absent for other bodies and older results).
    */
   bundle: WeightTripleSchema.extend({ lineIds: z.array(z.string()) }).optional(),
+  /** Centre of gravity per bucket (KERNEL §16.14, ADR-0111; added in M8, absent for custom bodies and older results). */
+  cg: z
+    .object({
+      orientation: z.enum(['vertical', 'horizontal']),
+      /** Vertical bodies: the lowest point the equipment stands on (skirt or leg bottom, column bases), mm from the datum. */
+      baseMm: FiniteSchema.optional(),
+      buckets: z.partialRecord(BucketSchema, BucketCgSchema),
+      /** Lines with mass but no known position, in line order; the CG leaves them out. */
+      unplacedLineIds: z.array(z.string()),
+    })
+    .optional(),
 });
 export type EquipmentResult = z.infer<typeof EquipmentResultSchema>;
