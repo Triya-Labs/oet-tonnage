@@ -50,6 +50,26 @@ export const sectionStrings = {
   'piping.kind.run': 'Pipe run',
   'piping.location.internal': 'Internal',
   'piping.location.external': 'External',
+  'piping.col.flangeClass': 'Fl. class',
+  'piping.col.flangeClassHelp':
+    'Pressure class of this run’s flanges and flange pairs (flange catalogue row).',
+  'piping.col.flangeType': 'Fl. type',
+  'piping.col.flangeTypeHelp': 'Flange type of this run’s flanges and flange pairs: WN, SO, LJ, TH or SW.',
+  'piping.col.closures': 'Closures',
+  'piping.col.closuresHelp':
+    'End closures: flat rings from this pipe’s OD to the inner pipe’s OD (a disc without an inner pipe).',
+  'piping.col.closureThickness': 'Closure t',
+  'piping.col.closureThicknessHelp': 'Thickness of each end closure.',
+  'piping.col.side': 'Side',
+  'piping.col.sideHelp':
+    'Hairpins: the fluid side this run’s bore belongs to (tube side inside the inner pipe, shell side in the annulus). The Liquids panel fills each side.',
+  'piping.col.annulusOf': 'Around',
+  'piping.col.annulusOfHelp':
+    'Hairpins: the run inside this one. This run then holds only the annulus, and its closures are rings round that pipe.',
+  'piping.annulus.row': 'Run {n}',
+  'piping.annulus.unknown': 'Unknown run',
+  'piping.error.closureCount': 'Enter the number of closures first.',
+  'piping.error.annulusSelf': 'A run cannot be inside itself.',
   'piping.fitting.elbow90': '90° elbows',
   'piping.fitting.elbow45': '45° elbows',
   'piping.fitting.tee': 'Tees',

@@ -25,6 +25,7 @@ test('picker-lists-every-template', async ({ page }) => {
     'Filter housing',
     'Storage sphere',
     'Jacketed reactor',
+    'Hairpin / double pipe',
     'Custom',
     'My templates',
   ]) {

@@ -15,6 +15,7 @@ describe('template registry', () => {
       'filter-housing',
       'sphere',
       'reactor',
+      'hairpin',
       'custom',
       'my-templates',
     ]);
@@ -29,7 +30,16 @@ describe('template registry', () => {
   it('covers every equipment type the quick-start can create', () => {
     const types = new Set(TEMPLATES.flatMap((x) => x.produces));
     expect([...types].sort()).toEqual(
-      ['custom', 'exchanger', 'reactor', 'sphere', 'tank', 'vessel-horizontal', 'vessel-vertical'].sort(),
+      [
+        'custom',
+        'exchanger',
+        'hairpin',
+        'reactor',
+        'sphere',
+        'tank',
+        'vessel-horizontal',
+        'vessel-vertical',
+      ].sort(),
     );
   });
 
@@ -49,6 +59,9 @@ describe('template registry', () => {
     expect(pick('Spheres')).toBe('sphere');
     expect(pick('Reactors')).toBe('reactor');
     expect(pick('Jacketed vessels')).toBe('reactor');
+    // "Hairpin exchangers" matches the exchanger template too; the hairpin has the higher priority.
+    expect(pick('Hairpin exchangers')).toBe('hairpin');
+    expect(pick('Double-pipe coolers')).toBe('hairpin');
   });
 
   it('breaks a tie of group priorities by picker order and never fails with no match', () => {
@@ -75,6 +88,7 @@ describe('template registry', () => {
       'Filter housing',
       'Storage sphere',
       'Jacketed reactor',
+      'Hairpin / double pipe',
       'Custom',
       'My templates',
     ]);
