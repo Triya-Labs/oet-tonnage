@@ -2,11 +2,68 @@
 // coils and straight pipe runs with their B16.9 fittings. Weights come from geometry/ (`torus`, `pipe`) and from
 // the fitting dataset rows the builder looks up; nothing is typed here. Lengths mm, volumes m³, masses kg.
 import { fmtDim, fmtSig } from '../geometry/format';
+import type { DatasetResolver } from '../datasets/resolve';
 import type { FittingKind, PipingItem } from '../model/equipment';
 import { FITTING_KINDS } from '../model/equipment';
 import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
 import type { Builder, BuiltItem } from './builders';
 import { hostElement } from './internals';
+import { boltingPrimitives, DEFAULT_FLANGE_CATALOGUE } from './nozzles';
+
+type PipeRun = Extract<PipingItem, { kind: 'run' }>;
+
+/** The pipe inside a run (`annulusOf`, ADR-0087): its row and OD, or why there is none. Lengths mm. */
+export type RunAnnulus =
+  | { ok: true; inner: PipeRun; innerOd: number }
+  | {
+      ok: false;
+      code: 'piping.annulus-unknown' | 'piping.annulus-invalid';
+      message: string;
+      innerOd?: number;
+    };
+
+/**
+ * Resolves `run.annulusOf` (KERNEL §16.9, ADR-0087): the named item must be another `run` of the same list with a
+ * pipe row (`piping.annulus-unknown` otherwise), and its OD must be smaller than this run's bore `outerId`
+ * (`piping.annulus-invalid`, with `innerOd` so closures can still be rings). `undefined` when the run names none.
+ */
+export function runAnnulus(
+  run: PipeRun,
+  piping: readonly PipingItem[],
+  datasets: Pick<DatasetResolver, 'pipe'>,
+  outerId: number | undefined,
+): RunAnnulus | undefined {
+  if (run.annulusOf === undefined) return undefined;
+  const inner = piping.find((p) => p.id === run.annulusOf);
+  if (!inner || inner.kind !== 'run' || inner.id === run.id) {
+    return {
+      ok: false,
+      code: 'piping.annulus-unknown',
+      message:
+        'the pipe inside it is not another pipe run of this list; its annulus and closure rings are not computed.',
+    };
+  }
+  const row = datasets.pipe(inner.nps, inner.schedule);
+  if (!row.ok) {
+    return {
+      ok: false,
+      code: 'piping.annulus-unknown',
+      message: `the pipe inside it (NPS ${inner.nps} SCH ${inner.schedule}) has no pipe row; its annulus is not computed.`,
+    };
+  }
+  const innerOd = row.value.od;
+  if (outerId !== undefined && !(innerOd < outerId)) {
+    return {
+      ok: false,
+      code: 'piping.annulus-invalid',
+      message: `the inner pipe OD ${fmtDim(innerOd)} mm does not fit in the bore ${fmtDim(outerId)} mm; the annulus holds no fluid.`,
+      innerOd,
+    };
+  }
+  return { ok: true, inner, innerOd };
+}
+
+const pipeBore = (od: number, wall: number): number => od - 2 * wall;
 
 /** Added to the pipe OD when a coil gives no pitch, mm (PRD Q19: limpet pitch default OD + 50 mm). */
 export const DEFAULT_COIL_PITCH_ADD_MM = 50;
@@ -27,6 +84,7 @@ const FITTING_NAMES: Readonly<Record<FittingKind, string>> = {
   reducer: 'reducer',
   cap: 'cap',
   returnBend: '180° return bend',
+  flange: 'flange',
   flangePair: 'flange pair',
 };
 
@@ -45,7 +103,11 @@ const flagsOf = (it: PipingItem): LineItem['flags'] => ({
  *   `volume(L × π/4 × ID² (× ½ for a limpet), fluidDensity)`.
  * - `run`: line `<id>:piping`, category `piping`: `:pipe` `pipe(nps, schedule, length)`, then one `fixed`
  *   primitive per fitting kind with a count, `fitting(kind, nps, schedule).kg` × count, form `fitting`.
- *   Reducers and flange pairs have no dataset: `piping.fitting-unsupported` (warning), left out.
+ *   Reducers have no dataset: `piping.fitting-unsupported` (warning), left out. `flange` and `flangePair` (ADR-0087):
+ *   `flange(catalogue, nps, run.flange.cls, run.flange.type).kg` × count (× 2 for a pair), form `forging`; a pair
+ *   adds one bolting set, `bolting(nps, cls)` studs × count and nuts × 2·count, form `bolting`. Without
+ *   `run.flange`: `piping.flange-missing` (warning), left out. `closures` (ADR-0087): `annulus(od = pipe OD,
+ *   id = annulusOf pipe OD, t)` × count, form `plate` (a `plate-circle` of the pipe OD without an inner pipe).
  * Missing pipe or fitting rows are the resolver's `dataset.*` diagnostics on the row; the rest of the item still
  * counts. Internal items carry `installedDuringTest` (they displace test water). Placement: the item's
  * `elementId`, with `levelRangeMm` from `elevation` (and `height` for coils).
@@ -74,10 +136,73 @@ export const pipingBuilder: Builder = ({ equipment, datasets }) => {
           ...spec,
         });
       }
+      const flangeRow = flangeOf(it, datasets, path, diagnostics);
       for (const kind of FITTING_KINDS) {
         const count = it.fittings?.[kind];
         if (!count) continue;
         const fpath = `${path}.fittings.${kind}`;
+        if (kind === 'flange' || kind === 'flangePair') {
+          if (!it.flange) {
+            diagnostics.push({
+              severity: 'warning',
+              code: 'piping.flange-missing',
+              message: `${what}: give the flange class and type to weigh its ${FITTING_NAMES[kind]}s; ${count} left out.`,
+              sourceId: it.id,
+              path: fpath,
+            });
+            continue;
+          }
+          if (!flangeRow) continue;
+          const pair = kind === 'flangePair';
+          const pid = `${id}:${kind}`;
+          primitives.push({
+            id: pid,
+            kind: 'fixed',
+            params: { kg: flangeRow.kg },
+            qty: count * (pair ? 2 : 1),
+            form: 'forging',
+            note: `${it.flange.type} flange NPS ${it.nps} #${it.flange.cls}${pair ? `, ${count} pair${count === 1 ? '' : 's'}` : ''}`,
+          });
+          provenance[pid] = [flangeRow.provenance];
+          if (pair) {
+            const b = datasets.bolting(it.nps, it.flange.cls);
+            if (!b.ok) {
+              diagnostics.push({ ...b.diagnostic, sourceId: it.id, path: fpath });
+              continue;
+            }
+            const parts = boltingPrimitives(
+              b.value.values,
+              `${b.value.provenance.source ?? 'bolting'} row ${b.value.provenance.rowId ?? ''}`,
+            );
+            if (!parts.ok) {
+              diagnostics.push({
+                severity: 'error',
+                code: parts.code,
+                message: parts.message,
+                sourceId: it.id,
+                path: fpath,
+              });
+              continue;
+            }
+            const bk = 'volumeM3' in parts.stud ? ('volume' as const) : ('fixed' as const);
+            for (const [part, params, n, note] of [
+              ['studs', parts.stud, parts.count, parts.studNote],
+              ['nuts', parts.nut, 2 * parts.count, parts.nutNote],
+            ] as const) {
+              const bid = `${pid}:${part}`;
+              primitives.push({
+                id: bid,
+                kind: bk,
+                params,
+                qty: n * count,
+                form: 'bolting',
+                ...(bk === 'volume' && { note }),
+              });
+              provenance[bid] = [b.value.provenance];
+            }
+          }
+          continue;
+        }
         if (!FITTING_KINDS_WITH_DATA.includes(kind)) {
           diagnostics.push({
             severity: 'warning',
@@ -104,6 +229,31 @@ export const pipingBuilder: Builder = ({ equipment, datasets }) => {
           ...spec,
         });
         provenance[pid] = [f.value.provenance];
+      }
+      const outerId = pipe.ok ? pipeBore(pipe.value.od, pipe.value.wall) : undefined;
+      const annulus = runAnnulus(it, equipment.piping, datasets, outerId);
+      if (annulus && !annulus.ok) {
+        diagnostics.push({
+          severity: 'error',
+          code: annulus.code,
+          message: `${what}: ${annulus.message}`,
+          sourceId: it.id,
+          path: `${path}.annulusOf`,
+        });
+      }
+      if (it.closures && pipe.ok) {
+        const innerOd = annulus ? (annulus.ok ? annulus.innerOd : annulus.innerOd) : undefined;
+        const od = pipe.value.od;
+        const ring = innerOd !== undefined && innerOd < od;
+        primitives.push({
+          id: `${id}:closures`,
+          kind: ring ? 'annulus' : 'plate-circle',
+          params: ring ? { od, id: innerOd, t: it.closures.thickness } : { d: od, t: it.closures.thickness },
+          qty: it.closures.count,
+          form: 'plate',
+          note: `${it.closures.count} end closure${it.closures.count === 1 ? '' : 's'}`,
+          ...(it.closures.materialSpecId !== undefined && { materialSpecId: it.closures.materialSpecId }),
+        });
       }
       if (primitives.length > 0) {
         items.push({
@@ -225,3 +375,19 @@ export const pipingBuilder: Builder = ({ equipment, datasets }) => {
   });
   return { items, diagnostics };
 };
+
+/** The flange catalogue row of a run's `flange` class and type, looked up once; a missing row is reported on `<path>.flange`. */
+function flangeOf(
+  it: PipeRun,
+  datasets: DatasetResolver,
+  path: string,
+  diagnostics: Diagnostic[],
+): { kg: number; provenance: Provenance } | undefined {
+  if (!it.flange || !(it.fittings?.flange || it.fittings?.flangePair)) return undefined;
+  const f = datasets.flange(DEFAULT_FLANGE_CATALOGUE, it.nps, it.flange.cls, it.flange.type);
+  if (!f.ok) {
+    diagnostics.push({ ...f.diagnostic, sourceId: it.id, path: `${path}.flange` });
+    return undefined;
+  }
+  return { kg: f.value.kg, provenance: f.value.provenance };
+}

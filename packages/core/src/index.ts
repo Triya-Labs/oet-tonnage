@@ -118,6 +118,8 @@ export {
 } from './model/settings';
 export {
   BODY_KIND_BY_TYPE,
+  LEGACY_BODY_KINDS,
+  PipingFlangeSchema,
   ELEMENT_TYPES,
   EQUIPMENT_TYPES,
   FITTING_KINDS,
@@ -156,6 +158,7 @@ export {
   type LiningLayer,
   type LiquidSpec,
   type NozzleRow,
+  type PipingFlange,
   type PipingItem,
   type PlatformItem,
   type SectionArray,

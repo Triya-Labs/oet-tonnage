@@ -29,6 +29,7 @@ import type { ProjectSettings } from '../model/settings';
 import { type Builder, type BuiltItem, customBodyBuilder } from './builders';
 import { sphereCompartment } from '../geometry/sphere';
 import { bodyLayout } from './layout';
+import { hairpinBodyLiquids } from './hairpin';
 import { sphereSupportItems } from './sphere';
 import { tankBodyBuilder, tankCompartment } from './tank/index';
 
@@ -294,6 +295,17 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
       compartments: (q: CompartmentQuery) =>
         q.elementId !== undefined ? resolver(q) : q.side === 'tube' ? sides.tube : sides.shell,
       testSides: ['shell', 'tube'] as const,
+    };
+  }
+
+  // A hairpin's fluids are in its piping runs, by side (KERNEL §16.13, ADR-0087).
+  if (equipment.type === 'hairpin') {
+    const h = hairpinBodyLiquids(equipment, ctx.datasets);
+    diagnostics.push(...h.diagnostics);
+    return {
+      items,
+      diagnostics,
+      ...(h.compartments && { compartments: h.compartments, testSides: h.testSides }),
     };
   }
 
