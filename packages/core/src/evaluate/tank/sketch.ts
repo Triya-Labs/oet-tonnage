@@ -7,7 +7,7 @@ import type { TankBody } from '../../model/equipment';
 import { DEFAULT_PLATFORM_CLEARANCE_MM } from '../platforms';
 import { spiralStairGeometry } from './access';
 import { tankCourses, tankShellHeightMm } from './courses';
-import { tankRingAt } from './girders';
+import { tankRingAt } from './ring';
 
 /** Sample points per half-profile of a dome (the cap is drawn as a polyline). */
 export const SKETCH_DOME_SEGMENTS = 24;
