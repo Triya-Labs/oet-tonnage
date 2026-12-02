@@ -599,6 +599,37 @@ export function horizontalFrustumVolumeM3(
 }
 
 /**
+ * Inside volume below a level of a frustum lying with its axis horizontal, concentric (a reducer in a horizontal
+ * vessel, KERNEL §2.1, ADR-0099), m³. End radii `r1Mm`, `r2Mm` (inside), length `lengthMm`, level `levelMm` from
+ * the bottom of the larger end (the axis is at R = max(r1, r2); s = level − R). Cross-sections are circles of
+ * radius r(x), linear in x, centred on the axis, so V = L/(r2 − r1)·∫ A(r, s) dr with A = r²·acos(−s/r) + s·√(r² − s²)
+ * the circle segment below the level. Closed form: G(r) = πr³/3 (s > 0) or 0 (s ≤ 0) while the circle is wholly
+ * below or above the level (r ≤ |s|), else (r³/3)·acos(−s/r) + (2s/3)·r·√w − (s³/3)·ln((r + √w)/|s|) with
+ * w = r² − s² (the log term vanishes at s = 0; G is continuous at r = |s|). Equal radii: A(r, s)·L. Full (level
+ * ≥ 2R): the right frustum's πL(r1² + r1·r2 + r2²)/3.
+ */
+export function horizontalConcentricFrustumVolumeM3(
+  r1Mm: number,
+  r2Mm: number,
+  lengthMm: number,
+  levelMm: number,
+): number {
+  if (!(lengthMm > 0) || !(r1Mm > 0) || !(r2Mm > 0) || !(levelMm > 0)) return 0;
+  const R = Math.max(r1Mm, r2Mm);
+  const s = Math.min(levelMm, 2 * R) - R;
+  if (Math.abs(r2Mm - r1Mm) <= 1e-9 * R) return segmentBelow(r1Mm, s) * lengthMm * MM3;
+  const as = Math.abs(s);
+  const G = (r: number): number => {
+    if (r <= as) return s > 0 ? (PI * r * r * r) / 3 : 0;
+    const sw = Math.sqrt(r * r - s * s);
+    let v = ((r * r * r) / 3) * Math.acos(-s / r) + ((2 * s) / 3) * r * sw;
+    if (s !== 0) v -= ((s * s * s) / 3) * Math.log((r + sw) / as);
+    return v;
+  };
+  return (lengthMm / (r2Mm - r1Mm)) * (G(r2Mm) - G(r1Mm)) * MM3;
+}
+
+/**
  * Inside volume of a dish with its axis horizontal, below a level `levelMm` measured from the bottom of the
  * inside diameter (0 … D), m³ (KERNEL §2). Hemisphere: π·y²(3R − y)/6; 2:1 ellipsoid: that × h/R;
  * torispherical: ∫₀ʰ segment(r(z), y − R) dz by Gauss–Legendre, split where r(z) = |y − R| with a z = z_b + v²
@@ -649,9 +680,10 @@ export type StackSegment =
 export interface VesselStack {
   orientation: 'vertical' | 'horizontal';
   /**
-   * Horizontal only. `axis` (default): one inside diameter, levels from the bottom of it. `flat`: the elements
-   * may differ in diameter and cones are allowed; every element stands on one bottom line (an eccentric,
-   * flat-bottom stack such as a kettle reboiler's shell side) and levels run from that line to the largest ID.
+   * Horizontal only. `axis` (default): every element on one axis (concentric), meeting at each joint (a change of
+   * diameter is a cone, ADR-0099); levels from the bottom of the largest ID. `flat`: the elements may differ in
+   * diameter freely; every element stands on one bottom line (an eccentric, flat-bottom stack such as a kettle
+   * reboiler's shell side) and levels run from that line to the largest ID.
    */
   bottom?: 'axis' | 'flat' | undefined;
   segments: readonly StackSegment[];
@@ -681,12 +713,17 @@ type Piece =
   | { kind: 'cone'; from: number; to: number; r1: number; r2: number };
 
 /**
- * Liquid compartment of a whole vessel (KERNEL §2 partial volumes, §8.1 `Compartment`). Heads may only be the
- * first and/or last segment; a head's straight flange is a cylinder on the shell side of its dish.
- * Vertical: level from the bottom tangent line (range −h_bottom … top apex), dishes, cylinders and cones
- * exactly. Horizontal: level from the bottom of the inside diameter (0 … D); every segment must have the same
- * inside diameter and cones are refused, unless `bottom: 'flat'`: then diameters may differ, cones are
- * `horizontalFrustumVolumeM3`, every element stands on one bottom line and levels run 0 … the largest ID. Problems → `geometry.stack-invalid` / param diagnostics, no compartment.
+ * Liquid compartment of a whole vessel (KERNEL §2 partial volumes, §8.1 `Compartment`). A head's straight flange
+ * is a cylinder on the shell side of its dish. The first segment, if a head, faces down (left); any later head faces
+ * up (right): straight flange, then dish. A head between other segments divides the stack (ADR-0099, info
+ * `geometry.stack-divider`): its dish closes the space before it, the next segment starts at its outside apex
+ * (depth + t), and its metal holds nothing; the compartment is every space below the level, so a full fill fills both.
+ * Vertical: level from the bottom tangent line (range −h_bottom … top apex), dishes, cylinders and cones exactly.
+ * Horizontal (`axis`): one axis, levels from the bottom of the largest ID (0 … D_max); each element at its own level
+ * y − (R_max − r): circle segment × length, `headHorizontalVolumeM3`, cones `horizontalConcentricFrustumVolumeM3`;
+ * adjacent elements must meet at one inside diameter. `bottom: 'flat'`: diameters may differ, every element stands
+ * on one bottom line, cones are `horizontalFrustumVolumeM3`, levels 0 … the largest ID. Problems →
+ * `geometry.stack-invalid` / param diagnostics, no compartment.
  */
 export function vesselCompartment(
   stack: VesselStack,
@@ -712,16 +749,17 @@ export function vesselCompartment(
   const flat = horizontal && stack.bottom === 'flat';
   const pieces: Piece[] = [];
   let at = 0;
-  let commonD: number | undefined;
-  const checkD = (i: number, D: number): void => {
+  // Horizontal, one axis: the inside diameter at the end of the previous element, to check each joint.
+  let endD: number | undefined;
+  const checkD = (i: number, startD: number, nextEndD: number): void => {
     if (!horizontal || flat) return;
-    if (commonD === undefined) commonD = D;
-    else if (Math.abs(D - commonD) > 1e-6 * commonD) {
+    if (endD !== undefined && Math.abs(startD - endD) > 1e-6 * endD) {
       fail(
         `segments.${i}`,
-        `a horizontal vessel needs one inside diameter (${fmtDim(D)} ≠ ${fmtDim(commonD)}).`,
+        `a horizontal vessel's elements must meet at one inside diameter (${fmtDim(startD)} ≠ ${fmtDim(endD)}); a change of diameter needs a cone.`,
       );
     }
+    endD = nextEndD;
   };
 
   segs.forEach((seg, i) => {
@@ -733,11 +771,7 @@ export function vesselCompartment(
       if (g.diagnostics.some((d) => d.severity === 'error')) return;
       const isFirst = i === 0;
       const isLast = i === segs.length - 1 && i > 0;
-      if (!isFirst && !isLast) {
-        fail(`segments.${i}`, 'a head can only be the first or the last segment.');
-        return;
-      }
-      checkD(i, g.insideDiameterMm);
+      checkD(i, g.insideDiameterMm, g.insideDiameterMm);
       const s = shapeOfGeometry(g)!;
       const r = g.insideDiameterMm / 2;
       if (isFirst) {
@@ -750,6 +784,20 @@ export function vesselCompartment(
         at += g.straightFlangeMm;
         pieces.push({ kind: 'dish-top', from: at, to: at + g.depthMm, g, s });
         at += g.depthMm;
+        if (!isLast) {
+          // A divider (ADR-0099): the next segment starts at the outside apex, as in the body layout (KERNEL §16.8).
+          at += g.thicknessMm;
+          diagnostics.push({
+            severity: 'info',
+            code: 'geometry.stack-divider',
+            message:
+              `vessel stack: the head divides the vessel; its dish closes the space before it and the next element ` +
+              `starts at its outside apex (${fmtDim(g.depthMm + g.thicknessMm)} mm past its tangent line). Liquids ` +
+              `and test water count every space below the level.`,
+            ...(options.sourceId === undefined ? {} : { sourceId: options.sourceId }),
+            path: `segments.${i}`,
+          });
+        }
       }
       return;
     }
@@ -767,16 +815,9 @@ export function vesselCompartment(
       fail(`${prefix}diameter`, 'inside diameter must be greater than 0.');
       return;
     }
-    if (seg.kind === 'cone') {
-      if (horizontal && !flat) {
-        fail(`segments.${i}`, 'cones are not supported in horizontal vessels.');
-        return;
-      }
-      pieces.push({ kind: 'cone', from: at, to: at + len, r1: id1 / 2, r2: id2 / 2 });
-    } else {
-      checkD(i, id1);
-      pieces.push({ kind: 'cyl', from: at, to: at + len, r: id1 / 2 });
-    }
+    checkD(i, id1, id2);
+    if (seg.kind === 'cone') pieces.push({ kind: 'cone', from: at, to: at + len, r1: id1 / 2, r2: id2 / 2 });
+    else pieces.push({ kind: 'cyl', from: at, to: at + len, r: id1 / 2 });
     at += len;
   });
 
@@ -784,39 +825,30 @@ export function vesselCompartment(
 
   let volumeAtLevelM3: (level: number) => number;
   let levelRangeMm: { min: number; max: number };
-  if (flat) {
+  if (horizontal) {
+    // Flat bottom: every element on the bottom line (offset 0). One axis: an element of radius r sits R − r up.
     let D = 0;
     for (const p of pieces) {
       if (p.kind === 'cyl') D = Math.max(D, 2 * p.r);
       else if (p.kind === 'cone') D = Math.max(D, 2 * p.r1, 2 * p.r2);
       else D = Math.max(D, p.g.insideDiameterMm);
     }
+    const R = D / 2;
+    const lift = (r: number): number => (flat ? 0 : R - r);
     levelRangeMm = { min: 0, max: D };
     volumeAtLevelM3 = (level) => {
       const y = Math.max(0, Math.min(D, level));
       let v = 0;
       for (const p of pieces) {
         const len = p.to - p.from;
-        if (p.kind === 'cyl') v += segmentBelow(p.r, y - p.r) * len * MM3;
-        else if (p.kind === 'cone') v += horizontalFrustumVolumeM3(p.r1, p.r2, len, y);
-        else v += headHorizontalVolumeM3(p.g, y);
+        if (p.kind === 'cyl') v += segmentBelow(p.r, y - lift(p.r) - p.r) * len * MM3;
+        else if (p.kind === 'cone') {
+          const own = y - lift(Math.max(p.r1, p.r2));
+          v += flat
+            ? horizontalFrustumVolumeM3(p.r1, p.r2, len, own)
+            : horizontalConcentricFrustumVolumeM3(p.r1, p.r2, len, own);
+        } else v += headHorizontalVolumeM3(p.g, y - lift(p.g.insideDiameterMm / 2));
       }
-      return v;
-    };
-  } else if (horizontal) {
-    const D = commonD!;
-    const R = D / 2;
-    let cylLength = 0;
-    const dishes: HeadGeometry[] = [];
-    for (const p of pieces) {
-      if (p.kind === 'cyl') cylLength += p.to - p.from;
-      else if (p.kind !== 'cone') dishes.push(p.g);
-    }
-    levelRangeMm = { min: 0, max: D };
-    volumeAtLevelM3 = (level) => {
-      const y = Math.max(0, Math.min(D, level));
-      let v = segmentBelow(R, y - R) * cylLength * MM3;
-      for (const g of dishes) v += headHorizontalVolumeM3(g, y);
       return v;
     };
   } else {
