@@ -213,3 +213,45 @@
 .kind {
   margin-top: var(--sp-12);
 }
+
+/* Template picker (ADR-0081): chips that wrap, so any number of registered templates fits the dialog. */
+.templates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}
+
+.templates label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  height: 28px;
+  padding: 0 var(--sp-12);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+  font-size: var(--fs-13);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out);
+}
+
+.templates input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.templates label:has(input:checked) {
+  background: var(--accent-soft);
+  color: var(--text);
+  font-weight: var(--fw-medium);
+}
+
+.templates label:has(input:focus-visible) {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 1px;
+}

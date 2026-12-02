@@ -741,7 +741,8 @@ export function vesselCompartment(
       const s = shapeOfGeometry(g)!;
       const r = g.insideDiameterMm / 2;
       if (isFirst) {
-        pieces.push({ kind: 'dish-bottom', from: -g.depthMm, to: 0, g, s });
+        // A flat bottom has no depth: start at +0, not −0 (a level range printed as "−0 … H").
+        pieces.push({ kind: 'dish-bottom', from: g.depthMm > 0 ? -g.depthMm : 0, to: 0, g, s });
         pieces.push({ kind: 'cyl', from: 0, to: g.straightFlangeMm, r });
         at = g.straightFlangeMm;
       } else {

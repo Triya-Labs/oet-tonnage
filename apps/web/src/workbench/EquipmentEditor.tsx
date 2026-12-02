@@ -17,6 +17,7 @@ import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { useUiStore } from '../store/ui';
 import { ExchangerTab } from '../builders/ExchangerTab';
 import { TankTab } from '../builders/TankTab';
+import { CustomTab } from '../builders/CustomTab';
 import { selectDoc, selectEquipment, tabsFor, useProjectStore, type EditorTab } from '../store/project';
 import { formatSummaryMass } from './format';
 import { IconButton } from './IconButton';
@@ -250,6 +251,8 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
               <BodyTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'exchanger' ? (
               <ExchangerTab doc={doc} equipment={equipment} result={eqResult} />
+            ) : activeTab === 'custom' ? (
+              <CustomTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'tank' ? (
               <TankTab doc={doc} equipment={equipment} result={eqResult} />
             ) : activeTab === 'internals' ? (
