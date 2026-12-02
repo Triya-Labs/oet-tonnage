@@ -1,5 +1,5 @@
 // Public surface of the shared table (docs/UI-DESIGN.md §4, ADR-0030). Tabs import from here.
-export { EditableTable, type EditableTableProps, type TableChange } from './EditableTable';
+export { EditableTable, type EditableTableProps, type RowTone, type TableChange } from './EditableTable';
 export {
   checkboxColumn,
   computedColumn,

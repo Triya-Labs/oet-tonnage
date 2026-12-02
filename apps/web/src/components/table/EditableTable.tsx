@@ -47,6 +47,8 @@ export type TableChange =
   | { type: 'delete'; rowId: string }
   | { type: 'move'; rowId: string; to: number };
 
+export type RowTone = 'added' | 'removed' | 'changed';
+
 export interface EditableTableProps<R extends RowData> {
   /** Accessible name of the grid, e.g. "Nozzles". */
   label: string;
@@ -68,6 +70,11 @@ export interface EditableTableProps<R extends RowData> {
   emptyHint?: string;
   /** Row to highlight because the user hovers it elsewhere (the sketch). */
   highlightRowId?: string | undefined;
+  /**
+   * Tints a row by what changed (diff views, ADR-0094): `added`, `removed` or `changed`. The tint is a row
+   * background only; the row's text says the same, so colour is never the only signal.
+   */
+  rowTone?: ((row: R) => RowTone | undefined) | undefined;
   /** Hover and focus report the row, so the sketch can highlight it. */
   onRowHover?: (rowId: string | undefined) => void;
   className?: string;
@@ -634,6 +641,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
                   activeCol={isActiveRow ? activePos!.col : -1}
                   tabbableCol={tabbable.row === i ? tabbable.col : -1}
                   highlighted={props.highlightRowId === r.id}
+                  tone={props.rowTone?.(r.original)}
                   editor={
                     isActiveRow && editing && activeColumn ? (
                       <CellEditor
@@ -779,6 +787,7 @@ interface RowProps<R> {
   /** Column that takes Tab focus into the grid when it is in this row, else -1. */
   tabbableCol: number;
   highlighted: boolean;
+  tone: RowTone | undefined;
   editor: ReactNode;
   /** Null in a read-only grid: no actions cell. */
   actions: { duplicate: boolean; fixed: boolean } | null;
@@ -793,6 +802,7 @@ function RowView<R>(p: RowProps<R>) {
       className={styles.tr}
       data-active={activeCol >= 0 || undefined}
       data-highlighted={p.highlighted || undefined}
+      data-tone={p.tone}
       onMouseEnter={() => p.handlers.hover(p.rowId)}
       onMouseLeave={() => p.handlers.hover(undefined)}
     >
@@ -909,6 +919,7 @@ function sameRowProps<R>(a: RowProps<R>, b: RowProps<R>): boolean {
     a.activeCol === b.activeCol &&
     a.tabbableCol === b.tabbableCol &&
     a.highlighted === b.highlighted &&
+    a.tone === b.tone &&
     a.editor === b.editor &&
     a.actions === b.actions &&
     a.handlers === b.handlers &&
