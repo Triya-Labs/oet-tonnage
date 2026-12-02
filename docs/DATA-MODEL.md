@@ -217,7 +217,7 @@ interface ThicknessHelperRecord {                       // PRD §15; pressure MP
   designPressureMPa: number; designTempC: number; allowableStressMPa: number;
   jointEfficiency: number;                              // fraction
   corrosionAllowance: number;
-  requiredThickness: number;                            // calculated incl. CA, before rounding to the plate series
+  requiredThickness: number;                            // calculated incl. CA and mill tolerance, before rounding to the plate series (KERNEL §20)
   selectedThickness: number;                            // written into the element
   calcLine: string;                                     // printed in the BOM appendix
 }
