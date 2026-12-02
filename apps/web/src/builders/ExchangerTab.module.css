@@ -41,7 +41,7 @@
   align-items: baseline;
   gap: var(--sp-12);
   margin: 0;
-  font-size: var(--fs-14);
+  font-size: var(--fs-13);
   font-weight: var(--fw-medium);
   color: var(--text);
 }

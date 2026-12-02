@@ -22,7 +22,7 @@
 
 .title {
   margin: 0;
-  font-size: var(--fs-24);
+  font-size: var(--fs-22);
   font-weight: var(--fw-semibold);
   letter-spacing: -0.01em;
 }
