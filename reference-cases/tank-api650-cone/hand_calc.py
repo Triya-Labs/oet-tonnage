@@ -170,7 +170,7 @@ L['spiral stairway'] = sum(STAIR_PARTS.values())
 L['roof handrail'] = ROOF_RAIL_DEG / 360 * pi * OD_TOP / 1000 * RAIL_KGM
 PLATFORM |= {'spiral stairway', 'roof handrail'}
 
-# ── 7. Liquids and hydrotest (KERNEL §7.1, §7.7 liquids, §8.1) ────────────────────────────────────────
+# ── 7. Liquids and hydrotest (KERNEL §7.1, §7.8 liquids, §8.1) ────────────────────────────────────────
 AREA = pi / 4 * D**2
 COLUMN_M3 = COLUMN_KG / RHO_SECTION  # section rate primitive: displaced volume = kg / rho
 COL_TOP = COL_CENTRE  # columns' level range 0 ... tallest column

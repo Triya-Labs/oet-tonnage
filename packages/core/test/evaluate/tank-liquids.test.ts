@@ -1,4 +1,4 @@
-// Tank liquids and hydrotest, M6 item 9 (docs/KERNEL.md §7.7, §8.1, PRD §10 liquid row, ADR-0075): the roof space
+// Tank liquids and hydrotest, M6 item 9 (docs/KERNEL.md §7.8, §8.1, PRD §10 liquid row, ADR-0075): the roof space
 // over the top of the shell, the tank compartment (full = top of the shell, a stated level may rise into the roof
 // space), displacement by items in the tank and the bucket rule for a field-erected tank. Expected values are
 // derived by hand in the comments; carbon steel ρ 7850 kg/m³, SA-240 316L ρ 8000 kg/m³ (materials fixture).
@@ -115,7 +115,7 @@ function run(eq: Equipment, env: Partial<EvaluationEnvironment> = {}) {
 }
 const line = (r: ReturnType<typeof run>, id: string) => r.lines.find((l) => l.id === id)!;
 
-describe('tankRoofSpace: the space inside the shell under the roof, above the top of the shell (KERNEL §7.7)', () => {
+describe('tankRoofSpace: the space inside the shell under the roof, above the top of the shell (KERNEL §7.8)', () => {
   /**
    * Cone 1:16 over Rr 5006: rise = 0.0625 × 5006 = 312.875. Inside the shell (r ≤ a = 5000) the underside is
    * f(r) = 0.0625 × (5006 − r) above the shell top: f(a) = 0.0625 × 6 = 0.375 at the shell, rising to the apex.
