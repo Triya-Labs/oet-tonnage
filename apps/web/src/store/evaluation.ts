@@ -1,8 +1,12 @@
-// Live evaluation (ARCHITECTURE §3–5): the `ProjectResult` is derived state of the open `ProjectDoc`. Edits
-// are debounced (≈50 ms) and the kernel's `evaluateProject` runs on the newest document; the UI shows only
-// what it returns (`.claude/rules/web.md`: the UI never computes a weight). The environment is the vendored
+// Live evaluation (ARCHITECTURE §3–5): the `ProjectResult` is derived state of the open `ProjectDoc`. The kernel's
+// `evaluateProject` runs on the newest document; the UI shows only what it returns (`.claude/rules/web.md`: the UI never computes a weight). The environment is the vendored
 // datasets and built-in parts plus the user library (ADR-0049) and installed packs (ADR-0053); a change to
 // either re-evaluates at once.
+//
+// Scheduling (M8 P, ADR-0109): an edit after a quiet spell is evaluated at once, in the same task as the commit, so
+// the live panel never shows a blank "—" frame between the edit and its result and the interaction-to-update time
+// is the kernel's (≈ 10 ms for the whole sample project) rather than a timer's. Edits that follow within
+// `delayMs` of the last evaluation (a burst of keystrokes, a paste of many rows) coalesce into one trailing run.
 import {
   evaluateProject,
   type Diagnostic,
@@ -65,6 +69,8 @@ export function startEvaluation({
   /** The environment `evaluated` was evaluated with. */
   let evaluatedEnv: LoadedEnvironment | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
+  /** `performance.now()` of the last evaluation; -Infinity before the first. */
+  let lastRun = -Infinity;
   let stopped = false;
 
   const run = () => {
@@ -73,6 +79,7 @@ export function startEvaluation({
     const doc = selectDoc(useProjectStore.getState());
     if (doc === useEvaluationStore.getState().evaluated && evaluatedEnv === loaded) return;
     evaluatedEnv = loaded;
+    lastRun = performance.now();
     if (!doc) {
       set({ result: null, evaluated: null });
       return;
@@ -82,6 +89,19 @@ export function startEvaluation({
   const schedule = () => {
     if (stopped) return;
     if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+    if (delayMs > 0 && performance.now() - lastRun >= delayMs) {
+      // Leading edge: evaluate in the committing task. A kernel throw must not undo the user's edit, so it is
+      // reported the way a timer's throw was (an uncaught error), after the commit has finished.
+      try {
+        run();
+      } catch (e) {
+        setTimeout(() => {
+          throw e;
+        });
+      }
+      return;
+    }
     timer = setTimeout(run, delayMs);
   };
 
