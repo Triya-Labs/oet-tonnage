@@ -99,7 +99,8 @@ export function ReactorQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
   const setNumber = (f: NumberField, text: string) => {
     setTexts((s) => ({ ...s, [f]: text }));
     touch(f);
-    // A blank mass or rate is 0 (agitator and drive: not known yet; the kg/m² is then refused by validation).
+    // A blank mass or rate is 0 (agitator and drive: not known yet; a limpet kg/m² is then refused by validation, a
+    // dimple's 0 means the preset.dimple sheet thickness).
     if (text.trim() === '' && (f === 'jacketKgPerM2' || f === 'agitatorKg' || f === 'driveKg')) {
       setParseErrors(({ [f]: _drop, ...rest }) => rest);
       setInput((s) => ({ ...s, [f]: 0 }));

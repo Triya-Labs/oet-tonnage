@@ -1,0 +1,389 @@
+{
+  "schemaVersion": 2,
+  "id": "0190a1b2-0000-7000-8000-000000000b00",
+  "name": "Reference case drum-horizontal-reducer",
+  "createdAt": "2026-12-02T00:00:00Z",
+  "updatedAt": "2026-12-02T00:00:00Z",
+  "unitSystem": "metric",
+  "subCategories": [
+    {
+      "id": "0190a1b2-0000-7000-8000-000000000bc1",
+      "name": "Drums",
+      "order": 0
+    }
+  ],
+  "settings": {
+    "ruleMatrix": {
+      "pressure": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "nozzle": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "bolting": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "support": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "welded-internal": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "welded-external": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "coil": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "piping": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "lining": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "tray": {
+        "fabrication": true,
+        "empty": true,
+        "operating": true,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "tray-site": {
+        "fabrication": false,
+        "empty": true,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "packing": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": false
+      },
+      "platform": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "insulation": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "fireproofing": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": true
+      },
+      "loose": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": false
+      },
+      "liquid": {
+        "fabrication": false,
+        "empty": false,
+        "operating": true,
+        "shopHydro": false,
+        "siteHydro": false
+      },
+      "test-water": {
+        "fabrication": false,
+        "empty": false,
+        "operating": false,
+        "shopHydro": true,
+        "siteHydro": true
+      },
+      "anchor-bolt": {
+        "fabrication": false,
+        "empty": false,
+        "operating": false,
+        "shopHydro": false,
+        "siteHydro": false
+      }
+    },
+    "allowanceMatrix": {
+      "pressure": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "nozzle": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "bolting": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "support": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "welded-internal": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "welded-external": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "coil": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "piping": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "lining": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "tray": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "packing": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "platform": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "insulation": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "fireproofing": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "loose": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      },
+      "liquid": {
+        "datasheet": 0,
+        "preliminary": 0,
+        "detailed": 0,
+        "vendor-verified": 0
+      },
+      "test-water": {
+        "datasheet": 0,
+        "preliminary": 0,
+        "detailed": 0,
+        "vendor-verified": 0
+      },
+      "anchor-bolt": {
+        "datasheet": 0.18,
+        "preliminary": 0.1,
+        "detailed": 0.04,
+        "vendor-verified": 0.01
+      }
+    },
+    "projectionTable": [
+      {
+        "maxNps": 12,
+        "projectionMm": 200
+      },
+      {
+        "maxNps": 60,
+        "projectionMm": 250
+      }
+    ],
+    "padRule": {
+      "odFactor": 2,
+      "thicknessMode": "shell"
+    },
+    "cutoutDeduction": true,
+    "plateSeriesMm": [6, 8, 10, 12, 14, 16, 18, 20, 22, 25, 28, 30],
+    "scrapPct": {
+      "plate": 0,
+      "forging": 0,
+      "pipe": 0,
+      "tube": 0,
+      "fitting": 0,
+      "bolting": 0,
+      "section": 0,
+      "casting": 0
+    },
+    "weldMetalPct": 0,
+    "lapAllowancePct": {
+      "bottom": 0.05,
+      "roof": 0.05
+    },
+    "testWaterDensity": 1000,
+    "formDefaults": {
+      "plate": "sa-516-70",
+      "forging": "sa-105",
+      "pipe": "sa-106-b",
+      "tube": "sa-179",
+      "fitting": "sa-234-wpb",
+      "bolting": "sa-193-b7",
+      "section": "is-2062",
+      "casting": "sa-216-wcb"
+    },
+    "rounding": {}
+  },
+  "equipment": [
+    {
+      "id": "0190a1b2-0000-7000-8000-000000000be0",
+      "tag": "V-501",
+      "service": "Knock-out drum with a concentric reducer",
+      "qty": 1,
+      "type": "vessel-horizontal",
+      "subCategoryId": "0190a1b2-0000-7000-8000-000000000bc1",
+      "maturity": "preliminary",
+      "workingRev": "A",
+      "body": {
+        "kind": "vessel",
+        "orientation": "horizontal",
+        "elements": [
+          {
+            "id": "0190a1b2-0000-7000-8000-000000000be1",
+            "diameterBasis": "ID",
+            "type": "head-hemi",
+            "diameter": 2000,
+            "thickness": 10
+          },
+          {
+            "id": "0190a1b2-0000-7000-8000-000000000be2",
+            "diameterBasis": "ID",
+            "type": "shell",
+            "diameter": 2000,
+            "thickness": 10,
+            "length": 2000
+          },
+          {
+            "id": "0190a1b2-0000-7000-8000-000000000be3",
+            "diameterBasis": "ID",
+            "type": "cone",
+            "diameter": 2000,
+            "diameter2": 1000,
+            "thickness": 10,
+            "length": 1000
+          },
+          {
+            "id": "0190a1b2-0000-7000-8000-000000000be4",
+            "diameterBasis": "ID",
+            "type": "shell",
+            "diameter": 1000,
+            "thickness": 8,
+            "length": 1500
+          },
+          {
+            "id": "0190a1b2-0000-7000-8000-000000000be5",
+            "diameterBasis": "ID",
+            "type": "head-hemi",
+            "diameter": 1000,
+            "thickness": 8
+          }
+        ]
+      },
+      "nozzles": [],
+      "supports": [],
+      "internals": [],
+      "piping": [],
+      "platforms": [],
+      "insulation": [],
+      "lining": [],
+      "attachments": [],
+      "liquids": [
+        {
+          "levelMm": 600,
+          "density": 850,
+          "label": "Condensate"
+        }
+      ],
+      "hydrotest": {
+        "shopFill": "full",
+        "siteFill": "full"
+      }
+    }
+  ],
+  "scoped": {
+    "parts": [],
+    "datasetOverrides": [],
+    "specs": [],
+    "packs": []
+  },
+  "snapshots": [],
+  "docNumberPattern": "{PROJ}-{TAG}-WT-{REV}"
+}

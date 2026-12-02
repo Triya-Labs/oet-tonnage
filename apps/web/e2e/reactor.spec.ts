@@ -42,6 +42,24 @@ test('jacketed-reactor-template-to-jacket-weights', async ({ page }) => {
   await expect(page.getByRole('grid', { name: 'Nozzles' }).getByText('A1')).toBeVisible();
 });
 
+test('dimple-jacket-without-a-rate-weighs-the-preset-sheet', async ({ page }) => {
+  // ADR-0097: a dimple jacket with no kg/m² is its sheet, preset.dimple DIMPLE JACKET 14 GA tMm 1.947 mm.
+  // Covered area: band 0 … 2400 on OD 2024 = π × 2.024 × 2.4 = 15.2606 m² + 2:1 dish outside area (ID 2000, t 12)
+  // 4.4657 m² = 19.7263 m²; × 0.001947 m × 7850 kg/m³ (SA-516 70) = 301.50 kg.
+  await page.goto('/');
+  await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New equipment' });
+  await dialog.getByRole('radio', { name: 'Jacketed reactor', exact: true }).check({ force: true });
+  await dialog.getByRole('textbox', { name: 'Tag' }).fill('R-302');
+  await dialog.getByRole('combobox', { name: 'Jacket', exact: true }).selectOption('dimple');
+  await expect(dialog.getByRole('button', { name: 'Create' })).toBeEnabled();
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(dialog).toBeHidden();
+  const grid = page.getByRole('grid', { name: 'Jackets' });
+  await expect(grid.locator('[data-cell="0:11"]')).toHaveText(/^30[12]\D/);
+});
+
 test('jackets-panel-has-no-axe-violations', async ({ page }) => {
   await createReactor(page);
   await expect(page.getByRole('grid', { name: 'Jackets' })).toBeVisible();

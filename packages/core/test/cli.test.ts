@@ -840,4 +840,39 @@ describe('shipped reference cases', () => {
     expect(kg('test-water:shop:shell')).toBeCloseTo(66.1353, 3);
     expect(kg('test-water:site:tube')).toBeCloseTo(27.8552, 3);
   });
+
+  // Horizontal concentric reducer (issue #168, ADR-0099), worked in drum-horizontal-reducer/README.md and repeated by
+  // its hand_calc.py (KERNEL §2.1). One axis 1000 above the bottom of the Ø2000 ID; at level 600 (s = −0.4 m):
+  //   big hemi 0.144π = 0.452389; big shell (acos 0.4 − 0.4√0.84) × 2 = 1.585347; cone 2 × (G(1) − G(0.5))
+  //   = 2 × (0.1754475 − 0.0015997) = 0.347696; small shell (0.25 acos 0.8 − 0.12) × 1.5 = 0.061313; small hemi
+  //   π × 0.01 × 1.4/6 = 0.007330 → 2.454075 m³ × 850 = 2085.964 kg
+  //   full 3.7083333π = 11.650073 m³ × 1000 = 11 650.073 kg
+  it('drum-horizontal-reducer passes ref; its liquid and test water match the hand calculation', () => {
+    const c = capture();
+    expect(run(['ref', join(ROOT, 'drum-horizontal-reducer')], c.io), c.err.join('\n')).toBe(0);
+    const r = evaluated('drum-horizontal-reducer');
+    expect(r.diagnostics).toEqual([]);
+    const kg = (t: string) => r.lines.find((l) => tail(l.id) === t)?.finishedKg;
+    expect(kg('liquid:0')).toBeCloseTo(2085.964, 2);
+    expect(kg('test-water:shop')).toBeCloseTo(11650.073, 2);
+    expect(kg('test-water:site')).toBeCloseTo(11650.073, 2);
+  });
+
+  // Two-compartment column (issue #168, ADR-0099), worked in column-two-compartment/README.md and repeated by its
+  // hand_calc.py (KERNEL §2.1, §16.8). The intermediate 2:1 head divides the stack; the upper shell starts at its
+  // outside apex (3080 + 400 + 10 = 3490 mm):
+  //   lower liquid, level 2000: π × 4.096/24 + 0.64π × 2 = 1.450667π = 4.557404 m³ × 900 = 4101.663 kg
+  //   upper liquid, upper shell alone at 40 %: 0.64π × 1.0 = 2.010619 m³ × 700 = 1407.434 kg
+  //   full: 3 × 0.170667π + 0.64π × 5.62 = 4.1088π = 12.908176 m³ × 1000 = 12 908.176 kg
+  it('column-two-compartment passes ref; both compartments match the hand calculation', () => {
+    const c = capture();
+    expect(run(['ref', join(ROOT, 'column-two-compartment')], c.io), c.err.join('\n')).toBe(0);
+    const r = evaluated('column-two-compartment');
+    expect(r.diagnostics.map((d) => d.code)).toEqual(['geometry.stack-divider']);
+    const kg = (t: string) => r.lines.find((l) => tail(l.id) === t)?.finishedKg;
+    expect(kg('liquid:0')).toBeCloseTo(4101.663, 2);
+    expect(kg('liquid:1')).toBeCloseTo(1407.434, 2);
+    expect(kg('test-water:shop')).toBeCloseTo(12908.176, 2);
+    expect(kg('test-water:site')).toBeCloseTo(12908.176, 2);
+  });
 });

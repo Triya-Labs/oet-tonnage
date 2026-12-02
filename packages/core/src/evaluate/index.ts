@@ -26,6 +26,7 @@ export {
 } from './elements';
 export { insulationBuilder } from './insulation';
 export {
+  DEFAULT_DIMPLE_PRESET,
   JACKET_KIND_NAMES,
   jacketItems,
   vesselJacketGeometry,

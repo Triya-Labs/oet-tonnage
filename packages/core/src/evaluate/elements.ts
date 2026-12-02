@@ -214,7 +214,7 @@ function segmentOf(e: Element): StackSegment | undefined | 'sphere' {
 /**
  * Body builder (KERNEL §16.6): vessel and exchanger elements → `<elementId>:element` lines (category
  * `pressure`; skirts `support`), in stack order; a vessel's liquid compartment from the elements inside the
- * envelope (heads first/last, KERNEL §2.1). A per-element query uses that element alone, levels from its own
+ * envelope (KERNEL §2.1; a mid-stack head divides it, ADR-0099). A per-element query uses that element alone, levels from its own
  * bottom. Custom bodies: the lump lines of `customBodyBuilder`. An exchanger body is checked against its TEMA
  * type (`temaDiagnostics`, KERNEL §6) and gets its tubes and tubesheets (`tubeBundleItems`, KERNEL §6.5), bundle
  * hardware lines (`bundleHardwareItems`, KERNEL §6.3) and baffle line (`baffleItems`, KERNEL §6.4, reusing the
@@ -386,7 +386,7 @@ export function bodyCompartment(
   return whole ? compartmentResolver(body, settings, whole)(query) : undefined;
 }
 
-/** Stack diagnostics of a sub-stack (`segments.<k>` → `body.elements.<index[k]>`), only `geometry.stack-invalid`. */
+/** Stack diagnostics of a sub-stack (`segments.<k>` → `body.elements.<index[k]>`), only `geometry.stack-*`. */
 function pushStackDiagnostics(
   ds: readonly Diagnostic[],
   index: readonly number[],
@@ -396,7 +396,7 @@ function pushStackDiagnostics(
   const body = equipment.body;
   if (body.kind === 'custom' || body.kind === 'tank') return;
   for (const d of ds) {
-    if (d.code !== 'geometry.stack-invalid') continue;
+    if (!d.code.startsWith('geometry.stack-')) continue;
     const m = /^segments\.(\d+)(.*)$/.exec(d.path ?? '');
     const at = m ? index[Number(m[1])] : undefined;
     out.push({
@@ -470,12 +470,9 @@ function exchangerSides(
   };
 
   const shellIndex = split.rearSide === 'shell' ? [...split.shell, ...split.rear] : split.shell;
-  const tried: Diagnostic[] = [];
   let shell: Compartment | undefined;
-  const c = stack(shellIndex, 'shell side', body.orientation, tried);
-  if (c && c !== 'empty') shell = c;
   const cone = shellIndex.some((i) => body.elements[i]!.type === 'cone');
-  if (!shell && body.orientation === 'horizontal' && cone) {
+  if (body.orientation === 'horizontal' && cone) {
     // A horizontal kettle: an eccentric, flat-bottom stack (KERNEL §6.6).
     const flat = stack(shellIndex, 'shell side', 'horizontal', diagnostics, 'flat');
     if (flat && flat !== 'empty') {
@@ -488,7 +485,10 @@ function exchangerSides(
         path: 'body.elements',
       });
     }
-  } else diagnostics.push(...tried);
+  } else {
+    const c = stack(shellIndex, 'shell side', body.orientation, diagnostics);
+    if (c && c !== 'empty') shell = c;
+  }
   if (!shell || !tubes) return shell ? { shell } : {};
 
   const front = stack(split.front, 'front head', body.orientation, diagnostics);
@@ -528,7 +528,7 @@ function sphereStackCompartment(
 
 /**
  * The whole-vessel compartment of a vessel body, or `undefined` (pushing `geometry.stack-invalid` with the
- * element path). Missing dimensions are already reported by the element primitives, so only stack problems
+ * element path; a mid-stack head's `geometry.stack-divider` info likewise). Missing dimensions are already reported by the element primitives, so only stack problems
  * are added here.
  */
 function vesselStackCompartment(
@@ -569,7 +569,7 @@ function vesselStackCompartment(
     { sourceId: equipment.id, head: { plateSeriesMm: settings.plateSeriesMm } },
   );
   for (const d of r.diagnostics) {
-    if (d.code !== 'geometry.stack-invalid') continue;
+    if (!d.code.startsWith('geometry.stack-')) continue;
     const m = /^segments\.(\d+)(.*)$/.exec(d.path ?? '');
     const at = m ? index[Number(m[1])] : undefined;
     diagnostics.push({

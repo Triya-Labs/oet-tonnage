@@ -72,6 +72,9 @@ describe('reactor quick-start', () => {
       top: 2400,
       kgPerM2: 30,
     });
+    expect(
+      reactorJacket({ ...base, jacket: 'dimple', jacketKgPerM2: 0, jacketGap: 0 }, 'j'),
+    ).not.toHaveProperty('kgPerM2');
     expect(reactorJacket({ ...base, jacket: 'limpet', jacketKgPerM2: 55, jacketGap: 25 }, 'j')).toMatchObject(
       {
         kind: 'limpet',
@@ -92,7 +95,10 @@ describe('reactor quick-start', () => {
     expect(bad({ jacketHeight: 0 })).toEqual(['jacketHeight']);
     expect(bad({ jacketGap: 0 })).toEqual(['jacketGap']);
     expect(bad({ jacketThickness: 0 })).toEqual(['jacketThickness']);
-    expect(bad({ jacket: 'dimple' })).toEqual(['jacketKgPerM2']);
+    expect(bad({ jacket: 'limpet' })).toEqual(['jacketKgPerM2']);
+    // dimple without a kg/m²: the kernel weighs the preset.dimple sheet (ADR-0097)
+    expect(bad({ jacket: 'dimple' })).toEqual([]);
+    expect(bad({ jacket: 'dimple', jacketKgPerM2: -1 })).toEqual(['jacketKgPerM2']);
     expect(bad({ jacket: 'dimple', jacketKgPerM2: 30, jacketGap: 0 })).toEqual([]);
     expect(bad({ headType: 'head-flat' })).toEqual(['headType']);
     expect(bad({ headType: 'head-flat', jacket: 'none', jacketHeight: 0 })).toEqual([]);
