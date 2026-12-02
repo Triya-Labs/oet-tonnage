@@ -9,6 +9,7 @@ import type { DatasetResolver } from '../datasets/resolve';
 import type { Builder, BuiltItem } from './builders';
 import { hostElement, presetNumber } from './internals';
 import { tankShellOdAtMm } from './tank/courses';
+import { tankLayerCovers } from './tank/hosting';
 
 /** Gap between the shell (or its insulation) and the platform's inner edge when the item gives none, mm. */
 export const DEFAULT_PLATFORM_CLEARANCE_MM = 50;
@@ -111,9 +112,14 @@ export function insulationThicknessOn(equipment: Equipment, elementId: string, e
   return t;
 }
 
-/** Σ insulation thickness on a tank shell, mm: the layers naming no elements (a tank body has no elements). */
+/**
+ * Σ insulation thickness on a tank shell, mm: the layers whose `tankSurfaces` (?? shell and roof) include the shell
+ * (ADR-0076; a tank body has no elements, so element ids do not matter).
+ */
 export function tankInsulationThickness(equipment: Equipment): number {
-  return insulationThicknessOn(equipment, '', 'shell');
+  let t = 0;
+  for (const layer of equipment.insulation) if (tankLayerCovers(layer, 'shell')) t += layer.thickness;
+  return t;
 }
 
 /**

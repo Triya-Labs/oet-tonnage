@@ -4,10 +4,11 @@
 // looks up (flange, bolting, davit preset), which travel with their provenance. Lengths mm, masses kg.
 import type { DatasetResolver } from '../datasets/resolve';
 import { fmtDim } from '../geometry/format';
-import type { Element, Equipment, NozzleRow } from '../model/equipment';
+import type { Element, Equipment, NozzleRow, TankBody } from '../model/equipment';
 import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
 import type { ProjectSettings } from '../model/settings';
 import type { Builder, BuiltItem } from './builders';
+import { tankNozzleHost, tankNozzleHostText } from './tank/hosting';
 
 /** Flange catalogue used when none is configured: the first PRD §13 catalogue. */
 export const DEFAULT_FLANGE_CATALOGUE = 'flange.texasflange';
@@ -93,11 +94,42 @@ export function boltingPrimitives(values: Record<string, unknown>, rowName: stri
 const npsText = (nps: number): string => `${nps}"`;
 
 interface Shell {
-  element: Element;
+  /** Thickness the neck passes through and the pad and cut-out take, mm. */
   t: number;
+  /** The cut-out's material (the element's or tank course's); none → the plate form-default. */
+  materialSpecId?: string | undefined;
+  /** Tanks: where the nozzle sits, led into the neck's basis (`on the roof, t 8`). */
+  note?: string | undefined;
 }
 
-/** The element a nozzle sits on (KERNEL §3): `elementId`, else the first shell; with diagnostics. */
+/**
+ * The plate a tank nozzle sits on (KERNEL §7.10, ADR-0076): from its elevation (`tankNozzleHost`). A tank has no
+ * elements, so an `elementId` is a warning; no elevation → the bottom course, with an info.
+ */
+function tankShellOf(body: TankBody, row: NozzleRow, i: number, diagnostics: Diagnostic[]): Shell {
+  if (row.elementId !== undefined) {
+    diagnostics.push({
+      severity: 'warning',
+      code: 'evaluate.element-unknown',
+      message: `Nozzle ${row.mark}: a tank body has no elements; the nozzle is placed by its elevation.`,
+      sourceId: row.id,
+      path: `nozzles.${i}.elementId`,
+    });
+  }
+  if (row.elevation === undefined) {
+    diagnostics.push({
+      severity: 'info',
+      code: 'tank.nozzle-elevation-missing',
+      message: `Nozzle ${row.mark}: no elevation; it is taken on the bottom shell course. Above the shell is the roof, below 0 the bottom.`,
+      sourceId: row.id,
+      path: `nozzles.${i}.elevation`,
+    });
+  }
+  const host = tankNozzleHost(body, row.elevation);
+  return { t: host.thicknessMm, materialSpecId: host.materialSpecId, note: tankNozzleHostText(host) };
+}
+
+/** The element a nozzle sits on (KERNEL §3): `elementId`, else the first shell; a tank's plate by elevation. */
 function shellOf(
   equipment: Equipment,
   row: NozzleRow,
@@ -105,10 +137,12 @@ function shellOf(
   diagnostics: Diagnostic[],
 ): Shell | undefined {
   const body = equipment.body;
+  if (body.kind === 'tank') return tankShellOf(body, row, i, diagnostics);
   const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : [];
+  const host = (e: Element): Shell => ({ t: e.thickness, materialSpecId: e.materialSpecId });
   if (row.elementId !== undefined) {
     const e = elements.find((x) => x.id === row.elementId);
-    if (e) return { element: e, t: e.thickness };
+    if (e) return host(e);
     diagnostics.push({
       severity: 'warning',
       code: 'evaluate.element-unknown',
@@ -118,7 +152,7 @@ function shellOf(
     });
   }
   const shell = elements.find((x) => x.type === 'shell');
-  if (shell) return { element: shell, t: shell.thickness };
+  if (shell) return host(shell);
   diagnostics.push({
     severity: 'warning',
     code: 'nozzle.shell-missing',
@@ -195,6 +229,11 @@ export function nozzleItems(
         params: { nps: row.nps, schedule: row.schedule, L },
         qty: q,
         form: 'pipe',
+        ...(shell?.note !== undefined && {
+          note:
+            `${shell.note}: L = projection ${fmtDim(projection)} + t ${fmtDim(shell.t)}` +
+            ` + inside ${fmtDim(row.insideProjection ?? 0)} mm`,
+        }),
         ...spec(mo.neck),
       });
     }
@@ -279,7 +318,7 @@ export function nozzleItems(
       params: { d: neckOd, t: shell.t },
       qty: -q,
       form: 'plate',
-      ...spec(shell.element.materialSpecId),
+      ...spec(shell.materialSpecId),
     });
   }
 
@@ -295,7 +334,8 @@ export function nozzleItems(
     flags: {},
   };
   if (row.bucketOverride) line.bucketOverride = row.bucketOverride;
-  items.push({ line, provenance, elementId: row.elementId });
+  const placedOn = equipment.body.kind === 'tank' ? undefined : row.elementId;
+  items.push({ line, provenance, elementId: placedOn });
 
   // bolting (blind fitted)
   if (flanged && row.blind) {
@@ -345,7 +385,7 @@ export function nozzleItems(
         items.push({
           line: bolt,
           provenance: { [`${boltId}:studs`]: prov, [`${boltId}:nuts`]: prov },
-          elementId: row.elementId,
+          elementId: placedOn,
         });
       }
     }
