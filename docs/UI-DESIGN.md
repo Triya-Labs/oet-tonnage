@@ -30,6 +30,7 @@ Tonnage should feel like a precision instrument, not a SaaS dashboard: calm surf
 - ≤1366 px: tree collapses to a 48 px rail with icons; live panel becomes a right drawer (toggle) or a bottom strip showing the five totals.
 - ≥1920 px: live panel widens to show BOM section subtotals under the weights.
 - No page-level horizontal scroll ever; tables scroll internally.
+- **Unit toggle** (M7.14, ADR-0096): "Metric / Imperial" group in the top bar while a project is open; display only, one undo step. Every tab, quick start, report and compare screen follows it; cost pages stay in kg, basis text stays SI.
 - **Home** replaces the editor when no project is open (and via the folder button in the top bar): New project, Import package, search, Recent, All projects, links. **Settings** (gear) is a dialog: appearance and units, profile, datasets, danger zone (ADR-0046). First run: Home offers "Open sample project" (a drum and a tray column, an editable copy) and a six-step dismissible tour (ADR-0047).
 
 ## 3. Visual system

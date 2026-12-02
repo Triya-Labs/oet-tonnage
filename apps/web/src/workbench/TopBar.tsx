@@ -42,6 +42,28 @@ function ProjectName() {
   );
 }
 
+/** Per-project display units (ADR-0096): a two-button group; storage is SI whichever is chosen. */
+function UnitToggle() {
+  const unitSystem = useProjectStore((s) => selectDoc(s)?.unitSystem);
+  const setUnitSystem = useProjectStore((s) => s.setUnitSystem);
+  if (unitSystem === undefined) return null;
+  return (
+    <div className={styles.units} role="group" aria-label={t('topbar.units')} title={t('topbar.unitsHint')}>
+      {(['metric', 'imperial'] as const).map((u) => (
+        <button
+          key={u}
+          type="button"
+          className={styles.unit}
+          aria-pressed={unitSystem === u}
+          onClick={() => setUnitSystem(u)}
+        >
+          {t(u === 'metric' ? 'topbar.unitsMetric' : 'topbar.unitsImperial')}
+        </button>
+      ))}
+    </div>
+  );
+}
+
 function SaveStatus() {
   const status = useSessionStore((s) => s.saveStatus);
   const error = useSessionStore((s) => s.saveError);
@@ -108,6 +130,7 @@ export function TopBar({ className }: { className?: string | undefined }) {
           </IconButton>
         </div>
       )}
+      <UnitToggle />
       <SaveStatus />
       <div className={styles.spacer} />
       <PackageMenu />

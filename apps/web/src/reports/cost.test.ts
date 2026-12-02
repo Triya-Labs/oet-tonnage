@@ -87,6 +87,13 @@ describe('cost tables', () => {
     expect(row(3)).toEqual(['20,435', '2,044', '22,479']); // total
   });
 
+  it('prices kg whatever the unit system: an imperial project prints the same cost tables (ADR-0096)', () => {
+    const imperial = equipmentCostTables(cost, { ...CTX, system: 'imperial' });
+    expect(imperial).toEqual(tables);
+    expect(imperial[1]!.columns.join('|')).toContain('(kg)');
+    expect(imperial[1]!.columns.join('|')).not.toMatch(/\blb\b/);
+  });
+
   it('material, fabrication and extras rows carry family names, kg priced and the rate', () => {
     expect(tables.map((t) => t.title)).toEqual([
       'Cost per unit (estimate)',

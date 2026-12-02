@@ -358,6 +358,25 @@ describe('tank columns', () => {
     expect(formatCell(find(cols, 'builtUp'), { ...g!, builtUp: [{} as never, {} as never] })).toBe('2 parts');
   });
 
+  it('weight per length is in kg/m or lb/ft with the project, stored in kg/m (ADR-0096)', () => {
+    const imperial = { unitSystem: 'imperial' as const };
+    const cols = stairsColumns({ ...imperial, lines: [], kernel: none, sectionKnown: () => true });
+    const col = find(cols, 'kgPerM');
+    expect(col.unit).toBe('lb/ft');
+    expect(
+      find(stairsColumns({ ...common, lines: [], kernel: none, sectionKnown: () => true }), 'kgPerM').unit,
+    ).toBe('kg/m');
+    // 10 lb/ft × 1.48816394 kg/m per lb/ft = 14.88 kg/m, stored in kg/m.
+    const row = { id: 'eq1:stairs', fitted: true, type: 'ladder' as const, height: 6000 };
+    const parsed = parseCell(col, '10', row);
+    expect(parsed.ok).toBe(true);
+    if (parsed.ok) {
+      const next = col.set!(row, parsed.value);
+      expect((next as { kgPerM?: number }).kgPerM).toBeCloseTo(14.8816, 3);
+      expect(formatCell(col, next)).toBe('10.00');
+    }
+  });
+
   it('a ladder has no turns, a spiral has no cage', () => {
     const cols = stairsColumns({ ...common, lines: [], kernel: none, sectionKnown: () => true });
     const ladder = { id: 'eq1:stairs', fitted: true, type: 'ladder' as const, height: 6000 };

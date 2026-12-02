@@ -14,9 +14,11 @@ import {
   type MaterialSpec,
   type PartInstance,
   type SupportItem,
+  type UnitSystem,
 } from '@oet/tonnage-core';
 import { createEquipment } from '../store/defaults';
 import { t } from '../app/i18n';
+import { lengthText } from '../app/unitText';
 import { tf } from '../components/table/text';
 
 export type Orientation = 'vertical' | 'horizontal';
@@ -96,7 +98,10 @@ export function defaultQuickStart(orientation: Orientation, tag = ''): QuickStar
 }
 
 /** Field → message for every value that cannot build a vessel; `{}` when the form can be created. */
-export function validateQuickStart(input: QuickStartInput): QuickStartErrors {
+export function validateQuickStart(
+  input: QuickStartInput,
+  unitSystem: UnitSystem = 'metric',
+): QuickStartErrors {
   const errors: QuickStartErrors = {};
   const positive = (field: QuickStartField, v: number) => {
     if (!(Number.isFinite(v) && v > 0)) errors[field] = t('quickstart.error.positive');
@@ -108,7 +113,7 @@ export function validateQuickStart(input: QuickStartInput): QuickStartErrors {
   positive('tlToTl', input.tlToTl);
   const sf2 = 2 * straightFlangeFor(input.headType);
   if (errors.tlToTl === undefined && !(input.tlToTl > sf2)) {
-    errors.tlToTl = tf('quickstart.error.tlToTl', { min: sf2 });
+    errors.tlToTl = tf('quickstart.error.tlToTl', { min: lengthText(sf2, unitSystem) });
   }
   if (!(Number.isFinite(input.insulationThickness) && input.insulationThickness >= 0)) {
     errors.insulationThickness = t('quickstart.error.notNegative');

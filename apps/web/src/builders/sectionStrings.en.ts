@@ -22,7 +22,7 @@ export const sectionStrings = {
   'piping.col.meanDiameter': 'Coil Ø',
   'piping.col.meanDiameterHelp': 'Mean coil diameter (centre of pipe to centre of pipe across the coil).',
   'piping.col.pitch': 'Pitch',
-  'piping.col.pitchHelp': 'Distance between turns. Empty means pipe OD + 50 mm.',
+  'piping.col.pitchHelp': 'Distance between turns. Empty means pipe OD + {mm50}.',
   'piping.col.turns': 'Turns',
   'piping.col.turnsHelp': 'Number of turns. Wins over the covered height when both are given.',
   'piping.col.height': 'Height',

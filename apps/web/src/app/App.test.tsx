@@ -55,6 +55,24 @@ describe('workbench shell', () => {
     expect(document.documentElement.dataset['theme']).toBe('light');
   });
 
+  it('has a unit toggle only with a project open; it switches the project between metric and imperial', () => {
+    render(<App />);
+    expect(screen.queryByRole('group', { name: 'Units' })).toBeNull();
+    act(() => {
+      useProjectStore.getState().newProject('Test');
+    });
+    const group = screen.getByRole('group', { name: 'Units' });
+    const metric = within(group).getByRole('button', { name: 'Metric' });
+    const imperial = within(group).getByRole('button', { name: 'Imperial' });
+    expect(metric.getAttribute('aria-pressed')).toBe('true');
+    expect(imperial.getAttribute('aria-pressed')).toBe('false');
+    fireEvent.click(imperial);
+    expect(selectDoc(useProjectStore.getState())!.unitSystem).toBe('imperial');
+    expect(within(group).getByRole('button', { name: 'Imperial' }).getAttribute('aria-pressed')).toBe('true');
+    fireEvent.click(within(group).getByRole('button', { name: 'Metric' }));
+    expect(selectDoc(useProjectStore.getState())!.unitSystem).toBe('metric');
+  });
+
   it('opens the live-panel drawer from the top bar and closes it with Escape', () => {
     render(<App />);
     const toggle = screen.getByRole('button', { name: 'Show live panel' });

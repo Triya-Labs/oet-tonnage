@@ -25,11 +25,11 @@ export const strings = {
   'template.reactor.agitatorKg': 'Agitator',
   'template.reactor.driveKg': 'Drive',
   'template.reactor.looseTitle':
-    'Loose weight in the operating bucket, from the agitator vendor. Blank adds a 0 kg row to fill in later.',
+    'Loose weight in the operating bucket, from the agitator vendor. Blank adds a zero-weight row to fill in later.',
   'template.reactor.fromVendor': 'from vendor',
   'template.reactor.agitatorDescription': 'Agitator (shaft and impellers)',
   'template.reactor.driveDescription': 'Agitator drive (motor and gearbox)',
-  'template.reactor.error.jacketHeight': 'Must be at most the TL–TL length ({max} mm).',
+  'template.reactor.error.jacketHeight': 'Must be at most the TL–TL length ({max}).',
   'template.reactor.error.flatHead': 'A jacket covers the bottom head, which must be dished.',
 
   'template.reactor.jacket.title': 'Jackets',

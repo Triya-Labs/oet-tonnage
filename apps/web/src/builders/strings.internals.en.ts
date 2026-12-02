@@ -15,7 +15,7 @@ export const internalsStrings = {
     'Sieve, valve, bubble-cap, dual-flow or chimney. The weight comes from the preset rate.',
   'internals.col.preset': 'Preset',
   'internals.col.presetDescription':
-    'Dataset row that gives the kg/m² (trays, default GENERIC) or kg/m³ (packing, demister).',
+    'Dataset row that gives the {areal} (trays, default GENERIC) or {density} (packing, demister).',
   'internals.presetDefault': 'GENERIC (default)',
   'internals.col.element': 'On element',
   'internals.col.elementDescription': 'The shell the internal sits in; empty uses the first shell.',
@@ -33,7 +33,7 @@ export const internalsStrings = {
     'Number of trays (empty derives it from the range and spacing), or how many of the part.',
   'internals.countAuto': 'auto',
   'internals.col.bedHeight': 'Bed height',
-  'internals.col.bedHeightDescription': 'Packed height; weight = cross-section × height × kg/m³.',
+  'internals.col.bedHeightDescription': 'Packed height; weight = cross-section × height × {density}.',
   'internals.col.elevation': 'EL',
   'internals.col.elevationDescription':
     'Elevation of the demister or part, for the sketch and the element position.',
@@ -48,13 +48,13 @@ export const internalsStrings = {
   'internals.col.kgPerM3': 'Bed density',
   'internals.col.kgPerM3Description': 'Overrides the preset bulk density of the packing.',
   'internals.col.kgPerM2': 'Pad rate',
-  'internals.col.kgPerM2Description': 'Overrides the preset (density × 150 mm pad) with a kg/m² rate.',
+  'internals.col.kgPerM2Description': 'Overrides the preset (density × {mm150} pad) with a {areal} rate.',
   'internals.col.grid': 'Support grid',
   'internals.col.gridDescription':
-    'Packing support grid, kg/m² of cross-section. No rate means no grid weight.',
+    'Packing support grid, {areal} of cross-section. No rate means no grid weight.',
   'internals.col.holdDown': 'Hold-down',
   'internals.col.holdDownDescription':
-    'Packing hold-down grid, kg/m² of cross-section. No rate means no weight.',
+    'Packing hold-down grid, {areal} of cross-section. No rate means no weight.',
   'internals.col.ring': 'Support ring',
   'internals.col.ringDescription': 'Tray support rings (w 60 × t 10 by default). Clear to leave them out.',
   'internals.col.welded': 'Welded',
@@ -87,20 +87,20 @@ export const internalsStrings = {
   'platforms.col.width': 'Width',
   'platforms.col.widthDescription': 'Radial width of the grating from the platform inner edge.',
   'platforms.col.preset': 'Grating',
-  'platforms.col.presetDescription': 'Dataset row (preset.platform) that gives the grating kg/m².',
+  'platforms.col.presetDescription': 'Dataset row (preset.platform) that gives the grating weight ({areal}).',
   'platforms.col.clearance': 'Clearance',
   'platforms.col.clearanceDescription':
-    'Gap between the shell (or its insulation) and the platform; empty means 50 mm.',
+    'Gap between the shell (or its insulation) and the platform; empty means {mm50}.',
   'platforms.col.handrail': 'Handrail',
   'platforms.col.handrailDescription':
-    'Handrail kg/m along the outer arc; empty uses the preset 1-1/2" pipe railing, 0 means no handrail.',
+    'Handrail weight ({linear}) along the outer arc; empty uses the preset 1-1/2" pipe railing, 0 means no handrail.',
   'platforms.handrailDefault': 'preset',
   'platforms.col.ladderHeight': 'Ladder height',
   'platforms.col.ladderHeightDescription': 'Height of a ladder reaching the platform; empty means no ladder.',
-  'platforms.col.ladderRate': 'Ladder kg/m',
+  'platforms.col.ladderRate': 'Ladder weight',
   'platforms.col.ladderRateDescription':
     'Ladder weight per metre of height. No built-in ladder rate is vendored yet, so enter it.',
-  'platforms.col.cageRate': 'Cage kg/m',
+  'platforms.col.cageRate': 'Cage weight',
   'platforms.col.cageRateDescription': 'Ladder cage weight per metre of height; empty means no cage.',
   'platforms.col.clips': 'Clips',
   'platforms.col.clipsDescription':
@@ -110,6 +110,6 @@ export const internalsStrings = {
   'platforms.col.weightDescription':
     'Finished weight of the platform (grating, handrail, ladder, clips) from the kernel; hover for the basis.',
   'platforms.error.noLadder': 'Enter a ladder height first.',
-  'platforms.error.ladderRate': 'Enter the ladder kg/m; 0 weighs nothing.',
+  'platforms.error.ladderRate': 'Enter the ladder weight per length; 0 weighs nothing.',
   'platforms.error.span': 'Span must be more than 0 and at most 360°.',
 } as const;

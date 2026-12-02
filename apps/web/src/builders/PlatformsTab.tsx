@@ -34,8 +34,13 @@ export function PlatformsTab({
 
   const gratings = useMemo(() => presetKeys(env?.datasets, 'preset.platform'), [env]);
   const lines = useMemo(
-    () => linesBySource((result?.lines ?? []).filter((l) => l.source === 'platforms')),
-    [result],
+    () =>
+      linesBySource(
+        (result?.lines ?? []).filter((l) => l.source === 'platforms'),
+        doc.unitSystem,
+        doc.settings.rounding,
+      ),
+    [result, doc.unitSystem, doc.settings.rounding],
   );
   const kernel = useMemo(() => platformDiagnostics(result?.diagnostics ?? [], items), [result, items]);
   const columns = useMemo(

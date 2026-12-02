@@ -69,6 +69,7 @@ export const tankStrings = {
   'tank.handrail.label': 'Roof handrail',
   'tank.handrail.hint': 'Handrail along the roof edge over the span entered.',
 
+  'tank.error.notNegative': 'Must not be negative.',
   'tank.error.notUsed': 'A {type} has no {field}; clear it.',
   'tank.error.gridBoth': 'Enter both the stiffener section and the spacing, or clear both.',
   'tank.error.sectionNeeded': 'Enter a section designation.',
@@ -99,8 +100,7 @@ export const tankStrings = {
   'tank.col.diameter': 'Inside diameter',
   'tank.col.diameterHelp': 'Inside diameter of every shell course.',
   'tank.col.plateLength': 'Plate length',
-  'tank.col.plateLengthHelp':
-    'Standard plate length (6000, 8000 or 10 000 mm); the plate count rounds up to whole plates.',
+  'tank.col.plateLengthHelp': 'Standard plate length ({plates}); the plate count rounds up to whole plates.',
   'tank.col.shellHeight': 'Shell height',
   'tank.col.shellHeightHelp': 'Sum of the course heights.',
   'tank.col.shellPlates': 'Plates',
@@ -174,17 +174,17 @@ export const tankStrings = {
   'tank.col.clearance': 'Clearance',
   'tank.col.clearanceHelp': 'Gap between the shell (or its insulation) and the inner stringer.',
   'tank.col.stringer': 'Stringer',
-  'tank.col.stringerHelp': 'Stringer section of a spiral; empty → a lump kg/m or the preset.',
-  'tank.col.kgPerM': 'kg/m',
+  'tank.col.stringerHelp': 'Stringer section of a spiral; empty → a lump weight per length or the preset.',
+  'tank.col.kgPerM': 'Weight per length',
   'tank.col.stairsKgPerMHelp':
-    'Ladder: kg per metre of height (empty → preset). Spiral: a lump kg per metre of centreline (empty → stringers, treads, handrail).',
+    'Ladder: weight per unit of height (empty → preset). Spiral: a lump weight per unit of centreline length (empty → stringers, treads, handrail).',
   'tank.col.handrail': 'Handrail',
-  'tank.col.handrailHelp': 'Handrail kg per metre; empty → the handrail preset.',
+  'tank.col.handrailHelp': 'Handrail weight per unit length; empty → the handrail preset.',
   'tank.col.cage': 'Cage',
   'tank.col.cageHelp': 'A safety cage on a ladder.',
   'tank.col.span': 'Span',
   'tank.col.spanHelp': 'Angle of the roof edge the handrail covers.',
-  'tank.col.handrailDefaultHelp': 'Handrail kg per metre; empty → the handrail preset.',
+  'tank.col.handrailDefaultHelp': 'Handrail weight per unit length; empty → the handrail preset.',
 
   'quickstart.kind.tank': 'Tank',
   'quickstart.tank.hint':
@@ -199,6 +199,6 @@ export const tankStrings = {
   'quickstart.tank.roofType': 'Roof',
   'quickstart.tank.roofThickness': 'Roof thickness',
   'quickstart.tank.bottomThickness': 'Bottom plate t',
-  'quickstart.tank.error.courseHeight': 'Must be at most the shell height ({max} mm).',
+  'quickstart.tank.error.courseHeight': 'Must be at most the shell height ({max}).',
   'quickstart.tank.error.tooManyCourses': 'That would be more than 40 courses.',
 } as const;

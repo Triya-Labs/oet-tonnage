@@ -5,6 +5,7 @@ import { display, parse, unitLabel, type HeadType, type Quantity } from '@oet/to
 import { useEffect, useId, useMemo, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { t, type StringKey } from '../app/i18n';
+import { unitVars } from '../app/unitText';
 import { tf } from '../components/table/text';
 import { nextTag } from '../store/defaults';
 import { useEvaluationStore } from '../store/evaluation';
@@ -90,7 +91,7 @@ export function ReactorQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
     dialogRef.current?.querySelector<HTMLElement>('input[name="tag"]')?.focus();
   }, [dialogRef]);
 
-  const errors = { ...validateReactorQuickStart(input), ...parseErrors };
+  const errors = { ...validateReactorQuickStart(input, unitSystem), ...parseErrors };
   const hasErrors = Object.keys(errors).length > 0;
   const shown = (f: ReactorQuickStartField) => (submitted || touched.has(f) ? errors[f] : undefined);
   const touch = (f: ReactorQuickStartField) => setTouched((s) => (s.has(f) ? s : new Set([...s, f])));
@@ -133,7 +134,7 @@ export function ReactorQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
     <QuickStartField
       label={t(label)}
       unit={unitLabel(NUMBER_FIELDS[f], unitSystem)}
-      {...(title && { title: t(title) })}
+      {...(title && { title: t(title, unitVars(unitSystem)) })}
       error={shown(f)}
     >
       {({ inputId, errorId }) => (

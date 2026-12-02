@@ -10,6 +10,7 @@ import {
   type TankReportLine,
 } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
+import { localizeLabel } from '../app/lineLabel';
 import { bold, cellText, head, num, pct, type ReportContext, type ReportTable } from './tables';
 import type { Cell } from './xlsx/writer';
 
@@ -38,7 +39,7 @@ function linesTable(title: string, lines: readonly TankReportLine[], ctx: Report
     numeric: [1, 2],
     rows: [
       ...lines.map((l) => [
-        l.label,
+        localizeLabel(l.label, ctx.system, ctx.rounding),
         num(l.finishedKg, 'itemMass', ctx),
         num(l.orderedKg, 'itemMass', ctx),
         l.basis,

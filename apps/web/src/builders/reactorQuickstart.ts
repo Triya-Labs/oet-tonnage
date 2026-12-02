@@ -13,6 +13,8 @@ import type {
   VesselJacket,
 } from '@oet/tonnage-core';
 import { t } from '../app/i18n';
+import { lengthText } from '../app/unitText';
+import type { UnitSystem } from '@oet/tonnage-core';
 import { tf } from '../components/table/text';
 import {
   quickStartEquipment,
@@ -87,7 +89,10 @@ export function defaultReactorQuickStart(tag = ''): ReactorQuickStartInput {
 }
 
 /** Field → message for every value that cannot build a reactor; `{}` when the form can be created. */
-export function validateReactorQuickStart(input: ReactorQuickStartInput): ReactorQuickStartErrors {
+export function validateReactorQuickStart(
+  input: ReactorQuickStartInput,
+  unitSystem: UnitSystem = 'metric',
+): ReactorQuickStartErrors {
   const errors: ReactorQuickStartErrors = {};
   const positive = (field: ReactorQuickStartField, v: number) => {
     if (!(Number.isFinite(v) && v > 0)) errors[field] = t('quickstart.error.positive');
@@ -102,11 +107,13 @@ export function validateReactorQuickStart(input: ReactorQuickStartInput): Reacto
   positive('tlToTl', input.tlToTl);
   const sf2 = 2 * straightFlangeFor(input.headType);
   if (errors.tlToTl === undefined && !(input.tlToTl > sf2))
-    errors.tlToTl = tf('quickstart.error.tlToTl', { min: sf2 });
+    errors.tlToTl = tf('quickstart.error.tlToTl', { min: lengthText(sf2, unitSystem) });
   if (input.jacket !== 'none') {
     positive('jacketHeight', input.jacketHeight);
     if (errors.jacketHeight === undefined && errors.tlToTl === undefined && input.jacketHeight > input.tlToTl)
-      errors.jacketHeight = tf('template.reactor.error.jacketHeight', { max: input.tlToTl });
+      errors.jacketHeight = tf('template.reactor.error.jacketHeight', {
+        max: lengthText(input.tlToTl, unitSystem),
+      });
     if (input.jacket === 'conventional') {
       positive('jacketGap', input.jacketGap);
       positive('jacketThickness', input.jacketThickness);

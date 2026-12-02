@@ -3,6 +3,8 @@
 // state are product choices recorded in ADR-0077 and open for review (issue "Review: tank quick-start defaults").
 import type { Equipment, TankBody } from '@oet/tonnage-core';
 import { t } from '../app/i18n';
+import { lengthText } from '../app/unitText';
+import type { UnitSystem } from '@oet/tonnage-core';
 import { tf } from '../components/table/text';
 import { createEquipment } from '../store/defaults';
 import { DEFAULT_ROOF_SLOPE, type RoofType } from './tank';
@@ -58,7 +60,10 @@ export const TANK_QUICKSTART_ROOF_TYPES: readonly RoofType[] = [
 ];
 
 /** Field → message for every value that cannot build a tank; `{}` when the form can be created. */
-export function validateTankQuickStart(input: TankQuickStartInput): TankQuickStartErrors {
+export function validateTankQuickStart(
+  input: TankQuickStartInput,
+  unitSystem: UnitSystem = 'metric',
+): TankQuickStartErrors {
   const errors: TankQuickStartErrors = {};
   const positive = (field: TankQuickStartField, v: number) => {
     if (!(Number.isFinite(v) && v > 0)) errors[field] = t('quickstart.error.positive');
@@ -73,7 +78,9 @@ export function validateTankQuickStart(input: TankQuickStartInput): TankQuickSta
   positive('bottomThickness', input.bottomThickness);
   if (errors.courseHeight === undefined && errors.shellHeight === undefined) {
     if (input.courseHeight > input.shellHeight)
-      errors.courseHeight = tf('quickstart.tank.error.courseHeight', { max: input.shellHeight });
+      errors.courseHeight = tf('quickstart.tank.error.courseHeight', {
+        max: lengthText(input.shellHeight, unitSystem),
+      });
     else if (Math.ceil(input.shellHeight / input.courseHeight) > 40)
       errors.courseHeight = t('quickstart.tank.error.tooManyCourses');
   }

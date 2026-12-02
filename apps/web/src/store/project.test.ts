@@ -214,6 +214,18 @@ describe('project store', () => {
     expect(selectDoc(s())!.name).toBe('Q'); // names are labels: never empty
   });
 
+  it('switches display units as one undo step and leaves stored values alone', () => {
+    s().newProject('P');
+    s().addEquipment();
+    const before = selectDoc(s())!.equipment;
+    s().setUnitSystem('imperial');
+    expect(selectDoc(s())!.unitSystem).toBe('imperial');
+    expect(selectDoc(s())!.equipment).toBe(before);
+    s().setUnitSystem('imperial'); // same value: no history entry
+    s().undo();
+    expect(selectDoc(s())!.unitSystem).toBe('metric');
+  });
+
   it('keeps the active editor tab per session', () => {
     expect(s().activeTab).toBe('elements');
     s().setActiveTab('nozzles');
