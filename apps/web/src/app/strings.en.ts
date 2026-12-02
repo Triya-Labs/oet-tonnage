@@ -192,6 +192,10 @@ export const en = {
   'elements.label': 'Elements',
   'elements.notVessel':
     'This equipment has no element stack. Create a vessel with the quick-start form to model heads, shells and cones.',
+  'elements.addElement': 'Add element',
+  'elements.addElementChoose': 'Choose a type…',
+  'elements.addElementHint':
+    'Adds a shell, cone, head, skirt, spool or girth flange sized like the nearest shell; edit its row afterwards. Heads go last, a skirt first, anything else before the closing head.',
   'elements.empty': 'No elements yet. Add a row (Ctrl+Enter), or paste heads and shells from Excel.',
   'elements.col.type': 'Element',
   'elements.col.basis': 'Basis',
