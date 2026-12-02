@@ -1,14 +1,17 @@
 // PDF reports (PRD §19, ADR-0004): per-equipment A4 report, project summary and project MTO, drawn with jsPDF +
 // jspdf-autotable in the subset Inter font. Layout only: every number is the kernel's (KERNEL §19), rounded by
 // units/. Deterministic: creation date and file id come from the report, so the same report gives the same bytes.
-import { sha256Hex, utf8, type EquipmentReport, type ProjectReport } from '@oet/tonnage-core';
+import { sha256Hex, unitLabel, utf8, type EquipmentReport, type ProjectReport } from '@oet/tonnage-core';
 import { jsPDF } from 'jspdf';
 import { autoTable, type CellHookData } from 'jspdf-autotable';
 import { t } from '../../app/i18n';
+import { tf } from '../../components/table/text';
+import { drawTankSketch, tankSketchBoxHeight } from './tank-sketch';
 import {
   appendixTables,
   bomTables,
   cellText,
+  num,
   diagnosticsTable,
   equipmentHeaderTable,
   insulationTable,
@@ -24,6 +27,7 @@ import {
   type ReportContext,
   type ReportTable,
 } from '../tables';
+import { tankHydrotestTable, tankTables } from '../tank-tables';
 
 /** TTF bytes of the two report fonts (src/reports/pdf/fonts, ADR-0004). */
 export interface PdfFonts {
@@ -114,6 +118,8 @@ class Writer {
   }
 
   table(tb: ReportTable, opts: { keyValue?: boolean; widths?: Record<number, number> } = {}): void {
+    // Keep a small table whole: start a new page when its first rows would not fit.
+    this.need(Math.min(tb.rows.length, 10) * 5.5 + 14);
     if (tb.title) this.heading(tb.title, 9);
     const numeric = new Set(tb.numeric ?? []);
     const showHead = !opts.keyValue && tb.columns.some((c) => c !== '');
@@ -211,14 +217,43 @@ export function equipmentPdf(
     footer: `Tonnage ${h.appVersion} · ${t('report.estimate')} · ${t('report.field.datasets')}: ${versionsText(h.datasetVersions)} · ${h.contentHash ?? ''}`,
   });
   w.table(equipmentHeaderTable(rep), { keyValue: true });
+  const tank = rep.tank;
   if (options.drawSketch) {
     w.need(80);
     options.drawSketch(w.doc, { x: MARGIN, y: w.y, width: w.width - 2 * MARGIN, height: 75 });
     w.y += 80;
+  } else if (tank) {
+    // Tank elevation from the kernel's sketch geometry (ADR-0072, ADR-0079), to scale in the box.
+    const width = w.width - 2 * MARGIN;
+    const height = tankSketchBoxHeight(tank.equipmentId, tank.sketch, width);
+    w.heading(t('report.tank.elevation'));
+    w.need(height + 14);
+    drawTankSketch(w.doc, { x: MARGIN, y: w.y, width, height }, tank.equipmentId, tank.sketch);
+    w.y += height + 2;
+    w.note(
+      `${tf('report.tank.sketchDims', {
+        d: cellText(num(tank.diameterMm, 'length', ctx)),
+        h: cellText(num(tank.shellHeightMm, 'length', ctx)),
+        overall: cellText(num(tank.overallHeightMm, 'length', ctx)),
+        unit: unitLabel('length', ctx.system),
+      })}. ${t('report.tank.sketchNote')}`,
+    );
   }
   w.heading(t('report.weightsPerUnit'));
   w.table({ ...weightsTable(rep.weights, 'totalMass', ctx), title: '' });
+  if (tank) {
+    const hydro = tankHydrotestTable(rep, ctx);
+    if (hydro) {
+      w.need(40);
+      w.table(hydro, { keyValue: true });
+    }
+  }
   if (rep.liquids.length) w.table(liquidsTable(rep, ctx));
+  if (tank) {
+    w.heading(t('report.tank.sections'));
+    for (const tb of tankTables(rep, ctx))
+      w.table(tb, tb.columns.every((c) => c === '') ? { keyValue: true } : {});
+  }
   w.heading(t('report.sheet.bom'));
   const basisWidth = { 5: 70 };
   for (const tb of bomTables(rep, ctx)) {

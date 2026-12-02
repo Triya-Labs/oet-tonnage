@@ -7,6 +7,7 @@ import {
   type EngineerProfile,
   type ProjectDoc,
   type ProjectResult,
+  type TankSketchStairRules,
 } from '@oet/tonnage-core';
 import { t } from '../app/i18n';
 import { equipmentPdf, projectMtoPdf, projectSummaryPdf, type PdfFonts } from './pdf/pdf';
@@ -46,6 +47,8 @@ export interface ReportRequest {
   preparedBy?: EngineerProfile;
   /** Family id → name from the `materials` dataset. */
   familyNames?: Readonly<Record<string, string>>;
+  /** `rules.tank` stair rows for a tank's elevation (the stairway's turns); a spiral is a stand-in without them. */
+  stairRules?: TankSketchStairRules | undefined;
 }
 
 const PDF = 'application/pdf';
@@ -87,7 +90,11 @@ export async function generateReport(
 ): Promise<ReportFile> {
   const ctx: ReportContext = { system: req.project.unitSystem, rounding: req.project.settings.rounding };
   if (req.familyNames) ctx.familyNames = req.familyNames;
-  const opts = { appVersion: req.appVersion, generatedAt: req.generatedAt };
+  const opts = {
+    appVersion: req.appVersion,
+    generatedAt: req.generatedAt,
+    ...(req.stairRules ? { stairRules: req.stairRules } : {}),
+  };
   const options = req.preparedBy ? { ...opts, preparedBy: req.preparedBy } : opts;
   const equipmentReports = (ids?: string[]) =>
     req.project.equipment.flatMap((e, i) => {

@@ -8,7 +8,7 @@ import { APP_VERSION } from '../app/version';
 import { useEvaluationStore } from '../store/evaluation';
 import { selectEquipment, useProjectStore } from '../store/project';
 import { useProjectFilesStore } from '../store/projectFiles';
-import { familyNames } from './families';
+import { familyNames, stairRules } from './families';
 import type { ReportKind } from './generate';
 import styles from './ReportsMenu.module.css';
 
@@ -64,7 +64,7 @@ export function ReportsMenu() {
     setBusy(kind);
     setError(null);
     try {
-      const [gen, names] = await Promise.all([import('./generate'), familyNames()]);
+      const [gen, names, stairs] = await Promise.all([import('./generate'), familyNames(), stairRules()]);
       const file = await gen.generateReport(kind, {
         project: evaluated,
         result,
@@ -73,6 +73,7 @@ export function ReportsMenu() {
         appVersion: APP_VERSION,
         generatedAt: new Date().toISOString(),
         familyNames: names,
+        ...(stairs ? { stairRules: stairs } : {}),
       });
       gen.downloadReport(file);
       close();

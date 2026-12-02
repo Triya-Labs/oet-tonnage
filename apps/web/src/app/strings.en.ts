@@ -142,6 +142,9 @@ export const en = {
   'liquids.scopeElement': 'Element {n}: {type}',
   'liquids.levelRange':
     'Valid level {min} to {max} {unit}, from the bottom tangent line (vertical) or the bottom of the inside diameter (horizontal).',
+  'liquids.levelRoof':
+    'A stated level up to {max} {unit} counts the roof space; a percentage spans the range above.',
+  'liquids.levelFull': 'Full is the top of the shell, {level} {unit}.',
   'liquids.noCompartment': 'This body has no volume model yet, so levels cannot be checked.',
   'liquids.col.scope': 'Where',
   'liquids.col.scopeDescription':
@@ -241,6 +244,11 @@ export const en = {
   'sketch.tankSpiral': 'Spiral stairway',
   'sketch.tankLadder': 'Ladder with cage',
   'sketch.tankMarks': 'Curb angle, girder and cage sizes are schematic.',
+  'sketch.tankPlanLabel': 'Roof plan of tank {tag}',
+  'sketch.tankPlanCaption': 'roof plan: {rafters} rafters, {girders} girders, {columns} columns',
+  'sketch.tankRafters': 'Roof rafters',
+  'sketch.tankGirders': 'Roof girders',
+  'sketch.tankColumns': 'Roof columns',
   'editor.noEquipmentTitle': 'No equipment selected',
   'editor.noEquipmentHint': 'Add an equipment, or pick one in the project tree.',
   'editor.diagnostics': '{errors} errors · {warnings} warnings',

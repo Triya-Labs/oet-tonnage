@@ -170,6 +170,49 @@ interface CommonOptions {
 export interface InsulationColumnsOptions extends CommonOptions {
   insulationPresets: readonly PresetChoice[];
   claddingPresets: readonly PresetChoice[];
+  /** A tank body (ADR-0076): "Applies to" is the surfaces choice (`tankSurfaces`), not a list of elements. */
+  tank?: boolean | undefined;
+}
+
+export const TANK_SURFACE_CHOICES = ['both', 'shell', 'roof'] as const;
+export type TankSurfaceChoice = (typeof TANK_SURFACE_CHOICES)[number];
+
+/** The choice a layer's `tankSurfaces` stands for: omitted or both → `both`; a single surface → it. */
+export function surfaceChoice(layer: Pick<InsulationLayer, 'tankSurfaces'>): TankSurfaceChoice {
+  const s = layer.tankSurfaces;
+  if (s === undefined) return 'both';
+  const shell = s.includes('shell');
+  const roof = s.includes('roof');
+  return shell && roof ? 'both' : shell ? 'shell' : roof ? 'roof' : 'both';
+}
+
+/** Writes a surfaces choice: `both` removes the key (the default), a single surface stores it. */
+export function withSurfaceChoice(layer: InsulationLayer, choice: TankSurfaceChoice): InsulationLayer {
+  const { tankSurfaces: _drop, ...rest } = layer;
+  return choice === 'both' ? rest : { ...rest, tankSurfaces: [choice] };
+}
+
+function surfacesColumn(o: InsulationColumnsOptions): Column<InsulationLayer> {
+  return {
+    ...selectColumn<InsulationLayer>({
+      id: 'applies',
+      field: 'kind',
+      header: t('insulation.col.surfaces'),
+      description: t('insulation.col.surfacesHelp'),
+      width: 150,
+      required: true,
+      options: TANK_SURFACE_CHOICES.map((c) => ({
+        value: c,
+        label: t(`insulation.surfaces.${c}`),
+        aliases: [c, ...(c === 'both' ? ['shell and roof', 'all'] : [])],
+      })),
+      validate: (_v, row) =>
+        [...(o.kernel.get(row.id)?.entries() ?? [])].find(([f]) => f.startsWith('tankSurfaces'))?.[1],
+    }),
+    get: (row) => surfaceChoice(row),
+    set: (row, value) =>
+      value === 'both' || value === 'shell' || value === 'roof' ? withSurfaceChoice(row, value) : row,
+  };
 }
 
 export const INSULATION_COLUMN_ORDER = [
@@ -258,14 +301,16 @@ export function insulationColumns(o: InsulationColumnsOptions): Column<Insulatio
     };
   };
   const columns: Column<InsulationLayer>[] = [
-    elementSetColumn<InsulationLayer>({
-      id: 'applies',
-      header: t('insulation.col.applies'),
-      description: t('insulation.col.appliesHelp'),
-      width: 190,
-      refs,
-      validate: (_v, row) => elementsMessage(o.kernel.get(row.id)),
-    }),
+    o.tank
+      ? surfacesColumn(o)
+      : elementSetColumn<InsulationLayer>({
+          id: 'applies',
+          header: t('insulation.col.applies'),
+          description: t('insulation.col.appliesHelp'),
+          width: 190,
+          refs,
+          validate: (_v, row) => elementsMessage(o.kernel.get(row.id)),
+        }),
     {
       ...selectColumn<InsulationLayer>({
         id: 'kind',

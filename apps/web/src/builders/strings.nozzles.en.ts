@@ -47,6 +47,15 @@ export const nozzleTabStrings = {
   'nozzles.col.elevation': 'Elevation',
   'nozzles.col.elevationDescription':
     'Position along the vessel axis from the first tangent line, for the sketch. Empty places it mid-element.',
+  'nozzles.col.elevationTank':
+    'Centreline height above the top of the bottom plate. It picks the plate: above the shell the roof, below 0 the bottom, otherwise the shell course holding it (a seam goes to the upper course). Empty counts as the bottom course.',
+  'nozzles.col.host': 'On',
+  'nozzles.col.hostTank':
+    'The plate the nozzle goes through, from its elevation. It sets the neck, pad and cut-out thickness.',
+  'nozzles.host.shell': 'Course {n}, t {t}',
+  'nozzles.host.roof': 'Roof, t {t}',
+  'nozzles.host.bottom': 'Bottom, t {t}',
+  'nozzles.host.guess': '(no elevation)',
   'nozzles.col.orientation': 'Orient. °',
   'nozzles.col.orientationDescription':
     'Angle in degrees for the sketch: 0 is up (north), 90 to the right, clockwise. Empty alternates sides.',

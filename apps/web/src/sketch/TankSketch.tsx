@@ -1,5 +1,6 @@
 // Tank elevation sketch (PRD §8.2, UI-DESIGN §4 Sketch, ADR-0072): `tankSketch` from the kernel drawn as SVG.
-// Shell courses, bottom, roof, curb angle, wind girders and the stairway or ladder; an area that is not entered
+// Shell courses, bottom, roof, curb angle, wind girders and the stairway or ladder, and under a supported cone the
+// roof plan (rafters, girder ring, columns, ADR-0073); an area that is not entered
 // or not built yet is drawn as a stand-in (dashed) or left out. Hover highlights the matching row, and back.
 import {
   display,
@@ -13,7 +14,12 @@ import { useMemo } from 'react';
 import { t, type StringKey } from '../app/i18n';
 import { tf } from '../components/table/text';
 import { useUiStore } from '../store/ui';
-import { tankSketchView, type TankSketchShape } from './tankGeometry';
+import {
+  tankRoofPlanView,
+  tankSketchView,
+  type TankRoofPlanShape,
+  type TankSketchShape,
+} from './tankGeometry';
 import styles from './VesselSketch.module.css';
 
 function title(s: TankSketchShape, roofType: TankBody['roof']['type']): string {
@@ -34,6 +40,13 @@ function title(s: TankSketchShape, roofType: TankBody['roof']['type']): string {
       return t('sketch.tankLadder');
   }
 }
+
+const PLAN_TITLE: Record<TankRoofPlanShape['kind'], StringKey> = {
+  'plan-edge': 'sketch.tankRoof.cone-supported',
+  rafters: 'sketch.tankRafters',
+  girders: 'sketch.tankGirders',
+  columns: 'sketch.tankColumns',
+};
 
 export function TankSketch({
   equipmentId,
@@ -59,6 +72,10 @@ export function TankSketch({
     [body, insulationMm, stairRules],
   );
   const view = useMemo(() => tankSketchView(equipmentId, sketch), [equipmentId, sketch]);
+  const plan = useMemo(
+    () => (sketch.roofPlan ? tankRoofPlanView(equipmentId, sketch.roofPlan) : undefined),
+    [equipmentId, sketch],
+  );
   const len = (v: number) => display(v, 'length', unitSystem).text;
   const unit = unitLabel('length', unitSystem);
   const hasMarks = view.shapes.some((s) => s.schematic && s.kind !== 'roof');
@@ -95,6 +112,32 @@ export function TankSketch({
           </path>
         ))}
       </svg>
+      {plan && sketch.roofPlan && (
+        <svg
+          className={`${styles.svg} ${styles.plan}`}
+          viewBox={plan.viewBox}
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label={tf('sketch.tankPlanLabel', { tag })}
+          data-testid="tank-roof-plan"
+          onMouseLeave={() => setHovered(undefined)}
+        >
+          {plan.shapes.map((s) => (
+            <path
+              key={s.kind}
+              d={s.d}
+              className={styles.shape}
+              data-plan-part={s.kind}
+              data-hovered={s.id === hovered ? 'true' : undefined}
+              data-element-id={s.id}
+              vectorEffect="non-scaling-stroke"
+              onMouseEnter={() => setHovered(s.id)}
+            >
+              <title>{t(PLAN_TITLE[s.kind])}</title>
+            </path>
+          ))}
+        </svg>
+      )}
       <figcaption className={`num ${styles.caption}`}>
         {tf('sketch.tankCaption', {
           d: len(body.diameter),
@@ -104,6 +147,16 @@ export function TankSketch({
         })}
         {sketch.roof.schematic && <span> · {t('sketch.tankRoofSchematic')}</span>}
         {hasMarks && <span> · {t('sketch.tankMarks')}</span>}
+        {sketch.roofPlan && (
+          <span>
+            {' · '}
+            {tf('sketch.tankPlanCaption', {
+              rafters: sketch.roofPlan.rafterAnglesDeg.length,
+              girders: sketch.roofPlan.ring?.girderCount ?? 0,
+              columns: sketch.roofPlan.columns.length,
+            })}
+          </span>
+        )}
       </figcaption>
     </figure>
   );

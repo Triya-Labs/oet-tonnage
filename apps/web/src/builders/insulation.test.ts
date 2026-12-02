@@ -18,6 +18,8 @@ import {
   newInsulationLayer,
   newLayerRates,
   presetChoices,
+  surfaceChoice,
+  withSurfaceChoice,
   type InsulationColumnsOptions,
   type LiningColumnsOptions,
   type PresetChoice,
@@ -290,5 +292,45 @@ describe('lining columns', () => {
     const cols = lin({ results: liningResults(result) });
     expect(cols('area').get(lining)).toBe(9.42);
     expect(cols('weight').get(lining)).toBe(226.2);
+  });
+});
+
+describe('tank surfaces (ADR-0076, ADR-0078)', () => {
+  it('omitted or both surfaces read as both; one surface reads as itself', () => {
+    expect(surfaceChoice(layer)).toBe('both');
+    expect(surfaceChoice({ tankSurfaces: ['shell', 'roof'] })).toBe('both');
+    expect(surfaceChoice({ tankSurfaces: ['roof', 'shell'] })).toBe('both');
+    expect(surfaceChoice({ tankSurfaces: ['shell'] })).toBe('shell');
+    expect(surfaceChoice({ tankSurfaces: ['roof'] })).toBe('roof');
+  });
+
+  it('writing both removes the key; a single surface stores it', () => {
+    const shell = withSurfaceChoice(layer, 'shell');
+    expect(shell.tankSurfaces).toEqual(['shell']);
+    expect('tankSurfaces' in withSurfaceChoice(shell, 'both')).toBe(false);
+    expect(withSurfaceChoice(shell, 'roof').tankSurfaces).toEqual(['roof']);
+  });
+
+  it('a tank replaces Applies to with the surfaces select; the cell round-trips through the row', () => {
+    const col = ins({ tank: true })('applies');
+    expect(col.header).toBe('Covers');
+    expect(formatCell(col, layer)).toBe('Shell and roof');
+    const next = parseCell(col, 'shell only', layer);
+    expect(next.ok).toBe(true);
+    const written = col.set!(layer, next.ok ? next.value : null);
+    expect(written.tankSurfaces).toEqual(['shell']);
+    expect(formatCell(col, written)).toBe('Shell only');
+    // 'both' goes back to the default: no key.
+    expect('tankSurfaces' in col.set!(written, 'both')).toBe(false);
+  });
+
+  it('the kernel message on tankSurfaces (a roof without geometry) shows on the cell', () => {
+    const kernel = new Map([['i1', new Map([['tankSurfaces', 'roof has no area']])]]);
+    const col = ins({ tank: true, kernel })('applies');
+    expect(validateCell(col, layer, [layer])).toBe('roof has no area');
+  });
+
+  it('a vessel keeps the element list', () => {
+    expect(ins()('applies').header).toBe('Applies to');
   });
 });

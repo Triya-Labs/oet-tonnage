@@ -3,7 +3,9 @@
 // have no drawn size of their own (curb angle, wind girder, cage). Nothing is weighed here.
 import {
   tankCourseLineId,
+  tankRoofLineId,
   tankWindGirderLineId,
+  type TankRoofPlan,
   type TankSketchData,
   type TankSketchPoint,
 } from '@oet/tonnage-core';
@@ -160,4 +162,72 @@ export function tankSketchView(equipmentId: string, s: TankSketchData): TankSket
     datum: { x1: r1(-halfW), y1: 0, x2: r1(halfW), y2: 0 },
     glyph: r1(g),
   };
+}
+
+export interface TankRoofPlanShape {
+  /** Id the table row carries: `<eq>:roof` (edge), `<eq>:roof:rafters|girders|columns` (the kernel line ids). */
+  id: string;
+  kind: 'plan-edge' | 'rafters' | 'girders' | 'columns';
+  d: string;
+}
+
+export interface TankRoofPlanView {
+  /** `minX minY width height`, mm, square about the axis. */
+  viewBox: string;
+  shapes: TankRoofPlanShape[];
+  /** Side of a column mark, mm (a whole number). */
+  glyph: number;
+}
+
+/**
+ * Roof plan of a supported cone (ADR-0073) → SVG, from the kernel's `tankRoofPlan` (plan x right, y up the page, so
+ * SVG y = −y): the roof edge circle, each rafter as a line from the edge to the centre, the girder polygon through
+ * its corners on the column ring, and a square mark per column (the columns' section has no drawn size, so the
+ * mark is a fixed 4 % of the roof radius). Absent members draw nothing. Nothing is weighed here.
+ */
+export function tankRoofPlanView(equipmentId: string, plan: TankRoofPlan): TankRoofPlanView {
+  const R = plan.edgeRadiusMm;
+  const g = Math.max(8, Math.round(0.04 * R));
+  const rad = (deg: number) => (deg * Math.PI) / 180;
+  const shapes: TankRoofPlanShape[] = [
+    {
+      id: `${equipmentId}:roof`,
+      kind: 'plan-edge',
+      d: `M${pt(R, 0)} A${pt(R, R)} 0 1 0 ${pt(-R, 0)} A${pt(R, R)} 0 1 0 ${pt(R, 0)} Z`,
+    },
+  ];
+  if (plan.rafterAnglesDeg.length > 0)
+    shapes.push({
+      id: tankRoofLineId(equipmentId, 'rafters'),
+      kind: 'rafters',
+      d: plan.rafterAnglesDeg
+        .map((a) => `M${pt(R * Math.cos(rad(a)), -R * Math.sin(rad(a)))} L${pt(0, 0)}`)
+        .join(' '),
+    });
+  if (plan.ring && plan.ring.girderCount >= 2) {
+    const { radiusMm: r, girderCount: n } = plan.ring;
+    const corners = Array.from({ length: n }, (_, k) => {
+      const a = (2 * Math.PI * k) / n;
+      return pt(r * Math.cos(a), -r * Math.sin(a));
+    });
+    shapes.push({
+      id: tankRoofLineId(equipmentId, 'girders'),
+      kind: 'girders',
+      d: `M${corners.join(' L')} Z`,
+    });
+  }
+  if (plan.columns.length > 0)
+    shapes.push({
+      id: tankRoofLineId(equipmentId, 'columns'),
+      kind: 'columns',
+      d: plan.columns
+        .map((c) => {
+          const x = c.xMm - g / 2;
+          const y = -c.yMm - g / 2;
+          return `M${pt(x, y)} L${pt(x + g, y)} L${pt(x + g, y + g)} L${pt(x, y + g)} Z`;
+        })
+        .join(' '),
+    });
+  const half = R + Math.max(g, 0.06 * R);
+  return { viewBox: [-half, -half, 2 * half, 2 * half].map(r1).join(' '), shapes, glyph: g };
 }

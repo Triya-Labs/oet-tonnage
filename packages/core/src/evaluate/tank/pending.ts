@@ -11,13 +11,7 @@ interface PendingArea {
   what: string;
 }
 
-const PENDING: readonly PendingArea[] = [
-  {
-    path: 'body.roof.rafters',
-    present: (b) => b.roof.type === 'cone-supported',
-    what: 'The supported cone roof structure (rafters, girders, columns)',
-  },
-];
+const PENDING: readonly PendingArea[] = [];
 
 /** `evaluate.builder-missing` warnings for the tank areas present in `body` that no builder weighs yet. */
 export function pendingTankAreas(equipmentId: string, body: TankBody): Diagnostic[] {
