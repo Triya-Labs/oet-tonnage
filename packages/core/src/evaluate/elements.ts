@@ -30,6 +30,7 @@ import { type Builder, type BuiltItem, customBodyBuilder } from './builders';
 import { jacketItems } from './jackets';
 import { sphereCompartment } from '../geometry/sphere';
 import { bodyLayout } from './layout';
+import { hairpinBodyLiquids } from './hairpin';
 import { sphereSupportItems } from './sphere';
 import { tankBodyBuilder, tankCompartment } from './tank/index';
 
@@ -303,6 +304,17 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
   items.push(...jackets.items);
   diagnostics.push(...jackets.diagnostics);
 
+  // A hairpin's fluids are in its piping runs, by side (KERNEL §16.13, ADR-0087).
+  if (equipment.type === 'hairpin') {
+    const h = hairpinBodyLiquids(equipment, ctx.datasets);
+    diagnostics.push(...h.diagnostics);
+    return {
+      items,
+      diagnostics,
+      ...(h.compartments && { compartments: h.compartments, testSides: h.testSides }),
+    };
+  }
+
   const whole = vesselStackCompartment(equipment, settings, diagnostics);
   const compartments = compartmentResolver(body, settings, whole);
   // A stack with no volume model (a sphere shell with other elements, stack error, no elements): evaluate/ reports
@@ -346,7 +358,8 @@ function compartmentResolver(
  * and the full volume without computing geometry itself. `undefined` for a body with no volume model
  * (custom, a sphere shell with other elements, an invalid stack). Tanks: `tankCompartment` (KERNEL §7), whole tank only. `settings` are the effective settings. Exchangers (KERNEL §6.6):
  * `side` `shell` (also when omitted) or `tube`, gross (the bundle displaces in the liquid lines, not here); the tube
- * side needs `datasets` for the tube count, and is `undefined` without them.
+ * side needs `datasets` for the tube count, and is `undefined` without them. Hairpins (KERNEL §16.13): the side's
+ * piping runs, `undefined` without `datasets`.
  */
 export function bodyCompartment(
   equipment: Equipment,
@@ -365,6 +378,10 @@ export function bodyCompartment(
     return query.side === 'tube' ? sides.tube : sides.shell;
   }
   if (body.kind !== 'vessel') return undefined;
+  if (equipment.type === 'hairpin') {
+    // A hairpin's sides are its piping runs (KERNEL §16.13); they need the pipe and fitting rows.
+    return datasets ? hairpinBodyLiquids(equipment, datasets).compartments?.(query) : undefined;
+  }
   const whole = vesselStackCompartment(equipment, settings, []);
   return whole ? compartmentResolver(body, settings, whole)(query) : undefined;
 }
