@@ -3,7 +3,7 @@
   flex-direction: column;
   min-height: 0;
   overflow: auto;
-  background: var(--surface);
+  background: var(--surface-sunken);
   border-right: var(--hairline) solid var(--border);
 }
 
@@ -14,7 +14,7 @@
   flex: none;
   height: 40px;
   padding: 0 var(--sp-16);
-  color: var(--text-muted);
+  color: var(--text-faint);
 }
 
 .header svg {
@@ -25,10 +25,7 @@
 }
 
 .title {
-  font-size: var(--fs-12);
-  font-weight: var(--fw-semibold);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  color: var(--text-muted);
 }
 
 .content {
@@ -56,15 +53,21 @@
 .groupHeader {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  gap: var(--sp-4);
   height: 28px;
+  margin-top: var(--sp-8);
   padding: 0 var(--sp-8) 0 var(--sp-16);
 }
 
 .groupName {
-  font-size: var(--fs-12);
-  font-weight: var(--fw-semibold);
+  flex: 1;
   color: var(--text-muted);
+}
+
+.count {
+  color: var(--text-faint);
+  font-size: var(--fs-12);
+  font-weight: var(--fw-medium);
 }
 
 .add {
@@ -108,14 +111,16 @@
 }
 
 .item {
+  position: relative;
   display: flex;
   align-items: center;
   gap: var(--sp-8);
   width: 100%;
-  height: var(--row-dense);
-  padding: 0 var(--sp-16) 0 var(--sp-16);
+  height: var(--row-default);
+  padding: 0 var(--sp-16) 0 22px;
   border: 0;
-  border-left: 2px solid transparent;
+  border-top: var(--hairline) solid transparent;
+  border-bottom: var(--hairline) solid transparent;
   background: transparent;
   color: var(--text);
   font: inherit;
@@ -129,9 +134,23 @@
   background: var(--surface-hover);
 }
 
+/* The open equipment: lifted onto the sheet between two hairlines, with the 3 px accent tick. */
 .item[aria-current='true'] {
-  background: var(--accent-soft);
-  border-left-color: var(--accent);
+  background: var(--surface);
+  border-top-color: var(--border);
+  border-bottom-color: var(--border);
+}
+
+.item[aria-current='true']::before {
+  content: '';
+  position: absolute;
+  inset: -1px auto -1px 0;
+  width: var(--accent-tick);
+  background: var(--accent);
+}
+
+.item[aria-current='true'] .tag {
+  color: var(--accent);
 }
 
 .tag {
@@ -140,20 +159,23 @@
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+  font-weight: var(--fw-medium);
 }
 
 .weight {
   color: var(--text-muted);
+  font-family: var(--font-mono);
   font-size: var(--fs-12);
   white-space: nowrap;
 }
 
+/* Maturity: a diamond in the maturity's colour (the same mark as the title block's outlined tag). */
 .maturity {
   flex: none;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
+  width: 7px;
+  height: 7px;
   background: var(--maturity-datasheet);
+  transform: rotate(45deg);
 }
 
 .maturity[data-maturity='preliminary'] {

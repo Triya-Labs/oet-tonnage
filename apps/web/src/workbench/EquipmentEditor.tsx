@@ -35,6 +35,7 @@ function Field({
   commit,
   inputMode,
   size,
+  variant,
 }: {
   label: string;
   value: string;
@@ -43,6 +44,8 @@ function Field({
   commit: (text: string) => void;
   inputMode?: 'numeric' | 'text';
   size: 's' | 'm' | 'l';
+  /** `tag` is the 19 px mono semibold tag of the title block. */
+  variant?: 'tag';
 }) {
   const [draft, setDraft] = useState(value);
   // Follow the store (undo/redo, another equipment): adjust state during render, not in an effect.
@@ -54,10 +57,11 @@ function Field({
   const error = validate(draft);
   const errorId = useId();
   return (
-    <label className={styles.field} data-size={size}>
-      <span className={styles.fieldLabel}>{label}</span>
+    <label className={styles.cell} data-size={size}>
+      <span className={`label ${styles.fieldLabel}`}>{label}</span>
       <input
         className={styles.input}
+        data-variant={variant}
         value={draft}
         inputMode={inputMode}
         aria-invalid={error ? true : undefined}
@@ -77,16 +81,18 @@ function Field({
   );
 }
 
+/** The equipment's title block: a ruled, 1.5 px ink-outlined strip of labelled cells (UI-DESIGN §3). */
 function EquipmentHeader({ equipment }: { equipment: Equipment }) {
   const update = useProjectStore((s) => s.updateEquipment);
   const remove = useProjectStore((s) => s.removeEquipment);
   const id = equipment.id;
   return (
-    <div className={styles.header}>
+    <section className={styles.titleBlock} aria-label={t('equipment.titleBlock')}>
       <Field
         label={t('equipment.tag')}
         value={equipment.tag}
         size="m"
+        variant="tag"
         validate={(v) => (v.trim() === '' ? t('equipment.tagRequired') : undefined)}
         commit={(v) => update(id, { tag: v.trim() }, 'tag')}
       />
@@ -116,36 +122,42 @@ function EquipmentHeader({ equipment }: { equipment: Equipment }) {
         validate={(v) => (/^\s*[1-9]\d*\s*$/.test(v) ? undefined : t('equipment.qtyInvalid'))}
         commit={(v) => update(id, { qty: Number(v) }, 'qty')}
       />
-      <label className={styles.field} data-size="m">
-        <span className={styles.fieldLabel}>{t('equipment.maturity')}</span>
-        <select
-          className={styles.input}
-          data-maturity={equipment.maturity}
-          value={equipment.maturity}
-          onChange={(e) => update(id, { maturity: e.target.value as Maturity })}
-        >
-          {MATURITIES.map((m) => (
-            <option key={m} value={m}>
-              {t(`maturity.${m}`)}
-            </option>
-          ))}
-        </select>
+      <label className={styles.cell} data-size="m">
+        <span className={`label ${styles.fieldLabel}`}>{t('equipment.maturity')}</span>
+        {/* Outlined tag with a diamond; the colour is the maturity's token, the select stays a native control. */}
+        <span className={styles.maturity} data-maturity={equipment.maturity}>
+          <select
+            className={styles.maturitySelect}
+            data-maturity={equipment.maturity}
+            value={equipment.maturity}
+            onChange={(e) => update(id, { maturity: e.target.value as Maturity })}
+          >
+            {MATURITIES.map((m) => (
+              <option key={m} value={m}>
+                {t(`maturity.${m}`)}
+              </option>
+            ))}
+          </select>
+        </span>
       </label>
-      <div className={styles.readonly}>
-        <span className={styles.fieldLabel}>{t('equipment.rev')}</span>
-        <span className={styles.readonlyValue}>{equipment.workingRev}</span>
+      <div className={styles.cell} data-size="m">
+        <span className={`label ${styles.fieldLabel}`}>{t('equipment.rev')}</span>
+        <div className={styles.cellRow}>
+          <span className={`mono ${styles.readonlyValue}`}>{equipment.workingRev}</span>
+          <RevisionsButton equipmentId={id} />
+        </div>
       </div>
-      <RevisionsButton equipmentId={id} />
-      <SaveTemplateButton equipment={equipment} />
-      <div className={styles.readonly}>
-        <span className={styles.fieldLabel}>{t('equipment.type')}</span>
+      <div className={styles.cell} data-size="m" data-grow="true">
+        <span className={`label ${styles.fieldLabel}`}>{t('equipment.type')}</span>
         <span className={styles.readonlyValue}>{t(`type.${equipment.type}`)}</span>
       </div>
-      <div className={styles.headerSpacer} />
-      <IconButton label={t('equipment.remove', { tag: equipment.tag })} onClick={() => remove(id)}>
-        <Trash2 />
-      </IconButton>
-    </div>
+      <div className={`${styles.cell} ${styles.actions}`}>
+        <SaveTemplateButton equipment={equipment} />
+        <IconButton label={t('equipment.remove', { tag: equipment.tag })} onClick={() => remove(id)}>
+          <Trash2 />
+        </IconButton>
+      </div>
+    </section>
   );
 }
 
@@ -179,7 +191,7 @@ function Tabs({
   };
   return (
     <div className={styles.tabs} role="tablist" aria-label={t('tab.list')} onKeyDown={onKeyDown}>
-      {tabs.map((tab) => (
+      {tabs.map((tab, i) => (
         <button
           key={tab}
           ref={(el) => {
@@ -194,6 +206,10 @@ function Tabs({
           className={styles.tab}
           onClick={() => onSelect(tab)}
         >
+          {/* The sheet number is drawing furniture: hidden from the accessible name, which stays the tab's title. */}
+          <span className={`mono ${styles.tabNo}`} aria-hidden="true">
+            {String(i + 1).padStart(2, '0')}
+          </span>
           {t(`tab.${tab}`)}
         </button>
       ))}
@@ -281,12 +297,22 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
           </div>
         </>
       )}
-      <div className={styles.status} role="status">
-        {equipment
-          ? eqResult
-            ? t('editor.diagnostics', { errors, warnings })
-            : t('live.loadingDatasets')
-          : t('editor.status')}
+      <div className={styles.status}>
+        <span role="status">
+          {equipment
+            ? eqResult
+              ? t('editor.diagnostics', { errors, warnings })
+              : t('live.loadingDatasets')
+            : t('editor.status')}
+        </span>
+        {equipment && (
+          <span className={`mono ${styles.sheetNo}`}>
+            {t('editor.sheet', {
+              n: String(tabs.indexOf(activeTab) + 1).padStart(2, '0'),
+              total: String(tabs.length).padStart(2, '0'),
+            })}
+          </span>
+        )}
       </div>
       {/* At ≤1366 px the live panel is a drawer, so the five totals stay on screen here (PRD §22). */}
       <dl className={styles.totals} data-testid="totals-strip">
