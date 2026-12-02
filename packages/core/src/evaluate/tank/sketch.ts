@@ -11,6 +11,7 @@ import { tankBottom } from './bottom';
 import { tankCourses, tankShellHeightMm } from './courses';
 import { tankRingAt } from './ring';
 import { tankRoof } from './roof';
+import { tankRoofPlan, type TankRoofPlan } from './roof-structure';
 
 /** Sample points per half-profile of a dome (the cap is drawn as a polyline). */
 export const SKETCH_DOME_SEGMENTS = 24;
@@ -105,6 +106,8 @@ export interface TankSketchData {
   curbAngle?: { zMm: number; outerRadiusMm: number };
   windGirders: TankSketchGirder[];
   stairs?: TankSketchStairs;
+  /** Supported cone only: rafters, girder ring and columns in plan (`tankRoofPlan`, KERNEL §7.7), for a roof-plan view. */
+  roofPlan?: TankRoofPlan;
   /** Largest radius of anything drawn (stairs included), mm. */
   maxRadiusMm: number;
   /** Top of the roof apex over the top of the bottom plate, mm. */
@@ -200,6 +203,8 @@ export function tankSketch(
     maxRadiusMm: Math.max(bottomOuter, roof.edgeRadiusMm, ...courses.map((c) => c.outerRadiusMm)),
     overallHeightMm: shellH + roof.riseMm,
   };
+  const roofPlan = tankRoofPlan(body);
+  if (roofPlan) out.roofPlan = roofPlan;
   if (body.curbAngle !== undefined && topCourse)
     out.curbAngle = { zMm: shellH, outerRadiusMm: topCourse.outerRadiusMm };
   if (body.stairs !== undefined) {

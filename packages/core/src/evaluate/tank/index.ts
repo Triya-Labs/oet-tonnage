@@ -2,7 +2,7 @@
 // parallel: courses.ts (shell courses, plate count, ordered weight), bottom.ts (sketch, annular, double bottom),
 // compartment.ts (liquid volume), section grids/arrays (sections.ts, bottom stiffeners in stiffeners.ts),
 // girders.ts (curb angle, wind girders), access.ts (stairway or ladder, roof handrail, ADR-0070), roof.ts (roof
-// plates, flat-roof stiffeners, ADR-0071); later areas add their own file and remove their entry from pending.ts.
+// plates, flat-roof stiffeners, ADR-0071), roof-structure.ts (supported-cone rafters, girders, columns, ADR-0073); later areas add their own file and remove their entry from pending.ts.
 import type { Builder, BuiltItem } from '../builders';
 import type { Diagnostic } from '../../model/lines';
 import { accessItems } from './access';
@@ -12,6 +12,7 @@ import { courseItems } from './courses';
 import { girderItems } from './girders';
 import { pendingTankAreas } from './pending';
 import { roofItems } from './roof';
+import { roofStructureItems } from './roof-structure';
 import { bottomStiffenerItems } from './stiffeners';
 
 export {
@@ -52,6 +53,15 @@ export {
 export { girderItems, tankCurbAngleLineId, tankWindGirderLineId } from './girders';
 export { pendingTankAreas } from './pending';
 export { roofItems, tankRoof, tankRoofLineId, type TankRoofGeometry } from './roof';
+export {
+  roofStructureItems,
+  tankDefaultRoofStructure,
+  tankRoofPlan,
+  tankRoofStructure,
+  type TankRoofPlan,
+  type TankRoofStructureDefault,
+  type TankRoofStructureGeometry,
+} from './roof-structure';
 export { tankRingAt, type TankRingGeometry } from './ring';
 export {
   SKETCH_DOME_SEGMENTS,
@@ -88,7 +98,15 @@ export const tankBodyBuilder: Builder = (ctx) => {
   if (body.kind !== 'tank') return { items: [], diagnostics: [] };
   const items: BuiltItem[] = [];
   const diagnostics: Diagnostic[] = [];
-  for (const area of [courseItems, bottomItems, bottomStiffenerItems, girderItems, accessItems, roofItems]) {
+  for (const area of [
+    courseItems,
+    bottomItems,
+    bottomStiffenerItems,
+    girderItems,
+    accessItems,
+    roofItems,
+    roofStructureItems,
+  ]) {
     const out = area(ctx);
     items.push(...out.items);
     diagnostics.push(...out.diagnostics);
