@@ -34,11 +34,24 @@ const strings = {
   ...tankStrings,
 };
 
-export type StringKey = keyof typeof strings;
+// Template strings (ADR-0081): each template adds `templates/strings/<id>.en.ts` and nothing else shared. Their keys are
+// all `template.*`; templates/registry.test.ts checks every `t('template.…')` used in templates/ resolves.
+const templateStringModules = import.meta.glob<Record<string, string>>('../templates/strings/*.en.ts', {
+  eager: true,
+  import: 'strings',
+});
+const templateStrings: Readonly<Record<string, string>> = Object.assign(
+  {},
+  ...Object.values(templateStringModules),
+);
+
+export type TemplateStringKey = `template.${string}`;
+export type StringKey = keyof typeof strings | TemplateStringKey;
 
 /** The English string for `key`, with `{name}` placeholders replaced from `vars`. */
 export function t(key: StringKey, vars?: Readonly<Record<string, string | number>>): string {
-  const text: string = strings[key];
+  const text = (strings as Readonly<Record<string, string>>)[key] ?? templateStrings[key];
+  if (text === undefined) throw new Error(`Missing string "${key}"`);
   if (!vars) return text;
   return text.replace(/\{(\w+)\}/g, (m, name: string) => (name in vars ? String(vars[name]) : m));
 }
