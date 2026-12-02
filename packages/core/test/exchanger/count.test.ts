@@ -213,8 +213,5 @@ describe('exchangerTubeCount', () => {
     });
   });
 
-  // ROADMAP M5 acceptance: "tube count within ±2 % of published table rows in fixtures". The published
-  // fixture is tubecount.ch330; the layout does not reach ±2 % on every row (ADR-0065, statistics pinned in
-  // tubecount-table.test.ts). The acceptance waits for the maintainer's decision (issue #102).
-  it.todo('within ±2 % of the published tube-count table rows');
+  // ROADMAP M5 tube-count acceptance (restated 2026-12-02, #102, ADR-0065): tubecount-table.test.ts.
 });

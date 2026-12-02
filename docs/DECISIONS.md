@@ -755,6 +755,8 @@ Decision: ship the 6/8-pass lane pattern; keep the ±2 % per-row acceptance as w
 
 Consequences: no persisted shape change. Counts change for straight tubes with 6 or more even passes; 2- and 4-pass, U-tube and odd-pass layouts are unchanged. Tests: `layout.test.ts` (equal-area offsets hand-derived, 6-pass hand count, 8-pass and U-tube lanes). `tubecount-table.test.ts` pins the per-pass statistics above against the vendored fixture as a regression guard (rows within ±2 % may not drop, |mean| may not grow); it is not the acceptance, which stays an `it.todo` in `count.test.ts`.
 
+Amendment (2026-12-02, #102): the maintainer accepted this margin of error. The ROADMAP M5 acceptance now reads: tube count at least as close to the published rows with a printed OTL as measured above, checked by `tubecount-table.test.ts`; the `it.todo` is removed.
+
 ## ADR-0066 — Tank builder: shell courses, plate count, ordered weight and the tank compartment (2026-12-01, accepted)
 
 Context: ROADMAP M6 item 1 ("course table with plate count"; tank builder registered; tank liquid volumes), PRD §6 (material basis: tank plates per course by standard plate length), §10 (shell row, liquid row), KERNEL §7. The `TankBody` shape has existed since M1, but the body builder reported every tank as `evaluate.builder-missing` and supplied no compartment, so tanks had no shell weight, no liquids and no test water. M6 has a dozen items (bottom, section grids, roofs, girders, access, hosting, liquids, UI, sketch, case, PDF); in M5 parallel threads collided on shared files. Decision:
