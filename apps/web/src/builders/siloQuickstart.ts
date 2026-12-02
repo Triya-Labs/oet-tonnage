@@ -2,7 +2,7 @@
 // or flat bottom, cylinder, flat or cone roof, legs or skirt, the stored material), every value editable afterwards
 // in the tabs. Inputs only: the kernel weighs. There are no public steel-silo rules to take defaults from, so the
 // bulk density, hopper angle, fill and the support proportions are product choices recorded in ADR-0084 and open for
-// review (issue "Review: silo quick-start defaults").
+// review (issue #144 "Review: silo quick-start defaults").
 import type { Element, Equipment, LiquidSpec, PartInstance, SupportItem } from '@oet/tonnage-core';
 import { t } from '../app/i18n';
 import { tf } from '../components/table/text';
