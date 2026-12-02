@@ -1150,3 +1150,9 @@ Context: ROADMAP M7 breakdown D1, PRD §14 (`preset.dimple`, "dimple jacket kg/m
 - PRD §14 says "dimple jacket kg/m²"; the dataset gives the thickness the kg/m² comes from (t × ρ). PRD left unchanged (maintainer-owned).
 
 Consequences: dimple jackets get a default weight with provenance instead of an error. Tests: `packages/core/test/evaluate/jackets.test.ts` (entered thickness 279.5233 kg, preset 14 GA 265.5472 kg with provenance, `presetId` 12 GA, kg/m² wins, missing row diagnostic, limpet still needs a rate), `apps/web/src/builders/reactorQuickstart.test.ts`, `jackets.test.ts`.
+
+## ADR-0098 — "Add element" picker on the Elements tab (2026-12-02, accepted)
+
+Context: the Elements table already added rows (Add row, Ctrl+Enter) and every element type was reachable by typing in the Type cell, but the only visible control was a small grey "Add row" in the table's status strip that always made a shell, so a maintainer reading screenshots could not tell that cones, different heads, skirts, spools or girth flanges can be added and combined (audit in the PR). No shape or kernel change.
+
+Decision: a labelled "Add element" select above the table (vessels and exchangers) listing every element type but the sphere shell (own template). `addElement` (pure, `src/builders/elements.ts`) builds the row with `newShell` + `withType` (sized like the nearest shell; a cone gets a small end equal to its diameter; a head gets the quick-start's 50 mm straight flange) and places it: skirt first, a head last, anything else just before a closing head. One store edit, so one undo step. Add row and Ctrl+Enter are unchanged (new shell below the focused row). Tests: `elements.test.ts` (placement, sizes), e2e `elements-combinations.spec.ts` builds a cylinder + cone + cylinder column, a drum with different heads and two courses, and the supports, tank, exchanger, kettle and reactor combinations only through the UI.

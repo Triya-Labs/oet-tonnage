@@ -7,6 +7,6 @@
 
 /* The element table keeps a usable height; the page scrolls inside the tab panel, tables scroll in their box. */
 .elements {
-  flex: 1 0 280px;
-  min-height: 280px;
+  flex: 1 0 320px;
+  min-height: 320px;
 }
