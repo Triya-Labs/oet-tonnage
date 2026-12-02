@@ -6,8 +6,8 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // WCAG 2.x AA over every text/background pair of every filled token set in `tokens.css` (ADR-0100, ADR-0101).
-// The six sets are Drafting, Instrument and Workshop, each light and dark. Drafting is filled by M8 R1; the other
-// two are empty blocks until M8 9b and 10. A block with any declaration is required to be complete and pass; an
+// The six sets are Drafting, Instrument and Workshop, each light and dark. Drafting is filled by M8 R1 and Workshop by
+// M8 10; Instrument is an empty block until M8 9b. A block with any declaration is required to be complete and pass; an
 // empty block is listed as a todo, so 9b and 10 need no edit here: filling a block is what turns its checks on.
 
 type Style = 'drafting' | 'instrument' | 'workshop';

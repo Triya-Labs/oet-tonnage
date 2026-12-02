@@ -35,6 +35,36 @@
   text-align: center;
 }
 
+/* Workshop ticket: the panel is the bench, the weight schedule a ticket with a perforated top
+   edge (the notches are the bench colour showing through a strip of the ticket's own colour). The panel's own box
+   does not change. The sketch keeps its own frame, so only the ticket is a card. */
+:global(:root[data-style='workshop']) .panel {
+  background: var(--bg);
+}
+
+:global(:root[data-style='workshop']) .section:has(.weights) {
+  position: relative;
+  padding: var(--sp-12);
+  border: var(--hairline) solid var(--border);
+  background: var(--surface);
+  border-radius: 2px 2px var(--radius-panel) var(--radius-panel);
+  box-shadow: 0 1px 0 var(--border-strong);
+}
+
+:global(:root[data-style='workshop']) .section:has(.weights)::before {
+  content: '';
+  position: absolute;
+  inset: -7px -1px auto;
+  height: 7px;
+  background: radial-gradient(circle at 6px 0, transparent 4.5px, var(--surface) 5px) 0 0 / 12px 7px repeat-x;
+  pointer-events: none;
+}
+
+:global(:root[data-style='workshop']) .weights {
+  border-top-style: dashed;
+  border-top-color: var(--border-strong);
+}
+
 /* Weight schedule (UI-DESIGN §4): a 2 px ink rule on top, a 1 px rule under, hairlines between the rows. */
 .weights {
   margin: 0;
@@ -93,9 +123,9 @@
   grid-column: 2;
   grid-row: 1;
   padding-left: var(--sp-8);
-  font-family: var(--font-mono);
-  font-size: var(--fs-22);
-  font-weight: var(--fw-medium);
+  font-family: var(--font-figure);
+  font-size: var(--fs-total);
+  font-weight: var(--fw-total);
   line-height: 1;
   letter-spacing: -0.01em;
   color: var(--text);
@@ -136,6 +166,7 @@
 
 .unit {
   margin-left: 2px;
+  font-family: var(--font-unit);
   font-size: var(--fs-12);
   font-weight: var(--fw-regular);
   letter-spacing: 0;
@@ -251,6 +282,22 @@
   letter-spacing: 0;
   text-transform: none;
   white-space: nowrap;
+}
+
+/* Workshop ticket: the maturity is a rubber stamp, slightly crooked. */
+:global(:root[data-style='workshop']) .maturity {
+  border-width: 2px;
+  border-radius: var(--radius-control);
+  font-stretch: var(--label-stretch);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  opacity: 0.8;
+  transform: rotate(-6deg);
+}
+
+:global(:root[data-style='workshop']) .maturity::before {
+  display: none;
 }
 
 .maturity::before {
