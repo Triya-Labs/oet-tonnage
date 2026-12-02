@@ -32,13 +32,15 @@ export {
   type TankCourseGeometry,
 } from './courses';
 export {
-  girderItems,
-  tankCurbAngleLineId,
-  tankRingAt,
-  tankWindGirderLineId,
-  type TankRingGeometry,
-} from './girders';
+  tankDefaultCurbAngle,
+  tankDefaultWindGirder,
+  tankWindGirderRequiredZCm3,
+  type TankCurbAngleDefault,
+  type TankWindGirderDefault,
+} from './girder-defaults';
+export { girderItems, tankCurbAngleLineId, tankWindGirderLineId } from './girders';
 export { pendingTankAreas } from './pending';
+export { tankRingAt, type TankRingGeometry } from './ring';
 export {
   SECTION_GRID_MAX_MEMBERS,
   sectionArrayPrimitive,
