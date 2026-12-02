@@ -145,7 +145,7 @@ test('flip-a-project-to-imperial', async ({ page }) => {
   await expect(units.getByRole('button', { name: 'Metric' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText('TL–TL 6000 mm', { exact: false })).toBeVisible();
   const metricWeight = (await fab.textContent())!;
-  expect(metricWeight).toMatch(/^[\d.,]+ ?(t|kg)(?=modelled)/);
+  expect(metricWeight).toMatch(/^[\d.,]+ ?(t|kg)(?=mod )/);
 
   // Flip: lengths in inches (shell 5900 mm = 232.28 in → 232 1/4 in at 1/8 step), weights in lb or short tons.
   await units.getByRole('button', { name: 'Imperial' }).click();
