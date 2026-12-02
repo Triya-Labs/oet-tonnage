@@ -38,7 +38,7 @@ Tonnage should look like the drawing it describes (ADR-0100, "Drafting sheet"): 
 Decided in ADR-0100 (replaces the v0.1 Inter/teal system). Three styles share one layout and one set of components; a style is tokens plus a little style-scoped CSS (`:root[data-style='…'][data-theme='…']`), never a branch in a component. This section specifies **Drafting sheet**, the default; the other two are under "Other styles" below.
 
 - **Type**: IBM Plex Sans Variable (self-hosted, Latin + Greek) for UI text; its 85 % width, capitals, +0.05 em tracking and 10.5–12 px only for column heads, title-block labels and short section names (never sentences). IBM Plex Mono (400/500/600, Latin) for every number, tag, unit and basis string; tabular figures everywhere. Greek letters in mono strings fall back to Plex Sans.
-- **Scale**: 10.5 (labels) / 12 / 13 / 15 / 19 / 22 px; tables 13 px text with 12.5 px mono figures, 30 px rows (28 px dense option kept, 34 px comfortable); the tag in the title block 19 px mono semibold; live-panel totals 22 px mono.
+- **Scale** (`--fs-label`, `--fs-12`, `--fs-13`, `--fs-15`, `--fs-19`, `--fs-22`): 10.5 (labels) / 12 / 13 / 15 / 19 / 22 px; tables 13 px text with 12.5 px mono figures, 30 px rows (28 px dense option kept, 34 px comfortable); the tag in the title block 19 px mono semibold; live-panel totals 22 px mono.
 - **Colour** (tokens in `src/styles/tokens.css`, components use tokens only):
 
   | Token | Light (paper) | Dark (blueprint) | Use |

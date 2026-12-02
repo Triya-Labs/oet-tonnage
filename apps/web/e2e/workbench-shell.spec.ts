@@ -35,7 +35,8 @@ test('empty-workbench-shell', async ({ page, baseURL }) => {
   expect(csp).toContain("default-src 'self'");
   // Self-hosted font, actually in use.
   await page.evaluate(() => document.fonts.ready);
-  expect(await page.evaluate(() => document.fonts.check('14px "Inter Variable"'))).toBe(true);
+  expect(await page.evaluate(() => document.fonts.check('13px "IBM Plex Sans Variable"'))).toBe(true);
+  expect(await page.evaluate(() => document.fonts.check('500 13px "IBM Plex Mono"'))).toBe(true);
   expect(problems).toEqual([]);
 });
 
@@ -46,7 +47,7 @@ test('theme-toggle', async ({ page }) => {
   await page.getByRole('button', { name: 'Switch to dark theme' }).click();
   await expect(html).toHaveAttribute('data-theme', 'dark');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-  expect(bg).toBe('rgb(14, 17, 20)');
+  expect(bg).toBe('rgb(7, 21, 42)');
   // The choice survives a reload and is applied before first paint by theme-init.js.
   await page.reload();
   await expect(html).toHaveAttribute('data-theme', 'dark');

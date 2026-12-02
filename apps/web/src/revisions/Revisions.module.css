@@ -85,7 +85,7 @@
 
 .title {
   flex: 1;
-  font-size: var(--fs-16);
+  font-size: var(--fs-15);
   font-weight: var(--fw-semibold);
 }
 
@@ -110,7 +110,7 @@
 }
 
 .sectionTitle {
-  font-size: var(--fs-14);
+  font-size: var(--fs-13);
   font-weight: var(--fw-semibold);
 }
 

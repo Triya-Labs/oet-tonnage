@@ -1,0 +1,109 @@
+// @vitest-environment node
+import { readFileSync } from 'node:fs';
+import { describe, expect, it } from 'vitest';
+
+// WCAG 2.x AA over every text/background pair of every filled token set in `tokens.css` (ADR-0100, ADR-0101).
+// The six sets are Drafting, Instrument and Workshop, each light and dark. Drafting is filled by M8 R1; the
+// other two are empty blocks until M8 9b and 10, which add their values and turn them from "expected" to required.
+
+type Style = 'drafting' | 'instrument' | 'workshop';
+const SETS: { style: Style; theme: 'light' | 'dark'; selector: string }[] = [
+  { style: 'drafting', theme: 'light', selector: ":root[data-style='drafting'][data-theme='light']" },
+  { style: 'drafting', theme: 'dark', selector: ":root[data-style='drafting'][data-theme='dark']" },
+  { style: 'instrument', theme: 'light', selector: ":root[data-style='instrument'][data-theme='light']" },
+  { style: 'instrument', theme: 'dark', selector: ":root[data-style='instrument'][data-theme='dark']" },
+  { style: 'workshop', theme: 'light', selector: ":root[data-style='workshop'][data-theme='light']" },
+  { style: 'workshop', theme: 'dark', selector: ":root[data-style='workshop'][data-theme='dark']" },
+];
+const css = readFileSync(new URL('./tokens.css', import.meta.url), 'utf8');
+const FILLED_NOW = new Set(['drafting-light', 'drafting-dark']);
+
+/** The declarations of the block whose selector list contains `selector`. */
+function block(selector: string): Record<string, string> | undefined {
+  for (const m of css.matchAll(/([^{}]+)\{([^{}]*)\}/g)) {
+    const selectors = m[1]!
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .split(',')
+      .map((s) => s.trim());
+    if (!selectors.includes(selector)) continue;
+    const out: Record<string, string> = {};
+    for (const d of m[2]!.matchAll(/(--[a-z0-9-]+)\s*:\s*([^;]+);/g)) out[d[1]!] = d[2]!.trim();
+    return out;
+  }
+  return undefined;
+}
+
+function rgb(hex: string): [number, number, number] {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) throw new Error(`not a #rrggbb colour: ${hex}`);
+  const n = parseInt(m[1]!, 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+function luminance(hex: string): number {
+  const [r, g, b] = rgb(hex).map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  }) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+export function contrast(a: string, b: string): number {
+  const [hi, lo] = [luminance(a), luminance(b)].sort((x, y) => y - x) as [number, number];
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+// [foreground, background, minimum ratio]: 4.5 for text, 3 for large or graphical text.
+const PAIRS: [string, string, number][] = [];
+for (const fg of ['--text', '--text-muted', '--text-faint']) {
+  for (const bg of ['--bg', '--surface', '--surface-sunken', '--surface-hover', '--accent-soft'])
+    PAIRS.push([fg, bg, 4.5]);
+}
+for (const fg of ['--accent', '--accent-strong']) {
+  for (const bg of ['--bg', '--surface', '--surface-sunken', '--accent-soft']) PAIRS.push([fg, bg, 4.5]);
+}
+PAIRS.push(['--on-accent', '--accent', 4.5]);
+for (const fg of ['--warning', '--error', '--success']) {
+  for (const bg of ['--bg', '--surface', '--surface-sunken']) PAIRS.push([fg, bg, 4.5]);
+}
+for (const fg of [
+  '--maturity-datasheet',
+  '--maturity-preliminary',
+  '--maturity-detailed',
+  '--maturity-vendor',
+]) {
+  for (const bg of ['--bg', '--surface', '--surface-sunken']) PAIRS.push([fg, bg, 4.5]);
+}
+// Outlines and rules that carry meaning (table frame, focus ring) need 3:1 against the sheet; hairlines do not.
+PAIRS.push(['--focus-ring', '--surface', 3], ['--focus-ring', '--bg', 3]);
+
+describe('tokens.css contrast (WCAG AA)', () => {
+  it('measures a known pair correctly', () => {
+    // Black on white is exactly 21:1; #767676 on white is the classic 4.54:1 boundary.
+    expect(contrast('#000000', '#ffffff')).toBeCloseTo(21, 5);
+    expect(contrast('#767676', '#ffffff')).toBeCloseTo(4.54, 2);
+  });
+
+  it.each(SETS)('has a block for $style $theme', ({ selector }) => {
+    expect(block(selector)).toBeDefined();
+  });
+
+  for (const set of SETS) {
+    const key = `${set.style}-${set.theme}`;
+    describe(key, () => {
+      const decl = block(set.selector) ?? {};
+      if (!FILLED_NOW.has(key)) {
+        it('is an empty placeholder until its skin lands', () => {
+          expect(Object.keys(decl)).toEqual([]);
+        });
+        return;
+      }
+      it.each(PAIRS)('%s on %s ≥ %s:1', (fg, bg, min) => {
+        expect(decl[fg], `${fg} defined`).toBeDefined();
+        expect(decl[bg], `${bg} defined`).toBeDefined();
+        const ratio = contrast(decl[fg]!, decl[bg]!);
+        expect(ratio, `${fg} ${decl[fg]} on ${bg} ${decl[bg]} = ${ratio.toFixed(2)}`).toBeGreaterThanOrEqual(
+          min,
+        );
+      });
+    });
+  }
+});
