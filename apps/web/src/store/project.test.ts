@@ -266,4 +266,24 @@ describe('internals edits (ADR-0034)', () => {
     expect(selectEquipment(s())!.internals).toEqual([]);
     expect(doc.equipment).toHaveLength(0);
   });
+
+  it('sets, edits and removes the rate card as undo steps (ADR-0091)', () => {
+    s().newProject('P');
+    expect(selectDoc(s())!.settings.rateCard).toBeUndefined();
+    const card = { currency: 'XC', material: [], fabrication: [], extras: [] };
+    s().setRateCard(card);
+    expect(selectDoc(s())!.settings.rateCard).toEqual(card);
+    const same = selectDoc(s());
+    s().setRateCard(card);
+    expect(selectDoc(s())).toBe(same);
+    s().setRateCard({ ...card, currency: 'XD' }, 'currency');
+    s().setRateCard({ ...card, currency: 'XDX' }, 'currency');
+    s().setRateCard(undefined);
+    expect('rateCard' in selectDoc(s())!.settings).toBe(false);
+    expect(ProjectDocSchema.safeParse(selectDoc(s())).success).toBe(true);
+    s().undo();
+    expect(selectDoc(s())!.settings.rateCard?.currency).toBe('XDX');
+    s().undo(); // the two currency edits are one coalesced step
+    expect(selectDoc(s())!.settings.rateCard?.currency).toBe('XC');
+  });
 });
