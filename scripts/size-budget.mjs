@@ -1,13 +1,13 @@
 // Fails if apps/web/dist initial assets exceed the budget (docs/PRD.md §23: 2 MB gzipped incl. datasets).
 // Also fails if the retired UI font (Inter, ADR-0101) is still referenced by the shipped UI assets.
-// The total is printed twice: as built (Drafting and Workshop faces, ADR-0112), and with the faces of the style still
-// to ship added (Instrument panel, M8 item 9b; ADR-0100). Their sizes are the woff2 sizes recorded in ADR-0100 (woff2 does not gzip further).
+// The total is printed twice: as built (all three styles' faces are shipped: Drafting, Workshop ADR-0112 and Instrument),
+// and with any face still to ship added (none left after M8 9b and 10); sizes would be the woff2 sizes of ADR-0100.
 import { readdirSync, statSync, readFileSync, existsSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
 import { join } from 'node:path';
 const dist = 'apps/web/dist';
 const BUDGET = 2 * 1024 * 1024;
-const PROJECTED_FONTS = [{ style: 'instrument', faces: 'Geist + Geist Mono Variable, Latin', kb: 52 }];
+const PROJECTED_FONTS = [];
 if (!existsSync(dist)) {
   console.log('size-budget: no dist yet, skipping');
   process.exit(0);

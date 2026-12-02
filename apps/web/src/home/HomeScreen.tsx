@@ -163,7 +163,7 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
     <main className={`${styles.home} ${className ?? ''}`} aria-label={t('home.main')}>
       <div className={styles.inner}>
         <div className={styles.header}>
-          <div className={styles.titleBlock}>
+          <div className={styles.titleBlock} data-ui="title-block">
             <div className={`${styles.cell} ${styles.cellTitle}`}>
               <span className="label">{t('home.register')}</span>
               <h1 className={styles.title}>{t('home.title')}</h1>

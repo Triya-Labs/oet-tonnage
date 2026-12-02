@@ -35,7 +35,12 @@ export function ProjectTree({ className }: { className?: string | undefined }) {
   const groups = doc ? [...doc.subCategories].sort((a, b) => a.order - b.order) : [];
 
   return (
-    <nav id={TREE_ID} className={`${styles.tree} ${className ?? ''}`} aria-label={t('tree.title')}>
+    <nav
+      id={TREE_ID}
+      className={`${styles.tree} ${className ?? ''}`}
+      aria-label={t('tree.title')}
+      data-ui="tree"
+    >
       <div className={styles.header} title={t('tree.title')}>
         <FolderTree aria-hidden="true" />
         <h2 className={`label ${styles.title}`}>{t('tree.title')}</h2>

@@ -1,0 +1,225 @@
+/* Instrument panel skin (ADR-0100, M8 9b): the signature parts that tokens alone cannot carry. Everything is keyed on
+   `:root[data-style='instrument']` and on stable hooks (`data-ui`, `data-schedule`, `data-bar`, ARIA roles), never on
+   CSS-module class names, and nothing here changes a box size: the same components, DOM and layout as Drafting sheet
+   (a Playwright test compares their bounding boxes).
+
+   Signature: raised panels with soft shadows on a ground, recessed wells, tabs as a segmented control, and the live
+   panel as a dark display (in both themes) with segmented gauge bars and a glowing headline readout. Colours come
+   from tokens.css (`--well`, `--hi`, `--sh-*`, `--display-*`); this file adds none. */
+
+/* ---- Top bar and project tree ---- */
+
+:root[data-style='instrument'] [data-ui='topbar'] {
+  border-bottom-color: var(--border);
+  box-shadow: inset 0 -1px 0 var(--hi);
+}
+
+:root[data-style='instrument'] [data-ui='topbar'] button,
+:root[data-style='instrument'] [data-ui='topbar'] select {
+  border-radius: var(--radius-control);
+}
+
+:root[data-style='instrument'] [data-ui='tree'] {
+  background: transparent;
+  border-right-color: transparent;
+}
+
+/* The open equipment is a raised key: panel, soft shadow, accent LED instead of the ruled tick. */
+:root[data-style='instrument'] [data-ui='tree'] button[aria-current='true'] {
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  padding-left: 14px;
+  border-color: transparent;
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  box-shadow:
+    var(--sh-panel),
+    inset 0 1px 0 var(--hi);
+}
+
+:root[data-style='instrument'] [data-ui='tree'] button[aria-current='true']::before {
+  inset: 8px auto 8px 0;
+  width: var(--accent-tick);
+  border-radius: 0 2px 2px 0;
+}
+
+:root[data-style='instrument'] [data-ui='tree'] button:not([aria-current='true']) {
+  width: calc(100% - 16px);
+  margin: 0 8px;
+  padding-left: 14px;
+  border-radius: var(--radius-control);
+}
+
+/* ---- Title block: one raised card of fields ---- */
+
+:root[data-style='instrument'] [data-ui='title-block'] {
+  overflow: hidden;
+  border-color: var(--border);
+  background: var(--border);
+  box-shadow:
+    var(--sh-panel),
+    inset 0 1px 0 var(--hi);
+}
+
+:root[data-style='instrument'] [data-ui='title-block'] input {
+  box-shadow: var(--sh-well);
+  background: var(--well);
+}
+
+:root[data-style='instrument'] [data-ui='title-block'] input:focus {
+  background: var(--surface);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent),
+    var(--sh-well);
+}
+
+/* ---- Tabs as a segmented control ---- */
+
+:root[data-style='instrument'] [role='tablist'] {
+  padding: 0 3px;
+  border-bottom-color: transparent;
+  border-radius: calc(var(--radius-control) + 1px);
+  background: var(--well);
+  box-shadow: var(--sh-well);
+  align-items: center;
+}
+
+:root[data-style='instrument'] [role='tablist'] [role='tab'] {
+  height: 30px;
+  margin: 3px 0;
+  border-bottom-color: transparent;
+  border-radius: calc(var(--radius-control) - 1px);
+  line-height: 28px;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+
+:root[data-style='instrument'] [role='tablist'] [role='tab']:hover {
+  background: color-mix(in srgb, var(--surface) 55%, transparent);
+}
+
+:root[data-style='instrument'] [role='tablist'] [role='tab'][aria-selected='true'] {
+  background: var(--surface);
+  border-bottom-color: transparent;
+  box-shadow:
+    var(--sh-panel),
+    inset 0 1px 0 var(--hi);
+}
+
+/* The sheet number reads as a small chip, the way the instrument labels its channels. */
+:root[data-style='instrument'] [role='tablist'] [role='tab']::before {
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--surface-hover);
+}
+
+:root[data-style='instrument'] [role='tablist'] [role='tab'][aria-selected='true']::before {
+  background: var(--accent-soft);
+}
+
+/* ---- Ruled schedules become raised panels ---- */
+
+:root[data-style='instrument'] [data-schedule] {
+  border-top-color: var(--border);
+  border-bottom-color: transparent;
+  box-shadow:
+    var(--sh-panel),
+    inset 0 1px 0 var(--hi);
+}
+
+:root[data-style='instrument'] [data-schedule] th {
+  border-bottom-color: var(--border);
+  background: var(--surface-sunken);
+}
+
+:root[data-style='instrument'] [data-ui='status'] {
+  border-top-color: var(--border);
+  font-family: var(--font-mono);
+}
+
+/* ---- Live panel: a dark display in both themes ----
+   Re-mapping the ordinary tokens inside the panel means the weight schedule, the sketch and the BOM keep their
+   own rules and simply draw light on dark. */
+
+:root[data-style='instrument'] [data-ui='live-panel'] {
+  --surface: var(--display-bg);
+  --surface-raised: var(--display-bg);
+  --surface-sunken: var(--display-well);
+  --surface-hover: var(--display-hover);
+  --bg: var(--display-bg);
+  --border: var(--display-line);
+  --border-strong: var(--display-rule);
+  --grid: var(--display-grid);
+  --grid-major: var(--display-grid-major);
+  --text: var(--display-text);
+  --text-muted: var(--display-text);
+  --text-faint: var(--display-muted);
+  --accent: var(--display-accent);
+  --accent-strong: var(--display-accent);
+  --accent-soft: var(--display-accent-soft);
+  --on-accent: var(--display-bg);
+  --focus-ring: var(--display-accent);
+  --warning: var(--display-warning);
+  --error: var(--display-error);
+  --success: var(--display-text);
+  --sk-line: var(--display-sk);
+  --sk-fill: var(--display-sk-fill);
+  --maturity-datasheet: var(--display-muted);
+  --maturity-preliminary: #7fa6f5;
+  --maturity-detailed: #5fd3b8;
+  --maturity-vendor: #c3a6f5;
+  color-scheme: dark;
+  color: var(--text);
+  border-left-color: var(--display-line);
+  box-shadow: inset 1px 0 0 var(--display-line);
+}
+
+/* The weight schedule's rules are the display's bezel, not ink. */
+:root[data-style='instrument'] [data-ui='weights'] {
+  border-top-color: var(--display-rule);
+  border-bottom-color: var(--display-rule);
+}
+
+/* The headline readout glows; the glow inherits to its unit, so nothing else needs a hook. */
+:root[data-style='instrument'] [data-ui='weights'] [data-headline='true'] [data-live='true'] {
+  text-shadow: 0 0 12px color-mix(in srgb, var(--display-accent) 40%, transparent);
+}
+
+/* Gauge: the same fixed track, drawn as segments. A mask cuts the fill and the allowance into 3 px cells with a
+   2 px gap, so a new value still only changes what is painted inside the track. */
+:root[data-style='instrument'] [data-ui='weights'] [data-bar] {
+  border-color: transparent;
+  background: repeating-linear-gradient(90deg, var(--display-accent-soft) 0 3px, transparent 3px 5px);
+}
+
+:root[data-style='instrument'] [data-ui='weights'] [data-bar]::before,
+:root[data-style='instrument'] [data-ui='weights'] [data-bar]::after {
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
+  mask-image: repeating-linear-gradient(90deg, #000 0 3px, transparent 3px 5px);
+}
+
+:root[data-style='instrument'] [data-ui='weights'] [data-headline='true'] [data-bar]::before {
+  background: var(--display-accent);
+}
+
+/* The delta chip is a small lit tag. */
+:root[data-style='instrument'] [data-ui='live-panel'] [data-delta]:not([data-delta='']) {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--display-accent) 12%, transparent);
+}
+
+/* The sketch frame is bezelled in the display's rule colour, not bright ink. */
+:root[data-style='instrument'] [data-ui='live-panel'] .sk-frame {
+  border-color: var(--display-rule);
+}
+
+/* ---- Dialogs, tour card and menus: raised sheets, not ink frames ---- */
+
+:root[data-style='instrument'] :is(dialog, [data-testid='tour-card']) {
+  border-color: var(--border-strong);
+  box-shadow:
+    var(--shadow-popover),
+    inset 0 1px 0 var(--hi);
+}
