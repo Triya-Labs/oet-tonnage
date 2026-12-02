@@ -123,6 +123,43 @@ const vesselFields = {
   elements: z.array(ElementSchema),
 };
 
+export const JACKET_KINDS = ['conventional', 'dimple', 'limpet'] as const;
+export type JacketKind = (typeof JACKET_KINDS)[number];
+
+/**
+ * A heating/cooling jacket round a vessel (PRD §8.7, §11 reactor row; KERNEL §16.12, ADR-0085). `conventional`:
+ * a jacket shell of ID = host shell OD + 2·gap and thickness t over the band, closed by flat closure rings, or
+ * continued round the first head by a jacket head (`bottomHead`). `dimple` / `limpet`: the covered outside area ×
+ * an entered kg/m² (no dataset yet; a geometric half-pipe coil is a Piping/coils `limpet` item instead). The band
+ * is in mm from the datum (bottom tangent line); `bottom` is not used with `bottomHead`. Additive optional field
+ * on the vessel body, no migration.
+ */
+export const VesselJacketSchema = z.object({
+  id: IdSchema,
+  kind: z.enum(JACKET_KINDS),
+  label: LabelSchema.optional(),
+  /** Lower end of the jacketed band, mm from the datum; ignored with `bottomHead`. */
+  bottom: FiniteSchema.optional(),
+  /** Upper end of the jacketed band, mm from the datum. */
+  top: FiniteSchema,
+  /** Conventional: the jacket also covers the first head of the stack with a jacket head of the same type. */
+  bottomHead: z.boolean().optional(),
+  /** Conventional: annular gap, mm; dimple/limpet: mean channel depth, mm (fluid and test volume ≈ area × gap). */
+  gap: NonNegSchema.optional(),
+  /** Conventional jacket shell and head thickness, mm. */
+  thickness: NonNegSchema.optional(),
+  /** Closure ring thickness, mm; omitted → the jacket thickness. */
+  closureThickness: NonNegSchema.optional(),
+  /** Dimple/limpet: mass per covered outside area, kg/m² (user-entered). */
+  kgPerM2: NonNegSchema.optional(),
+  materialSpecId: RefSchema.optional(),
+  /** Jacket fluid in operating, kg/m³; the jacket runs full. Omitted → no fluid. */
+  fluidDensity: NonNegSchema.optional(),
+  /** Whether the jacket is full of test water in the hydrotest buckets; omitted → full. */
+  testFill: z.enum(['full', 'none']).optional(),
+});
+export type VesselJacket = z.infer<typeof VesselJacketSchema>;
+
 /**
  * Columns and bracing of a storage sphere (KERNEL §4.1, ADR-0083): `count` vertical columns of one section, their
  * centrelines on the sphere's outside radius, from the base plates to the equator; X-bracing of two diagonals in
@@ -151,6 +188,8 @@ export type SphereSupports = z.infer<typeof SphereSupportsSchema>;
 export const VesselBodySchema = z.object({
   kind: z.literal('vessel'),
   ...vesselFields,
+  /** Jackets round the stack (ADR-0085); omitted → none. */
+  jackets: z.array(VesselJacketSchema).optional(),
   /** Storage sphere columns and bracing (equipment type `sphere`, ADR-0083); additive, optional. */
   sphere: SphereSupportsSchema.optional(),
 });

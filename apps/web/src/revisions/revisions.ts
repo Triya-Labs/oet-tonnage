@@ -5,12 +5,18 @@
 import {
   canonicalJson,
   createEvaluationContext,
+  diffCosts,
   diffEquipmentResults,
+  equipmentCost,
+  snapshotCost,
   issueRevision,
   nextRevLabel,
   snapshotsOf,
   verifySnapshot,
   type EngineerProfile,
+  type CostDiff,
+  type Diagnostic,
+  type EquipmentCost,
   type Equipment,
   type EquipmentDiff,
   type EquipmentResult,
@@ -198,6 +204,10 @@ export interface Comparison {
   diff: EquipmentDiff;
   /** Equipment fields that differ (see `changedInputs`). */
   inputs: string[];
+  /** Cost per unit when both sides carry a rate card in one currency (ADR-0093). */
+  cost?: CostDiff;
+  /** Why there is no cost delta (`diff.cost-one-side`, `diff.cost-currency-mismatch`). */
+  costDiagnostics: Diagnostic[];
 }
 
 interface Side {
@@ -205,6 +215,7 @@ interface Side {
   working: boolean;
   inputs: Equipment;
   result: EquipmentResult;
+  cost: EquipmentCost | undefined;
 }
 
 function resolveSide(
@@ -219,10 +230,14 @@ function resolveSide(
       working: true,
       inputs: working.equipment,
       result: working.result,
+      // The working state is priced with the project's card now, as a snapshot is with the card it froze.
+      cost: equipmentCost(working.equipment, working.result, doc.settings.rateCard, {
+        scrapPct: working.equipment.settingsOverride?.scrapPct ?? doc.settings.scrapPct,
+      }),
     };
   }
   const s: Snapshot | undefined = doc.snapshots.find((x) => x.id === side.snapshotId);
-  return s ? { rev: s.rev, working: false, inputs: s.inputs, result: s.result } : null;
+  return s ? { rev: s.rev, working: false, inputs: s.inputs, result: s.result, cost: snapshotCost(s) } : null;
 }
 
 /**
@@ -239,6 +254,7 @@ export function compareRevisions(
   const sa = resolveSide(doc, working, a);
   const sb = resolveSide(doc, working, b);
   if (!sa || !sb) return null;
+  const { cost, diagnostics } = diffCosts(sa.cost, sb.cost);
   return {
     revA: sa.rev,
     revB: sb.rev,
@@ -246,6 +262,8 @@ export function compareRevisions(
     workingB: sb.working,
     diff: diffEquipmentResults(sa.result, sb.result),
     inputs: changedInputs(sa.inputs, sb.inputs),
+    ...(cost ? { cost } : {}),
+    costDiagnostics: diagnostics,
   };
 }
 

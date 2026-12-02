@@ -27,6 +27,7 @@ import { tubeBundleItems, type ExchangerTubeGeometry } from '../exchanger/tubes'
 import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
 import type { ProjectSettings } from '../model/settings';
 import { type Builder, type BuiltItem, customBodyBuilder } from './builders';
+import { jacketItems } from './jackets';
 import { sphereCompartment } from '../geometry/sphere';
 import { bodyLayout } from './layout';
 import { hairpinBodyLiquids } from './hairpin';
@@ -297,6 +298,11 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
       testSides: ['shell', 'tube'] as const,
     };
   }
+
+  // Jackets round the stack (KERNEL §16.12, ADR-0085): their metal, fluid and test water lines follow the elements.
+  const jackets = jacketItems(ctx);
+  items.push(...jackets.items);
+  diagnostics.push(...jackets.diagnostics);
 
   // A hairpin's fluids are in its piping runs, by side (KERNEL §16.13, ADR-0087).
   if (equipment.type === 'hairpin') {

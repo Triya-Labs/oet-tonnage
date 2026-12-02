@@ -15,6 +15,23 @@ import {
 import { t } from '../../app/i18n';
 import { tf } from './text';
 
+/**
+ * A button inside a cell that opens something about its row (ADR-0089: the thickness helper). It shows on row
+ * hover and on the active row, always when `active`; Alt+Enter on the cell does the same. Not part of the cell's
+ * value: editing, copy and paste ignore it.
+ */
+export interface CellAction<R> {
+  /** Accessible name and tooltip, already translated. */
+  label: string;
+  /** Whether the row offers the action (hidden otherwise). Default: always. */
+  available?: (row: R) => boolean;
+  /** The row already carries what the action produces; the button stays visible and is marked. */
+  active?: (row: R) => boolean;
+  /** Accessible name and tooltip of an active button (e.g. "… (from helper)"); default `label`. */
+  activeLabel?: string;
+  run: (row: R) => void;
+}
+
 /** What a cell holds. Rows keep richer shapes; columns project them to one of these. */
 export type CellValue = string | number | boolean | null;
 
@@ -58,6 +75,8 @@ export interface Column<R> {
   basis?: (row: R) => string | undefined;
   /** Other header spellings recognised when a pasted block has a header row. */
   aliases?: readonly string[];
+  /** A button in the cell (see `CellAction`). */
+  action?: CellAction<R>;
 }
 
 export const EMPTY_TEXT = '—';
