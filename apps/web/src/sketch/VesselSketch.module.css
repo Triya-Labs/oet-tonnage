@@ -157,6 +157,11 @@
 }
 
 /* Centre of gravity: the quartered circle. */
+.cg {
+  /* A mark, not a target: hover and clicks reach the element drawn under it. */
+  pointer-events: none;
+}
+
 .cg path {
   fill: none;
   stroke: var(--text);

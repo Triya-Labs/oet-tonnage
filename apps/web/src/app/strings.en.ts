@@ -292,7 +292,7 @@ export const en = {
   'live.allowanceShort': 'alw',
   'live.softItems': 'Soft items',
   'live.cg': 'CG',
-  'live.cgTitle': 'Centre of gravity of the operating weight (kernel, ADR-0111)',
+  'live.cgTitle': 'Centre of gravity of the operating weight',
   'live.cgAboveBase': '{value} above base',
   'live.cgFromDatum': '{value} from TL',
   'live.cgAbove': '{value} above axis',

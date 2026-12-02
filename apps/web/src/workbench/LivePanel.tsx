@@ -204,37 +204,42 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
             </span>
           ))}
         </div>
-        {cgFacts && (
-          <p className={styles.facts} data-testid="live-cg" title={t('live.cgTitle')}>
-            {t('live.cg')}{' '}
-            <b className="mono">
-              {t(cgFacts.reference === 'base' ? 'live.cgAboveBase' : 'live.cgFromDatum', {
-                value: len(cgFacts.axialMm),
-              })}
-            </b>
-            {Math.abs(cgFacts.acrossMm) >= 1 && (
-              <>
-                {' · '}
-                <b className="mono">
-                  {t(
-                    cgFacts.acrossKind === 'off'
-                      ? 'live.cgOff'
-                      : cgFacts.acrossMm > 0
-                        ? 'live.cgAbove'
-                        : 'live.cgBelow',
-                    { value: len(Math.abs(cgFacts.acrossMm)) },
-                  )}
-                </b>
-              </>
-            )}
-            {cgFacts.covered < 0.9995 && (
-              <> · {t('live.cgCovered', { pct: String(Math.floor(cgFacts.covered * 100)) })}</>
-            )}
-          </p>
-        )}
-        {softItems !== undefined && (
+        {(cgFacts || softItems !== undefined) && (
           <p className={styles.facts}>
-            {t('live.softItems')} <b className="mono">{softItems}</b>
+            {cgFacts && (
+              <span data-testid="live-cg" title={t('live.cgTitle')}>
+                {t('live.cg')}{' '}
+                <b className="mono">
+                  {t(cgFacts.reference === 'base' ? 'live.cgAboveBase' : 'live.cgFromDatum', {
+                    value: len(cgFacts.axialMm),
+                  })}
+                </b>
+                {Math.abs(cgFacts.acrossMm) >= 1 && (
+                  <>
+                    {', '}
+                    <b className="mono">
+                      {t(
+                        cgFacts.acrossKind === 'off'
+                          ? 'live.cgOff'
+                          : cgFacts.acrossMm > 0
+                            ? 'live.cgAbove'
+                            : 'live.cgBelow',
+                        { value: len(Math.abs(cgFacts.acrossMm)) },
+                      )}
+                    </b>
+                  </>
+                )}
+                {cgFacts.covered < 0.9995 && (
+                  <> ({t('live.cgCovered', { pct: String(Math.floor(cgFacts.covered * 100)) })})</>
+                )}
+              </span>
+            )}
+            {cgFacts && softItems !== undefined && ' · '}
+            {softItems !== undefined && (
+              <span>
+                {t('live.softItems')} <b className="mono">{softItems}</b>
+              </span>
+            )}
           </p>
         )}
         {hint && (
