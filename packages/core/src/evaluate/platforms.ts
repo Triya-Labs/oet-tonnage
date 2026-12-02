@@ -5,6 +5,7 @@
 import { fmtDim, fmtSig } from '../geometry/format';
 import type { Equipment, PlatformItem } from '../model/equipment';
 import type { Diagnostic, LineItem, Primitive, Provenance } from '../model/lines';
+import type { DatasetResolver } from '../datasets/resolve';
 import type { Builder, BuiltItem } from './builders';
 import { hostElement, presetNumber } from './internals';
 import { tankShellOdAtMm } from './tank/courses';
@@ -13,6 +14,88 @@ import { tankShellOdAtMm } from './tank/courses';
 export const DEFAULT_PLATFORM_CLEARANCE_MM = 50;
 /** `preset.handrail` row used when the item gives no handrail rate (oet-datasets 1.0.0 has this one row). */
 export const DEFAULT_HANDRAIL_PRESET = 'PIPE RAILING 1-1/2 SCH 40';
+/** `preset.ladder` rows (oet-datasets, D1): ladder kg/m of height, and the safety cage kg/m of caged height. */
+export const DEFAULT_LADDER_PRESET = 'STEEL FIXED LADDER';
+export const DEFAULT_CAGE_PRESET = 'STEEL LADDER CAGE';
+
+/** A ladder: height mm, kg/m (none → `preset.ladder` default), cage kg/m or `cage: true` (→ preset cage). */
+export interface LadderSpec {
+  height: number;
+  kgPerM?: number | undefined;
+  cageKgPerM?: number | undefined;
+  cage?: boolean | undefined;
+}
+
+/** An entered rate, else a preset row's column (its provenance kept; a miss → its diagnostic on `path`). */
+export function rateOrPreset(
+  entered: number | undefined,
+  datasets: DatasetResolver,
+  preset: { group: string; key: string; column: string },
+  where: { sourceId: string; path: string },
+  diagnostics: Diagnostic[],
+): { value: number; provenance?: Provenance } | undefined {
+  if (entered !== undefined) return { value: entered };
+  const r = presetNumber(datasets, preset.group, preset.key, preset.column);
+  if (r.ok) return { value: r.value, provenance: r.provenance };
+  diagnostics.push({ ...r.diagnostic, sourceId: where.sourceId, path: where.path });
+  return undefined;
+}
+
+/**
+ * Ladder and cage primitives (KERNEL §5, §7.4, ADR-0027, ADR-0070): `<lineId>:ladder` `fixed(H × kg/m)`, kg/m =
+ * `kgPerM` ?? `preset('ladder', DEFAULT_LADDER_PRESET).kgPerM`; `<lineId>:cage` `fixed(H × cage kg/m)` when
+ * `cageKgPerM` > 0, or `cage: true` with `preset('ladder', DEFAULT_CAGE_PRESET).kgPerM`. H mm, kg/m, kg.
+ */
+export function ladderPrimitives(
+  lineId: string,
+  ladder: LadderSpec,
+  datasets: DatasetResolver,
+  where: { sourceId: string; path: string },
+): { primitives: Primitive[]; provenance: Record<string, Provenance[]>; diagnostics: Diagnostic[] } {
+  const primitives: Primitive[] = [];
+  const provenance: Record<string, Provenance[]> = {};
+  const diagnostics: Diagnostic[] = [];
+  const hM = ladder.height / 1000;
+  const preset = (key: string) => ({ group: 'ladder', key, column: 'kgPerM' });
+  const rail = rateOrPreset(
+    ladder.kgPerM,
+    datasets,
+    preset(DEFAULT_LADDER_PRESET),
+    { sourceId: where.sourceId, path: `${where.path}.kgPerM` },
+    diagnostics,
+  );
+  if (rail) {
+    primitives.push({
+      id: `${lineId}:ladder`,
+      kind: 'fixed',
+      params: { kg: hM * rail.value },
+      qty: 1,
+      note: `ladder ${fmtSig(hM)} m × ${fmtSig(rail.value)} kg/m`,
+    });
+    if (rail.provenance) provenance[`${lineId}:ladder`] = [rail.provenance];
+  }
+  const wantsCage = ladder.cageKgPerM !== undefined ? ladder.cageKgPerM > 0 : ladder.cage === true;
+  if (wantsCage) {
+    const cage = rateOrPreset(
+      ladder.cageKgPerM,
+      datasets,
+      preset(DEFAULT_CAGE_PRESET),
+      { sourceId: where.sourceId, path: `${where.path}.cageKgPerM` },
+      diagnostics,
+    );
+    if (cage) {
+      primitives.push({
+        id: `${lineId}:cage`,
+        kind: 'fixed',
+        params: { kg: hM * cage.value },
+        qty: 1,
+        note: `cage ${fmtSig(hM)} m × ${fmtSig(cage.value)} kg/m`,
+      });
+      if (cage.provenance) provenance[`${lineId}:cage`] = [cage.provenance];
+    }
+  }
+  return { primitives, provenance, diagnostics };
+}
 
 /** Element types an insulation layer covers when it names no elements (KERNEL §16.6). */
 const NOT_BY_DEFAULT = new Set(['skirt', 'girth-flange']);
@@ -125,23 +208,10 @@ export const platformsBuilder: Builder = ({ equipment, datasets }) => {
         if (rail.provenance) provenance[`${id}:handrail`] = [rail.provenance];
       }
       if (p.ladder) {
-        const h = p.ladder.height;
-        primitives.push({
-          id: `${id}:ladder`,
-          kind: 'fixed',
-          params: { kg: (h / 1000) * p.ladder.kgPerM },
-          qty: 1,
-          note: `ladder ${fmtSig(h / 1000)} m × ${fmtSig(p.ladder.kgPerM)} kg/m`,
-        });
-        if (p.ladder.cageKgPerM !== undefined && p.ladder.cageKgPerM > 0) {
-          primitives.push({
-            id: `${id}:cage`,
-            kind: 'fixed',
-            params: { kg: (h / 1000) * p.ladder.cageKgPerM },
-            qty: 1,
-            note: `cage ${fmtSig(h / 1000)} m × ${fmtSig(p.ladder.cageKgPerM)} kg/m`,
-          });
-        }
+        const out = ladderPrimitives(id, p.ladder, datasets, { sourceId: p.id, path: `${path}.ladder` });
+        primitives.push(...out.primitives);
+        Object.assign(provenance, out.provenance);
+        diagnostics.push(...out.diagnostics);
       }
       if (primitives.length > 0) {
         const line: LineItem = {
