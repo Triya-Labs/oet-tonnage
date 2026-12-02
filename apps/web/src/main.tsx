@@ -4,6 +4,7 @@ import './styles/fonts.css';
 import './styles/tokens.css';
 import './styles/base.css';
 import './styles/motion.css';
+import './styles/style-instrument.css';
 import { App } from './app/App';
 import { UpdateBanner } from './app/UpdateBanner';
 import { startEvaluation } from './store/evaluation';

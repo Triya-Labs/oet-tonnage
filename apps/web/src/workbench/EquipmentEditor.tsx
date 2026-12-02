@@ -87,7 +87,7 @@ function EquipmentHeader({ equipment }: { equipment: Equipment }) {
   const remove = useProjectStore((s) => s.removeEquipment);
   const id = equipment.id;
   return (
-    <section className={styles.titleBlock} aria-label={t('equipment.titleBlock')}>
+    <section className={styles.titleBlock} aria-label={t('equipment.titleBlock')} data-ui="title-block">
       <Field
         label={t('equipment.tag')}
         value={equipment.tag}
@@ -295,7 +295,7 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
           </div>
         </>
       )}
-      <div className={styles.status}>
+      <div className={styles.status} data-ui="status">
         <span role="status">
           {equipment
             ? eqResult

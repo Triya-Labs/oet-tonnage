@@ -145,12 +145,128 @@
   --scrim: rgb(0 8 20 / 0.6);
 }
 
-/* ---- Instrument panel (M8 9b fills these) ---- */
+/* ---- Instrument panel (M8 9b) ----
+   Raised panels on an aluminium (light) or graphite (dark) ground, recessed wells for fields, soft shadows, 8–14 px
+   radii, Geist. The live panel is a dark display in both themes: `--display-*` are its colours, and
+   `style-instrument.css` re-maps the ordinary tokens to them inside the panel. Only that file reads `--display-*`,
+   `--well`, `--sh-*` and `--hi`. */
+
+:root[data-style='instrument'] {
+  --font-sans:
+    'Geist Variable', 'IBM Plex Sans Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-mono:
+    'Geist Mono Variable', 'IBM Plex Sans Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  /* Geist has no width axis: labels are tracked mono-ish capitals at normal width. */
+  --label-stretch: 100%;
+  --label-tracking: 0.08em;
+  --label-weight: 500;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-frame: 12px;
+}
 
 :root[data-style='instrument'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #e4e7ea;
+  --surface: #f7f8f9;
+  --surface-raised: #fcfcfd;
+  --surface-sunken: #e9ecef;
+  --surface-hover: #eef0f2;
+  --border: #cfd5db;
+  --border-strong: #b7bfc7;
+  --grid: #e3e7ea;
+  --grid-major: #d5dbe0;
+  --text: #0f1418;
+  --text-muted: #46515b;
+  --text-faint: #566570;
+  --accent: #006b95;
+  --accent-strong: #00506f;
+  --accent-soft: #dcf0f7;
+  --on-accent: #ffffff;
+  --focus-ring: #006b95;
+  --warning: #8f5200;
+  --error: #c0262d;
+  --success: #1b7236;
+  --maturity-datasheet: #566570;
+  --maturity-preliminary: #2a5bc4;
+  --maturity-detailed: #0a7360;
+  --maturity-vendor: #7240ab;
+  --sk-line: #0f1418;
+  --sk-fill: #e3eef3;
+  --shadow-popover: 0 8px 24px rgb(20 30 40 / 0.16), 0 1px 3px rgb(20 30 40 / 0.1);
+  --scrim: rgb(20 30 40 / 0.3);
+  /* Instrument-only (read by style-instrument.css) */
+  --well: #e9ecef;
+  --hi: rgb(255 255 255 / 0.9);
+  --sh-panel: 0 1px 2px rgb(20 30 40 / 0.08), 0 0 0 1px rgb(20 30 40 / 0.04);
+  --sh-well: inset 0 1px 2px rgb(20 30 40 / 0.08);
+  --display-bg: #0b0f12;
+  --display-well: #10161a;
+  --display-hover: #151d22;
+  --display-line: #1e2a31;
+  --display-rule: #3d5561;
+  --display-grid: #142026;
+  --display-grid-major: #1b2b33;
+  --display-text: #d6e3ea;
+  --display-muted: #8aa2b0;
+  --display-accent: #4fe0ff;
+  --display-accent-soft: #0f3a45;
+  --display-sk: #9fb4c0;
+  --display-sk-fill: #0f1e25;
+  --display-warning: #e6a74a;
+  --display-error: #f27f7f;
 }
 
 :root[data-style='instrument'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0d1013;
+  --surface: #161a1e;
+  --surface-raised: #1b2025;
+  --surface-sunken: #111417;
+  --surface-hover: #1b2025;
+  --border: #262d33;
+  --border-strong: #343c44;
+  --grid: #1c2227;
+  --grid-major: #252d33;
+  --text: #e5eaee;
+  --text-muted: #a8b3bc;
+  --text-faint: #8b97a1;
+  --accent: #4fd2f0;
+  --accent-strong: #7fe0f7;
+  --accent-soft: #12303a;
+  --on-accent: #04202a;
+  --focus-ring: #4fd2f0;
+  --warning: #e6a74a;
+  --error: #f27f7f;
+  --success: #6cc985;
+  --maturity-datasheet: #8b97a1;
+  --maturity-preliminary: #7fa6f5;
+  --maturity-detailed: #5fd3b8;
+  --maturity-vendor: #c3a6f5;
+  --sk-line: #d6e0e8;
+  --sk-fill: #1b2a33;
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.6), 0 1px 3px rgb(0 0 0 / 0.5);
+  --scrim: rgb(0 0 0 / 0.6);
+  /* Instrument-only (read by style-instrument.css) */
+  --well: #111417;
+  --hi: rgb(255 255 255 / 0.04);
+  --sh-panel: 0 1px 2px rgb(0 0 0 / 0.4), 0 0 0 1px rgb(0 0 0 / 0.2);
+  --sh-well: inset 0 1px 2px rgb(0 0 0 / 0.4);
+  --display-bg: #080b0d;
+  --display-well: #0d1215;
+  --display-hover: #131a1e;
+  --display-line: #1a252b;
+  --display-rule: #3d5561;
+  --display-grid: #111b20;
+  --display-grid-major: #18262d;
+  --display-text: #d6e3ea;
+  --display-muted: #8aa2b0;
+  --display-accent: #4fe0ff;
+  --display-accent-soft: #0f3a45;
+  --display-sk: #9fb4c0;
+  --display-sk-fill: #0d1a20;
+  --display-warning: #e6a74a;
+  --display-error: #f27f7f;
 }
 
 /* ---- Workshop ticket (M8 10 fills these) ---- */

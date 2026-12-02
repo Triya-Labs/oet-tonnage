@@ -109,7 +109,7 @@ export function TopBar({ className }: { className?: string | undefined }) {
   const openHelp = useOpenHelp();
 
   return (
-    <header className={`${styles.bar} ${className ?? ''}`}>
+    <header className={`${styles.bar} ${className ?? ''}`} data-ui="topbar">
       <IconButton
         className={styles.railToggle}
         label={treeOpen ? t('tree.hide') : t('tree.show')}

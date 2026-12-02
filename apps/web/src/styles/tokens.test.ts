@@ -78,6 +78,23 @@ for (const fg of [
 // Outlines and rules that carry meaning (table frame, focus ring) need 3:1 against the sheet; hairlines do not.
 PAIRS.push(['--focus-ring', '--surface', 3], ['--focus-ring', '--bg', 3]);
 
+// A set may also define a dark display for the live panel (Instrument panel, ADR-0100): `--display-*` text on its
+// grounds. Sets without `--display-bg` skip these.
+const DISPLAY_PAIRS: [string, string, number][] = [];
+for (const fg of [
+  '--display-text',
+  '--display-muted',
+  '--display-accent',
+  '--display-warning',
+  '--display-error',
+]) {
+  for (const bg of ['--display-bg', '--display-well', '--display-hover']) DISPLAY_PAIRS.push([fg, bg, 4.5]);
+}
+DISPLAY_PAIRS.push(
+  ['--display-text', '--display-accent-soft', 4.5],
+  ['--display-accent', '--display-accent-soft', 4.5],
+);
+
 describe('tokens.css contrast (WCAG AA)', () => {
   it('measures a known pair correctly', () => {
     // Black on white is exactly 21:1; #767676 on white is the classic 4.54:1 boundary.
@@ -96,6 +113,15 @@ describe('tokens.css contrast (WCAG AA)', () => {
       if (Object.keys(decl).length === 0) {
         it.todo(`${key}: token set not filled yet (M8 9b / 10); contrast is required once it is`);
         return;
+      }
+      if (decl['--display-bg'] !== undefined) {
+        it.each(DISPLAY_PAIRS)('display %s on %s ≥ %s:1', (fg, bg, min) => {
+          const ratio = contrast(decl[fg]!, decl[bg]!);
+          expect(
+            ratio,
+            `${fg} ${decl[fg]} on ${bg} ${decl[bg]} = ${ratio.toFixed(2)}`,
+          ).toBeGreaterThanOrEqual(min);
+        });
       }
       it.each(PAIRS)('%s on %s ≥ %s:1', (fg, bg, min) => {
         expect(decl[fg], `${fg} defined`).toBeDefined();

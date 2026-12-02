@@ -176,6 +176,7 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
       id={id}
       className={`${styles.panel} ${className ?? ''}`}
       aria-label={t('live.title')}
+      data-ui="live-panel"
       // The panel scrolls when the schedule, bundle and BOM outgrow the window: keyboard users reach it (axe).
       tabIndex={0}
     >
@@ -236,7 +237,7 @@ export function LivePanel({ id, className }: { id: string; className?: string | 
             </span>
           )}
         </h2>
-        <dl className={styles.weights} aria-live="polite">
+        <dl className={styles.weights} aria-live="polite" data-ui="weights">
           {rows.map((w) => (
             <WeightRow
               key={`${equipment?.id ?? ''}:${w.id}`}
