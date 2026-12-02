@@ -171,6 +171,10 @@
   flex: 1 1 8rem;
 }
 
+.readonly {
+  min-width: 0;
+}
+
 .fieldLabel {
   display: block;
   font-size: 9.5px;
@@ -342,7 +346,10 @@
     border-color var(--dur-fast) var(--ease-out);
 }
 
-.tabNo {
+.tab::before {
+  /* The sheet number is drawing furniture, drawn as generated content so the tab's text and name stay its title. */
+  content: attr(data-no);
+  font-family: var(--font-mono);
   font-size: var(--fs-label);
   font-weight: var(--fw-medium);
   color: var(--text-faint);
@@ -358,7 +365,7 @@
   border-bottom-color: var(--text);
 }
 
-.tab[aria-selected='true'] .tabNo {
+.tab[aria-selected='true']::before {
   color: var(--accent);
 }
 

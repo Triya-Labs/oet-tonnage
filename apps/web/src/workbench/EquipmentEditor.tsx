@@ -140,14 +140,14 @@ function EquipmentHeader({ equipment }: { equipment: Equipment }) {
           </select>
         </span>
       </label>
-      <div className={styles.cell} data-size="m">
+      <div className={`${styles.cell} ${styles.readonly}`} data-size="m">
         <span className={`label ${styles.fieldLabel}`}>{t('equipment.rev')}</span>
         <div className={styles.cellRow}>
           <span className={`mono ${styles.readonlyValue}`}>{equipment.workingRev}</span>
           <RevisionsButton equipmentId={id} />
         </div>
       </div>
-      <div className={styles.cell} data-size="m" data-grow="true">
+      <div className={`${styles.cell} ${styles.readonly}`} data-size="m" data-grow="true">
         <span className={`label ${styles.fieldLabel}`}>{t('equipment.type')}</span>
         <span className={styles.readonlyValue}>{t(`type.${equipment.type}`)}</span>
       </div>
@@ -202,14 +202,12 @@ function Tabs({
           id={`tab-${tab}`}
           aria-controls={`tabpanel-${tab}`}
           aria-selected={tab === active}
+          aria-label={t(`tab.${tab}`)}
+          data-no={String(i + 1).padStart(2, '0')}
           tabIndex={tab === active ? 0 : -1}
           className={styles.tab}
           onClick={() => onSelect(tab)}
         >
-          {/* The sheet number is drawing furniture: hidden from the accessible name, which stays the tab's title. */}
-          <span className={`mono ${styles.tabNo}`} aria-hidden="true">
-            {String(i + 1).padStart(2, '0')}
-          </span>
           {t(`tab.${tab}`)}
         </button>
       ))}
