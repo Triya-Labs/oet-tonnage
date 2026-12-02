@@ -30,7 +30,7 @@ Required set (create as the builders land):
 | `tank-api650-cone` | 20 m D × 12 m H, 5 courses, supported cone roof, wind girder, spiral stair | hand calculation (`hand_calc.py`); the lines below the hydro buckets' tolerance (access steel, column displacement, liquid and test water) are also checked line by line in `packages/core/test/cli.test.ts` |
 | `reactor-internals` | 4000 ID with internal dome (R 8000, 2000 hole), packing support ring, vortex breaker — custom parts | hand calculation (exercises revolve + expressions + lookup tables) |
 | `sphere-storage` | 12 m sphere on 8 legs | hand calculation |
-| `silo-hopper` | cylinder + 60° cone, legs | hand calculation |
+| `silo-hopper` | cylinder + 60° hopper cone, flat roof, legs, stored bulk solid | hand calculation (`hand_calc.py`); the stored-material and test-water lines are also checked in `packages/core/test/cli.test.ts` |
 
 Tolerance: ±0.5 % on modelled weights (these are deterministic formulas), ±2 % on tube count estimate vs published tables. Community-contributed real items go in `reference-cases/community/<slug>/` with `expected.json` from as-built weights and a looser tolerance (±3 % at Detailed).
 

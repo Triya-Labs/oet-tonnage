@@ -2,6 +2,7 @@
 // languages (PRD §22). Keys are type-checked, so a missing string is a compile error.
 import { exchangerStrings } from '../builders/strings.exchanger.en';
 import { tankStrings } from '../builders/strings.tank.en';
+import { siloStrings } from '../builders/strings.silo.en';
 import { internalsStrings } from '../builders/strings.internals.en';
 import { nozzleTabStrings } from '../builders/strings.nozzles.en';
 import { sectionStrings } from '../builders/sectionStrings.en';
@@ -32,6 +33,7 @@ const strings = {
   ...packStrings,
   ...exchangerStrings,
   ...tankStrings,
+  ...siloStrings,
 };
 
 export type StringKey = keyof typeof strings;
