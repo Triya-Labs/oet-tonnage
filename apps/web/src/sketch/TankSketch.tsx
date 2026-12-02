@@ -58,6 +58,8 @@ export function TankSketch({
   unitSystem,
   insulationMm = 0,
   stairRules,
+  cgMm,
+  cgAcrossMm,
 }: {
   equipmentId: string;
   tag: string;
@@ -67,6 +69,10 @@ export function TankSketch({
   insulationMm?: number;
   /** Stair width, rise and tread from `rules.tank`, for the stairway's turns (the access builder's inputs). */
   stairRules?: TankSketchStairRules | undefined;
+  /** Centre of gravity above the top of the bottom plate, mm (the kernel's, ADR-0111); drawn only when given. */
+  cgMm?: number | undefined;
+  /** Its offset across the axis in the drawing plane, mm (`sketchCg`). */
+  cgAcrossMm?: number | undefined;
 }) {
   const hovered = useUiStore((s) => s.hoveredRowId);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
@@ -78,10 +84,14 @@ export function TankSketch({
   const unit = unitLabel('length', unitSystem);
   const draft = useMemo(
     () =>
-      tankDraft(sketch, body.diameter, (kind: DimKind, v: number) =>
-        tf(`sketch.dim.${kind}` as StringKey, { v: display(v, 'length', unitSystem).text, unit }),
+      tankDraft(
+        sketch,
+        body.diameter,
+        (kind: DimKind, v: number) =>
+          tf(`sketch.dim.${kind}` as StringKey, { v: display(v, 'length', unitSystem).text, unit }),
+        cgMm === undefined ? undefined : { axialMm: cgMm, acrossMm: cgAcrossMm },
       ),
-    [sketch, body.diameter, unitSystem, unit],
+    [sketch, body.diameter, unitSystem, unit, cgMm, cgAcrossMm],
   );
   const view = useMemo(
     () => tankSketchView(equipmentId, sketch, draft.bounds),
@@ -163,6 +173,13 @@ export function TankSketch({
               </text>
             </g>
           ))}
+          {draft.cg && (
+            <g className={`sk-cg ${styles.cg}`} data-testid="sketch-cg">
+              <path d={draft.cg.fill} className={styles.cgFill} />
+              <path d={draft.cg.d} vectorEffect="non-scaling-stroke" />
+              <title>{t('sketch.cg')}</title>
+            </g>
+          )}
         </svg>
       </SketchFrame>
       {plan && sketch.roofPlan && (

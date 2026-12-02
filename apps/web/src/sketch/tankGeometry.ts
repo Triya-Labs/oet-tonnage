@@ -9,7 +9,18 @@ import {
   type TankSketchData,
   type TankSketchPoint,
 } from '@oet/tonnage-core';
-import { DIM_OFFSET, DIM_STEP, dimBounds, hDim, union, vDim, type DimKind, type Dimension } from './draft';
+import {
+  DIM_OFFSET,
+  DIM_STEP,
+  cgMark,
+  dimBounds,
+  hDim,
+  union,
+  vDim,
+  type CgMark,
+  type DimKind,
+  type Dimension,
+} from './draft';
 import type { Bounds } from './fittings';
 
 const r1 = (v: number): number => Math.round(v * 10) / 10 + 0;
@@ -186,6 +197,8 @@ export interface TankDraft {
   labelSize: number;
   /** Everything of the drafting layer; the view grows to hold it. */
   bounds: Bounds;
+  /** The CG symbol, when the kernel gives a CG. */
+  cg: CgMark | undefined;
 }
 
 /**
@@ -196,6 +209,7 @@ export function tankDraft(
   s: TankSketchData,
   idMm: number,
   text: (kind: DimKind, valueMm: number) => string,
+  cg?: { axialMm: number; acrossMm?: number | undefined } | undefined,
 ): TankDraft {
   const ls = Math.max(s.overallHeightMm, 2 * s.maxRadiusMm, 1) * 0.035;
   const g = Math.max(40, 0.018 * Math.max(s.overallHeightMm, 2 * s.maxRadiusMm));
@@ -227,12 +241,16 @@ export function tankDraft(
   ];
   if (idMm > 0)
     dims.push(hDim('diameter', idMm, text('diameter', idMm), -idMm / 2, idMm / 2, bottom + off, [0, 0], ls));
+  // The kernel's CG (ADR-0111): the quartered circle at its height, x across the axis (y = −z).
+  const mark =
+    cg && Number.isFinite(cg.axialMm) ? cgMark(cg.acrossMm ?? 0, -cg.axialMm, 0.6 * ls) : undefined;
   const bounds = union([
     { minX: -halfW, minY: -s.overallHeightMm, maxX: halfW, maxY: bottom },
     ...dims.map((d) => d.box),
     ...dims.map(dimBounds),
+    ...(mark ? [mark.box] : []),
   ])!;
-  return { dims, labelSize: ls, bounds };
+  return { dims, labelSize: ls, bounds, cg: mark };
 }
 
 export interface TankRoofPlanShape {

@@ -37,6 +37,7 @@ export function VesselSketch({
   jackets = NONE,
   insideDiameterMm,
   cgMm,
+  cgAcrossMm,
 }: {
   layout: BodyLayout;
   tag: string;
@@ -54,6 +55,8 @@ export function VesselSketch({
   insideDiameterMm?: number | undefined;
   /** Centre of gravity along the axis from the datum, mm; drawn only when the kernel provides one. */
   cgMm?: number | undefined;
+  /** Its offset across the axis in the drawing plane, mm (`sketchCg`). */
+  cgAcrossMm?: number | undefined;
 }) {
   const hovered = useUiStore((s) => s.hoveredRowId);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
@@ -70,10 +73,11 @@ export function VesselSketch({
         fittings,
         insideDiameterMm,
         cgMm,
+        cgAcrossMm,
         text: (kind: DimKind, v: number) =>
           tf(`sketch.dim.${kind}` as StringKey, { v: display(v, 'length', unitSystem).text, unit }),
       }),
-    [layout, fittings, insideDiameterMm, cgMm, unitSystem, unit],
+    [layout, fittings, insideDiameterMm, cgMm, cgAcrossMm, unitSystem, unit],
   );
   const g = useMemo(() => sketchGeometry(layout, draft.bounds), [layout, draft.bounds]);
   const bands = useMemo(() => insulationBands(layout, insulation, layout.orientation), [layout, insulation]);

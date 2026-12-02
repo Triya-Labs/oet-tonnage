@@ -282,6 +282,11 @@ export interface VesselDraftInput {
   insideDiameterMm?: number | undefined;
   /** Axial position of the centre of gravity from the layout datum, mm: drawn only when the kernel gives one. */
   cgMm?: number | undefined;
+  /**
+   * The CG's offset across the axis in the drawing plane, mm (`sketchCg`: vertical bodies towards 90°, horizontal
+   * bodies down); omitted → on the axis.
+   */
+  cgAcrossMm?: number | undefined;
   /** Dimension text for a kind and a length in mm (the caller formats, so units and locale stay in the UI). */
   text: (kind: DimKind, valueMm: number) => string;
 }
@@ -304,7 +309,7 @@ export function vesselDraft(input: VesselDraftInput): VesselDraft {
   const cg =
     input.cgMm !== undefined && Number.isFinite(input.cgMm)
       ? (() => {
-          const [x, y] = axial(input.cgMm, 0);
+          const [x, y] = axial(input.cgMm, input.cgAcrossMm ?? 0);
           return cgMark(x, y, 0.6 * ls);
         })()
       : undefined;
