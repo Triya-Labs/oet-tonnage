@@ -71,6 +71,21 @@ test('vessel-supports-legs-lugs-and-none-from-the-quick-start', async ({ page })
   await expect(page.getByRole('grid', { name: 'Supports' }).getByText('Leg set')).toBeVisible();
 });
 
+test('column-on-a-ring-girder-from-the-quick-start', async ({ page }) => {
+  // ADR-0106/0107: the quick-start's fifth vertical support is the built-in ring girder; the kernel weighs it with
+  // no diagnostics and the sketch draws it beside the shell.
+  await newProject(page);
+  await buildSupported(page, 'C-701', 'Ring girder');
+  await expect(page.getByRole('main').getByText(/^0 errors · 0 warnings/)).toBeVisible();
+  await expect(page.locator('path', { has: page.locator('title', { hasText: 'ring-girder' }) })).toHaveCount(
+    1,
+  );
+  await page.getByRole('tab', { name: 'Supports' }).click();
+  const supports = page.getByRole('grid', { name: 'Supports' });
+  await expect(supports.locator('[data-cell="0:0"]')).toHaveText('Ring girder support');
+  await expect(supports.locator('[data-cell="0:5"]')).toHaveText(/^\d/);
+});
+
 test('exchanger-adds-a-shell-course-and-the-kettle-has-a-cone', async ({ page }) => {
   await newProject(page);
   const grid = await buildExchanger(page);
