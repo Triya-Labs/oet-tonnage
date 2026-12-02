@@ -1,0 +1,84 @@
+/* Workshop ticket (ADR-0100, M8 10): the rules that do not belong to one component. The tokens are in tokens.css,
+   the components' own signature details (nameplate, ticket, stamp, tabs) sit next to the component rules as
+   `:global(:root[data-style='workshop'])` blocks. Nothing here moves a box: it paints, and it answers a user action
+   (motion rules of UI-DESIGN §3 hold: `--dur-wash` is zeroed by `prefers-reduced-motion`). */
+
+/* A changed cell or weight row gets an accent underline that sweeps in from the left and fades, in place of the
+   Drafting sheet's background wash. The hook (src/motion) still sets `data-wash` a/b alternately. */
+:root[data-style='workshop'] [data-wash='a'] {
+  animation: swipe-a var(--dur-wash) var(--ease-out);
+}
+
+:root[data-style='workshop'] [data-wash='b'] {
+  animation: swipe-b var(--dur-wash) var(--ease-out);
+}
+
+@keyframes swipe-a {
+  0% {
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-repeat: no-repeat;
+    background-position: 0 88%;
+    background-size: 0% 2px;
+  }
+
+  22%,
+  70% {
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-repeat: no-repeat;
+    background-position: 0 88%;
+    background-size: 100% 2px;
+  }
+
+  100% {
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-repeat: no-repeat;
+    background-position: 0 88%;
+    background-size: 100% 0;
+  }
+}
+
+@keyframes swipe-b {
+  0% {
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-repeat: no-repeat;
+    background-position: 0 88%;
+    background-size: 0% 2px;
+  }
+
+  22%,
+  70% {
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-repeat: no-repeat;
+    background-position: 0 88%;
+    background-size: 100% 2px;
+  }
+
+  100% {
+    background-image: linear-gradient(var(--accent), var(--accent));
+    background-repeat: no-repeat;
+    background-position: 0 88%;
+    background-size: 100% 0;
+  }
+}
+
+/* Diagnostics: ochre warnings and red errors always carry their icon (never colour alone). The icon is a mask in
+   the text colour, so it follows light and dark and the AA-checked `--warning` / `--error` tokens. */
+:root[data-style='workshop'] [data-severity='warning']::before,
+:root[data-style='workshop'] [data-severity='error']::before {
+  content: '';
+  display: inline-block;
+  width: 1em;
+  height: 1em;
+  margin-right: 0.45em;
+  vertical-align: -0.12em;
+  background: currentColor;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+:root[data-style='workshop'] [data-severity='warning']::before {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 3 2.5 20h19z'/%3E%3Cpath d='M12 10v5M12 17.6v.4'/%3E%3C/svg%3E");
+}
+
+:root[data-style='workshop'] [data-severity='error']::before {
+  --icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linejoin='round' stroke-linecap='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M12 7.5v5.5M12 15.6v.4'/%3E%3C/svg%3E");
+}

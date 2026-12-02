@@ -169,7 +169,8 @@
 
 :root[data-style='workshop'] {
   --font-sans: 'Archivo Variable', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono Variable', 'Archivo Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;
+  --font-mono:
+    'JetBrains Mono Variable', 'Archivo Variable', ui-monospace, 'SFMono-Regular', Consolas, monospace;
   --font-figure: 'Source Serif 4 Variable', 'Source Serif 4', Georgia, 'Times New Roman', serif;
   --fs-total: 26px;
   --fw-total: var(--fw-semibold);
