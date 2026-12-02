@@ -217,12 +217,13 @@ describe('roof lines through evaluateEquipment', () => {
     expect(missing.map((d) => d.path)).not.toContain('body.roof.rafters');
   });
 
-  it('a supported cone weighs its plates and reports its rafters/girders/columns as not evaluated yet', () => {
+  it('a supported cone weighs its plates; without rafters it warns tank.roof-structure-missing (M6.5, ADR-0073)', () => {
     const r = run(body({ type: 'cone-supported', thickness: 5, slope: 0.0625 }));
     // 25π√257/16 m² × 0.005 × 7850 = 25π√257/16 × 39.25 kg = 61.328125π√257 kg ≈ 3088.8 kg.
     close(r.lines.find((l) => l.id === `${EQ}:roof:plate`)!.finishedKg, 61.328125 * PI * Math.sqrt(257));
-    const missing = r.diagnostics.filter((d) => d.code === 'evaluate.builder-missing');
-    expect(missing.map((d) => [d.path, d.severity])).toContainEqual(['body.roof.rafters', 'warning']);
+    expect(codes(r.diagnostics)).not.toContain('evaluate.builder-missing');
+    const d = r.diagnostics.find((x) => x.code === 'tank.roof-structure-missing')!;
+    expect([d.path, d.severity]).toEqual(['body.roof.rafters', 'warning']);
   });
 
   it('a dome: 26π m² × 0.008 × 7850 = 1632.8π kg', () => {
