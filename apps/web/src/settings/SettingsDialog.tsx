@@ -12,7 +12,14 @@ import { library, useLibraryStore } from '../store/library';
 import { usePacksStore } from '../store/packs';
 import { projectFiles, useProjectFilesStore } from '../store/projectFiles';
 import { eraseAllData } from '../store/session';
-import { UI_STORAGE_KEY, useUiStore, type DefaultUnitSystem, type ThemePreference } from '../store/ui';
+import {
+  UI_STORAGE_KEY,
+  useUiStore,
+  STYLES,
+  type DefaultUnitSystem,
+  type StylePreference,
+  type ThemePreference,
+} from '../store/ui';
 import { RESET_LIBRARY_PHRASE, WIPE_PHRASE, confirmationMatches } from './danger';
 import { summariseDatasets } from './datasetList';
 import { profileFromForm, profileToForm, type ProfileForm } from './profile';
@@ -22,8 +29,11 @@ import styles from './SettingsDialog.module.css';
 function Appearance() {
   const theme = useUiStore((s) => s.theme);
   const setTheme = useUiStore((s) => s.setTheme);
+  const style = useUiStore((s) => s.style);
+  const setStyle = useUiStore((s) => s.setStyle);
   const units = useUiStore((s) => s.defaultUnitSystem);
   const setUnits = useUiStore((s) => s.setDefaultUnitSystem);
+  const styleId = useId();
   const themeId = useId();
   const unitsId = useId();
   return (
@@ -32,6 +42,16 @@ function Appearance() {
         {t('settings.appearance')}
       </h3>
       <div className={dialog.row}>
+        <label className={dialog.field} htmlFor={styleId}>
+          {t('settings.style')}
+          <select id={styleId} value={style} onChange={(e) => setStyle(e.target.value as StylePreference)}>
+            {STYLES.map((v) => (
+              <option key={v} value={v}>
+                {t(`settings.style.${v}`)}
+              </option>
+            ))}
+          </select>
+        </label>
         <label className={dialog.field} htmlFor={themeId}>
           {t('settings.theme')}
           <select id={themeId} value={theme} onChange={(e) => setTheme(e.target.value as ThemePreference)}>
@@ -53,6 +73,7 @@ function Appearance() {
           </select>
         </label>
       </div>
+      <p className={dialog.hint}>{t('settings.styleHint')}</p>
       <p className={dialog.hint}>{t('settings.unitsHint')}</p>
     </section>
   );

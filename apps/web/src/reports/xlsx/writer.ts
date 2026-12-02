@@ -1,10 +1,16 @@
-// Minimal SpreadsheetML (XLSX) writer (ADR-0004): inline strings, numbers with a fixed number of decimals,
-// bold header and title styles, column widths and a frozen header. Zipped deterministically by the kernel's
+// Minimal SpreadsheetML (XLSX) writer (ADR-0004, ADR-0102): inline strings, numbers with a fixed number of decimals,
+// the Drafting sheet cell styles (ruled table heads, title-block cells, Plex Mono numbers), column widths and a
+// frozen header. Zipped deterministically by the kernel's
 // `writeZip` (fixed timestamps, sorted entries), so the same workbook gives the same bytes on every machine.
 import { writeZip } from '@oet/tonnage-core';
+import { argb, FONT_MONO, FONT_SANS } from '../theme';
 
-/** Cell style: plain, bold (table headers, subtotals) or title (sheet heading). */
-export type CellStyle = 'plain' | 'bold' | 'title';
+/**
+ * Cell style: plain, bold (subtotals), title (sheet heading), head (table head: capitals on the sunken fill, ink
+ * rules above and below), headRight (the same, right-aligned over numbers), label and tag/block (the cells of the
+ * title block: a small capital label over its value; `tag` is the large mono tag).
+ */
+export type CellStyle = 'plain' | 'bold' | 'title' | 'head' | 'headRight' | 'label' | 'tag' | 'block';
 
 /** A number cell keeps its value and prints with `decimals` (0–4) and thousands grouping. */
 export interface NumberCell {
@@ -37,8 +43,10 @@ export interface WorkbookMeta {
 
 const MAX_DECIMALS = 4;
 // Style index layout in cellXfs: 0 plain text, 1 bold text, 2 title; then numbers per style × decimals:
-// 3 + style·(MAX_DECIMALS + 1) + decimals with style 0 plain, 1 bold.
+// 3 + style·(MAX_DECIMALS + 1) + decimals with style 0 plain, 1 bold; then the text styles below.
 const NUMBER_BASE = 3;
+const TEXT_STYLES: readonly CellStyle[] = ['head', 'headRight', 'label', 'tag', 'block'];
+const TEXT_BASE = NUMBER_BASE + 2 * (MAX_DECIMALS + 1);
 
 function numFmtId(decimals: number): number {
   // Built-in 3 = "#,##0", 4 = "#,##0.00"; others are custom from 164.
@@ -47,29 +55,71 @@ function numFmtId(decimals: number): number {
   return 164 + decimals;
 }
 
+function font(name: string, size: number, colour: Parameters<typeof argb>[0], bold = false): string {
+  return `<font>${bold ? '<b/>' : ''}<sz val="${size}"/><color rgb="${argb(colour)}"/><name val="${name}"/><family val="2"/></font>`;
+}
+
+function border(sides: Partial<Record<'left' | 'right' | 'top' | 'bottom', 'thin' | 'medium'>>): string {
+  const side = (n: 'left' | 'right' | 'top' | 'bottom'): string =>
+    sides[n] ? `<${n} style="${sides[n]}"><color rgb="${argb('ink')}"/></${n}>` : `<${n}/>`;
+  return `<border>${side('left')}${side('right')}${side('top')}${side('bottom')}<diagonal/></border>`;
+}
+
+// Fonts: 0 Plex Sans, 1 Plex Sans bold, 2 title, 3 Plex Mono, 4 Plex Mono bold, 5 head, 6 label, 7 tag, 8 block.
+const FONTS = [
+  font(FONT_SANS, 10, 'ink'),
+  font(FONT_SANS, 10, 'ink', true),
+  font(FONT_SANS, 14, 'ink', true),
+  font(FONT_MONO, 10, 'ink'),
+  font(FONT_MONO, 10, 'ink', true),
+  font(FONT_SANS, 8, 'ink', true),
+  font(FONT_SANS, 7, 'faint', true),
+  font(FONT_MONO, 14, 'ink', true),
+  font(FONT_SANS, 11, 'ink', true),
+];
+// Borders: 0 none, 1 head (2 px rule above, 1 px below), 2 title-block label, 3 title-block value.
+const BORDERS = [
+  border({}),
+  border({ top: 'medium', bottom: 'thin' }),
+  border({ left: 'thin', right: 'thin', top: 'thin' }),
+  border({ left: 'thin', right: 'thin', bottom: 'thin' }),
+];
+
+function textXf(style: CellStyle): string {
+  switch (style) {
+    case 'head':
+      return '<xf numFmtId="0" fontId="5" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"><alignment vertical="center" wrapText="1"/></xf>';
+    case 'headRight':
+      return '<xf numFmtId="0" fontId="5" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1"/></xf>';
+    case 'label':
+      return '<xf numFmtId="0" fontId="6" fillId="0" borderId="2" xfId="0" applyFont="1" applyBorder="1"/>';
+    case 'tag':
+      return '<xf numFmtId="0" fontId="7" fillId="0" borderId="3" xfId="0" applyFont="1" applyBorder="1"/>';
+    default:
+      return '<xf numFmtId="0" fontId="8" fillId="0" borderId="3" xfId="0" applyFont="1" applyBorder="1"/>';
+  }
+}
+
 function stylesXml(): string {
   const custom = [1, 3, 4].map((d) => `<numFmt numFmtId="${164 + d}" formatCode="#,##0.${'0'.repeat(d)}"/>`);
   const xfs: string[] = [
-    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>',
+    '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0" applyFont="1"/>',
     '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>',
     '<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>',
   ];
-  for (const font of [0, 1])
+  for (const fontId of [3, 4])
     for (let d = 0; d <= MAX_DECIMALS; d++)
       xfs.push(
-        `<xf numFmtId="${numFmtId(d)}" fontId="${font}" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"${font ? ' applyFont="1"' : ''}/>`,
+        `<xf numFmtId="${numFmtId(d)}" fontId="${fontId}" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>`,
       );
+  for (const s of TEXT_STYLES) xfs.push(textXf(s));
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
     `<numFmts count="${custom.length}">${custom.join('')}</numFmts>` +
-    '<fonts count="3">' +
-    '<font><sz val="11"/><name val="Calibri"/><family val="2"/></font>' +
-    '<font><b/><sz val="11"/><name val="Calibri"/><family val="2"/></font>' +
-    '<font><b/><sz val="14"/><name val="Calibri"/><family val="2"/></font>' +
-    '</fonts>' +
-    '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
-    '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
+    `<fonts count="${FONTS.length}">${FONTS.join('')}</fonts>` +
+    `<fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="${argb('sunken')}"/><bgColor indexed="64"/></patternFill></fill></fills>` +
+    `<borders count="${BORDERS.length}">${BORDERS.join('')}</borders>` +
     '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
     `<cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs>` +
     '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
@@ -123,7 +173,10 @@ export function sheetNames(names: readonly string[]): string[] {
 }
 
 function styleIndex(style: CellStyle | undefined): number {
-  return style === 'bold' ? 1 : style === 'title' ? 2 : 0;
+  if (style === 'bold') return 1;
+  if (style === 'title') return 2;
+  const i = TEXT_STYLES.indexOf(style ?? 'plain');
+  return i < 0 ? 0 : TEXT_BASE + i;
 }
 
 function cellXml(ref: string, cell: Cell): string | undefined {

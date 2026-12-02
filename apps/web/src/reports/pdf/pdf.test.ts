@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest';
 import { TEST_FONTS } from '../__fixtures__/fonts';
 import { fixtureReports, fixtureTankReport } from '../__fixtures__/project';
 import type { ReportContext } from '../tables';
-import { equipmentPdf, projectMtoPdf, projectSummaryPdf, type PdfFonts } from './pdf';
+import { equipmentPdf, monoCovers, projectMtoPdf, projectSummaryPdf, splitHead, type PdfFonts } from './pdf';
 
 const FONTS: PdfFonts = TEST_FONTS;
 const CTX: ReportContext = { system: 'metric', familyNames: { cs: 'Carbon steel' } };
@@ -16,10 +16,12 @@ describe('equipmentPdf', () => {
   const { equipment } = fixtureReports();
   const pdf = equipmentPdf(equipment[0]!, CTX, FONTS);
 
-  it('is a PDF with the subset Inter fonts embedded', () => {
+  it('is a PDF with the subset Plex Sans and Plex Mono fonts embedded, and no Inter', () => {
     const s = latin1(pdf);
     expect(s.startsWith('%PDF-')).toBe(true);
-    expect(s).toMatch(/\/FontName \/[A-Z]*\+?Inter/);
+    expect(s).toMatch(/\/FontName \/PlexSans/);
+    expect(s).toMatch(/\/FontName \/PlexMono/);
+    expect(s).not.toMatch(/Inter/);
     expect(s).toContain('/FontFile2');
     expect(pages(pdf)).toBeGreaterThanOrEqual(1);
   });
@@ -94,5 +96,35 @@ describe('project PDFs', () => {
     expect(projectSummaryPdf(project_, CTX, FONTS)).toEqual(a);
     expect(projectMtoPdf(project_, CTX, FONTS)).toEqual(m);
     expect(a).not.toEqual(m);
+  });
+});
+
+describe('Drafting sheet look (ADR-0102)', () => {
+  const { equipment } = fixtureReports();
+
+  it('splits a column head into its label and the unit that goes on its own mono line', () => {
+    expect(splitHead('Finished (kg)')).toEqual({ label: 'Finished', unit: 'kg' });
+    expect(splitHead('Volume (m³)')).toEqual({ label: 'Volume', unit: 'm³' });
+    expect(splitHead('Basis')).toEqual({ label: 'Basis' });
+    expect(splitHead('(kg)')).toEqual({ label: '(kg)' });
+  });
+
+  it('sets Greek in Plex Sans because Plex Mono has none', () => {
+    expect(monoCovers('3,573.0')).toBe(true);
+    expect(monoCovers('—')).toBe(true);
+    expect(monoCovers('ρ 7850')).toBe(false);
+    expect(monoCovers('Δ 12')).toBe(false);
+  });
+
+  it('draws the same bytes whatever the app theme or style says (reports never read them)', () => {
+    const before = equipmentPdf(equipment[0]!, CTX, FONTS);
+    document.documentElement.dataset.theme = 'dark';
+    document.documentElement.dataset.style = 'workshop';
+    try {
+      expect(equipmentPdf(equipment[0]!, CTX, FONTS)).toEqual(before);
+    } finally {
+      delete document.documentElement.dataset.theme;
+      delete document.documentElement.dataset.style;
+    }
   });
 });

@@ -9,6 +9,8 @@ import {
   type TankSketchData,
   type TankSketchPoint,
 } from '@oet/tonnage-core';
+import { DIM_OFFSET, DIM_STEP, dimBounds, hDim, union, vDim, type DimKind, type Dimension } from './draft';
+import type { Bounds } from './fittings';
 
 const r1 = (v: number): number => Math.round(v * 10) / 10 + 0;
 const pt = (x: number, y: number): string => `${r1(x)} ${r1(y)}`;
@@ -54,7 +56,12 @@ export interface TankSketchView {
  * mark glyphs (curb angle leg, wind girder projection, ladder width) are a fixed fraction of the drawing size,
  * because their sections are only designations, and are flagged `schematic`.
  */
-export function tankSketchView(equipmentId: string, s: TankSketchData): TankSketchView {
+export function tankSketchView(
+  equipmentId: string,
+  s: TankSketchData,
+  /** Extent of the drafting layer (dimension lines), which the view grows to hold. */
+  extra?: Bounds,
+): TankSketchView {
   const g = Math.max(40, 0.018 * Math.max(s.overallHeightMm, 2 * s.maxRadiusMm));
   const shapes: TankSketchShape[] = [];
   for (const c of s.courses)
@@ -154,7 +161,16 @@ export function tankSketchView(equipmentId: string, s: TankSketchData): TankSket
   const top = s.overallHeightMm;
   const bottom = -Math.max(s.bottom.sketchThicknessMm, s.bottom.annular?.thicknessMm ?? 0);
   const m = 0.06 * Math.max(top - bottom, 2 * halfW);
-  const box = [-halfW - m, -top - m, 2 * (halfW + m), top - bottom + 2 * m];
+  const base = { minX: -halfW - m, minY: -top - m, maxX: halfW + m, maxY: -bottom + m };
+  const grown = extra
+    ? {
+        minX: Math.min(base.minX, extra.minX - m),
+        minY: Math.min(base.minY, extra.minY - m),
+        maxX: Math.max(base.maxX, extra.maxX + m),
+        maxY: Math.max(base.maxY, extra.maxY + m),
+      }
+    : base;
+  const box = [grown.minX, grown.minY, grown.maxX - grown.minX, grown.maxY - grown.minY];
   return {
     viewBox: box.map(r1).join(' '),
     shapes,
@@ -162,6 +178,61 @@ export function tankSketchView(equipmentId: string, s: TankSketchData): TankSket
     datum: { x1: r1(-halfW), y1: 0, x2: r1(halfW), y2: 0 },
     glyph: r1(g),
   };
+}
+
+export interface TankDraft {
+  dims: Dimension[];
+  /** Label size, mm: a share of the drawing, as for vessels. */
+  labelSize: number;
+  /** Everything of the drafting layer; the view grows to hold it. */
+  bounds: Bounds;
+}
+
+/**
+ * Dimensions of a tank elevation (ADR-0104): shell height and overall height on the left (the stairway is on the
+ * right), the inside diameter below the bottom plate. Positions are the kernel's `tankSketch` values.
+ */
+export function tankDraft(
+  s: TankSketchData,
+  idMm: number,
+  text: (kind: DimKind, valueMm: number) => string,
+): TankDraft {
+  const ls = Math.max(s.overallHeightMm, 2 * s.maxRadiusMm, 1) * 0.035;
+  const g = Math.max(40, 0.018 * Math.max(s.overallHeightMm, 2 * s.maxRadiusMm));
+  const halfW = s.maxRadiusMm + 1.5 * g;
+  const bottom = Math.max(s.bottom.sketchThicknessMm, s.bottom.annular?.thicknessMm ?? 0);
+  const off = DIM_OFFSET * ls;
+  const step = DIM_STEP * ls;
+  const dims: Dimension[] = [
+    vDim(
+      'shell',
+      s.shellHeightMm,
+      text('shell', s.shellHeightMm),
+      -s.shellHeightMm,
+      0,
+      -halfW - off,
+      [-halfW, -halfW],
+      ls,
+    ),
+    vDim(
+      'overall',
+      s.overallHeightMm,
+      text('overall', s.overallHeightMm),
+      -s.overallHeightMm,
+      0,
+      -halfW - off - step,
+      [-halfW, -halfW],
+      ls,
+    ),
+  ];
+  if (idMm > 0)
+    dims.push(hDim('diameter', idMm, text('diameter', idMm), -idMm / 2, idMm / 2, bottom + off, [0, 0], ls));
+  const bounds = union([
+    { minX: -halfW, minY: -s.overallHeightMm, maxX: halfW, maxY: bottom },
+    ...dims.map((d) => d.box),
+    ...dims.map(dimBounds),
+  ])!;
+  return { dims, labelSize: ls, bounds };
 }
 
 export interface TankRoofPlanShape {

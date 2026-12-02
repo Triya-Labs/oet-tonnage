@@ -143,14 +143,14 @@ test('flip-a-project-to-imperial', async ({ page }) => {
   const fab = page.getByTestId('weight-fabrication').locator('dd');
   await expect(fab).toHaveAttribute('data-live', 'true');
   await expect(units.getByRole('button', { name: 'Metric' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.getByText('TL–TL 6000 mm', { exact: false })).toBeVisible();
+  await expect(page.locator('figcaption').getByText('TL–TL 6000 mm', { exact: false })).toBeVisible();
   const metricWeight = (await fab.textContent())!;
-  expect(metricWeight).toMatch(/^[\d.,]+ ?(t|kg)(?=modelled)/);
+  expect(metricWeight).toMatch(/^[\d.,]+ ?(t|kg)(?=mod )/);
 
   // Flip: lengths in inches (shell 5900 mm = 232.28 in → 232 1/4 in at 1/8 step), weights in lb or short tons.
   await units.getByRole('button', { name: 'Imperial' }).click();
   await expect(grid.locator('[data-cell="1:4"]')).toHaveText('232 1/4');
-  await expect(page.getByText('TL–TL 236 1/4 in', { exact: false })).toBeVisible();
+  await expect(page.locator('figcaption').getByText('TL–TL 236 1/4 in', { exact: false })).toBeVisible();
   await expect(fab).toHaveText(/^[\d.,]+ ?(lb|sh tn)/);
   expect(await metricTexts(page)).toEqual([]);
 

@@ -79,14 +79,16 @@ export function safeFileName(base: string, ext: string): string {
 
 /** Fonts for PDFs: fetched from the app's own origin (precached by the service worker). */
 export async function loadPdfFonts(): Promise<PdfFonts> {
-  const [{ default: regularUrl }, { default: boldUrl }] = await Promise.all([
-    import('./pdf/fonts/Inter-Regular.ttf?url'),
-    import('./pdf/fonts/Inter-Bold.ttf?url'),
+  const urls = await Promise.all([
+    import('./pdf/fonts/PlexSans-Regular.ttf?url'),
+    import('./pdf/fonts/PlexSans-SemiBold.ttf?url'),
+    import('./pdf/fonts/PlexMono-Regular.ttf?url'),
+    import('./pdf/fonts/PlexMono-SemiBold.ttf?url'),
   ]);
   const get = async (url: string): Promise<Uint8Array> =>
     new Uint8Array(await (await fetch(url)).arrayBuffer());
-  const [regular, bold] = await Promise.all([get(regularUrl), get(boldUrl)]);
-  return { regular, bold };
+  const [sans, sansBold, mono, monoBold] = await Promise.all(urls.map((m) => get(m.default)));
+  return { sans: sans!, sansBold: sansBold!, mono: mono!, monoBold: monoBold! };
 }
 
 /**

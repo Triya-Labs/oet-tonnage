@@ -1,18 +1,25 @@
-/* EditableTable (docs/UI-DESIGN.md §3–4). Dense 28 px rows (comfortable 34 px), 13 px text,
-   tabular figures in numeric cells, hairline borders, the accent only on the focused cell. */
+/* EditableTable as a ruled schedule (docs/UI-DESIGN.md §3–4, ADR-0100, M8 R3): a 2 px ink rule on top, a 1 px ink
+   rule under the head, condensed capital heads with the unit on its own mono line, mono right-aligned numerics,
+   `—` for not applicable, a 3 px accent tick on the active row and a 1.5 px outline with a corner handle on the
+   focused cell. Rows are 30 px by default (dense 28, comfortable 34). Tokens only; no style branches. */
 
 .root {
-  --row-h: var(--row-dense);
+  --row-h: var(--row-default);
   display: flex;
   flex-direction: column;
   min-width: 0;
   min-height: 0;
   height: 100%;
   background: var(--surface);
-  border: var(--hairline) solid var(--border);
+  border-top: var(--rule-schedule) solid var(--text);
+  border-bottom: var(--hairline) solid var(--border-strong);
   border-radius: var(--radius-panel);
   overflow: hidden;
   font-size: var(--fs-13);
+}
+
+.root[data-density='dense'] {
+  --row-h: var(--row-dense);
 }
 
 .root[data-density='comfortable'] {
@@ -38,9 +45,9 @@
   top: 0;
   z-index: 2;
   height: 40px;
-  padding: var(--sp-4) var(--sp-8);
+  padding: 7px 10px 6px;
   background: var(--surface-sunken);
-  border-bottom: var(--hairline) solid var(--border-strong);
+  border-bottom: var(--rule-head) solid var(--text);
   color: var(--text-muted);
   font-weight: var(--fw-medium);
   font-size: var(--fs-12);
@@ -60,17 +67,34 @@
   cursor: help;
 }
 
+/* Condensed capitals: the label axis tokens (a style may change case, width and tracking). */
 .thLabel {
   display: block;
-  color: var(--text);
+  color: var(--text-muted);
+  font-stretch: var(--label-stretch);
+  text-transform: var(--label-case);
+  letter-spacing: var(--label-tracking);
+  font-size: var(--fs-label);
+  font-weight: var(--label-weight);
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
+/* The unit sits on its own mono line under the label. */
 .thUnit {
   display: block;
+  margin-top: 1px;
   color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
   font-weight: var(--fw-regular);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.th + .th,
+.td + .td {
+  border-inline-start: var(--hairline) solid var(--grid);
 }
 
 .tr {
@@ -98,15 +122,34 @@
   background: var(--accent-soft);
 }
 
+/* The active row carries a 3 px accent tick on its first cell. */
+.tr[data-active] > .td:first-child {
+  box-shadow: inset var(--accent-tick) 0 0 var(--accent);
+}
+
 .td {
+  vertical-align: middle;
   position: relative;
   height: var(--row-h);
-  padding: 0 var(--sp-8);
+  padding: 0 10px;
   border-bottom: var(--hairline) solid var(--border);
   white-space: nowrap;
   overflow: visible;
   cursor: cell;
   outline: none;
+}
+
+/* Numerics are mono and right-aligned; the same face for numbers and ids in the cells that carry them. */
+.td[data-align='end'],
+.td[data-kind='number'],
+.td[data-kind='computed'] {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+/* Not applicable / not set: a faint dash, never blank. */
+.text[data-empty] {
+  color: var(--text-faint);
 }
 
 .td[data-align='end'] {
@@ -124,13 +167,27 @@
   text-overflow: ellipsis;
 }
 
-/* The focused cell is the one accent-coloured thing in the table. */
+/* The focused cell: a 1.5 px accent outline on the sheet colour with a small corner handle. */
 .td[data-active] {
-  box-shadow: inset 0 0 0 2px var(--accent);
+  background: var(--surface);
+  outline: var(--focus-outline) solid var(--accent);
+  outline-offset: -2px;
+}
+
+.td[data-active]:not([data-editing])::after {
+  content: '';
+  position: absolute;
+  inset-inline-end: -1px;
+  bottom: -1px;
+  width: 6px;
+  height: 6px;
+  background: var(--accent);
+  pointer-events: none;
 }
 
 .td:focus-visible {
-  box-shadow: inset 0 0 0 2px var(--focus-ring);
+  outline: var(--focus-outline) solid var(--focus-ring);
+  outline-offset: -2px;
 }
 
 .td[data-editing] {
@@ -143,7 +200,12 @@
 }
 
 .invalid[data-active] {
-  box-shadow: inset 0 0 0 2px var(--error);
+  box-shadow: none;
+  outline-color: var(--error);
+}
+
+.invalid[data-active]::after {
+  background: var(--error);
 }
 
 /* Messages next to the cell: the error (or basis) shows on hover and while the cell has focus. */
@@ -296,7 +358,7 @@
   border: 0;
   border-radius: 0;
   outline: none;
-  box-shadow: inset 0 0 0 2px var(--accent);
+  box-shadow: inset 0 0 0 var(--focus-outline) var(--accent);
   background: var(--surface-raised);
   color: var(--text);
   font: inherit;
@@ -307,7 +369,7 @@
 }
 
 .input[aria-invalid='true'] {
-  box-shadow: inset 0 0 0 2px var(--error);
+  box-shadow: inset 0 0 0 var(--focus-outline) var(--error);
 }
 
 .listbox {

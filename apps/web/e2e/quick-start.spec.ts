@@ -38,7 +38,7 @@ test('quick-start-to-five-weights', async ({ page }) => {
     await expect(dd.locator('span').first()).not.toHaveText(/^0\.00/);
   }
   await expect(page.getByRole('img', { name: 'Elevation sketch of D-101' })).toBeVisible();
-  await expect(page.getByText('TL–TL 6000 mm', { exact: false })).toBeVisible();
+  await expect(page.locator('figcaption').getByText('TL–TL 6000 mm', { exact: false })).toBeVisible();
 
   // Keyboard edit in the grid: shell thickness 12 → 16; the shell's weight and the fabrication total change.
   const fab = page.getByTestId('weight-fabrication').locator('dd span').first();

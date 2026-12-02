@@ -9,9 +9,18 @@
   display: block;
   width: 100%;
   height: clamp(220px, 36vh, 420px);
-  border: var(--hairline) solid var(--border);
-  border-radius: var(--radius-panel);
-  background: var(--surface-sunken);
+  /* Drawing sheet grid (ADR-0104): 12 px cells, every fifth line heavier; screen units, not mm. */
+  background-color: var(--surface);
+  background-image:
+    linear-gradient(var(--grid-major) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-major) 1px, transparent 1px),
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size:
+    60px 60px,
+    60px 60px,
+    12px 12px,
+    12px 12px;
 }
 
 .axis {
@@ -28,8 +37,8 @@
 }
 
 .shape {
-  fill: var(--surface);
-  stroke: var(--text);
+  fill: var(--sk-fill);
+  stroke: var(--sk-line);
   stroke-width: 1.25;
   stroke-linejoin: round;
   transition:
@@ -89,21 +98,74 @@
   stroke-linejoin: round;
 }
 
-.nozzle path {
+.nozzle > path {
   fill: none;
-  stroke: var(--text);
+  stroke: var(--sk-line);
   stroke-width: 2;
   stroke-linecap: round;
 }
 
+/* Balloons (ADR-0104): a circle on a leader, the mark inside. */
+.balloon circle {
+  fill: var(--surface);
+  stroke: var(--text);
+  stroke-width: 1;
+}
+
+.leader {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 0.75;
+}
+
 .nozzleMark {
-  fill: var(--text-muted);
-  font-family: var(--font-sans);
+  fill: var(--text);
+  font-family: var(--font-mono);
+  font-weight: var(--fw-semibold);
   font-variant-numeric: tabular-nums;
-  paint-order: stroke;
-  stroke: var(--surface-sunken);
-  stroke-width: 3px;
-  stroke-linejoin: round;
+  stroke: none;
+}
+
+/* Dimensions (ADR-0104): thin lines with arrowheads and units; extension lines fainter. */
+.dim {
+  pointer-events: none;
+}
+
+.dimLine,
+.ext {
+  fill: none;
+  stroke: var(--text-muted);
+  stroke-width: 0.75;
+}
+
+.ext {
+  stroke: var(--text-faint);
+  stroke-width: 0.6;
+}
+
+.arrow {
+  fill: var(--text-muted);
+  stroke: none;
+}
+
+.dimText {
+  fill: var(--text);
+  font-family: var(--font-mono);
+  font-weight: var(--fw-medium);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+/* Centre of gravity: the quartered circle. */
+.cg path {
+  fill: none;
+  stroke: var(--text);
+  stroke-width: 1;
+}
+
+.cg .cgFill {
+  fill: var(--text);
+  stroke: none;
 }
 
 .support[data-hovered='true'] {
@@ -112,9 +174,14 @@
   stroke-width: 2;
 }
 
-.nozzle[data-hovered='true'] path {
+.nozzle[data-hovered='true'] > path {
   stroke: var(--accent);
   stroke-width: 3;
+}
+
+.nozzle[data-hovered='true'] .balloon circle {
+  stroke: var(--accent);
+  stroke-width: 2;
 }
 
 .nozzle[data-hovered='true'] .nozzleMark {

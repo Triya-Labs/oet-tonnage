@@ -3,7 +3,15 @@
 import { readZip } from '@oet/tonnage-core';
 import { describe, expect, it } from 'vitest';
 import { fixtureReports } from './__fixtures__/project';
-import { cellText, num, type ReportContext } from './tables';
+import {
+  cellText,
+  equipmentTitleBlock,
+  num,
+  omitRows,
+  TITLE_BLOCK_EQUIPMENT,
+  equipmentHeaderTable,
+  type ReportContext,
+} from './tables';
 import { bomCsv, csvField, equipmentWorkbook, projectMtoWorkbook, projectWorkbook } from './workbooks';
 
 const CTX: ReportContext = { system: 'metric', familyNames: { cs: 'Carbon steel' } };
@@ -39,6 +47,34 @@ describe('equipment workbook', () => {
 
   it('has Summary, BOM, MTO and Notes sheets (no nozzles → no Nozzles sheet)', () => {
     expect(sheetNamesOf(f)).toEqual(['Summary', 'BOM', 'MTO', 'Notes']);
+  });
+
+  it('Summary opens with the Drafting sheet title block: labels over tag, service, qty, maturity, rev, type, doc no', () => {
+    const cells = equipmentTitleBlock(equipment[0]!);
+    expect(cells.map((c) => [c.label, c.value])).toEqual([
+      ['Tag', 'V-101'],
+      ['Service', 'Flash drum, "HP"'],
+      ['Qty', '1'],
+      ['Maturity', 'Preliminary'],
+      ['Rev (working)', 'A'],
+      ['Type', 'vessel-horizontal'],
+      ['Doc. no.', 'J-100-V-101-WT-A'],
+    ]);
+    const summary = text(f['xl/worksheets/sheet1.xml']);
+    // Label row then value row; the tag is the large mono `tag` style, labels are capitals.
+    expect(summary).toContain('<t>TAG</t>');
+    expect(summary).toContain('<t>MATURITY</t>');
+    expect(summary).toMatch(/<t>V-101<\/t>/);
+    // The head rows of the tables below are the ruled head style, not plain bold.
+    expect(summary).toMatch(/s="1[34]"><is><t>Weight<\/t>/);
+    // The rows the title block shows are not repeated in the header table.
+    const rest = omitRows(equipmentHeaderTable(equipment[0]!), TITLE_BLOCK_EQUIPMENT).rows.map((r) =>
+      cellText(r[0]),
+    );
+    expect(rest).not.toContain('Tag');
+    expect(rest).not.toContain('Doc. no.');
+    expect(rest).toContain('Project');
+    expect(rest).toContain('Content hash');
   });
 
   it('BOM sheet lists the shell at 3573 kg and the loose item at 50 kg', () => {

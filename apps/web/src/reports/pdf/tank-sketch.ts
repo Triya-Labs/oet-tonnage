@@ -5,6 +5,7 @@
 import { type TankSketchData } from '@oet/tonnage-core';
 import type { jsPDF } from 'jspdf';
 import { tankSketchView, type TankSketchShape } from '../../sketch/tankGeometry';
+import { DRAFTING, LINE, type Rgb } from '../theme';
 
 export interface SketchBox {
   x: number;
@@ -51,14 +52,15 @@ export function tankSketchBoxHeight(
   return Math.min(max, Math.max(min, (width * vh) / vw));
 }
 
-const INK: [number, number, number] = [20, 24, 28];
-const MUTED: [number, number, number] = [96, 104, 112];
-const FILL: Record<TankSketchShape['kind'], [number, number, number] | undefined> = {
-  course: [226, 232, 240],
-  bottom: [180, 190, 202],
-  roof: [210, 220, 232],
-  'curb-angle': [140, 150, 162],
-  'wind-girder': [140, 150, 162],
+const INK = DRAFTING.ink;
+const MUTED = DRAFTING.faint;
+// Paper tints of the Drafting sheet (ADR-0102): linework in ink, fills as light, warm greys.
+const FILL: Record<TankSketchShape['kind'], Rgb | undefined> = {
+  course: [236, 238, 233],
+  bottom: [204, 208, 199],
+  roof: [226, 229, 222],
+  'curb-angle': DRAFTING.ruleStrong,
+  'wind-girder': DRAFTING.ruleStrong,
   stairs: undefined,
   ladder: undefined,
   cage: undefined,
@@ -125,4 +127,48 @@ export function drawTankSketch(
   }
   doc.restoreGraphicsState();
   return scale;
+}
+
+/** Height of the title strip under a framed sketch, mm. */
+export const SKETCH_STRIP = 6;
+
+/**
+ * The drafting frame around a sketch (ADR-0100, ADR-0102): a faint 5 mm grid, a 1.5 px ink outline and, under the
+ * drawing, a title strip with the view name, the tag and the scale note (`NTS`: not to scale on the sheet).
+ * Returns the box left for the drawing (the frame minus the strip).
+ */
+export function drawSketchFrame(
+  doc: jsPDF,
+  frame: SketchBox,
+  strip: { view: string; tag: string; scale: string },
+  fonts: { sans: string; mono: string },
+): SketchBox {
+  const drawing = { x: frame.x, y: frame.y, width: frame.width, height: frame.height - SKETCH_STRIP };
+  doc.saveGraphicsState();
+  doc.setDrawColor(...DRAFTING.grid);
+  doc.setLineWidth(LINE.hair);
+  for (let x = frame.x + 5; x < frame.x + frame.width; x += 5)
+    doc.line(x, drawing.y, x, drawing.y + drawing.height);
+  for (let y = drawing.y + 5; y < drawing.y + drawing.height; y += 5)
+    doc.line(frame.x, y, frame.x + frame.width, y);
+  doc.setDrawColor(...INK);
+  doc.setLineWidth(LINE.frame);
+  doc.rect(frame.x, frame.y, frame.width, frame.height);
+  const sy = drawing.y + drawing.height;
+  doc.line(frame.x, sy, frame.x + frame.width, sy);
+  const cellW = 26;
+  const xs = [frame.x + frame.width - 2 * cellW, frame.x + frame.width - cellW];
+  doc.setDrawColor(...DRAFTING.ruleStrong);
+  doc.setLineWidth(LINE.head);
+  for (const x of xs) doc.line(x, sy, x, sy + SKETCH_STRIP);
+  doc.setTextColor(...INK);
+  doc.setFont(fonts.sans, 'bold');
+  doc.setFontSize(6.5);
+  doc.text(strip.view.toUpperCase(), frame.x + 2, sy + 4, { charSpace: 0.25 });
+  doc.setFont(fonts.mono, 'normal');
+  doc.setFontSize(6.5);
+  doc.text(strip.tag, xs[0]! + cellW / 2, sy + 4, { align: 'center' });
+  doc.text(strip.scale, xs[1]! + cellW / 2, sy + 4, { align: 'center' });
+  doc.restoreGraphicsState();
+  return drawing;
 }
