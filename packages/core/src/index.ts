@@ -730,3 +730,21 @@ export {
   type ThicknessHelperResult,
   type ThicknessHelperStress,
 } from './helper/index';
+
+// Cost estimate from a rate card (KERNEL §19.6, ADR-0090).
+export {
+  COST_BUNDLE_CLASS,
+  equipmentCost,
+  projectCost,
+  rateCardIssues,
+  type CostBlock,
+  type CostExtraRow,
+  type CostFabricationRow,
+  type CostMaterialRow,
+  type CostTriple,
+  type CostUnpriced,
+  type EquipmentCost,
+  type EquipmentCostOptions,
+  type ProjectCost,
+  type ProjectCostEquipment,
+} from './outputs/index';
