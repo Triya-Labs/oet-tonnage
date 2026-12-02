@@ -25,6 +25,13 @@ export {
   headInput,
 } from './elements';
 export { insulationBuilder } from './insulation';
+export {
+  JACKET_KIND_NAMES,
+  jacketItems,
+  vesselJacketGeometry,
+  type JacketClosure,
+  type JacketGeometry,
+} from './jackets';
 export * from './tank/index';
 export { liningBuilder } from './lining';
 export { DEFAULT_COIL_PITCH_ADD_MM, FITTING_KINDS_WITH_DATA, pipingBuilder } from './piping';
