@@ -20,6 +20,11 @@ const version = versions[0].v;
 for (const { p, v } of versions)
   if (v !== version) fail(`${p}: version ${v} differs from the root ${version}`);
 
+// The kernel's own constant (cited by the CLI) follows package.json; a unit test enforces the same.
+const coreSrc = read('packages/core/src/index.ts');
+if (!coreSrc.includes(`CORE_VERSION = '${version}'`))
+  fail(`CORE_VERSION in packages/core/src/index.ts is not '${version}'`);
+
 // Each generated package CHANGELOG starts with this version; the root CHANGELOG and the release notes mention it.
 for (const p of ['apps/web/CHANGELOG.md', 'packages/core/CHANGELOG.md']) {
   if (!existsSync(join(root, p))) fail(`${p} is missing (run \`pnpm changeset version\`)`);

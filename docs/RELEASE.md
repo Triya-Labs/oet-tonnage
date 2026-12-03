@@ -2,12 +2,12 @@
 
 Status: ADR-0110. Tagging and deployment are `needs-human` steps (`docs/AUTODRIVE.md` §3): a thread prepares everything up to them and never runs them.
 
-Tonnage is one product with one version. `package.json` at the root, `apps/web` and `packages/core` carry the same number; the web app stamps it into report headers and footers, package manifests, revision snapshots and library files (`__APP_VERSION__`, ARCHITECTURE §8). It is not shown on a screen yet (issue filed for 1.0.x), so the smoke test reads it from a downloaded report's footer.
+Tonnage is one product with one version. `package.json` at the root, `apps/web` and `packages/core` carry the same number; the web app stamps it into report headers and footers, package manifests, revision snapshots and library files (`__APP_VERSION__`, ARCHITECTURE §8); the kernel reports `CORE_VERSION` in `packages/core/src/index.ts`, which must equal `packages/core/package.json` (a unit test enforces it, so bump it with the version). It is not shown on a screen yet (issue filed for 1.0.x), so the smoke test reads it from a downloaded report's footer.
 
 ## 1. Prepare a release (any thread)
 
 1. Every change that users or integrators would notice has a changeset (`pnpm changeset`, pick the package, write one or two sentences). Changes with no effect on behaviour (tests, docs, CI) do not.
-2. `pnpm changeset version` consumes the pending changesets, bumps `apps/web` and `packages/core`, and writes their `CHANGELOG.md`. Then, by hand: set the same version in the root `package.json`, add a `## <version>` entry to the root `CHANGELOG.md`, and write `docs/release-notes/<version>.md` (what is in it, quality gates, known limits, upgrading).
+2. `pnpm changeset version` consumes the pending changesets, bumps `apps/web` and `packages/core`, and writes their `CHANGELOG.md`. Then, by hand: set the same version in the root `package.json` and in `CORE_VERSION` (`packages/core/src/index.ts`), add a `## <version>` entry to the root `CHANGELOG.md`, and write `docs/release-notes/<version>.md` (what is in it, quality gates, known limits, upgrading).
 3. `pnpm release:check` must pass. It verifies that the three versions agree, each changelog and the release notes carry the version, no changeset is pending, `datasets/VERSION` exists, the tag does not yet exist and the working tree is clean. It does not tag, push or deploy.
 4. `pnpm check` is green on `main` (CI runs the same).
 
