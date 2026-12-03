@@ -2,7 +2,7 @@
 // M1 fills this in. Keep exports explicit; no barrel re-exports of internals.
 
 /** Kernel package version; kept equal to `version` in packages/core/package.json (asserted by test). */
-export const CORE_VERSION = '0.0.1';
+export const CORE_VERSION = '1.0.0';
 
 // ── model/: persisted shapes (docs/DATA-MODEL.md §1–7), ids and migrations (§8) ─────────────────
 export { UUID_PATTERN, createIdFactory, isUuid, uuidV7, uuidV7Timestamp, type IdSource } from './model/ids';

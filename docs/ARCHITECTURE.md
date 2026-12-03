@@ -145,7 +145,7 @@ UI edit → in-memory ProjectDoc (immutable updates) → leading-edge throttle �
 
 - Tooling: pnpm workspaces, TypeScript strict, Vite, vitest (core + web unit), Playwright (web e2e), eslint + prettier, changesets for versioning.
 - CI (`.github/workflows/ci.yml`): install → typecheck → lint → unit tests → reference cases → build → e2e (Chromium) → size budget check. All must pass before merge.
-- Deploy: static build of `apps/web` to `tonnage.openengtools.com` (Cloudflare Pages or equivalent static host; `.github/workflows/deploy.yml` on `v*` tags; the Pages project, DNS and secrets are configured outside this repo, ADR-0044). Version string from `package.json` is shown in Settings → About and in PDF footers.
+- Deploy: static build of `apps/web` to `tonnage.openengtools.com` (Cloudflare Pages or equivalent static host; `.github/workflows/deploy.yml` on `v*` tags; the Pages project, DNS and secrets are configured outside this repo, ADR-0044). The version string from `package.json` is stamped into PDF headers and footers, package manifests and revision snapshots (not yet shown on a screen). Release steps: `docs/RELEASE.md` (ADR-0110).
 - Datasets: `datasets/` is synchronised from `oet-datasets` releases by a script (`scripts/sync-datasets.mjs`) that records the upstream commit in `datasets/VERSION`.
 
 ## 9. Key decisions (see docs/DECISIONS.md for ADRs)
