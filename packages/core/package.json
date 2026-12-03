@@ -1,6 +1,6 @@
 {
   "name": "@oet/tonnage-core",
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "Tonnage calculation kernel: primitives, expressions, datasets, buckets, builders, packages.",
   "license": "MIT",
   "type": "module",

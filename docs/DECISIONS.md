@@ -1350,3 +1350,17 @@ Decision:
 Rejected: budgeting only the critical path (would leave the datasets out, against PRD §23, and hide the faces of the other styles that every first visit downloads through the precache); evaluating in a worker (≈ 10 ms of work does not pay for a second copy of the kernel and the datasets in the worker, and results would arrive a task later); keeping the debounce and showing the previous result while stale (for up to 50 ms the panel would show figures for a document that is no longer the open one, against its rule that every number is the kernel's result for what is on screen).
 
 Consequences: `pnpm size` prints a larger number than before (1195 kB instead of ≈ 976 kB) because it now counts what it should; the headroom is 853 kB. Unit tests that pass `delayMs: 0` keep the old timer path. No persisted shape, kernel or dataset change.
+
+
+## ADR-0110 — Release 1.0: one product version, changesets for both packages, a release check, tag and deploy left to the maintainer (M8 Rel) (2026-12-03, accepted)
+
+Context: M8 closes the roadmap. Changesets was installed in M0 (config only, nothing recorded since), the packages and the root sat at 0.0.1, there was no changelog, and the tag and deploy steps (`deploy.yml`, ADR-0044) existed without a written procedure. Publishing a tag and the Cloudflare account setup are `needs-human` and deferred by the maintainer to the end of the roadmap.
+
+Decision:
+
+- **One version for the product.** The root `package.json`, `apps/web` and `packages/core` carry the same number (1.0.0). The web app's version is what reports, packages and snapshots stamp (`__APP_VERSION__`); the kernel is not published to a registry (`private`, changesets `access: restricted`), so the version is a statement of which kernel the app was built with. No dependency or shape change; a persisted document is unaffected (`schemaVersion` is separate and unchanged).
+- **Changesets for both packages**, one major changeset each (`@oet/tonnage-core`, `@oet/tonnage-web`), consumed by `pnpm changeset version` in the release PR, which writes the two generated `CHANGELOG.md` files. The root `package.json` version (not a workspace package, so changesets ignores it), the root `CHANGELOG.md` (product-level summary) and `docs/release-notes/<version>.md` (used as the GitHub release body) are written by hand in the same PR. From 1.0 on, every behaviour-visible PR adds a changeset; the release PR is the only one that runs `changeset version`.
+- **`pnpm release:check`** (`scripts/release-check.mjs`) verifies versions agree, changelogs and release notes carry the version, no changeset is pending, `datasets/VERSION` exists, the tag is free and the tree is clean, and prints the tag command. It is deliberately not part of `pnpm check`: it can only pass at the moment of a release. It never tags, pushes or deploys.
+- **`docs/RELEASE.md`** documents preparation, the tag command, the one-off Cloudflare Pages checklist (project, two secrets, domain, smoke test) and rollback. A thread prepares a release up to the tag; it does not push a tag or touch the Cloudflare account.
+
+Consequences: `pnpm changeset status` reports a missing changeset on the release branch itself (the bumped `package.json` files differ from `main` and the changesets are consumed); on `main` after the merge it is clean. The version is not displayed in the UI (the "Settings → About" line in ARCHITECTURE §8 was never built and is corrected); a small follow-up can add it.

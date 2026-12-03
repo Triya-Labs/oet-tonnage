@@ -4,7 +4,7 @@
 
 Part of [Open Engineering Tools](https://openengtools.com). No login, no cookies, no telemetry; everything runs locally and installs as an offline PWA.
 
-> Status: pre-release. Follow `docs/ROADMAP.md`.
+> Status: version 1.0.0 is prepared (changelog and release notes in `CHANGELOG.md` and `docs/release-notes/`). The live site goes up when the maintainer tags and deploys (`docs/RELEASE.md`). Roadmap: `docs/ROADMAP.md`.
 
 ## What it does
 
@@ -40,6 +40,7 @@ Open the app (https://tonnage.openengtools.com once it is live, or run it yourse
 | `docs/PRD.md` | Product requirements and the binding decision log |
 | `docs/ARCHITECTURE.md` · `DATA-MODEL.md` · `KERNEL.md` | How it is built |
 | `docs/DATASETS.md` · `TESTING.md` · `UI-DESIGN.md` · `ROADMAP.md` · `DECISIONS.md` | Datasets, verification, design brief, milestones, ADRs |
+| `docs/RELEASE.md` · `CHANGELOG.md` | How a release is prepared, tagged and deployed; what changed |
 | `docs/AUTODRIVE.md` · `prompts/` | How development runs autonomously with Claude Code |
 | `packages/core` | `@oet/tonnage-core` — the calculation kernel |
 | `apps/web` | The PWA |

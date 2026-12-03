@@ -1,7 +1,7 @@
 {
   "name": "oet-tonnage",
   "private": true,
-  "version": "0.0.1",
+  "version": "1.0.0",
   "description": "Tonnage — fabrication weight, BOM, MTO and cost estimates for static equipment. Open Engineering Tools.",
   "license": "MIT",
   "type": "module",
@@ -23,6 +23,7 @@
     "size": "node scripts/size-budget.mjs",
     "datasets:verify": "node scripts/verify-datasets.mjs",
     "sync:datasets": "node scripts/sync-datasets.mjs",
+    "release:check": "node scripts/release-check.mjs",
     "check": "pnpm typecheck && pnpm lint && pnpm test -- --run && pnpm test:ref && pnpm build && pnpm size && pnpm e2e"
   },
   "devDependencies": {
