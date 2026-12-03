@@ -12,3 +12,6 @@ apps/web/screenshots/
 apps/web/dev-dist/
 .tmp-oet-datasets/
 *.tsbuildinfo
+
+# Python bytecode from reference-cases/*/hand_calc.py (exchanger-beu imports a sibling module)
+__pycache__/
