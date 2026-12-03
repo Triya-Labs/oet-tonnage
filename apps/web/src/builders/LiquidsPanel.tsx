@@ -215,7 +215,7 @@ export function LiquidsPanel({
       </div>
       <div className={styles.block}>
         <h3 className={styles.sub}>{t('liquids.hydrotest')}</h3>
-        <div className={styles.tableBox} style={{ minHeight: 96, maxHeight: 96 }}>
+        <div className={styles.tableBox} style={{ minHeight: 124, maxHeight: 124 }}>
           <EditableTable<HydrotestRow>
             label={t('liquids.hydrotestLabel')}
             columns={hydroColumns}

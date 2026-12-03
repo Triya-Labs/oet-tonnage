@@ -2,7 +2,7 @@
 // ≤1366 px, where the live panel is a drawer — the five totals. The tables arrive with M3 items 3–5.
 import { MATURITIES, type Equipment, type Maturity } from '@oet/tonnage-core';
 import { Trash2 } from 'lucide-react';
-import { useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { t } from '../app/i18n';
 import { InternalsTab } from '../builders/InternalsTab';
 import { PlatformsTab } from '../builders/PlatformsTab';
@@ -149,7 +149,9 @@ function EquipmentHeader({ equipment }: { equipment: Equipment }) {
       </div>
       <div className={`${styles.cell} ${styles.readonly}`} data-size="m" data-grow="true">
         <span className={`label ${styles.fieldLabel}`}>{t('equipment.type')}</span>
-        <span className={styles.readonlyValue}>{t(`type.${equipment.type}`)}</span>
+        <span className={styles.readonlyValue} title={t(`type.${equipment.type}`)}>
+          {t(`type.${equipment.type}`)}
+        </span>
       </div>
       <div className={`${styles.cell} ${styles.actions}`}>
         <SaveTemplateButton equipment={equipment} />
@@ -171,6 +173,26 @@ function Tabs({
   onSelect: (tab: EditorTab) => void;
 }) {
   const refs = useRef<Partial<Record<EditorTab, HTMLButtonElement | null>>>({});
+  const listRef = useRef<HTMLDivElement>(null);
+  // Between about 1500 and 1700 px the tabs of an exchanger do not all fit; the row scrolls and a fade on the cut
+  // edge says so (`data-more` is read by the style sheet, so no style is branched on here).
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el) return;
+    const update = () => {
+      const end = el.scrollWidth - el.clientWidth - el.scrollLeft > 1;
+      const start = el.scrollLeft > 1;
+      el.dataset['more'] = end && start ? 'both' : end ? 'end' : start ? 'start' : 'none';
+    };
+    update();
+    el.addEventListener('scroll', update, { passive: true });
+    const ro = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(update);
+    ro?.observe(el);
+    return () => {
+      el.removeEventListener('scroll', update);
+      ro?.disconnect();
+    };
+  }, [tabs]);
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     const i = tabs.indexOf(active);
     const n = tabs.length;
@@ -190,7 +212,13 @@ function Tabs({
     refs.current[next]?.focus();
   };
   return (
-    <div className={styles.tabs} role="tablist" aria-label={t('tab.list')} onKeyDown={onKeyDown}>
+    <div
+      ref={listRef}
+      className={styles.tabs}
+      role="tablist"
+      aria-label={t('tab.list')}
+      onKeyDown={onKeyDown}
+    >
       {tabs.map((tab, i) => (
         <button
           key={tab}

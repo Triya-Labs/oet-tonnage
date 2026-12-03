@@ -101,9 +101,7 @@
 }
 
 .save {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+  display: block;
   color: var(--text-faint);
   font-size: var(--fs-12);
   white-space: nowrap;
@@ -117,8 +115,11 @@
 .save::before {
   content: '';
   flex: none;
+  display: inline-block;
   width: 6px;
   height: 6px;
+  margin-inline-end: 6px;
+  vertical-align: 0.5px;
   border: 1.2px solid var(--text-faint);
   border-radius: 50%;
 }

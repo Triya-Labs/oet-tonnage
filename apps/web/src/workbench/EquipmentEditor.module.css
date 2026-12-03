@@ -246,9 +246,13 @@
 }
 
 .readonlyValue {
-  display: flex;
-  align-items: center;
+  display: block;
   height: 28px;
+  line-height: 28px;
+  /* One line in every style; a long type name is cut, never wrapped over the cell below. */
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-size: var(--fs-15);
   font-weight: var(--fw-medium);
 }
@@ -357,6 +361,19 @@
   overflow-x: auto;
 }
 
+/* A row that scrolls fades out on the cut edge(s); the focused or selected tab is scrolled into view by the browser. */
+.tabs[data-more='end'] {
+  mask-image: linear-gradient(to right, #000 calc(100% - 36px), transparent);
+}
+
+.tabs[data-more='start'] {
+  mask-image: linear-gradient(to left, #000 calc(100% - 36px), transparent);
+}
+
+.tabs[data-more='both'] {
+  mask-image: linear-gradient(to right, transparent, #000 36px, #000 calc(100% - 36px), transparent);
+}
+
 .tab {
   display: flex;
   align-items: baseline;
@@ -390,9 +407,13 @@
 
 /* Workshop ticket: tabs are condensed capitals with a 3 px accent underline on the active one. */
 :global(:root[data-style='workshop']) .tab {
+  /* Ten tabs (exchangers) must fit the 1220 px column at 1920 px, so the caps are a size down and tracked less. */
+  padding: 0 var(--sp-8);
+  gap: 5px;
+  font-size: var(--fs-12);
   font-stretch: var(--label-stretch);
   font-weight: var(--label-weight);
-  letter-spacing: var(--label-tracking);
+  letter-spacing: 0.06em;
   text-transform: uppercase;
 }
 

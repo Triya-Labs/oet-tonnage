@@ -35,6 +35,7 @@
   --label-case: uppercase;
   --label-tracking: 0.05em;
   --label-weight: 600;
+  --label-char-w: 6.8px; /* advance of one label capital incl. tracking, for column minimum widths */
 
   /* Space, size, shape */
   --sp-4: 4px;
@@ -167,6 +168,7 @@
   --label-stretch: 100%;
   --label-tracking: 0.08em;
   --label-weight: 500;
+  --label-char-w: 8px;
   --radius-control: 8px;
   --radius-panel: 12px;
   --radius-frame: 12px;
@@ -294,6 +296,7 @@
   --label-stretch: 75%;
   --label-tracking: 0.09em;
   --label-weight: 700;
+  --label-char-w: 7.2px;
   --radius-control: 4px;
   --radius-panel: 6px;
   --radius-frame: 6px;
