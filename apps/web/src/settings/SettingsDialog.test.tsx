@@ -46,16 +46,27 @@ describe('SettingsDialog', () => {
     expect(useUiStore.getState().defaultUnitSystem).toBe('imperial');
   });
 
-  it('lists the three styles with Drafting sheet selected and sets the style', () => {
+  it('lists the four styles with a description each, Drafting sheet selected, and sets the style', () => {
     render(<SettingsDialog />);
-    const select = screen.getByLabelText('Style') as HTMLSelectElement;
-    expect(Array.from(select.options).map((o) => o.textContent)).toEqual([
+    const group = screen.getByRole('group', { name: 'Style' });
+    const radios = within(group).getAllByRole('radio') as HTMLInputElement[];
+    expect(radios.map((r) => r.labels?.[0]?.textContent)).toEqual([
       'Drafting sheet',
       'Instrument panel',
       'Workshop ticket',
+      'Professional',
     ]);
-    expect(select.value).toBe('drafting');
-    fireEvent.change(select, { target: { value: 'workshop' } });
+    // Each card says what the style looks like (ADR-0113); the sentence is the radio's description, not its name.
+    const professional = within(group).getByRole('radio', { name: 'Professional' });
+    const describedBy = (r: HTMLElement) => document.getElementById(r.getAttribute('aria-describedby') ?? '');
+    expect(describedBy(professional)?.textContent).toMatch(/blue and white.*Larger text/);
+    for (const r of radios) expect(describedBy(r)?.textContent?.length).toBeGreaterThan(20);
+    expect((within(group).getByRole('radio', { name: 'Drafting sheet' }) as HTMLInputElement).checked).toBe(
+      true,
+    );
+    fireEvent.click(professional);
+    expect(useUiStore.getState().style).toBe('professional');
+    fireEvent.click(within(group).getByRole('radio', { name: 'Workshop ticket' }));
     expect(useUiStore.getState().style).toBe('workshop');
   });
 

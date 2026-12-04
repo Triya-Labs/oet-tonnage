@@ -6,11 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
 // WCAG 2.x AA over every text/background pair of every filled token set in `tokens.css` (ADR-0100, ADR-0101).
-// The six sets are Drafting, Instrument and Workshop, each light and dark. Drafting is filled by M8 R1 and Workshop by
+// The eight sets are Drafting, Instrument, Workshop and Professional (ADR-0113), each light and dark. Drafting is filled by M8 R1 and Workshop by
 // M8 10; Instrument is an empty block until M8 9b. A block with any declaration is required to be complete and pass; an
 // empty block is listed as a todo, so 9b and 10 need no edit here: filling a block is what turns its checks on.
 
-type Style = 'drafting' | 'instrument' | 'workshop';
+type Style = 'drafting' | 'instrument' | 'workshop' | 'professional';
 const SETS: { style: Style; theme: 'light' | 'dark'; selector: string }[] = [
   { style: 'drafting', theme: 'light', selector: ":root[data-style='drafting'][data-theme='light']" },
   { style: 'drafting', theme: 'dark', selector: ":root[data-style='drafting'][data-theme='dark']" },
@@ -18,6 +18,8 @@ const SETS: { style: Style; theme: 'light' | 'dark'; selector: string }[] = [
   { style: 'instrument', theme: 'dark', selector: ":root[data-style='instrument'][data-theme='dark']" },
   { style: 'workshop', theme: 'light', selector: ":root[data-style='workshop'][data-theme='light']" },
   { style: 'workshop', theme: 'dark', selector: ":root[data-style='workshop'][data-theme='dark']" },
+  { style: 'professional', theme: 'light', selector: ":root[data-style='professional'][data-theme='light']" },
+  { style: 'professional', theme: 'dark', selector: ":root[data-style='professional'][data-theme='dark']" },
 ];
 const css = readFileSync(fileURLToPath(new URL('./tokens.css', import.meta.url)), 'utf8');
 
@@ -98,6 +100,19 @@ DISPLAY_PAIRS.push(
   ['--display-accent', '--display-accent-soft', 4.5],
 );
 
+// Professional (ADR-0113) is the accessibility skin: body and secondary text reach AAA (7:1) on every ground, the
+// faint text (units, captions) 6:1, and a control's outline (`--border-strong`) 3:1 against the sheet and page. Its
+// blue top bar re-maps text to `--bar-*` (style-professional.css); those pairs are AA on the bar and its states.
+const PROFESSIONAL_PAIRS: [string, string, number][] = [];
+for (const bg of ['--bg', '--surface', '--surface-sunken', '--surface-hover', '--accent-soft', '--zebra']) {
+  PROFESSIONAL_PAIRS.push(['--text', bg, 7], ['--text-muted', bg, 7], ['--text-faint', bg, 6]);
+}
+PROFESSIONAL_PAIRS.push(['--border-strong', '--surface', 3], ['--border-strong', '--bg', 3]);
+for (const fg of ['--bar-text', '--bar-muted', '--bar-warning', '--bar-error', '--bar-success']) {
+  for (const bg of ['--bar-bg', '--bar-hover', '--bar-sunken']) PROFESSIONAL_PAIRS.push([fg, bg, 4.5]);
+}
+PROFESSIONAL_PAIRS.push(['--bar-text', '--bar-bg', 7], ['--bar-bg', '--bar-text', 4.5]);
+
 describe('tokens.css contrast (WCAG AA)', () => {
   it('measures a known pair correctly', () => {
     // Black on white is exactly 21:1; #767676 on white is the classic 4.54:1 boundary.
@@ -116,6 +131,17 @@ describe('tokens.css contrast (WCAG AA)', () => {
       if (Object.keys(decl).length === 0) {
         it.todo(`${key}: token set not filled yet (M8 9b / 10); contrast is required once it is`);
         return;
+      }
+      if (set.style === 'professional') {
+        it.each(PROFESSIONAL_PAIRS)('professional %s on %s ≥ %s:1', (fg, bg, min) => {
+          expect(decl[fg], `${fg} defined`).toBeDefined();
+          expect(decl[bg], `${bg} defined`).toBeDefined();
+          const ratio = contrast(decl[fg]!, decl[bg]!);
+          expect(
+            ratio,
+            `${fg} ${decl[fg]} on ${bg} ${decl[bg]} = ${ratio.toFixed(2)}`,
+          ).toBeGreaterThanOrEqual(min);
+        });
       }
       if (decl['--display-bg'] !== undefined) {
         it.each(DISPLAY_PAIRS)('display %s on %s ≥ %s:1', (fg, bg, min) => {

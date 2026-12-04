@@ -61,6 +61,7 @@ describe('style preference (ADR-0100)', () => {
 
   it('resolves unknown values to Drafting sheet', () => {
     expect(resolveStyle('workshop')).toBe('workshop');
+    expect(resolveStyle('professional')).toBe('professional');
     expect(resolveStyle('neon')).toBe('drafting');
     expect(resolveStyle(undefined)).toBe('drafting');
   });
@@ -98,6 +99,11 @@ describe('style preference (ADR-0100)', () => {
     localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ state: { style: 'workshop' }, version: 1 }));
     await useUiStore.persist.rehydrate();
     expect(useUiStore.getState().style).toBe('workshop');
+
+    // ADR-0113: the fourth style is read back like the others (additive value, version stays 1).
+    localStorage.setItem(UI_STORAGE_KEY, JSON.stringify({ state: { style: 'professional' }, version: 1 }));
+    await useUiStore.persist.rehydrate();
+    expect(useUiStore.getState().style).toBe('professional');
   });
 });
 

@@ -9,6 +9,7 @@
 //    part editor; another style's faces load when that style is chosen; the generator and its fonts load when a
 //    report is made. Service workers are blocked so only the page's own requests are seen (the worker precaches
 //    everything in the background by design).
+import { chooseStyle } from './style-fixture';
 import { expect, test, type Page } from '@playwright/test';
 
 const BUDGET_MS = 100;
@@ -103,7 +104,7 @@ test('lazy-loading-fonts-per-style-and-reports-on-demand', async ({ page }) => {
 
   // Choosing Instrument panel fetches its faces then, and only then.
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('combobox', { name: 'Style' }).selectOption('instrument');
+  await chooseStyle(page, 'Instrument panel');
   await expect(page.locator('html')).toHaveAttribute('data-style', 'instrument');
   await expect.poll(() => fonts().some((p) => /\/geist-/.test(p))).toBe(true);
   expect(fonts().some((p) => /\/(archivo|source-serif-4|jetbrains-mono)-/.test(p))).toBe(false);

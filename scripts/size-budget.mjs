@@ -1,7 +1,7 @@
 // Performance budget, size half (docs/PRD.md §23, M8 P, ADR-0109). Reads the production build in apps/web/dist.
 //
 // The budgeted number is the first visit: every file the service worker precaches (the whole app, every dataset,
-// the report generator and its fonts, and all three styles' faces) plus the worker itself, gzipped. That is what
+// the report generator and its fonts, and all four styles' faces) plus the worker itself, gzipped. That is what
 // a browser downloads before Tonnage works offline, so it is the honest reading of "initial load under 2 MB
 // gzipped including datasets". The critical path (index.html, its scripts, preloads and stylesheets, and the
 // default Drafting faces) is printed as well, as are the groups loaded later.
@@ -52,6 +52,7 @@ const STYLE_FACES = {
   drafting: /^assets\/ibm-plex-/,
   instrument: /^assets\/geist-/,
   workshop: /^assets\/(archivo|source-serif-4|jetbrains-mono)-/,
+  professional: /^assets\/atkinson-hyperlegible-/,
 };
 const faces = Object.fromEntries(
   Object.entries(STYLE_FACES).map(([style, re]) => [style, firstVisit.filter((f) => re.test(f))]),
@@ -119,12 +120,13 @@ if (total > BUDGET) fail(`first visit ${kb(total)} gz is over the ${kb(BUDGET)} 
 
 const row = (label, files) =>
   console.log(`  ${label.padEnd(44)} ${kb(sum(files)).padStart(8)}  (${files.length} files)`);
-console.log(`size-budget: first visit, all three styles precached: ${kb(total)} gz of ${kb(BUDGET)}`);
+console.log(`size-budget: first visit, all four styles precached: ${kb(total)} gz of ${kb(BUDGET)}`);
 row('critical path (shell + Drafting faces)', criticalWithFaces);
 row('datasets and built-in parts (after paint)', datasets);
 row('report generator + PDF fonts (on demand)', reports);
 row('Instrument panel faces (when chosen)', faces.instrument);
 row('Workshop ticket faces (when chosen)', faces.workshop);
+row('Professional faces (when chosen)', faces.professional);
 row('other (part editor, icons, worker)', rest);
 if (failures.length) {
   for (const m of failures) console.log(`size-budget: FAIL ${m}`);

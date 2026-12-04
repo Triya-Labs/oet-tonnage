@@ -2,7 +2,7 @@
 // <html data-style> before first paint (no flash), also for stores saved before the style existed.
 import { expect, test } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { expectStyle, withStyle, STYLES } from './style-fixture';
+import { expectStyle, withStyle, STYLES, checkedStyle, chooseStyle } from './style-fixture';
 
 test('Drafting sheet is the default, also for a store saved before the style existed', async ({ page }) => {
   await page.addInitScript(() => {
@@ -18,19 +18,21 @@ test('Drafting sheet is the default, also for a store saved before the style exi
   await page.goto('/');
   await expectStyle(page, 'drafting');
   await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByRole('combobox', { name: 'Style' })).toHaveValue('drafting');
+  await expect(checkedStyle(page)).toHaveValue('drafting');
 });
 
 test('choosing a style in Settings applies it at once and survives a reload', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();
-  const select = page.getByRole('combobox', { name: 'Style' });
-  await expect(select.locator('option')).toHaveText([
-    'Drafting sheet',
-    'Instrument panel',
-    'Workshop ticket',
-  ]);
-  await select.selectOption('workshop');
+  const group = page.getByRole('group', { name: 'Style' });
+  await expect(group.getByRole('radio')).toHaveCount(4);
+  for (const name of ['Drafting sheet', 'Instrument panel', 'Workshop ticket', 'Professional'])
+    await expect(group.getByRole('radio', { name, exact: true })).toBeVisible();
+  // Each choice says what it looks like (ADR-0113): the sentence is the radio's accessible description.
+  await expect(group.getByRole('radio', { name: 'Professional' })).toHaveAccessibleDescription(
+    /Plain blue and white/,
+  );
+  await chooseStyle(page, 'Workshop ticket');
   await expectStyle(page, 'workshop');
   const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('tonnage.ui') ?? 'null'));
   expect(saved.state.style).toBe('workshop');
@@ -39,7 +41,7 @@ test('choosing a style in Settings applies it at once and survives a reload', as
   await page.reload();
   await expectStyle(page, 'workshop');
   await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByRole('combobox', { name: 'Style' })).toHaveValue('workshop');
+  await expect(checkedStyle(page)).toHaveValue('workshop');
 });
 
 for (const style of STYLES) {
@@ -79,10 +81,10 @@ test('the style does not make the app request anything from another origin', asy
   expect(foreign).toEqual([]);
 });
 
-test('Settings with the style select has no axe violations', async ({ page }) => {
+test('Settings with the style picker has no axe violations', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Settings' }).click();
-  await expect(page.getByRole('combobox', { name: 'Style' })).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Style' })).toBeVisible();
   const results = await new AxeBuilder({ page }).analyze();
   expect(results.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical')).toEqual([]);
 });

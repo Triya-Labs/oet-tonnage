@@ -1,4 +1,4 @@
-// M8 A (ADR-0108): one axe sweep over every route of the app, in all three styles and both themes. A "route" is a
+// M8 A (ADR-0108): one axe sweep over every route of the app, in every style (four since ADR-0113) and both themes. A "route" is a
 // screen state a user can reach: Home, every tab of every equipment type in the sample project, the tour card, the
 // menus and every dialog. The spec collects every violation and fails once, listing each (style, theme, route, rule,
 // nodes), so one run shows the whole backlog. WCAG 2.0/2.1 A and AA rules, zero tolerance (not only serious/critical).

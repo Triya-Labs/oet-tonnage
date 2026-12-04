@@ -13,7 +13,7 @@ Every PR must keep `pnpm check` green: typecheck, lint, unit tests, reference ca
 | UI unit | vitest + testing-library | `apps/web/src/**/*.test.ts(x)` | editable table behaviour, unit display, store, migrations glue |
 | E2E | Playwright (Chromium) | `apps/web/e2e/**` | quick-start → five weights; paste 300 nozzle rows; export → import round-trip → identical hash; PDF/XLSX produced; offline reload works; theme toggle |
 | Visual | Playwright screenshots | `apps/web/e2e/visual/**` | workbench at 1366×768 and 1920×1080, light and dark |
-| Performance | script + Playwright | `scripts/size-budget.mjs`, `e2e/perf.spec.ts` | first visit (everything precached: all three styles, datasets, reports) < 2 MB gz; nothing lazy on the critical path; interaction to live-panel update < 100 ms (200 ms on CI); faces per style and the report generator load on demand (ADR-0109) |
+| Performance | script + Playwright | `scripts/size-budget.mjs`, `e2e/perf.spec.ts` | first visit (everything precached: all four styles, datasets, reports) < 2 MB gz; nothing lazy on the critical path; interaction to live-panel update < 100 ms (200 ms on CI); faces per style and the report generator load on demand (ADR-0109) |
 
 ## 2. Reference cases
 

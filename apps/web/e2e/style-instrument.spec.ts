@@ -3,7 +3,7 @@
 // live panel a dark display in both themes with segmented gauges, and must pass axe in both themes.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
-import { expectStyle, withStyle, type Style } from './style-fixture';
+import { expectStyle, withStyle, type Style, chooseStyle } from './style-fixture';
 
 async function openSample(
   page: Page,
@@ -53,7 +53,7 @@ for (const size of [
     await openSample(page, 'drafting', 'light', size);
     const drafting = await boxes(page);
     await page.getByRole('button', { name: 'Settings' }).click();
-    await page.getByRole('combobox', { name: 'Style' }).selectOption('instrument');
+    await chooseStyle(page, 'Instrument panel');
     await expectStyle(page, 'instrument');
     await page.keyboard.press('Escape');
     await page.evaluate(() => document.fonts.ready);
