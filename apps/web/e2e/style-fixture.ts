@@ -1,9 +1,9 @@
-// Helpers for the visual style preference (ADR-0100, M8 9a). `withStyle` seeds the `tonnage.ui` store before the app
+// Helpers for the visual style preference (ADR-0100, M8 9a; Professional added by ADR-0113). `withStyle` seeds the `tonnage.ui` store before the app
 // loads, exactly as a returning user's saved preference would be, so the first paint already carries `data-style`.
-import { expect, type Page } from '@playwright/test';
+import { expect, type Locator, type Page } from '@playwright/test';
 
-export type Style = 'drafting' | 'instrument' | 'workshop';
-export const STYLES: readonly Style[] = ['drafting', 'instrument', 'workshop'];
+export type Style = 'drafting' | 'instrument' | 'workshop' | 'professional';
+export const STYLES: readonly Style[] = ['drafting', 'instrument', 'workshop', 'professional'];
 
 /** Call before `page.goto`: the next page loads in `style` (and `theme`, when given). Later reloads keep the app's own saved value. */
 export async function withStyle(page: Page, style: Style, theme?: 'light' | 'dark'): Promise<void> {
@@ -28,4 +28,14 @@ export async function withStyle(page: Page, style: Style, theme?: 'light' | 'dar
 
 export async function expectStyle(page: Page, style: Style): Promise<void> {
   await expect(page.locator('html')).toHaveAttribute('data-style', style);
+}
+
+/** Choose a style in Settings → Appearance (a radio card per style since ADR-0113). Settings must be open. */
+export async function chooseStyle(page: Page, name: string): Promise<void> {
+  await page.getByRole('group', { name: 'Style' }).getByRole('radio', { name, exact: true }).check();
+}
+
+/** The checked radio of the Style picker in Settings; its value is the style id. */
+export function checkedStyle(page: Page): Locator {
+  return page.getByRole('group', { name: 'Style' }).getByRole('radio', { checked: true });
 }

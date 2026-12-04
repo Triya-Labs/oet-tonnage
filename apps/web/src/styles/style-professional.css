@@ -1,0 +1,124 @@
+/* Professional skin (ADR-0113): the parts that tokens alone cannot carry. Keyed on `:root[data-style='professional']`
+   and on stable hooks (`data-ui`, `data-schedule`, ARIA roles), never on CSS-module class names. Colours come from
+   tokens.css (`--bar-*` and the ordinary tokens); this file adds none.
+
+   Signature: a blue top bar with white controls (the convention of business software), tabs as plain words with a
+   blue underline (no sheet numbers), and links that are always underlined. Nothing here animates. */
+
+/* ---- Top bar: blue, white text and controls ----
+   The ordinary tokens are re-mapped to `--bar-*` inside the bar, so every control in it (icon buttons, the project
+   name, the unit toggle, the save status, the menu buttons) turns white on blue without a per-control rule. The
+   menus open inside the bar's DOM, so they take the page's tokens back: `--page-*` hold the root's values (a custom
+   property inherits its computed value, so `var(--surface)` here is the theme's sheet, not the bar's). */
+
+:root[data-style='professional'] {
+  --page-bg: var(--bg);
+  --page-surface: var(--surface);
+  --page-surface-raised: var(--surface-raised);
+  --page-surface-sunken: var(--surface-sunken);
+  --page-surface-hover: var(--surface-hover);
+  --page-border: var(--border);
+  --page-border-strong: var(--border-strong);
+  --page-text: var(--text);
+  --page-text-muted: var(--text-muted);
+  --page-text-faint: var(--text-faint);
+  --page-accent: var(--accent);
+  --page-accent-strong: var(--accent-strong);
+  --page-accent-soft: var(--accent-soft);
+  --page-on-accent: var(--on-accent);
+  --page-focus-ring: var(--focus-ring);
+  --page-warning: var(--warning);
+  --page-error: var(--error);
+  --page-success: var(--success);
+}
+
+:root[data-style='professional'] [data-ui='topbar'] {
+  --bg: var(--bar-sunken);
+  --surface: var(--bar-bg);
+  --surface-raised: var(--bar-bg);
+  --surface-sunken: var(--bar-sunken);
+  --surface-hover: var(--bar-hover);
+  --border: var(--bar-border);
+  --border-strong: var(--bar-border);
+  --text: var(--bar-text);
+  --text-muted: var(--bar-text);
+  --text-faint: var(--bar-muted);
+  --accent: var(--bar-text);
+  --accent-strong: var(--bar-text);
+  --accent-soft: var(--bar-sunken);
+  --on-accent: var(--bar-bg);
+  --focus-ring: var(--bar-text);
+  --warning: var(--bar-warning);
+  --error: var(--bar-error);
+  --success: var(--bar-success);
+
+  background: var(--bar-bg);
+  border-bottom-color: var(--bar-sunken);
+  color: var(--text);
+}
+
+:root[data-style='professional'] [data-ui='topbar'] [role='menu'] {
+  --bg: var(--page-bg);
+  --surface: var(--page-surface);
+  --surface-raised: var(--page-surface-raised);
+  --surface-sunken: var(--page-surface-sunken);
+  --surface-hover: var(--page-surface-hover);
+  --border: var(--page-border);
+  --border-strong: var(--page-border-strong);
+  --text: var(--page-text);
+  --text-muted: var(--page-text-muted);
+  --text-faint: var(--page-text-faint);
+  --accent: var(--page-accent);
+  --accent-strong: var(--page-accent-strong);
+  --accent-soft: var(--page-accent-soft);
+  --on-accent: var(--page-on-accent);
+  --focus-ring: var(--page-focus-ring);
+  --warning: var(--page-warning);
+  --error: var(--page-error);
+  --success: var(--page-success);
+
+  color: var(--text);
+}
+
+/* The product name reads as a name, not a drawing caption. */
+:root[data-style='professional'] [data-ui='topbar'] img + span {
+  font-size: var(--fs-15);
+  letter-spacing: 0.01em;
+}
+
+:root[data-style='professional'] [data-ui='topbar'] nav a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* Figures line up in every column and readout: tabular figures for the whole page (the face has `tnum`). */
+:root[data-style='professional'] body {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---- Tabs: plain words, blue underline on the open one ---- */
+
+:root[data-style='professional'] [role='tablist'] [role='tab'] {
+  height: 44px;
+  line-height: 42px;
+  padding: 0 var(--sp-12);
+}
+
+/* The sheet number is drawing furniture; here a tab is its name only (the number stays in the tab's data). */
+:root[data-style='professional'] [role='tablist'] [role='tab']::before {
+  content: none;
+}
+
+:root[data-style='professional'] [role='tablist'] [role='tab'][aria-selected='true'] {
+  color: var(--accent-strong);
+  border-bottom-color: var(--accent);
+  border-bottom-width: var(--accent-tick);
+  font-weight: var(--fw-semibold);
+}
+
+/* ---- Text links in the page are always underlined (colour is never the only cue, WCAG 1.4.1) ---- */
+
+:root[data-style='professional'] a {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}

@@ -3,7 +3,7 @@
 // ticket), the Settings dialog and the New equipment dialog. Writes to screenshots/m8/10/ (the gallery path is
 // owned by item Q).
 import { expect, test } from '@playwright/test';
-import { withStyle, expectStyle } from './style-fixture';
+import { withStyle, expectStyle, checkedStyle } from './style-fixture';
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -42,7 +42,7 @@ for (const size of SIZES) {
       if (drawer) await page.getByRole('button', { name: 'Hide live panel' }).click();
 
       await page.getByRole('button', { name: 'Settings' }).click();
-      await expect(page.getByRole('combobox', { name: 'Style' })).toHaveValue('workshop');
+      await expect(checkedStyle(page)).toHaveValue('workshop');
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: shot('dialog-settings') });
     });

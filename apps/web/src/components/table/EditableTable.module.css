@@ -87,7 +87,7 @@
   margin-top: 1px;
   color: var(--text-faint);
   font-family: var(--font-mono);
-  font-size: 11px;
+  font-size: var(--fs-unit-line);
   font-weight: var(--fw-regular);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -150,7 +150,7 @@
 .td[data-kind='number'],
 .td[data-kind='computed'] {
   font-family: var(--font-mono);
-  font-size: 12.5px;
+  font-size: var(--fs-cell-figure);
 }
 
 /* Not applicable / not set: a faint dash, never blank. */

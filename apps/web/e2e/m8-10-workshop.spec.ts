@@ -3,7 +3,7 @@
 // active; the skin's signature details are drawn (serif totals, riveted nameplate, stamped maturity, perforated
 // ticket edge); and its motion stops under `prefers-reduced-motion`.
 import { expect, test, type Page } from '@playwright/test';
-import { withStyle, expectStyle } from './style-fixture';
+import { withStyle, expectStyle, chooseStyle } from './style-fixture';
 
 async function openSample(page: Page) {
   await page.setViewportSize({ width: 1920, height: 1080 });
@@ -50,7 +50,7 @@ test('workshop-switch-moves-nothing-and-loads-its-fonts-only-when-active', async
 
   // Switch in Settings, as a person would.
   await page.getByRole('button', { name: 'Settings' }).click();
-  await page.getByRole('combobox', { name: 'Style' }).selectOption('workshop');
+  await chooseStyle(page, 'Workshop ticket');
   await expectStyle(page, 'workshop');
   await page.keyboard.press('Escape');
   await page.mouse.move(0, 0);

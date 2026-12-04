@@ -193,7 +193,7 @@
 
 .fieldLabel {
   display: block;
-  font-size: 9.5px;
+  font-size: var(--fs-field-label);
   line-height: 1.2;
 }
 

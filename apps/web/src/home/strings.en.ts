@@ -45,8 +45,17 @@ export const homeStrings = {
   'settings.style.drafting': 'Drafting sheet',
   'settings.style.instrument': 'Instrument panel',
   'settings.style.workshop': 'Workshop ticket',
+  'settings.style.professional': 'Professional',
+  'settings.styleDesc.drafting':
+    'Ink on paper, like an engineering drawing and datasheet. Compact, with numbered tabs. The default.',
+  'settings.styleDesc.instrument':
+    'Raised panels around a dark readout, like a control-room instrument. Rounded and soft.',
+  'settings.styleDesc.workshop':
+    'Warm paper, a nameplate and a weighbridge ticket, with a safety-orange accent.',
+  'settings.styleDesc.professional':
+    'Plain blue and white, like everyday office software. Larger text, extra-high contrast and almost no movement. The easiest to read.',
   'settings.styleHint':
-    'Changes the look of the whole app. Layout, keyboard use and numbers stay the same, and reports always use the Drafting sheet look.',
+    'Changes the look of the whole app. Your projects, numbers and keyboard use stay the same, and reports always use the Drafting sheet look.',
   'settings.theme': 'Theme',
   'settings.theme.light': 'Light',
   'settings.theme.dark': 'Dark',

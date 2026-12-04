@@ -172,7 +172,7 @@
   background: transparent;
   color: var(--text-faint);
   font-family: var(--font-mono);
-  font-size: 11.5px;
+  font-size: var(--fs-toggle);
   font-weight: var(--fw-medium);
   cursor: pointer;
   transition:

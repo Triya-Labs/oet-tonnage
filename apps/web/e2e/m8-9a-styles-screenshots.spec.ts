@@ -3,7 +3,7 @@
 // token sets, those two look like Drafting sheet; the spec is the harness they reuse. Writes to
 // screenshots/m8/9a/ (the M8 gallery path is owned by item Q).
 import { expect, test } from '@playwright/test';
-import { withStyle, expectStyle, STYLES } from './style-fixture';
+import { withStyle, expectStyle, STYLES, checkedStyle } from './style-fixture';
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -55,7 +55,7 @@ for (const style of STYLES) {
         if (drawer) await page.getByRole('button', { name: 'Hide live panel' }).click();
 
         await page.getByRole('button', { name: 'Settings' }).click();
-        await expect(page.getByRole('combobox', { name: 'Style' })).toHaveValue(style);
+        await expect(checkedStyle(page)).toHaveValue(style);
         await page.evaluate(() => document.fonts.ready);
         await page.screenshot({ path: shot('dialog-settings') });
       });

@@ -7,9 +7,12 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 export type DefaultUnitSystem = 'metric' | 'imperial';
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
-/** Visual style (ADR-0100): one layout, three skins. Drafting sheet is the default. */
-export type StylePreference = 'drafting' | 'instrument' | 'workshop';
-export const STYLES: readonly StylePreference[] = ['drafting', 'instrument', 'workshop'];
+/**
+ * Visual style (ADR-0100, ADR-0113): one layout, four skins. Drafting sheet is the default; Professional is the plain,
+ * high-contrast blue-and-white skin with larger type for readers who find the drafting look hard to read.
+ */
+export type StylePreference = 'drafting' | 'instrument' | 'workshop' | 'professional';
+export const STYLES: readonly StylePreference[] = ['drafting', 'instrument', 'workshop', 'professional'];
 export const DEFAULT_STYLE: StylePreference = 'drafting';
 
 /** Anything that is not a known style (an old or hand-edited store) reads as the default. */

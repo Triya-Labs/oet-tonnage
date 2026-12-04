@@ -10,7 +10,7 @@ First stable release. The whole roadmap (`docs/ROADMAP.md`, M0 to M8) is behind 
 - **Equipment:** pressure vessels (vertical, horizontal, columns with compartments and a ring girder), shell-and-tube exchangers (TEMA stack, tube layout, kettle reboilers, hairpins), atmospheric tanks (API 650 style courses, roofs, structure, access), spheres, silos, jacketed reactors and custom lump-weight equipment (M3, M5, M6, M7).
 - **Datasets:** vendored from `oet-datasets`, every transcribed row carrying its source value and an honest `verifiedBy` (M2, M5 to M8).
 - **Outputs:** PDF, workbook, CSV, BOM and material take-off, cost pages when a rate card is present, `.tonnage.zip` packages with revision snapshots and a compare view (M3, M7).
-- **Interface:** Drafting sheet (default), Instrument panel and Workshop ticket styles in light and dark; full sample project; offline in-app Help; keyboard-complete tables and dialogs; WCAG AA contrast and an axe sweep over every route (M8).
-- **Budgets:** first visit under 2 MB gzipped with all three styles precached; edit to live-panel update under 100 ms (ADR-0109).
+- **Interface:** Drafting sheet (default), Instrument panel, Workshop ticket and Professional (plain blue and white, larger type, AAA text contrast) styles in light and dark; full sample project; offline in-app Help; keyboard-complete tables and dialogs; WCAG AA contrast and an axe sweep over every route (M8).
+- **Budgets:** first visit under 2 MB gzipped with all four styles precached; edit to live-panel update under 100 ms (ADR-0109).
 
 Known limits and open reviews are listed in the release notes. Deployment to `tonnage.openengtools.com` is a maintainer step (`docs/RELEASE.md`).

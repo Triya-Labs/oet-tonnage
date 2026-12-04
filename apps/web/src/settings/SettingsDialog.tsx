@@ -17,7 +17,6 @@ import {
   useUiStore,
   STYLES,
   type DefaultUnitSystem,
-  type StylePreference,
   type ThemePreference,
 } from '../store/ui';
 import { RESET_LIBRARY_PHRASE, WIPE_PHRASE, confirmationMatches } from './danger';
@@ -41,17 +40,28 @@ function Appearance() {
       <h3 id="settings-appearance" className={styles.heading}>
         {t('settings.appearance')}
       </h3>
+      <fieldset className={styles.styles}>
+        <legend className={dialog.legend}>{t('settings.style')}</legend>
+        <div className={styles.styleGrid}>
+          {STYLES.map((v) => (
+            <div key={v} className={styles.styleOption} data-style-option={v}>
+              <input
+                type="radio"
+                id={`${styleId}-${v}`}
+                name={styleId}
+                value={v}
+                checked={style === v}
+                onChange={() => setStyle(v)}
+                aria-describedby={`${styleId}-${v}-desc`}
+              />
+              <label htmlFor={`${styleId}-${v}`}>{t(`settings.style.${v}`)}</label>
+              <p id={`${styleId}-${v}-desc`}>{t(`settings.styleDesc.${v}`)}</p>
+            </div>
+          ))}
+        </div>
+        <p className={dialog.hint}>{t('settings.styleHint')}</p>
+      </fieldset>
       <div className={dialog.row}>
-        <label className={dialog.field} htmlFor={styleId}>
-          {t('settings.style')}
-          <select id={styleId} value={style} onChange={(e) => setStyle(e.target.value as StylePreference)}>
-            {STYLES.map((v) => (
-              <option key={v} value={v}>
-                {t(`settings.style.${v}`)}
-              </option>
-            ))}
-          </select>
-        </label>
         <label className={dialog.field} htmlFor={themeId}>
           {t('settings.theme')}
           <select id={themeId} value={theme} onChange={(e) => setTheme(e.target.value as ThemePreference)}>
@@ -73,7 +83,6 @@ function Appearance() {
           </select>
         </label>
       </div>
-      <p className={dialog.hint}>{t('settings.styleHint')}</p>
       <p className={dialog.hint}>{t('settings.unitsHint')}</p>
     </section>
   );

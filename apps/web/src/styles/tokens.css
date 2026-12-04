@@ -3,8 +3,8 @@
 
    Structure. Style-independent tokens live in the first `:root` block. Each style has one block per theme,
    selected by `:root[data-style='…'][data-theme='…']`; Drafting sheet is the default style, so its blocks also match
-   when `data-style` is absent. The Instrument panel block is empty until its skin lands (M8 item 9b); the Workshop ticket blocks are filled
-   (M8 item 10), each skin only filling its own blocks.
+   when `data-style` is absent. Instrument panel (M8 9b), Workshop ticket (M8 10) and Professional (ADR-0113) each
+   fill only their own blocks.
    Contrast (WCAG AA) of every text/background pair of every filled block is checked by `tokens.test.ts`.
 
    Drafting sheet: light is "paper", dark is "blueprint", designed rather than inverted. One accent, used only for
@@ -20,6 +20,12 @@
   --fs-15: 15px;
   --fs-19: 19px;
   --fs-22: 22px;
+  /* Small fixed sizes of single components, as tokens so a style can enlarge them: figures in table cells, the
+     unit line under a column head, the title-block field names, the top bar's unit toggle. */
+  --fs-cell-figure: 12.5px;
+  --fs-unit-line: 11px;
+  --fs-field-label: 9.5px;
+  --fs-toggle: 11.5px;
   /* The live-panel totals: a style may set them in another face and size (Workshop ticket: serif). */
   --font-figure: var(--font-mono);
   --fs-total: var(--fs-22);
@@ -371,10 +377,160 @@
   --scrim: rgb(8 6 4 / 0.62);
 }
 
+/* ---- Professional (ADR-0113) ----
+   The plain, high-contrast skin for readers who find the drawing vocabulary hard to read: white sheets on a light
+   blue-grey page (navy and slate by night), one business blue, a blue top bar, sentence-case labels at full width,
+   larger type and taller rows, 3 px focus rings and almost no motion. Text and secondary text reach WCAG AAA (7:1) on
+   every ground, all other pairs AA; `tokens.test.ts` checks both. Atkinson Hyperlegible Next for text and numbers
+   (fonts-professional.css), tabular figures everywhere. Same components, DOM and keyboard model as every style;
+   the top bar and a few rules are dressed in `style-professional.css`. Unlike the other skins this one changes box
+   sizes on purpose (type, rows, panes), through tokens only. */
+
+:root[data-style='professional'] {
+  --font-sans:
+    'Atkinson Hyperlegible Next Variable', 'IBM Plex Sans Variable', system-ui, -apple-system, 'Segoe UI',
+    Roboto, sans-serif;
+  /* Numbers, tags and units in the same face, with tabular figures (set for the whole page in
+     style-professional.css) so columns still line up; its zero is slashed, so 0 and O never mix. */
+  --font-mono: 'Atkinson Hyperlegible Next Variable', 'IBM Plex Sans Variable', system-ui, sans-serif;
+  /* About 15 % larger than Drafting sheet: 15 px body text, 13 px labels and secondary text. */
+  --fs-label: 13px;
+  --fs-12: 13px;
+  --fs-13: 15px;
+  --fs-15: 17px;
+  --fs-19: 21px;
+  --fs-22: 25px;
+  --fs-cell-figure: 15px;
+  --fs-unit-line: 12px;
+  --fs-field-label: 12px;
+  --fs-toggle: 13px;
+  --fs-total: 25px;
+  --fw-total: var(--fw-semibold);
+  --lh-normal: 1.5;
+  /* Labels are words, not drawing captions: sentence case at full width, no tracking. */
+  --label-stretch: 100%;
+  --label-case: none;
+  --label-tracking: 0;
+  --label-weight: 600;
+  --label-char-w: 8.4px;
+  --radius-control: 4px;
+  --radius-panel: 6px;
+  --radius-frame: 6px;
+  --rule-head: 1px;
+  --rule-schedule: 1px;
+  --rule-frame: 1px;
+  --focus-outline: 3px;
+  --row-dense: 34px;
+  --row-default: 38px;
+  --row-comfortable: 42px;
+  --topbar-h: 56px;
+  --tree-w: 264px;
+  --live-w: 340px;
+  --icon-sm: 20px;
+  --icon-md: 22px;
+  --icon-stroke: 2;
+  /* Minimal motion: no draw-in and no ticking numbers; the change wash and the delta stay because they say what
+     changed. Hover and focus still ease over 120 ms. */
+  --dur-tick: 0ms;
+  --dur-draw: 0ms;
+  --draw-stagger: 0ms;
+}
+
+:root[data-style='professional'][data-theme='light'] {
+  color-scheme: light;
+  --bg: #eef2f7;
+  --surface: #ffffff;
+  --surface-raised: #ffffff;
+  --surface-sunken: #f4f7fb;
+  --surface-hover: #e6eef8;
+  --zebra: #f7f9fc;
+  --border: #c9d3df;
+  --border-strong: #708196;
+  --grid: #e3e9f1;
+  --grid-major: #d0dae6;
+  --text: #0f1b2d;
+  --text-muted: #2c3a4e;
+  --text-faint: #435369;
+  --accent: #0b5cad;
+  --accent-strong: #08427f;
+  --accent-soft: #dfeafa;
+  --on-accent: #ffffff;
+  --focus-ring: #0b5cad;
+  --warning: #8a4b00;
+  --error: #b3261e;
+  --success: #1e6b34;
+  --maturity-datasheet: #435369;
+  --maturity-preliminary: #0b5cad;
+  --maturity-detailed: #0b6466;
+  --maturity-vendor: #6236a3;
+  --sk-line: #0f1b2d;
+  --sk-fill: #eaf1fb;
+  --shadow-popover: 0 8px 24px rgb(15 27 45 / 0.16), 0 1px 3px rgb(15 27 45 / 0.12);
+  --scrim: rgb(15 27 45 / 0.4);
+  /* Professional-only (read by style-professional.css): the blue top bar. */
+  --bar-bg: #0b4f9c;
+  --bar-sunken: #083a73;
+  --bar-hover: #0a4384;
+  --bar-border: #6f9ad0;
+  --bar-text: #ffffff;
+  --bar-muted: #d6e4f5;
+  --bar-warning: #ffd27a;
+  --bar-error: #ffc2bb;
+  --bar-success: #b8f0c6;
+}
+
+:root[data-style='professional'][data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1722;
+  --surface: #172231;
+  --surface-raised: #1b2738;
+  --surface-sunken: #131c29;
+  --surface-hover: #1f2d40;
+  --zebra: #1a2636;
+  --border: #2b3a4f;
+  --border-strong: #5b6f8a;
+  --grid: #1d2a3b;
+  --grid-major: #26364b;
+  --text: #f3f6fa;
+  --text-muted: #d3dbe6;
+  --text-faint: #adbacb;
+  --accent: #7ab8ff;
+  --accent-strong: #a9d0ff;
+  --accent-soft: #1c3557;
+  --on-accent: #0a1a2e;
+  --focus-ring: #7ab8ff;
+  --warning: #f5c06b;
+  --error: #ff9b91;
+  --success: #86d99c;
+  --maturity-datasheet: #adbacb;
+  --maturity-preliminary: #7ab8ff;
+  --maturity-detailed: #6fd6c8;
+  --maturity-vendor: #c9b0f7;
+  --sk-line: #e1e9f3;
+  --sk-fill: #1c2c42;
+  --shadow-popover: 0 8px 24px rgb(0 0 0 / 0.6), 0 1px 3px rgb(0 0 0 / 0.5);
+  --scrim: rgb(4 8 14 / 0.65);
+  /* Professional-only (read by style-professional.css): the top bar, navy at night. */
+  --bar-bg: #14365f;
+  --bar-sunken: #0f2a4b;
+  --bar-hover: #1c4677;
+  --bar-border: #4f73a3;
+  --bar-text: #ffffff;
+  --bar-muted: #d6e4f5;
+  --bar-warning: #ffd27a;
+  --bar-error: #ffc2bb;
+  --bar-success: #b8f0c6;
+}
+
 @media (min-width: 1920px) {
   :root {
     --tree-w: 280px;
     --live-w: 400px;
+  }
+
+  :root[data-style='professional'] {
+    --tree-w: 300px;
+    --live-w: 420px;
   }
 }
 
