@@ -60,6 +60,11 @@ async function openSample(page: Page) {
 // A wrong selector fails in seconds instead of running out the whole test.
 test.use({ actionTimeout: 10_000 });
 
+// Each sweep takes about 3 min and starts from its own `page.goto('/')` with its own style and theme, so the sweeps are
+// independent. Run them in parallel across workers: serially in one worker the eight sweeps (four styles × two themes)
+// took about 27 min and pushed CI's check job past its 30-min cap (#208).
+test.describe.configure({ mode: 'parallel' });
+
 for (const style of STYLES) {
   for (const theme of ['light', 'dark'] as const) {
     test(`axe-every-route-${style}-${theme}`, async ({ page }) => {
