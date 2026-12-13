@@ -1,17 +1,29 @@
 name: Deploy
 
-# Deploys apps/web to tonnage.openengtools.com on version tags.
-# Hosting target is Cloudflare Pages (project `tonnage`). Set CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID in the
-# repo to enable the deploy step; until then this workflow only builds and uploads the artifact.
+# Production: deploys apps/web to tonnage.openengtools.com (Cloudflare Pages project `tonnage`) when a version
+# tag `v*` is pushed, for example by publishing a GitHub release with a new tag (docs/RELEASE.md, ADR-0044,
+# ADR-0114). Running it by hand on a tag redeploys that tag; running it by hand on a branch is a build-only dry run.
+# Without the CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID repository secrets it only builds and uploads the artifact.
 
 on:
   push:
     tags: ['v*']
   workflow_dispatch:
 
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
 jobs:
   build-and-deploy:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment:
+      name: production
+      url: https://tonnage.openengtools.com
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -22,22 +34,29 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Install Playwright browsers
+        run: pnpm exec playwright install --with-deps chromium
+      # The full gate (typecheck, lint, unit, reference cases, build, size, e2e); it also builds apps/web/dist.
       - run: pnpm check
-      - run: pnpm build
       - uses: actions/upload-artifact@v4
         with:
           name: tonnage-web-${{ github.ref_name }}
           path: apps/web/dist
-      # Deploys only when the Cloudflare secrets are configured; otherwise this is a build-only run (ADR-0044).
       - id: cf
         env:
           TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
-          if [ -n "$TOKEN" ] && [ -n "$ACCOUNT" ]; then echo "enabled=true" >> "$GITHUB_OUTPUT"; else echo "::notice::Cloudflare secrets not set; skipping deploy"; fi
-      - if: steps.cf.outputs.enabled == 'true'
-        uses: cloudflare/wrangler-action@v3
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy apps/web/dist --project-name=tonnage --branch=main
+          if [[ "$GITHUB_REF" != refs/tags/v* ]]; then
+            echo "::notice::Not a v* tag ($GITHUB_REF): build-only dry run, nothing deployed."
+          elif [ -z "$TOKEN" ] || [ -z "$ACCOUNT" ]; then
+            echo "::notice::Cloudflare secrets not set; build-only run, nothing deployed."
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Deploy to Cloudflare Pages (tonnage)
+        if: steps.cf.outputs.enabled == 'true'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: scripts/deploy-pages.sh tonnage apps/web/dist
