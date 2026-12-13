@@ -15,39 +15,43 @@ Tonnage is one product with one version. `package.json` at the root, `apps/web` 
 
 ## 2. Tag (maintainer)
 
-From an up-to-date `main` with a green CI run:
+From a `main` with a green CI run, either:
 
-```
-git fetch origin && git switch main && git pull --ff-only
-pnpm install --frozen-lockfile
-pnpm release:check
-git tag -a v1.0.0 -m "Tonnage 1.0.0"
-git push origin v1.0.0
-gh release create v1.0.0 --title "Tonnage 1.0.0" --notes-file docs/release-notes/1.0.0.md
-```
+- **GitHub web UI:** Releases → Draft a new release → Choose a tag → type `v1.0.0` → "Create new tag: v1.0.0 on publish", target `main` → title `Tonnage 1.0.0`, paste `docs/release-notes/1.0.0.md` → Publish release. Publishing creates the tag, which starts the Deploy workflow.
+- **Command line:**
 
-Pushing the tag starts `.github/workflows/deploy.yml`: it runs `pnpm check`, builds `apps/web`, uploads `dist` as the artifact `tonnage-web-v1.0.0`, and deploys to Cloudflare Pages only if the two secrets below exist. Never rewrite or move a tag that has been pushed; fix forward with a patch release.
+  ```
+  git fetch origin && git switch main && git pull --ff-only
+  pnpm install --frozen-lockfile
+  pnpm release:check
+  git tag -a v1.0.0 -m "Tonnage 1.0.0"
+  git push origin v1.0.0
+  gh release create v1.0.0 --title "Tonnage 1.0.0" --notes-file docs/release-notes/1.0.0.md
+  ```
 
-## 3. Deploy checklist (maintainer, once)
+A `v*` tag starts `.github/workflows/deploy.yml`: it runs `pnpm check`, uploads `dist` as the artifact `tonnage-web-v1.0.0`, and deploys it to the Cloudflare Pages project `tonnage` (tonnage.openengtools.com) if the two secrets below exist. Never rewrite or move a tag that has been pushed; fix forward with a patch release.
 
-The code is merged (ADR-0044); the account side is not.
+## 3. Deploy setup (maintainer, once)
 
-1. **Cloudflare Pages project** named `tonnage` (direct upload; the workflow deploys with wrangler, so no Git integration is needed).
-2. **Secrets** in the GitHub repository (Settings → Secrets and variables → Actions): `CLOUDFLARE_API_TOKEN` (Pages: Edit on that account) and `CLOUDFLARE_ACCOUNT_ID`.
-3. **Custom domain** `tonnage.openengtools.com` on the Pages project, with the DNS record in the `openengtools.com` zone.
-4. Push the tag (§2), or run the Deploy workflow by hand (`workflow_dispatch`) for a dry run: without secrets it is a build-only run.
-5. **Smoke test** on the live URL, in a fresh browser profile:
+Two Pages projects (ADR-0114): `tonnage-staging` gets every `main` commit that passed CI (`.github/workflows/deploy-staging.yml`, `noindex`), `tonnage` gets `v*` tags. `scripts/deploy-pages.sh` creates either project on its first deploy, so nothing is created by hand in Pages.
+
+1. **`openengtools.com` on Cloudflare** (Websites → Add a domain; nameservers changed at the registrar) so Pages can create the DNS records.
+2. **API token**: dashboard search (Ctrl/Cmd+K) "API tokens", or My Profile → API Tokens → Create token → start from scratch (custom token); one permission, Account → Cloudflare Pages → Edit, limited to this account. Copy it at once (it is shown only once). **Account ID**: Ctrl/Cmd+K → "Copy account ID", or Workers & Pages → Account details.
+3. **Repository secrets** (Settings → Secrets and variables → Actions → New repository secret): `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
+4. **First staging deploy**: Actions → Deploy staging → Run workflow (branch `main`). The run creates `tonnage-staging` and deploys it to `tonnage-staging.pages.dev` (Cloudflare may add a suffix if the name is taken).
+5. **Custom domains**: Workers & Pages → `tonnage-staging` → Custom domains → Set up a custom domain → `tonnage-staging.openengtools.com` → Activate domain. After the first release (§2) do the same on `tonnage` with `tonnage.openengtools.com`. Do not add the CNAME by hand first; Pages adds it.
+6. **Smoke test** on the live URL, in a fresh browser profile:
    - Home loads and Help opens.
-   - Response headers match `dist/_headers`: CSP, `frame-ancestors 'none'`, `nosniff`, `no-cache` on `sw.js`, `index.html` and the manifest, immutable caching on hashed assets.
+   - Response headers match `dist/_headers`: CSP, `frame-ancestors 'none'`, `nosniff`, `no-cache` on `sw.js`, `index.html` and the manifest, immutable caching on hashed assets (staging also sends `X-Robots-Tag: noindex`).
    - Open the sample project, edit a value, download a PDF and a workbook; the PDF footer reads `Tonnage 1.0.0`.
    - Wait for "Tonnage is ready to work offline.", go offline, reload: the app, the sample and a PDF still work.
    - The network panel shows only requests to the site's own origin.
    - Install the PWA from the browser; deploy a second build later and confirm the reload banner appears and never reloads mid-edit.
-6. **After the first deploy:** update the README status line and the link in "Quick start" if the address differs, announce, and close the release milestone.
+7. **After the first deploy:** update the README status line and the link in "Quick start" if the address differs, announce, and close the release milestone.
 
 ## 4. Roll back
 
-Cloudflare Pages keeps earlier deployments: promote the previous one in the dashboard. Service workers update on the next visit, and the app shows the reload banner. Then prepare a patch release (§1); do not delete the tag.
+Cloudflare Pages keeps earlier deployments: Workers & Pages → `tonnage` → Deployments → ⋯ on the previous production deployment → Rollback to this deployment. Or Actions → Deploy → Run workflow → "Use workflow from" → Tags → the previous tag, which rebuilds and redeploys it. Service workers update on the next visit, and the app shows the reload banner. Then prepare a patch release (§1); do not delete the tag.
 
 ## 5. Not part of a release
 
