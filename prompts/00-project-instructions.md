@@ -30,7 +30,7 @@ The product is fully specified. Read, in order, before any work: `CLAUDE.md`, `d
 
 ## Models and usage
 
-- Default thread model: Opus, high effort for `packages/core` kernel/model/builder work and dataset extraction; Sonnet, medium effort for UI polish, docs, triage, nightly review. Say "use a smaller model" when you dispatch those.
+- Default thread model: Opus, high effort for `packages/core` kernel/model/builder work and dataset extraction; Sonnet, medium effort for UI polish, docs, triage, weekly review. Say "use a smaller model" when you dispatch those.
 - After a PR merges, ask the thread to stop watching it. Resolve threads whose milestone is done.
 
 ## Datasets
