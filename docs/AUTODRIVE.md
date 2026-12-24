@@ -9,7 +9,7 @@ How Tonnage is developed with a Claude Code **project** (claude.ai/code → Proj
 | Coordinator | Claude in the project conversation | Turns `docs/ROADMAP.md` into threads, one line item each; tracks state; posts a weekly digest; never writes code itself |
 | Worker thread | A cloud session | One roadmap item → branch → tests + code + docs → PR → watches CI → auto-merge |
 | Integrator | A scheduled thread (weekly) | Rebases/merges stragglers, runs the full reference suite on `main`, files issues for regressions, updates `ROADMAP.md` status |
-| Reviewer | A scheduled thread (nightly) | Reviews merged PRs since last run against PRD principles; opens `fix/` threads for violations; never reverts |
+| Reviewer | A scheduled thread (weekly) | Reviews merged PRs since last run against PRD principles; opens `fix/` threads for violations; never reverts |
 | Maintainer | Shubham | Answers `needs-human` items, verifies dataset spot-checks, reads the weekly digest, steers scope |
 
 ## 2. Thread lifecycle (worker)
@@ -53,7 +53,7 @@ How Tonnage is developed with a Claude Code **project** (claude.ai/code → Proj
 
 | Task | Schedule | Prompt | Output |
 | --- | --- | --- | --- |
-| Nightly review | daily 03:00 Asia/Kolkata | `prompts/04-nightly-review.md` | review comments / `fix:` threads; nothing posted if clean |
+| Weekly review | Sunday 03:00 Asia/Kolkata | `prompts/04-weekly-review.md` | review comments / `fix:` threads; nothing posted if clean |
 | Weekly integrate + digest | Sunday 20:00 Asia/Kolkata | `prompts/05-weekly-integrator.md` | `main` health report, ROADMAP status table updated, digest message to the maintainer with ≤5 decisions needed |
 | Triage new issues | on issue opened (GitHub trigger) | `prompts/06-issue-triage.md` | labels, dedupe, convert to thread if `autodrive:ready` |
 
@@ -66,6 +66,6 @@ How Tonnage is developed with a Claude Code **project** (claude.ai/code → Proj
 
 ## 9. Usage control
 
-- Thread model/effort per `Project settings → General`: Opus/high for kernel and data model threads (M1), Sonnet/medium for UI polish, docs, triage and the nightly review. The coordinator chooses per task ("use a smaller model for this") following `prompts/00-project-instructions.md`.
+- Thread model/effort per `Project settings → General`: Opus/high for kernel and data model threads (M1), Sonnet/medium for UI polish, docs, triage and the weekly review. The coordinator chooses per task ("use a smaller model for this") following `prompts/00-project-instructions.md`.
 - Idle threads stop watching PRs after merge (the coordinator asks them to). Archived milestones' threads are resolved.
 - If usage limits hit, threads wait and resume; the weekly digest reports how much of the window was used.

@@ -64,7 +64,7 @@ for l in "type:feature" "type:bug" "type:dataset" "type:validation-case" "autodr
 
 ## 5. Kick off
 
-Paste `prompts/01-kickoff.md` as your first message. Claude will start the M0 bootstrap thread, then M1 threads as M0 merges, plus the `pipe.b36` dataset thread, and will set up the three scheduled tasks (nightly review, weekly integrator, issue triage). Leave the tab; cloud threads keep running after you close your laptop.
+Paste `prompts/01-kickoff.md` as your first message. Claude will start the M0 bootstrap thread, then M1 threads as M0 merges, plus the `pipe.b36` dataset thread, and will set up the three scheduled tasks (weekly review, weekly integrator, issue triage). Leave the tab; cloud threads keep running after you close your laptop.
 
 After the M0 PR merges (first CI run), go back to GitHub branch protection and add the `check` and `datasets-provenance` status checks as required.
 
