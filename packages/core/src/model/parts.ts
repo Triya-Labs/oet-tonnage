@@ -87,6 +87,11 @@ export const PartInstanceSchema = z.object({
   elementId: IdSchema.optional(),
   /** mm from the bottom tangent line (vertical) or left tangent line (horizontal). */
   elevation: FiniteSchema.optional(),
+  /**
+   * Material of the whole instance (a spec id), for its primitives without one of their own; a primitive of another
+   * product form gets the matching spec (KERNEL §14.6). Omitted → the equipment's form-defaults.
+   */
+  materialSpecId: RefSchema.optional(),
 });
 export type PartInstance = z.infer<typeof PartInstanceSchema>;
 

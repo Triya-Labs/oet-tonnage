@@ -329,6 +329,7 @@ describe('unknown refs and broken defaults never throw', () => {
     expect([...MATERIAL_DIAGNOSTIC_CODES].sort()).toEqual(
       [
         'material.ambiguous',
+        'material.default-differs',
         'material.dataset-row-invalid',
         'material.default-unknown',
         'material.density-missing',

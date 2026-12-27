@@ -29,4 +29,5 @@ export {
   type MaterialResolution,
   type ResolvedMaterial,
 } from './resolve';
+export { MAIN_MATERIAL_FORMS, mainMaterialDefaults, matchingSpec } from './matching';
 export { MATERIALS_DATASET, materialCatalogFromDataset } from './dataset';

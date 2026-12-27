@@ -1430,3 +1430,35 @@ Decision (KERNEL §16.15):
 Rejected: one shared vessel diameter field (breaks stepped columns and exchangers, needs a migration); following inside `evaluateEquipment` (an issued or imported document would silently change); an error instead of a warning (the weight is still right for the sizes typed).
 
 Consequences: no persisted shape change, no migration, no change to any weight of an existing document. Old projects with a mismatch now show the warning.
+
+## ADR-0117 — One material choice sets flanges, pipe and bolting; skirt and supports stay carbon steel (M9 step 1b, schema v3) (2026-12-28, accepted)
+
+Context: choosing SA-240 316/316L in the quick start changed the plate only. Flanges stayed SA-105, pipe SA-106 Gr.B and studs B7, and the skirt and base ring became 316L. The weight error is small (8000 against 7850 kg/m³), the material take-off and cost error is not.
+
+Decision (KERNEL §14.6):
+
+- **The plate is the main material.** Quick starts and the plate row of Settings fill forging, pipe, fitting and bolting with the matching spec of the same family, as ordinary equipment overrides the user can change. A form the user set differently is kept when the plate changes.
+- **Matching is by family, then name or grade number, from the materials dataset.** No pair is guessed: a form without a clear match keeps the project's default and evaluation warns (`material.default-differs`).
+- **Skirt and supports are carbon steel** when the vessel is not: the skirt through its element material, supports through the new `PartInstance.materialSpecId`, shown as a Material column.
+- **Stainless bolting** follows the family (B8, B8M). Many EPC specifications keep B7 studs on stainless flanges; this default is listed for review.
+- **Schema v3** adds the optional field; v2 documents are valid v3 documents. The version is raised so an older app refuses the file instead of dropping the field.
+
+Rejected: changing materials during evaluation (issued and imported documents would silently change); a mapping table typed by hand (the dataset's family, form and grade carry it).
+
+Consequences: existing documents keep their materials and weights; those with a stainless plate and carbon steel flanges now show one warning.
+
+## ADR-0118 — Pipe sizes are read in NPS or DN, and a size that cannot be read is open, not a default (M9 step 1c, schema v3) (2026-12-28, accepted)
+
+Context: `150 NB` pasted from a datasheet was refused and the row kept the new row's NPS 2, so the nozzle was weighed at the wrong size with only a line under the table.
+
+Decision (`apps/web/src/builders/pipeSize.ts`):
+
+- **One reader** for nozzles, piping and the hairpin quick start (there were two copies). An inch mark or `NPS` means NPS; `DN`, `NB` or `mm` means DN; a bare number is NPS unless no such NPS exists (150, 25).
+- **A pasted column is read as a whole**: a header with NB, DN or mm, or one value that exists only as a DN, makes every bare number in it DN. Without that, 50 in a list of 150, 80, 50 would be NPS 50.
+- **DN table** by rule from NPS 4 (DN = 25 × NPS) and twelve small sizes, extracted by script from a published table; the test holds all 38 pairs up to NPS 60.
+- **Open, not default**: an unreadable size or class, and a pasted list without a size column, store 0. The kernel reports an error on the cell and does not weigh the nozzle or its flange.
+- `Column` gains `readPasted`, `unread` and `openOnPaste`; other columns behave as before.
+
+Rejected: `null` for an open size (conventions of ADR-0032 use 0 for a cleared required number); refusing the whole paste (the good rows are useful).
+
+Known limit: a bare, headerless list whose every value is also an NPS (50, 40, 32) is read as NPS.

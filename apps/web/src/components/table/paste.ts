@@ -25,7 +25,7 @@ export interface PasteResult<R> {
   rows: R[];
   /** Ids of the rows written, in order. */
   rowIds: string[];
-  /** Cells that did not parse; they keep the row's previous (or default) value. */
+  /** Cells that did not parse; they keep the row's previous (or default) value, or are left open (`Column.unread`). */
   problems: PasteProblem[];
 }
 
@@ -129,15 +129,31 @@ export function applyPaste<R>(args: {
   const problems: PasteProblem[] = [];
   let target = mode === 'append' ? out.length : Math.max(0, Math.min(args.startRow, out.length));
 
-  for (const { line, cells } of dataLines(grid, mapping.hasHeader)) {
-    let row = target < out.length ? out[target]! : createRow();
+  const lines = dataLines(grid, mapping.hasHeader);
+  const readers = mapping.targets.map((id, i) => {
+    const column = id ? byId.get(id) : undefined;
+    if (!column) return undefined;
+    return (
+      column.readPasted?.(
+        lines.map((l) => l.cells[i] ?? ''),
+        mapping.hasHeader ? grid[0]?.[i] : undefined,
+      ) ?? ((text: string, row: R) => parseCell(column, text, row))
+    );
+  });
+  const open = columns.filter((c) => c.openOnPaste && c.unread && !mapping.targets.includes(c.id));
+
+  for (const { line, cells } of lines) {
+    let row = target < out.length ? out[target]! : open.reduce((r, c) => c.unread!(r), createRow());
     cells.forEach((text, i) => {
       const id = mapping.targets[i];
       const column = id ? byId.get(id) : undefined;
       if (!column?.set) return;
-      const parsed = parseCell(column, text, row);
+      const parsed = readers[i]!(text, row);
       if (parsed.ok) row = column.set(row, parsed.value);
-      else problems.push({ line, columnId: column.id, text, message: parsed.message });
+      else {
+        if (column.unread) row = column.unread(row);
+        problems.push({ line, columnId: column.id, text, message: parsed.message });
+      }
     });
     if (target < out.length) out[target] = row;
     else out.push(row);

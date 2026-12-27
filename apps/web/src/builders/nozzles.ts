@@ -33,6 +33,7 @@ import {
   type SelectOption,
 } from '../components/table';
 import { tf } from '../components/table/text';
+import { classCell, npsCell, npsPaste, sizeMissing } from './pipeSize';
 
 export const FLANGE_TYPES = ['WN', 'SO', 'LWN', 'LJ', 'none'] as const;
 export type FlangeType = (typeof FLANGE_TYPES)[number];
@@ -49,35 +50,8 @@ export const FLANGE_TYPE_OPTIONS: readonly SelectOption[] = FLANGE_TYPES.map((va
   aliases: [flangeTypeName(value), ...(value === 'none' ? ['-', 'no flange', 'plain'] : [])],
 }));
 
-/**
- * Nominal pipe size as typed on a datasheet: `6`, `6"`, `0.75`, `3/4`, `1-1/2`, `1 1/2`. Returns undefined when
- * the text is not a positive size. NPS is a label, never converted (DATA-MODEL §4).
- */
-export function parseNps(text: string): number | undefined {
-  const s = text
-    .trim()
-    .replace(/["”″]|\s*in(ch(es)?)?\.?$/i, '')
-    .replace(/^NPS\s*/i, '')
-    .trim();
-  const mixed = /^(\d+)[\s-]+(\d+)\/(\d+)$/.exec(s);
-  if (mixed) {
-    const den = Number(mixed[3]);
-    return den > 0 ? Number(mixed[1]) + Number(mixed[2]) / den : undefined;
-  }
-  const frac = /^(\d+)\/(\d+)$/.exec(s);
-  if (frac) {
-    const den = Number(frac[2]);
-    return den > 0 && Number(frac[1]) > 0 ? Number(frac[1]) / den : undefined;
-  }
-  if (/^\d+([.,]\d+)?$/.test(s) || /^\.\d+$/.test(s)) {
-    const v = Number(s.replace(',', '.'));
-    return v > 0 ? v : undefined;
-  }
-  return undefined;
-}
-
 /** NPS as printed in a cell: 6, 0.75, 1.5 (the stored number, no unit conversion). */
-export const formatNps = (nps: number): string => String(Math.round(nps * 1e4) / 1e4);
+export const formatNps = (nps: number): string => (!(nps > 0) ? '—' : String(Math.round(nps * 1e4) / 1e4));
 
 /** A decimal number column without units (NPS, orientation degrees). Cleared → null. */
 function plainNumberColumn(
@@ -167,6 +141,8 @@ export function nozzleDiagnostics(
   const out = new Map<string, Map<string, string>>();
   const column: Record<string, string> = {
     elementId: 'element',
+    nps: 'nps',
+    cls: 'cls',
     schedule: 'schedule',
     flangeType: 'flangeType',
     blind: 'blind',
@@ -436,24 +412,25 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
       // Required whole number: cleared → 0 (error shown), never null.
       set: (row, value) => ({ ...row, qty: typeof value === 'number' ? value : 0 }),
     },
-    plainNumberColumn(
-      {
-        id: 'nps',
-        field: 'nps',
-        header: t('nozzles.col.nps'),
-        description: t('nozzles.col.npsDescription'),
-        width: 60,
-        aliases: ['nps', 'size', 'dn', 'nominal size', 'nb'],
-      },
-      (text) => {
-        if (text.trim() === '') return { ok: true, value: null };
-        const v = parseNps(text);
-        return v === undefined
-          ? { ok: false, message: tf('nozzles.error.nps', { text: text.trim() }) }
-          : { ok: true, value: v };
-      },
-      (value) => (typeof value === 'number' && value > 0 ? undefined : t('quickstart.error.positive')),
-    ),
+    {
+      ...plainNumberColumn(
+        {
+          id: 'nps',
+          field: 'nps',
+          header: t('nozzles.col.nps'),
+          description: t('nozzles.col.npsDescription'),
+          width: 60,
+          aliases: ['nps', 'size', 'dn', 'nominal size', 'nb'],
+        },
+        npsCell(),
+        (value, row) => (typeof value === 'number' && value > 0 ? kernel(row, 'nps') : sizeMissing()),
+      ),
+      // A size left open is 0: the kernel reports the nozzle and does not weigh it (ADR-0118).
+      set: (row, value) => ({ ...row, nps: typeof value === 'number' ? value : 0 }),
+      readPasted: npsPaste,
+      unread: (row) => ({ ...row, nps: 0 }),
+      openOnPaste: true,
+    },
     {
       ...integerColumn<NozzleRow>({
         id: 'cls',
@@ -466,14 +443,9 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
         aliases: ['class', 'cls', 'rating', 'pressure class', '#'],
         validate: (_v, row) => kernel(row, 'cls'),
       }),
-      parse: (text) => {
-        const m = /^\s*#?\s*(\d+)\s*(?:#|lb|lbs)?\s*$/i.exec(text);
-        if (text.trim() === '') return { ok: true, value: null };
-        return m
-          ? { ok: true, value: Number(m[1]) }
-          : { ok: false, message: tf('table.error.integer', { text: text.trim() }) };
-      },
+      parse: classCell,
       set: (row, value) => ({ ...row, cls: typeof value === 'number' ? value : 0 }),
+      unread: (row) => ({ ...row, cls: 0 }),
     },
     selectColumn<NozzleRow>({
       id: 'flangeType',

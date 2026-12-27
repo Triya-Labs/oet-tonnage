@@ -48,6 +48,8 @@ function columns(over: Partial<SupportColumnsOptions> = {}) {
     unitSystem: 'metric',
     parts,
     elements: [{ id: 'e2', type: 'shell', diameterBasis: 'ID', diameter: 1800, thickness: 10, length: 6000 }],
+    plateSpecs: [],
+    formDefaultName: undefined,
     lines: new Map(),
     kernel: new Map(),
     ...over,

@@ -19,8 +19,14 @@ import { createDatasetResolver, type OverrideLayer } from '../datasets/resolve';
 import { fmtSig } from '../geometry/format';
 import { sumLineMass } from '../geometry/primitives';
 import { materialCatalogFromDataset } from '../materials/dataset';
-import { createMaterialLibrary, type MaterialCatalog, type MaterialLibrary } from '../materials/library';
-import { createMaterialResolver } from '../materials/resolve';
+import {
+  createMaterialLibrary,
+  specById,
+  type MaterialCatalog,
+  type MaterialLibrary,
+} from '../materials/library';
+import { matchingSpec } from '../materials/matching';
+import { createMaterialResolver, defaultFormForKind } from '../materials/resolve';
 import type { Equipment } from '../model/equipment';
 import type {
   Diagnostic,
@@ -34,7 +40,7 @@ import type {
 } from '../model/lines';
 import type { Binding, Pack, Part } from '../model/parts';
 import type { ProjectDoc } from '../model/project';
-import type { Bucket } from '../model/scalars';
+import type { Bucket, MaterialForm } from '../model/scalars';
 import type { DatasetOverride, ProjectSettings } from '../model/settings';
 import type { CompiledPart } from '../parts/compile';
 import { partLineItem, type BindingValues, type ExpandedPart } from '../parts/expand';
@@ -233,6 +239,12 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     equipment: equipment.formDefaultsOverride,
   });
   const primitiveDeps: PrimitiveDeps = { resolveMaterial, resolvers: datasets.geometryResolvers() };
+  // Flanges, pipe or fittings left on the project's material beside a plate of another family (KERNEL §14.6).
+  const plateFamily = equipment.formDefaultsOverride?.plate
+    ? resolveMaterial({ form: 'plate' }).material
+    : undefined;
+  const allSpecs = ctx.materials.specs.map((s) => s.spec);
+  const leftBehind = new Map<MaterialForm, string>();
   const rules = { project: project.settings.ruleMatrix, equipment: equipment.settingsOverride?.ruleMatrix };
 
   const head: Diagnostic[] = [];
@@ -299,6 +311,15 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       const o = evaluatePrimitive(p, line.id, primitiveDeps, primitiveProvenance?.[p.id] ?? []);
       const g = o.geometry;
       diagnostics.push(...o.diagnostics);
+      const m = o.material;
+      if (
+        plateFamily &&
+        m?.via === 'project' &&
+        m.familyId !== plateFamily.familyId &&
+        (line.source === 'nozzles' || line.source === 'piping') &&
+        (m.form === 'forging' || m.form === 'pipe' || m.form === 'fitting')
+      )
+        leftBehind.set(m.form, m.specName);
       if (densityKgM3 === undefined && o.material?.densityKgM3 !== undefined)
         densityKgM3 = o.material.densityKgM3;
       o.provenance.forEach(addProv);
@@ -376,6 +397,24 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       bucketOverride: ref.bucketOverride,
       bindings,
     });
+    // The instance's own material (KERNEL §14.6): each primitive without one gets the spec matching its form.
+    const own = ref.instance.materialSpecId;
+    const ownSpec = own === undefined ? undefined : specById(ctx.materials, own)?.spec;
+    if (own !== undefined && !ownSpec)
+      slot.diagnostics.push({
+        severity: 'warning',
+        code: 'material.unknown',
+        message: `Material "${own}" is not in the material library; the equipment's materials are used.`,
+        sourceId: ref.sourceId,
+        path: `${ref.path}.materialSpecId`,
+      });
+    if (ownSpec)
+      for (const p of line.primitives) {
+        if (p.materialSpecId !== undefined) continue;
+        const form = p.form ?? defaultFormForKind(p.kind, p.params);
+        const match = form && matchingSpec(allSpecs, ownSpec, form);
+        if (match) p.materialSpecId = match.id;
+      }
     slot.diagnostics.push(...expansion.diagnostics);
     slot.outcome = evaluateLine(line, expansion.provenance);
     slot.use = partUse(line.id, entry, expansion);
@@ -505,6 +544,21 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       const p = liquidPositions[t.line.id];
       if (p) t.line.position = p;
     }
+  }
+  if (plateFamily && leftBehind.size > 0) {
+    const names: Partial<Record<MaterialForm, string>> = {
+      forging: 'flanges',
+      pipe: 'pipe',
+      fitting: 'fittings',
+    };
+    const list = [...leftBehind].map(([form, spec]) => `${names[form]} (${spec})`).join(', ');
+    head.push({
+      severity: 'warning',
+      code: 'material.default-differs',
+      message: `This equipment is ${plateFamily.specName}, but these are still the project's default material: ${list}. Set them on the Settings tab.`,
+      sourceId: eqId,
+      path: `formDefaultsOverride.${[...leftBehind.keys()][0]!}`,
+    });
   }
   const outcomes = [...slots.flatMap((s) => (s.outcome ? [s.outcome] : [])), ...tail];
   const lines = outcomes.map((o) => o.line);

@@ -474,6 +474,20 @@ density (kg/m³) = spec.density ?? family.density
 
 `primitiveMaterialRequest(p)` asks for `p.materialSpecId` as `p.form ?? defaultFormForKind(p.kind, p.params)`: plate kinds, `cylinder`, `cone`, `sphere-zone`, `annulus` → plate; `pipe`, `torus` → pipe; `tube` → tube; `section` → section; `revolve`/`extrude` → forging when solid (no `t`), plate when thin-walled; `fixed`/`area`/`volume` → none (no density needed). `materialGeometryContext(material)` supplies `densityKgM3` and `specLabel` to `primitiveGeometry` (§1.1).
 
+### 14.5 Item materials
+
+An element, plate or lining names its own spec (`materialSpecId`); a nozzle names one per form (`materialOverride`).
+
+### 14.6 One main material (`materials/matching.ts`, ADR-0117)
+
+`matchingSpec(specs, spec, form)` is the spec of another product form that goes with `spec`: `spec` itself when that is its form; else, among its family's specs of the form, the one of the same normalised name (Monel 400), else the first sharing a grade number (`SA-387 Gr.22` → `SA-182 F22`; the standard's own number does not count; duplex UNS 31803/32205 pairs with F51, 32750 with F53), else the only one there is, else `undefined`.
+
+`mainMaterialDefaults(specs, plate, current)` → `{ defaults, missing }` over the forms forging, pipe, fitting and bolting: a form whose `current` default is of the plate's family is left out of both; otherwise it gets the matching spec or is listed as missing. Tube, casting and section are never set. The app calls it; evaluation never changes a material by itself.
+
+A part instance with `materialSpecId` gives each of its primitives without an own spec the one matching that primitive's form; a form without a match uses the form-defaults. An unknown id: `material.unknown` warning, form-defaults used.
+
+`material.default-differs` (warning, once per equipment): the equipment sets its own plate, and flanges, pipe or fittings of its nozzles or piping still resolve through the project's defaults to another family. A form the equipment sets itself is a choice and is not reported.
+
 ## 15. Parts (`parts/`, PRD §12, ADR-0017)
 
 A part (DATA-MODEL §6) is a named list of primitives whose params are numbers, labels or expressions (§10) over the part's declared inputs. `parts/` compiles a part once, resolves its inputs for one use, and expands it to numeric primitives that `geometry/` evaluates (ARCHITECTURE §3 step 4). Nothing throws; problems are `Diagnostic`s.
@@ -628,6 +642,8 @@ Elements are additive along the axis: a head's straight flange is its own cylind
 **Insulation (`insulationBuilder`).** Per layer, line `<layerId>:insulation` (category `insulation`, label `Insulation (hot) 50 mm`): A = Σ outside area of the elements offset by t_ins (`elementOutsideAreaM2`, §5) × (1 + extraPct); primitives `:insulation` `area(A, t_ins/1000 × ρ)` and `:cladding` `area(A, claddingKgPerM2)`. Empty `elementIds` = every element except skirts and girth flanges; unknown or unsupported elements are `insulation.element-unknown` / `insulation.element-unsupported` warnings. A tank layer covers its `tankSurfaces` (shell and/or roof, §7.10).
 
 **Supports.** Saddles, skirts-as-parts, legs and lugs stay part instances through `supportsBuilder` (§4, §16.3: `shell.OD`/`shell.t` bindings); the built-in `builtin.saddle-set` (M2 item 7, ADR-0025) binds `shell.OD`/`shell.t`.
+
+**Size or class not given** (ADR-0118): `nps` 0 → `nozzle.size-missing` error and no line; `cls` 0 with a flange → `nozzle.class-missing` error, neck and pad weighed, flange and bolting not.
 
 ### 16.7 Internals and platforms builders (ADR-0027)
 

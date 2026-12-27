@@ -24,6 +24,7 @@ import { useUiStore } from '../store/ui';
 import { ADDABLE_ELEMENT_TYPES, addElement, elementColumns, elementDiagnostics, newShell } from './elements';
 import styles from './ElementsTab.module.css';
 import { specChoices } from '../library/available';
+import { supportSpecOf } from './mainMaterial';
 import { settleHelperFlags } from './thicknessHelper';
 
 const changeKey = (c: TableChange): string | undefined =>
@@ -59,6 +60,7 @@ export function ElementsTab({
   const plateSpecs = useMemo(() => {
     return specChoices(env, doc.scoped.specs).filter((s) => s.form === 'plate');
   }, [env, doc.scoped.specs]);
+  const skirtSpecId = supportSpecOf(equipment, plateSpecs, doc.settings.formDefaults);
   const formDefaultId = equipment.formDefaultsOverride?.plate ?? doc.settings.formDefaults.plate;
   const formDefaultName = plateSpecs.find((s) => s.id === formDefaultId)?.name ?? formDefaultId;
   const layout = useMemo(
@@ -132,7 +134,7 @@ export function ElementsTab({
             onChange={(e) => {
               const type = e.target.value as ElementType;
               if (!type) return;
-              setElements(equipment.id, addElement(elements, type, newId()).elements);
+              setElements(equipment.id, addElement(elements, type, newId(), skirtSpecId).elements);
             }}
           >
             <option value="">{t('elements.addElementChoose')}</option>

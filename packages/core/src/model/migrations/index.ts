@@ -19,12 +19,20 @@ export interface Migration {
  * - v1 → v2 (ADR-0024): a part primitive's `qty` may be an expression over the part's inputs. Every v1 document
  *   is a valid v2 document (the field only widened), so the step only bumps `schemaVersion`; the bump makes a
  *   v1 app refuse a v2 document as `newer-version` instead of failing on an expression qty.
+ * - v2 → v3 (ADR-0117, ADR-0118): a part instance may name its own material, and a nozzle's size and class may be 0
+ *   (not given yet). Both only widen the shape, so the step only bumps `schemaVersion`.
  */
 export const MIGRATIONS: readonly Migration[] = [
   {
     from: 1,
     to: 2,
     description: 'part primitive qty may be an expression (no data change)',
+    up: (doc) => doc,
+  },
+  {
+    from: 2,
+    to: 3,
+    description: 'part instance material; nozzle size and class may be 0 = not given (no data change)',
     up: (doc) => doc,
   },
 ];

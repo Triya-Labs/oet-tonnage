@@ -19,7 +19,8 @@ import {
   type HairpinQuickStartInput,
 } from './hairpinQuickstart';
 import { QuickStartField } from './QuickStartField';
-import { formatNps, parseNps } from './sectionTable';
+import { parseNps } from './pipeSize';
+import { formatNps } from './sectionTable';
 import { useQuickStartDialogKeys } from './useQuickStartDialogKeys';
 import styles from './QuickStartDialog.module.css';
 

@@ -99,10 +99,13 @@ export function addElement(
   elements: readonly Element[],
   type: ElementType,
   id: string,
+  /** Material of a new skirt when the vessel is not carbon steel (`supportSpecOf`, ADR-0117). */
+  skirtSpecId?: string | undefined,
 ): { elements: Element[]; index: number } {
   const base = withType(newShell(id, elements), type);
   const isHead = HEADS.includes(type);
   if (isHead && base.straightFlange === undefined) base.straightFlange = NEW_HEAD_FLANGE_MM;
+  if (type === 'skirt' && skirtSpecId !== undefined) base.materialSpecId = skirtSpecId;
   const last = elements[elements.length - 1];
   const index =
     type === 'skirt'

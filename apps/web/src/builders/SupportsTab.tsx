@@ -9,7 +9,8 @@ import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { defaultSupportPart, newSupport, supportColumns, supportDiagnostics, supportLines } from './supports';
-import { partChoices } from '../library/available';
+import { partChoices, specChoices } from '../library/available';
+import { effectivePlate, supportSpecOf } from './mainMaterial';
 import { hasSpherePanel } from './sphere';
 import { SphereSupportsPanel } from './SphereSupportsPanel';
 
@@ -42,6 +43,13 @@ export function SupportsTab({
   );
   const lines = useMemo(() => supportLines(result?.lines ?? []), [result]);
   const kernel = useMemo(() => supportDiagnostics(result?.diagnostics ?? [], rows), [result, rows]);
+  const plateSpecs = useMemo(
+    () => specChoices(env, doc.scoped.specs).filter((s) => s.form === 'plate'),
+    [env, doc.scoped.specs],
+  );
+  const plateId = effectivePlate(equipment, doc.settings.formDefaults);
+  const formDefaultName = plateSpecs.find((s) => s.id === plateId)?.name ?? plateId;
+  const materialSpecId = supportSpecOf(equipment, plateSpecs, doc.settings.formDefaults);
   const columns = useMemo(
     () =>
       supportColumns({
@@ -49,10 +57,12 @@ export function SupportsTab({
         rounding: doc.settings.rounding,
         parts,
         elements,
+        plateSpecs,
+        formDefaultName,
         lines,
         kernel,
       }),
-    [doc.unitSystem, doc.settings.rounding, parts, elements, lines, kernel],
+    [doc.unitSystem, doc.settings.rounding, parts, elements, plateSpecs, formDefaultName, lines, kernel],
   );
 
   const table = (
@@ -64,7 +74,8 @@ export function SupportsTab({
       onChange={(next, change) => edit(equipment.id, (e) => ({ ...e, supports: next }), changeKey(change))}
       // Without the built-in parts (still loading) a new row would carry no part; the table waits for them.
       {...(parts.length > 0 && {
-        createRow: () => newSupport(newId(), defaultSupportPart(parts, orientation)),
+        createRow: () =>
+          newSupport(newId(), defaultSupportPart(parts, orientation), undefined, materialSpecId),
       })}
       duplicateRow={(r) => ({ ...r, id: newId() })}
       emptyHint={t('supports.empty')}

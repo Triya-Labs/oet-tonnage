@@ -186,6 +186,23 @@ export function nozzleItems(
 ): { items: BuiltItem[]; diagnostics: Diagnostic[] } {
   const { equipment, settings, datasets } = ctx;
   const diagnostics: Diagnostic[] = [];
+  // A size or class left open (ADR-0118) is an error on its cell; it is never guessed.
+  const open = (code: string, what: string, field: string): void => {
+    diagnostics.push({
+      severity: 'error',
+      code,
+      message: `Nozzle ${row.mark} has no ${what}.`,
+      sourceId: row.id,
+      path: `nozzles.${i}.${field}`,
+    });
+  };
+  if (!(row.nps > 0)) {
+    open('nozzle.size-missing', 'size, so it is not weighed', 'nps');
+    return { items: [], diagnostics };
+  }
+  const classGiven = row.cls > 0;
+  if (!classGiven && row.flangeType !== 'none')
+    open('nozzle.class-missing', 'pressure class, so its flange is not weighed', 'cls');
   const catalogue = options.flangeCatalogue ?? DEFAULT_FLANGE_CATALOGUE;
   const q = row.qty;
   const lineId = `${row.id}:nozzle`;
@@ -240,7 +257,7 @@ export function nozzleItems(
   }
 
   // flange and blind
-  const flanged = row.flangeType !== 'none';
+  const flanged = row.flangeType !== 'none' && classGiven;
   if (flanged) {
     const f = datasets.flange(catalogue, row.nps, row.cls, row.flangeType);
     if (f.ok) {
