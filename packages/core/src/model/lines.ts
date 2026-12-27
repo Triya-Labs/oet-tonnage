@@ -10,6 +10,7 @@ import {
   IdSchema,
   MaterialFormSchema,
   NonNegSchema,
+  PositiveCountSchema,
   RefSchema,
 } from './scalars';
 
@@ -184,6 +185,33 @@ export const PrimitiveResultSchema = z.object({
 });
 export type PrimitiveResult = z.infer<typeof PrimitiveResultSchema>;
 
+/** How the size of a built-in support was chosen from the load on it (KERNEL §4.2, ADR-0121). */
+export const SupportCheckSchema = z.object({
+  /**
+   * `standard`: the standard size carries the load. `heavier`: a load-rated size was needed. `calculated`: a pipe leg
+   * calculated for the load. `beyond`: no published size carries it, the largest is used. `typed`: the engineer chose the
+   * section. `company`: the sizes come from a company table and are not changed.
+   */
+  rule: z.enum(['standard', 'heavier', 'calculated', 'beyond', 'typed', 'company']),
+  /** Supports that share the weight (all sets). */
+  count: PositiveCountSchema,
+  /** Load on one support, kN (skirt base: the largest compression side, 4M/D + weight). */
+  loadKn: NonNegSchema,
+  /** Weight on all supports, kg, and the condition it is from. */
+  totalKg: NonNegSchema,
+  loadCase: z.enum(['empty', 'operating', 'shopHydro', 'siteHydro']),
+  /** What the chosen size carries, kN (an estimate for choosing sizes). */
+  ratingKn: NonNegSchema.optional(),
+  /** What the standard size for this diameter carries, kN, and the largest diameter it is for, mm. */
+  standardKn: NonNegSchema.optional(),
+  standardToMm: NonNegSchema.optional(),
+  /** Skirt base: wind moment at the base, uplift and the anchor bolts chosen. */
+  momentKnM: NonNegSchema.optional(),
+  upliftKn: NonNegSchema.optional(),
+  bolts: z.object({ count: NonNegSchema, diaMm: NonNegSchema }).optional(),
+});
+export type SupportCheck = z.infer<typeof SupportCheckSchema>;
+
 /**
  * A part instance as evaluated (KERNEL §15.4, §16), for the BOM appendix (PRD §19.7): the version and layer
  * used, each input's value and where it came from, and the expansion's basis lines.
@@ -198,9 +226,24 @@ export const PartUseResultSchema = z.object({
       name: z.string().min(1),
       value: z.number(),
       unit: z.enum(['mm', 'kg', 'count', 'deg', 'none']),
-      source: z.enum(['entered', 'table', 'binding', 'default']),
+      source: z.enum(['entered', 'selected', 'table', 'binding', 'default']),
+      /** For an entered value: the automatic one it replaces. */
+      auto: FiniteSchema.optional(),
     }),
   ),
+  /** Steel sections of the part (schema v4). */
+  sections: z
+    .array(
+      z.object({
+        name: z.string().min(1),
+        value: RefSchema,
+        source: z.enum(['entered', 'table', 'default']),
+        auto: RefSchema.optional(),
+      }),
+    )
+    .optional(),
+  /** Built-in supports: the load on one support and how the size was chosen (KERNEL §4.2). */
+  check: SupportCheckSchema.optional(),
   basis: z.array(z.string()),
 });
 export type PartUseResult = z.infer<typeof PartUseResultSchema>;

@@ -80,6 +80,7 @@ describe('createDatasetRegistry', () => {
 describe('DATASET_GROUPS', () => {
   it('registers a key layout for every group in docs/DATASETS.md §2 that has a fixed key', () => {
     expect(Object.keys(DATASET_GROUPS).sort()).toEqual([
+      'attach',
       'bolting',
       'fitting',
       'flange',

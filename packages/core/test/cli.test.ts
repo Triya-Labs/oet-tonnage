@@ -192,7 +192,7 @@ describe('environment loading (bin/env.ts)', () => {
   it('the vendored datasets/ loads its built-in parts with no diagnostics', () => {
     const r = loadDatasetsDir(DEFAULT_DATASETS_DIR);
     expect(r.diagnostics).toEqual([]);
-    expect(r.parts.length).toBe(19);
+    expect(r.parts.length).toBe(20);
   });
 
   it('reads a materials catalogue { families, specs } and refuses a malformed one', () => {

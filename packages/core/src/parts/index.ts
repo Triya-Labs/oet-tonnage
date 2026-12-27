@@ -42,6 +42,8 @@ export {
   type PartUse,
   type ResolvedInputs,
   type ResolvedPartInput,
+  type ResolvedPartSection,
+  type SelectedValues,
 } from './expand';
 export {
   PART_LAYERS,

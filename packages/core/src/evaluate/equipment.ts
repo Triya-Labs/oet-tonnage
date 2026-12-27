@@ -37,13 +37,20 @@ import type {
   PartUseResult,
   PrimitiveResult,
   Provenance,
+  SupportCheck,
 } from '../model/lines';
 import type { Binding, Pack, Part } from '../model/parts';
 import type { ProjectDoc } from '../model/project';
 import type { Bucket, MaterialForm } from '../model/scalars';
 import type { DatasetOverride, ProjectSettings } from '../model/settings';
 import type { CompiledPart } from '../parts/compile';
-import { partLineItem, type BindingValues, type ExpandedPart } from '../parts/expand';
+import {
+  partLineItem,
+  resolvePartInputs,
+  type BindingValues,
+  type ExpandedPart,
+  type SelectedValues,
+} from '../parts/expand';
 import { createPartLibrary, findPart, type LibraryPart, type PartLibrary } from '../parts/library';
 import { bodyBindings, elementBindings } from './bindings';
 import { evaluatePrimitive, localPrimitiveId, type PrimitiveDeps } from './primitive';
@@ -59,7 +66,9 @@ import {
 import { centreOfGravity } from './cg';
 import { DEFAULT_BUILDERS } from './defaults';
 import { createPositioner } from './position';
+import { bodyLayout } from './layout';
 import { resolveSettings } from './settings';
+import { chooseSupport, isLoadSizedPart } from './supportChoice';
 
 /** Everything outside the project document that an evaluation reads. Every field is optional. */
 export interface EvaluationEnvironment {
@@ -247,6 +256,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
   const leftBehind = new Map<MaterialForm, string>();
   const rules = { project: project.settings.ruleMatrix, equipment: equipment.settingsOverride?.ruleMatrix };
 
+  const body = equipment.body;
   const head: Diagnostic[] = [];
   // 3. builders
   const items: BuiltItem[] = [];
@@ -370,13 +380,26 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     return out;
   }
 
-  function partUse(lineId: string, entry: LibraryPart, expansion: ExpandedPart): PartUseResult {
+  function partUse(
+    lineId: string,
+    entry: LibraryPart,
+    expansion: ExpandedPart,
+    check: SupportCheck | undefined,
+  ): PartUseResult {
     return {
       lineId,
       partId: expansion.partId,
       partVersion: expansion.partVersion,
       layer: entry.layer,
-      inputs: expansion.inputs.map(({ name, value, unit, source }) => ({ name, value, unit, source })),
+      inputs: expansion.inputs.map(({ name, value, unit, source, auto }) => ({
+        name,
+        value,
+        unit,
+        source,
+        ...(auto === undefined ? {} : { auto }),
+      })),
+      ...(expansion.sections.length > 0 ? { sections: expansion.sections.map((s) => ({ ...s })) } : {}),
+      ...(check ? { check } : {}),
       basis: [...expansion.basis],
     };
   }
@@ -387,6 +410,8 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     compiled: CompiledPart,
     entry: LibraryPart,
     bindings: BindingValues,
+    selected?: SelectedValues,
+    check?: SupportCheck,
   ): void {
     const { line, expansion } = partLineItem(compiled, ref.instance, {
       id: ref.id,
@@ -396,6 +421,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       flags: ref.flags,
       bucketOverride: ref.bucketOverride,
       bindings,
+      selected,
     });
     // The instance's own material (KERNEL §14.6): each primitive without one gets the spec matching its form.
     const own = ref.instance.materialSpecId;
@@ -417,11 +443,64 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       }
     slot.diagnostics.push(...expansion.diagnostics);
     slot.outcome = evaluateLine(line, expansion.provenance);
-    slot.use = partUse(line.id, entry, expansion);
+    slot.use = partUse(line.id, entry, expansion, check);
+  }
+
+  /** The load on one support of `ref` from the first pass, and the sizes it asks for (KERNEL §4.2). */
+  function sizeForLoad(
+    ref: PartRef,
+    compiled: CompiledPart,
+    entry: LibraryPart,
+    bindings: BindingValues,
+    first: EquipmentResult['weights'],
+    heightMm: number,
+  ): { selected?: SelectedValues; check: SupportCheck } | undefined {
+    const inst = ref.instance;
+    if (ref.source !== 'supports' || entry.layer !== 'builtin' || !isLoadSizedPart(inst.partId))
+      return undefined;
+    // A vertical vessel is lying down in the shop test: that water is not on its own supports.
+    const cases: readonly SupportCheck['loadCase'][] =
+      body.kind !== 'custom' && body.kind !== 'tank' && body.orientation === 'horizontal'
+        ? ['empty', 'operating', 'shopHydro', 'siteHydro']
+        : ['empty', 'operating', 'siteHydro'];
+    const loadCase = cases.reduce((a, b) => (first[b].total > first[a].total ? b : a));
+    const resolved = resolvePartInputs(compiled, inst.inputValues, bindings, undefined, {
+      sections: inst.sections,
+    });
+    const sets = equipment.supports
+      .filter((s) => s.part.partId === inst.partId)
+      .reduce((sum, s) => sum + s.part.qty, 0);
+    const section = resolved.sections[0];
+    const choice = chooseSupport({
+      part: inst.partId,
+      base: resolved.scope,
+      auto: Object.fromEntries(resolved.inputs.map((i) => [i.name, i.auto ?? i.value])),
+      typed: new Set(resolved.inputs.filter((i) => i.source === 'entered').map((i) => i.name)),
+      section: section && { value: section.value, typed: section.source === 'entered' },
+      totalKg: first[loadCase].total,
+      loadCase,
+      emptyKg: first.empty.total,
+      sets: Math.max(1, sets),
+      heightMm,
+      datasets,
+    });
+    if (!choice) return undefined;
+    // A company table is the engineer's own: its sizes are not changed.
+    if (compiled.tables.some((t) => t.pack)) {
+      const { count, loadKn, totalKg } = choice.check;
+      return { check: { rule: 'company', count, loadKn, totalKg, loadCase } };
+    }
+    const load = fmtSig(choice.check.loadKn);
+    const why =
+      inst.partId === 'builtin.skirt-base'
+        ? `for ${load} kN on the base ring, weight and wind`
+        : `for ${load} kN on each support`;
+    return { selected: { values: choice.values, why }, check: choice.check };
   }
 
   // 4. expand parts (those bound to the equipment weight wait for the second pass)
-  const shell = bodyBindings(equipment.body);
+  const shell = bodyBindings(body);
+  const standing = standingHeight(equipment, settings);
   const usedParts: Part[] = [];
   const usedKeys = new Set<string>();
   const slots: Slot[] = items.map((item) => {
@@ -464,13 +543,19 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
         });
     }
     const bindings: BindingValues = { ...shell, ...element, ...(ref.bindings ?? {}) };
+    // Built-in supports are sized for the load on them (KERNEL §4.2), known after the first pass.
+    const sized =
+      ref.source === 'supports' && found.entry.layer === 'builtin' && isLoadSizedPart(inst.partId);
+    if (sized && inst.partId === 'builtin.skirt-base' && standing?.skirtOdMm !== undefined)
+      bindings['shell.OD'] = standing.skirtOdMm;
     const waits = found.compiled.part.inputs.some(
       (i) =>
         i.binding !== undefined &&
         KG_BINDINGS.includes(i.binding) &&
         inst.inputValues?.[i.name] === undefined,
     );
-    if (waits) slot.deferred = { ref, compiled: found.compiled, entry: found.entry, bindings };
+    if (waits || (sized && standing))
+      slot.deferred = { ref, compiled: found.compiled, entry: found.entry, bindings };
     else expandInto(slot, ref, found.compiled, found.entry, bindings);
     return slot;
   });
@@ -479,7 +564,6 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
   const tail: LineOutcome[] = [];
   const tailDiagnostics: Diagnostic[] = [];
   const liquidPositions: Record<string, LinePosition> = {};
-  const body = equipment.body;
   if (equipment.liquids.length > 0 && (body.kind === 'custom' || !compartments)) {
     tailDiagnostics.push(volumeMissing(eqId, 'liquids', 'Operating liquids are not computed'));
   }
@@ -523,7 +607,17 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     for (const s of slots) {
       if (!s.deferred) continue;
       const { ref, compiled, entry, bindings } = s.deferred;
-      expandInto(s, ref, compiled, entry, { ...bindings, ...kg });
+      const all = { ...bindings, ...kg };
+      const choice = standing && sizeForLoad(ref, compiled, entry, all, first, standing.heightMm);
+      if (choice?.check.rule === 'beyond')
+        s.diagnostics.push({
+          severity: 'warning',
+          code: 'support.beyond-tables',
+          message: `${compiled.part.name}: no standard size carries about ${fmtSig(choice.check.loadKn)} kN on ${ref.instance.partId === 'builtin.skirt-base' ? 'the base of this vessel' : 'each support'}. The largest one is used; type the sizes of your own design.`,
+          sourceId: ref.sourceId,
+          path: ref.path,
+        });
+      expandInto(s, ref, compiled, entry, all, choice?.selected, choice?.check);
     }
   }
 
@@ -587,6 +681,26 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       datasetVersions: datasets.usedVersions(),
     },
   };
+}
+
+/**
+ * Height from the base to the top of a vessel or exchanger, mm, and the outside diameter of its lowest skirt at the
+ * base; `undefined` for bodies whose supports are not sized for the load (tanks, custom).
+ */
+function standingHeight(
+  equipment: Equipment,
+  settings: ProjectSettings,
+): { heightMm: number; skirtOdMm?: number } | undefined {
+  const { body } = equipment;
+  if (body.kind !== 'vessel' && body.kind !== 'exchanger') return undefined;
+  const layout = bodyLayout(body, settings);
+  const skirts = layout.elements.filter((e) => e.type === 'skirt' && e.valid);
+  const lowest = skirts.reduce<(typeof skirts)[number] | undefined>(
+    (a, b) => (a && a.start <= b.start ? a : b),
+    undefined,
+  );
+  const r = lowest?.outline[0]?.r;
+  return { heightMm: layout.max - layout.min, ...(r ? { skirtOdMm: 2 * r } : {}) };
 }
 
 /**

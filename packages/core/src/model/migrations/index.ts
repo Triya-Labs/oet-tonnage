@@ -21,6 +21,7 @@ export interface Migration {
  *   v1 app refuse a v2 document as `newer-version` instead of failing on an expression qty.
  * - v2 → v3 (ADR-0117, ADR-0118): a part instance may name its own material, and a nozzle's size and class may be 0
  *   (not given yet). Both only widen the shape, so the step only bumps `schemaVersion`.
+ * - v3 → v4 (ADR-0121): a part, its table rows and its instances may name steel sections. Again only wider.
  */
 export const MIGRATIONS: readonly Migration[] = [
   {
@@ -33,6 +34,12 @@ export const MIGRATIONS: readonly Migration[] = [
     from: 2,
     to: 3,
     description: 'part instance material; nozzle size and class may be 0 = not given (no data change)',
+    up: (doc) => doc,
+  },
+  {
+    from: 3,
+    to: 4,
+    description: 'parts may take a steel section by name (no data change)',
     up: (doc) => doc,
   },
 ];

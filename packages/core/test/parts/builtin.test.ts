@@ -37,7 +37,8 @@ for (const raw of RAW.values()) {
   if (r.ok) PARTS.set(r.part.id, r.part);
 }
 const PIPE_B36 = JSON.parse(readFileSync(join(ROOT, 'pipe.b36.json'), 'utf8')) as unknown;
-const GEO = createDatasetResolver(buildDatasetIndex([PIPE_B36]).index).geometryResolvers();
+const SECTION_US = JSON.parse(readFileSync(join(ROOT, 'section.us.json'), 'utf8')) as unknown;
+const GEO = createDatasetResolver(buildDatasetIndex([PIPE_B36, SECTION_US]).index).geometryResolvers();
 
 const SHELL: BindingValues = { 'shell.OD': 3000, 'shell.ID': 2976, 'shell.t': 12, 'nozzle.NPS': 4 };
 const PI = Math.PI;
@@ -47,10 +48,19 @@ function close(actual: number, expected: number, rel = 1e-9): void {
 }
 
 /** Expand a built-in part and weigh it: Σ primitive kg (KERNEL §1.1), qty per primitive, all diagnostics. */
-function weigh(id: string, inputValues: Record<string, number> = {}, bindings: BindingValues = SHELL) {
+function weigh(
+  id: string,
+  inputValues: Record<string, number> = {},
+  bindings: BindingValues = SHELL,
+  sections?: Record<string, string>,
+) {
   const part = PARTS.get(id);
   if (!part) throw new Error(`no built-in part ${id}`);
-  const x = expandPart(part, { qty: 1, inputValues }, { idPrefix: 'p', bindings });
+  const x = expandPart(
+    part,
+    { qty: 1, inputValues, ...(sections ? { sections } : {}) },
+    { idPrefix: 'p', bindings },
+  );
   const geo = x.primitives.map((p) => primitiveGeometry(p, { densityKgM3: 7850, ...GEO }));
   return {
     kg: sumLineMass(
@@ -64,7 +74,7 @@ function weigh(id: string, inputValues: Record<string, number> = {}, bindings: B
 }
 
 describe('vendored built-in parts', () => {
-  it('ships the 18 parts of PRD §12.6 (+ KERNEL §4 lugs) and the ring girder (ADR-0106), ids builtin.<file>, scope builtin', () => {
+  it('ships the 18 parts of PRD §12.6 (+ KERNEL §4 brackets), the ring girder (ADR-0106) and the skirt base (ADR-0121), ids builtin.<file>, scope builtin', () => {
     expect(FILES.map((f) => f.replace(/\.json$/, ''))).toEqual([
       'anchor-chairs',
       'backing-ring',
@@ -80,6 +90,7 @@ describe('vendored built-in parts', () => {
       'packing-support-ring',
       'ring-girder',
       'saddle-set',
+      'skirt-base',
       'support-lugs',
       'tailing-lug',
       'tray-support-ring',
@@ -175,7 +186,7 @@ describe('supports (KERNEL §4)', () => {
     // W8X35 = 52.086 kg/m (section.us): 4 × 1.5 × 52.086 = 312.516
     // base 0.3048² × 0.01905 × 7850 = 13.892953 × 4 = 55.571811;  Σ = 368.087811 kg
     const w = weigh('builtin.leg-set');
-    expect(w.qty).toEqual({ section: 4, leg: 0, base: 4, brace: 0 });
+    expect(w.qty).toEqual({ section: 4, own: 0, leg: 0, base: 4, brace: 0 });
     close(w.kg, 368.08781143679994);
     // + 6000 mm of NPS 2 Sch 40 bracing: π·7850·(60.325 − 3.9116)·3.9116·1e-6 = 5.441748 kg/m × 6 = 32.650... kg
     const kgPerM2 = PI * 7850 * (60.325 - 3.9116) * 3.9116 * 1e-6;
@@ -187,7 +198,7 @@ describe('supports (KERNEL §4)', () => {
   it('leg set: a small vessel gets angle legs: 4 × L3X3X1/4 at OD 800 = 50.698 kg; three legs up to 24 in', () => {
     // L3X3X1/4 = 7.292 kg/m: 4 × 1.5 × 7.292 = 43.752;  base 0.1524² × 0.009525 × 7850 = 1.736619 × 4 = 6.946476
     const w = weigh('builtin.leg-set', {}, { ...SHELL, 'shell.OD': 800 });
-    expect(w.qty).toEqual({ section: 4, leg: 0, base: 4, brace: 0 });
+    expect(w.qty).toEqual({ section: 4, own: 0, leg: 0, base: 4, brace: 0 });
     close(w.kg, 50.69847642959999);
     expect(weigh('builtin.leg-set', {}, { ...SHELL, 'shell.OD': 500 }).qty.section).toBe(3);
   });
@@ -195,7 +206,7 @@ describe('supports (KERNEL §4)', () => {
   it('leg set: pipe legs when a pipe size is typed, and by default above 120 in', () => {
     // 4 × NPS 6 Sch 40 × 1500: π·7850·(168.275 − 7.112)·7.112e-6 = 28.266798 kg/m × 6 m = 169.600790 + base 55.571811
     const typed = weigh('builtin.leg-set', { NPS_leg: 6 });
-    expect(typed.qty).toEqual({ section: 0, leg: 4, base: 4, brace: 0 });
+    expect(typed.qty).toEqual({ section: 0, own: 0, leg: 4, base: 4, brace: 0 });
     close(typed.kg, 169.60078998749336 + 55.571811436800004);
     expect(weigh('builtin.leg-set', {}, { ...SHELL, 'shell.OD': 3224 }).qty.leg).toBe(8);
   });
@@ -206,7 +217,7 @@ describe('supports (KERNEL §4)', () => {
     // base 4.444104 × 4 = 17.776416;  top 1.157746 × 4 = 4.630984;  pad 254 × 355.6 × 8 = 5.672247 × 4 = 22.688987
     // Σ = 76.391996 kg
     const thin = weigh('builtin.support-lugs', {}, { ...SHELL, 'shell.OD': 800, 'shell.t': 8 });
-    expect(thin.qty).toEqual({ gusset: 8, base: 4, pad: 4, top: 4 });
+    expect(thin.qty).toEqual({ gusset: 8, base: 4, pad: 4, top: 4, ring_bottom: 0, ring_top: 0 });
     close(thin.kg, 76.3919956028);
     const thick = weigh('builtin.support-lugs', {}, { ...SHELL, 'shell.OD': 800, 'shell.t': 10 });
     expect(thick.qty.pad).toBe(0);
@@ -217,12 +228,61 @@ describe('supports (KERNEL §4)', () => {
     // row ≤ 3000: l 300, w 335, t 16, h 560, w_g 35, toe 101, t_g 12, pad 465 × 775 of shell t 12
     // gusset 300 × 560 − 265 × 459/2 = 107 182.5 mm² × 12 × 7850e-9 = 10.096592 × 16 = 161.545464
     // base 335 × 300 × 16 × 7850e-9 = 12.6228 × 8 = 100.9824;  pad 465 × 775 × 12 × 7850e-9 = 33.947325 × 8 = 271.5786
-    // Σ = 534.106464 kg; no top plate until l_top is entered
+    // Σ = 534.106464 kg; type 1, no top plate
     const w = weigh('builtin.support-lugs');
-    expect(w.qty).toEqual({ gusset: 16, base: 8, pad: 8, top: 0 });
+    expect(w.qty).toEqual({ gusset: 16, base: 8, pad: 8, top: 0, ring_bottom: 0, ring_top: 0 });
     close(w.kg, 534.106464);
-    // l_top 150: 335 × 150 × 12 × 7850e-9 = 4.73355 × 8 = 37.8684
-    close(weigh('builtin.support-lugs', { l_top: 150 }).kg, 534.106464 + 37.8684);
+    // type 2: a top plate as thick as the gussets, 12.7 past them: 335 × 47.7 × 12 × 7850e-9 = 1.505269 × 8 = 12.042151
+    close(weigh('builtin.support-lugs', { type: 2 }).kg, 534.106464 + 12.0421512);
+  });
+
+  it('brackets with continuous rings: 16 gussets + 2 rings, no pads or plates = 802.013 kg', () => {
+    // gussets 161.545464 (above). bottom ring od 3000 + 2·300 = 3600, id 3000, t 16:
+    //   π/4·(3600² − 3000²) = 3 110 176.727 mm² × 16 × 7850e-9 = 390.638197
+    // top ring od 3000 + 2·max(47.7, 35) = 3095.4, t 12: π/4·(3095.4² − 3000²) = 456 697.3...
+    //   = π/4 × 581 501.16 = 456 709.94 mm² × 12 × 7850e-9 = 43.022076
+    const w = weigh('builtin.support-lugs', { type: 3 });
+    expect(w.qty).toEqual({ gusset: 16, base: 0, pad: 0, top: 0, ring_bottom: 1, ring_top: 1 });
+    const ring = (od: number, t: number) => (PI / 4) * (od ** 2 - 3000 ** 2) * t * 7850e-9;
+    close(w.kg, 161.545464 + ring(3600, 16) + ring(3095.4, 12), 1e-8);
+  });
+
+  it('skirt base: 1 in bolts at OD 3000: ring, gussets, chairs or a continuous top ring', () => {
+    // row ≤ 26.924: w_ring 152.4, p_out 98.425.., t_ring 12.7; 12 bolts at OD 3000. Each arrangement adds to the ring alone.
+    const v = (name: string) =>
+      weigh('builtin.skirt-base').expansion.inputs.find((i) => i.name === name)!.value;
+    const [w, p, tr, h, tg, l, tt] = ['w_ring', 'p_out', 't_ring', 'h_g', 't_g', 'l_top', 't_top'].map(v) as [
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+      number,
+    ];
+    const od = 3000 + 2 * p;
+    const ring = (PI / 4) * (od ** 2 - (od - 2 * w) ** 2) * tr * 7850e-9;
+    const kg = (type: number) => weigh('builtin.skirt-base', { type }).kg;
+    close(kg(1), ring);
+    close(kg(2), ring + 24 * p * (h + tt) * tg * 7850e-9);
+    close(kg(3), ring + 24 * p * h * tg * 7850e-9 + 12 * l * p * tt * 7850e-9);
+    close(kg(4), ring + 24 * p * h * tg * 7850e-9 + (PI / 4) * (od ** 2 - 3000 ** 2) * tt * 7850e-9);
+  });
+
+  it('leg set: a picked section, a section by weight, crossed bracing', () => {
+    // C8X11.5 (section.us) in place of the W8X35
+    const c = SECTION_US as { columns: string[]; rows: (string | number)[][] };
+    const kgPerM = c.rows.find((r) => r[0] === 'C8X11.5')![c.columns.indexOf('kgPerM')] as number;
+    close(weigh('builtin.leg-set', {}, SHELL, { section: 'C8X11.5' }).kg, 6 * kgPerM + 55.571811436800004);
+    // 30 kg/m typed: 4 × 1.5 × 30 = 180
+    const own = weigh('builtin.leg-set', { kg_m: 30 });
+    expect(own.qty).toMatchObject({ section: 0, own: 4, leg: 0 });
+    close(own.kg, 180 + 55.571811436800004);
+    // bracing: 8 diagonals over bays of 3000·sin 45° = 2121.321 × 1500 → √ = 2598.076 mm, NPS 2 Sch 40 at 5.441748 kg/m
+    const kgM2 = PI * 7850 * (60.325 - 3.9116) * 3.9116 * 1e-6;
+    const b = weigh('builtin.leg-set', { bracing: 1 });
+    expect(b.qty['brace']).toBe(8);
+    close(b.kg, 368.08781143679994 + 8 * kgM2 * (Math.sqrt((0.707107 * 3000) ** 2 + 1500 ** 2) / 1000));
   });
 
   it('ring girder: two rings b 250 beyond OD 3000 + 20 gussets at ≤ 600 on the outer edge = 942.799 kg', () => {

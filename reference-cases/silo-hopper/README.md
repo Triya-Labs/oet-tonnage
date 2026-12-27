@@ -11,7 +11,7 @@ There are no public steel-silo rules: the hopper angle, outlet, fill and bulk de
 | Hopper | `cone`, ID basis, diameter 400 (outlet, bottom) → diameter2 4000 (top), t 10, length H = (4000 − 400)/2 × tan 60° = 1800√3 = **3117.6915** |
 | Cylinder | `shell`, ID 4000, t 8, length 8000 |
 | Roof | `head-flat`, ID 4000, t 6 |
-| Legs | `builtin.leg-set` 2.0.0: n_legs 4, L_leg 5200, NPS_leg 8, base plates 300 × 300 × 20, bracing L_brace 12 000 of NPS 3 |
+| Legs | `builtin.leg-set` 3.0.0: n_legs 4, L_leg 5200, NPS_leg 8, base plates 300 × 300 × 20, bracing L_brace 12 000 of NPS 3 |
 | Stored material | label "Bulk solid", level 10 000 mm from the outlet, bulk density 1200 kg/m³ |
 | Hydrotest | shop none, site full (water 1000 kg/m³) |
 

@@ -1,7 +1,7 @@
 {
   "id": "builtin.leg-set",
   "name": "Leg set",
-  "version": "2.0.0",
+  "version": "3.0.0",
   "scope": "builtin",
   "inputs": [
     {
@@ -23,7 +23,7 @@
     {
       "name": "kg_m",
       "unit": "none",
-      "default": 7.292
+      "default": 0
     },
     {
       "name": "NPS_leg",
@@ -41,6 +41,11 @@
       "default": 9.525
     },
     {
+      "name": "bracing",
+      "unit": "none",
+      "default": 0
+    },
+    {
       "name": "L_brace",
       "unit": "mm",
       "default": 0
@@ -49,6 +54,17 @@
       "name": "NPS_brace",
       "unit": "none",
       "default": 2
+    },
+    {
+      "name": "k_bay",
+      "unit": "none",
+      "default": 0.707107
+    }
+  ],
+  "sections": [
+    {
+      "name": "section",
+      "default": "L3X3X1/4"
     }
   ],
   "tables": [
@@ -61,97 +77,114 @@
           "key": 0,
           "values": {
             "n_legs": 3,
-            "kg_m": 7.292,
             "NPS_leg": 0,
             "a_base": 152.4,
             "t_base": 9.525
+          },
+          "sections": {
+            "section": "L3X3X1/4"
           }
         },
         {
           "key": 609.601,
           "values": {
             "n_legs": 4,
-            "kg_m": 7.292,
             "NPS_leg": 0,
             "a_base": 152.4,
             "t_base": 9.525
+          },
+          "sections": {
+            "section": "L3X3X1/4"
           }
         },
         {
           "key": 914.401,
           "values": {
             "n_legs": 4,
-            "kg_m": 10.715,
             "NPS_leg": 0,
             "a_base": 152.4,
             "t_base": 9.525
+          },
+          "sections": {
+            "section": "L3X3X3/8"
           }
         },
         {
           "key": 1219.201,
           "values": {
             "n_legs": 4,
-            "kg_m": 14.584,
             "NPS_leg": 0,
             "a_base": 203.2,
             "t_base": 9.525
+          },
+          "sections": {
+            "section": "L4X4X3/8"
           }
         },
         {
           "key": 1676.401,
           "values": {
             "n_legs": 4,
-            "kg_m": 19.048,
             "NPS_leg": 0,
             "a_base": 203.2,
             "t_base": 12.7
+          },
+          "sections": {
+            "section": "L4X4X1/2"
           }
         },
         {
           "key": 1828.801,
           "values": {
             "n_legs": 4,
-            "kg_m": 22.174,
             "NPS_leg": 0,
             "a_base": 254,
             "t_base": 9.525
+          },
+          "sections": {
+            "section": "L6X6X3/8"
           }
         },
         {
           "key": 1981.201,
           "values": {
             "n_legs": 4,
-            "kg_m": 36.014,
             "NPS_leg": 0,
             "a_base": 254,
             "t_base": 12.7
+          },
+          "sections": {
+            "section": "L6X6X5/8"
           }
         },
         {
           "key": 2133.601,
           "values": {
             "n_legs": 4,
-            "kg_m": 29.763,
             "NPS_leg": 0,
             "a_base": 254,
             "t_base": 19.05
+          },
+          "sections": {
+            "section": "W6X20"
           }
         },
         {
           "key": 2743.201,
           "values": {
             "n_legs": 4,
-            "kg_m": 52.086,
             "NPS_leg": 0,
             "a_base": 304.8,
             "t_base": 19.05
+          },
+          "sections": {
+            "section": "W8X35"
           }
         },
         {
           "key": 3048.001,
           "values": {
             "n_legs": 8,
-            "kg_m": 0,
             "NPS_leg": 8,
             "a_base": 320,
             "t_base": 30
@@ -161,10 +194,154 @@
           "key": 3500.001,
           "values": {
             "n_legs": 8,
-            "kg_m": 0,
             "NPS_leg": 10,
             "a_base": 380,
             "t_base": 30
+          }
+        }
+      ]
+    },
+    {
+      "name": "leg_bays",
+      "keyInput": "n_legs",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 2,
+          "values": {
+            "k_bay": 1.0
+          }
+        },
+        {
+          "key": 3,
+          "values": {
+            "k_bay": 0.866025
+          }
+        },
+        {
+          "key": 4,
+          "values": {
+            "k_bay": 0.707107
+          }
+        },
+        {
+          "key": 5,
+          "values": {
+            "k_bay": 0.587785
+          }
+        },
+        {
+          "key": 6,
+          "values": {
+            "k_bay": 0.5
+          }
+        },
+        {
+          "key": 7,
+          "values": {
+            "k_bay": 0.433884
+          }
+        },
+        {
+          "key": 8,
+          "values": {
+            "k_bay": 0.382683
+          }
+        },
+        {
+          "key": 9,
+          "values": {
+            "k_bay": 0.34202
+          }
+        },
+        {
+          "key": 10,
+          "values": {
+            "k_bay": 0.309017
+          }
+        },
+        {
+          "key": 11,
+          "values": {
+            "k_bay": 0.281733
+          }
+        },
+        {
+          "key": 12,
+          "values": {
+            "k_bay": 0.258819
+          }
+        },
+        {
+          "key": 13,
+          "values": {
+            "k_bay": 0.239316
+          }
+        },
+        {
+          "key": 14,
+          "values": {
+            "k_bay": 0.222521
+          }
+        },
+        {
+          "key": 15,
+          "values": {
+            "k_bay": 0.207912
+          }
+        },
+        {
+          "key": 16,
+          "values": {
+            "k_bay": 0.19509
+          }
+        },
+        {
+          "key": 17,
+          "values": {
+            "k_bay": 0.18375
+          }
+        },
+        {
+          "key": 18,
+          "values": {
+            "k_bay": 0.173648
+          }
+        },
+        {
+          "key": 19,
+          "values": {
+            "k_bay": 0.164595
+          }
+        },
+        {
+          "key": 20,
+          "values": {
+            "k_bay": 0.156434
+          }
+        },
+        {
+          "key": 21,
+          "values": {
+            "k_bay": 0.149042
+          }
+        },
+        {
+          "key": 22,
+          "values": {
+            "k_bay": 0.142315
+          }
+        },
+        {
+          "key": 23,
+          "values": {
+            "k_bay": 0.136167
+          }
+        },
+        {
+          "key": 24,
+          "values": {
+            "k_bay": 0.130526
           }
         }
       ]
@@ -173,10 +350,21 @@
   "primitives": [
     {
       "id": "section",
+      "kind": "section",
+      "form": "section",
+      "qty": "if(kg_m > 0, 0, if(NPS_leg > 0, 0, n_legs))",
+      "note": "angle, channel or I-beam legs",
+      "params": {
+        "designation": "section",
+        "L": "L_leg"
+      }
+    },
+    {
+      "id": "own",
       "kind": "fixed",
       "form": "section",
-      "qty": "if(NPS_leg > 0, 0, n_legs)",
-      "note": "angle or beam legs, kg_m × length",
+      "qty": "if(kg_m > 0, n_legs, 0)",
+      "note": "legs of your own section, kg_m × length",
       "params": {
         "kg": "kg_m*L_leg/1000"
       }
@@ -185,7 +373,7 @@
       "id": "leg",
       "kind": "pipe",
       "form": "pipe",
-      "qty": "if(NPS_leg > 0, n_legs, 0)",
+      "qty": "if(kg_m > 0, 0, if(NPS_leg > 0, n_legs, 0))",
       "note": "pipe legs",
       "params": {
         "nps": "if(NPS_leg > 0, NPS_leg, 4)",
@@ -209,12 +397,12 @@
       "id": "brace",
       "kind": "pipe",
       "form": "pipe",
-      "qty": "if(L_brace > 0, 1, 0)",
-      "note": "bracing, total length",
+      "qty": "if(bracing > 0, 2*n_legs, if(L_brace > 0, 1, 0))",
+      "note": "bracing",
       "params": {
         "nps": "NPS_brace",
         "schedule": "40",
-        "L": "max(L_brace, 1)"
+        "L": "if(bracing > 0, sqrt((k_bay*D)*(k_bay*D) + L_leg*L_leg), max(L_brace, 1))"
       }
     }
   ],
@@ -223,5 +411,5 @@
     "support",
     "legs"
   ],
-  "note": "Legs per Tonnage KERNEL §4: n_legs legs of length L_leg, a square base plate on each, and an optional total bracing length L_brace of NPS_brace Sch 40 pipe. A leg is an angle or beam of kg_m, or, when NPS_leg is not 0, a Sch 40 pipe. Number, size and base plate follow the shell OD (table leg_sizes): angles to 2133.6 mm (84 in) and beams to 3048 mm (120 in) from common US standard details, pipe legs calculated for a full vessel above. Estimating sizes: type your own for long legs, a heavy vessel or a company standard."
+  "note": "Legs per Tonnage KERNEL §4: n_legs legs of length L_leg and a square base plate on each. A leg is a steel section picked by name (angle, channel, I-beam); a Sch 40 pipe when NPS_leg is not 0; or a section of your own when its kg_m is not 0. bracing 1 = two crossed diagonals between neighbouring legs, over the leg length; L_brace is a typed total length instead. Bracing is NPS_brace Sch 40 pipe. Number, size and base plate follow the shell OD (table leg_sizes): angles to 2133.6 mm (84 in) and beams to 3048 mm (120 in) from common US standard details, pipe legs calculated for a full vessel above; Tonnage checks the vessel's own weight. Estimating sizes: type your own for a company standard."
 }

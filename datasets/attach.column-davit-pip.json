@@ -1,0 +1,32 @@
+{
+  "name": "attach.column-davit-pip",
+  "version": "1.0.0",
+  "kind": "transcribed",
+  "source": "Column davits, 1000-2000 lb: PIP VEFV1100, October 2017",
+  "sourceUrl": "https://github.com/Triya-Labs/oet-datasets/blob/main/scripts/supports.pip/SOURCE.md",
+  "sourceRevision": "sha256 in scripts/supports.pip/extract.py",
+  "license": "Dimensions only, as facts; the source document is copyrighted and is not redistributed (scripts/supports.pip/SOURCE.md)",
+  "units": {
+    "length": "mm",
+    "mass": "kg"
+  },
+  "note": "Davit at the top of a column, by lifted load and reach. Pick the first row with loadKg and reachMaxMm at least what is needed. Column and arm are the same pipe; the arm is mitred with a knee brace at 45 degrees or bent. Brackets, eye, handles and collar are the column-davit rows of attach.detail-pip. Pipe length = reach + height above the top bracket + bracketSpacing. The source calls these sizes suggested starting values and gives no load rating; estimating default, not a design value.",
+  "columns": [
+    "key",
+    "loadKg",
+    "reachMaxMm",
+    "nps",
+    "schedule",
+    "srcValue",
+    "verifiedBy",
+    "verifiedOn"
+  ],
+  "rows": [
+    ["1", 453.6, 914.4, "6", "40", "load 1000#, H max 3'-0\", pipe 6\" SCH. 40", "script:supports-pip-sheets-agree", "2026-12-28"],
+    ["2", 453.6, 1219.2, "6", "40", "load 1000#, H max 4'-0\", pipe 6\" SCH. 40", "script:supports-pip-sheets-agree", "2026-12-28"],
+    ["3", 453.6, 1524, "8", "40", "load 1000#, H max 5'-0\", pipe 8\" SCH. 40", "script:supports-pip-sheets-agree", "2026-12-28"],
+    ["4", 680.4, 1676.4, "8", "40", "load 1500#, H max 5'-6\", pipe 8\" SCH. 40", "script:supports-pip-sheets-agree", "2026-12-28"],
+    ["5", 680.4, 1828.8, "8", "40", "load 1500#, H max 6'-0\", pipe 8\" SCH. 40", "script:supports-pip-sheets-agree", "2026-12-28"],
+    ["6", 907.2, 1828.8, "8", "80", "load 2000#, H max 6'-0\", pipe 8\" SCH. 80", "script:supports-pip-sheets-agree", "2026-12-28"]
+  ]
+}
