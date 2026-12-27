@@ -10,7 +10,7 @@ import { setFormDefault } from './settings';
 
 let specs: readonly MaterialSpec[] = [];
 beforeAll(async () => {
-  specs = specChoices((await loadEnvironment()).env, []);
+  specs = specChoices((await loadEnvironment()).env);
 });
 
 function column(plateSpecId: string, support: 'skirt' | 'legs' = 'skirt'): Equipment {

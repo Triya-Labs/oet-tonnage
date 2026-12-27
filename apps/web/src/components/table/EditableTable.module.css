@@ -173,6 +173,36 @@
   text-overflow: ellipsis;
 }
 
+/* A value of the user's own (data book): the accent, with the built-in value beside it as a way back. */
+.td[data-own] .text {
+  display: inline;
+  color: var(--accent);
+  font-weight: 600;
+}
+
+.was {
+  min-height: 24px;
+  margin-inline-end: 8px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-unit-line);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.was:hover {
+  color: var(--accent);
+}
+
+.was:focus-visible {
+  outline: var(--focus-outline) solid var(--focus-ring);
+}
+
 /* The focused cell: a 1.5 px accent outline on the sheet colour with a small corner handle. */
 .td[data-active] {
   background: var(--surface);

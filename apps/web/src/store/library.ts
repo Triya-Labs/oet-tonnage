@@ -274,29 +274,34 @@ export function startLibrary({
     deleteSpec: (id) => write([], [libraryKey('spec', id)]),
     saveOverride: (o) => write([record('override', overrideIdentity(o), o)]),
     deleteOverride: (dataset, key) => write([], [libraryKey('override', overrideIdentity({ dataset, key }))]),
-    replaceBook: (book) => {
-      const s = get();
-      const put: LibraryRecord[] = [];
-      const drop: string[] = [];
-      const diff = <T>(
-        kind: LibraryItemKind,
-        next: readonly T[],
-        now: readonly T[],
-        identity: (x: T) => string,
-        same: (a: T, b: T) => boolean,
-      ) => {
-        const have = new Map(now.map((x) => [identity(x), x]));
-        for (const x of next) {
-          const old = have.get(identity(x));
-          if (!old || !same(old, x)) put.push(record(kind, identity(x), x));
-          have.delete(identity(x));
-        }
-        for (const k of have.keys()) drop.push(libraryKey(kind, k));
-      };
-      diff('override', book.overrides, s.overrides, overrideIdentity, sameOverride);
-      diff('sizes', book.sizes, s.sizes, sizesIdentity, sameSizes);
-      return put.length || drop.length ? write(put, drop) : Promise.resolve();
-    },
+    replaceBook: (book) =>
+      enqueue(async () => {
+        if (!db) throw new Error('The library is not available in this browser.');
+        const s = get();
+        const put: LibraryRecord[] = [];
+        const drop: string[] = [];
+        const diff = <T>(
+          kind: LibraryItemKind,
+          next: readonly T[],
+          now: readonly T[],
+          identity: (x: T) => string,
+          same: (a: T, b: T) => boolean,
+        ) => {
+          const have = new Map(now.map((x) => [identity(x), x]));
+          for (const x of next) {
+            const old = have.get(identity(x));
+            if (!old || !same(old, x)) put.push(record(kind, identity(x), x));
+            have.delete(identity(x));
+          }
+          for (const k of have.keys()) drop.push(libraryKey(kind, k));
+        };
+        diff('override', book.overrides, s.overrides, overrideIdentity, sameOverride);
+        diff('sizes', book.sizes, s.sizes, sizesIdentity, sameSizes);
+        if (put.length === 0 && drop.length === 0) return;
+        await writeLibraryRecords(db, put, drop);
+        await load();
+        channel?.postMessage({ type: 'changed' });
+      }),
     merge,
     remove: (items) =>
       write(

@@ -323,7 +323,7 @@ function PrintControls({ rows, equipmentId }: { rows: RevisionRow[]; equipmentId
     setBusy(kind);
     setError(null);
     try {
-      const [gen, names] = await Promise.all([import('../reports/generate'), familyNames()]);
+      const [gen, names] = await Promise.all([import('../reports/generate'), familyNames(doc)]);
       const file = await gen.generateReport(kind, {
         project: doc,
         result,

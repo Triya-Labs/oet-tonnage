@@ -87,7 +87,7 @@ export function positionalTargets<R>(
   width: number,
   startColumnId?: string,
 ): (string | null)[] {
-  const editable = columns.filter(isEditable);
+  const editable = columns.filter((c) => isEditable(c));
   const start = Math.max(
     0,
     editable.findIndex((c) => c.id === startColumnId),
@@ -125,7 +125,7 @@ export function applyPaste<R>(args: {
   startRow: number;
 }): PasteResult<R> {
   const { columns, getRowId, createRow, grid, mapping, mode } = args;
-  const byId = new Map(columns.filter(isEditable).map((c) => [c.id, c]));
+  const byId = new Map(columns.filter((c) => isEditable(c)).map((c) => [c.id, c]));
   const out = [...args.rows];
   const rowIds: string[] = [];
   const problems: PasteProblem[] = [];
@@ -149,7 +149,7 @@ export function applyPaste<R>(args: {
     cells.forEach((text, i) => {
       const id = mapping.targets[i];
       const column = id ? byId.get(id) : undefined;
-      if (!column?.set) return;
+      if (!column?.set || !isEditable(column, row)) return;
       const parsed = readers[i]!(text, row);
       if (parsed.ok) row = column.set(row, parsed.value);
       else {

@@ -8,7 +8,6 @@ import {
   createEvaluationContext,
   evaluatePart,
   unitLabel,
-  materialCatalogFromDataset,
   type Binding,
   type Category,
   type Diagnostic,
@@ -22,6 +21,7 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { t, type StringKey } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
 import { tf } from '../components/table/text';
+import { specChoices } from '../library/available';
 import dialog from '../package/Dialog.module.css';
 import { useEvaluationStore } from '../store/evaluation';
 import { createProject } from '../store/defaults';
@@ -337,8 +337,7 @@ function Editor({ session }: { session: PartEditorSession }) {
     return m;
   }, [draft, evaluation]);
   const specs = useMemo(() => {
-    const builtin = env?.datasets ? (materialCatalogFromDataset(env.datasets).catalog.builtin ?? []) : [];
-    return [...builtin, ...(doc?.scoped.specs ?? [])];
+    return specChoices(env, doc?.scoped);
   }, [env, doc]);
   const unitSystem = doc?.unitSystem ?? 'metric';
 

@@ -132,7 +132,7 @@ export function LibraryDialog() {
         library: { parts: lib.parts, specs: lib.specs, overrides: lib.overrides, sizes: lib.sizes },
         project,
       }),
-    [builtin, lib.parts, lib.specs, lib.overrides, project],
+    [builtin, lib.parts, lib.specs, lib.overrides, lib.sizes, project],
   );
   const shown = useMemo(() => filterRows(all, filter), [all, filter]);
   const rows = useMemo<Row[]>(

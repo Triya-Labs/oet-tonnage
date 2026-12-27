@@ -36,6 +36,8 @@ export type SupportKind = 'saddle' | 'leg' | 'bracket' | 'skirt' | 'girder';
 
 export interface SheetDef {
   kind: SupportKind;
+  /** Its size table in the data book. */
+  table?: string;
   choice?: ChoiceDef;
   sizes: readonly SizeDef[];
   /** Input with the number of supports in one set, and what one is called. */

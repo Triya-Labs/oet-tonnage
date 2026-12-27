@@ -20,6 +20,7 @@ import { tourStrings } from '../tour/strings.en';
 import { sampleStrings } from '../sample/strings.en';
 import { partStrings } from '../parts/strings.en';
 import { helpStrings } from '../help/strings.en';
+import { dataBookStrings } from '../databook/strings.en';
 import { en } from './strings.en';
 
 const strings = {
@@ -31,6 +32,7 @@ const strings = {
   ...sectionStrings,
   ...nozzleTabStrings,
   ...supportSheetStrings,
+  ...dataBookStrings,
   ...homeStrings,
   ...tourStrings,
   ...sampleStrings,

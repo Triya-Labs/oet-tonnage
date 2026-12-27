@@ -4,6 +4,7 @@ import { type Equipment, type EquipmentResult, type PlatformItem, type ProjectDo
 import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
+import { tablesInUse } from '../library/available';
 import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
@@ -26,13 +27,14 @@ export function PlatformsTab({
 }) {
   const setSectionRows = useProjectStore((s) => s.setSectionRows);
   const env = useEvaluationStore((s) => s.env);
+  const tables = tablesInUse(env, doc.scoped.datasetOverrides);
   const hovered = useUiStore((s) => s.hoveredRowId);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
   const body = equipment.body;
   const hasShell = body.kind === 'vessel' || body.kind === 'exchanger';
   const items = equipment.platforms;
 
-  const gratings = useMemo(() => presetKeys(env?.datasets, 'preset.platform'), [env]);
+  const gratings = useMemo(() => presetKeys(tables, 'preset.platform'), [tables]);
   const lines = useMemo(
     () =>
       linesBySource(

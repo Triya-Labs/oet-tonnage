@@ -2,7 +2,6 @@
 // rates, lump sums and percentages), the empty template, a free currency label and CSV paste. A section of the equipment
 // Settings tab like the S table, and project-wide. It writes `setRateCard` only; costs are the kernel's.
 import {
-  materialCatalogFromDataset,
   type MaterialForm,
   type ProjectDoc,
   type RateCard,
@@ -11,7 +10,7 @@ import { useId, useMemo, useState } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
 import { tf } from '../components/table/text';
-import { specChoices } from '../library/available';
+import { materialsInUse, specChoices } from '../library/available';
 import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import {
@@ -55,12 +54,12 @@ export function RateCardSection({ doc }: { doc: ProjectDoc }) {
   const currencyId = useId();
 
   const families = useMemo(() => {
-    const list = env?.datasets ? materialCatalogFromDataset(env.datasets).catalog.families : [];
+    const list = materialsInUse(env, doc.scoped).families;
     // Families the card names that the dataset lacks stay selectable (an old card, another pack).
     const used = card ? [...card.material, ...card.fabrication].map((r) => r.familyId) : [];
     return familyOptions(list, used);
-  }, [env, card]);
-  const specs = useMemo(() => specChoices(env, doc.scoped.specs), [env, doc.scoped.specs]);
+  }, [env, doc.scoped, card]);
+  const specs = useMemo(() => specChoices(env, doc.scoped), [env, doc.scoped]);
   const specInfo = useMemo(
     () =>
       new Map<string, SpecChoice>(

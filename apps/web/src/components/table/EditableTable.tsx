@@ -91,6 +91,11 @@ export interface EditableTableProps<R extends RowData> {
    * row, and the delete action reads "Reset" (the caller turns it into "back to the project value").
    */
   fixedRows?: boolean;
+  /**
+   * What the row's own button does (the data book): `delete`, `reset` (the caller puts the row back) or none. Rows
+   * cannot be moved then.
+   */
+  rowAction?: (row: R) => 'delete' | 'reset' | undefined;
 }
 
 interface Active {
@@ -131,6 +136,8 @@ function sameErrors(a: readonly (string | undefined)[], b: readonly (string | un
 export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   const { label, columns, rows, getRowId, createRow, duplicateRow } = props;
   const readOnly = props.onChange === undefined;
+  /** Rows keep their places. */
+  const fixed = props.fixedRows === true || props.rowAction !== undefined;
   const onChange = props.onChange ?? noChange;
   const uid = useId();
   const tableRef = useRef<HTMLTableElement>(null);
@@ -224,7 +231,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   // ── changes ─────────────────────────────────────────────────────────────────────────────────
   const setCell = (rowIndex: number, column: Column<R>, parsed: ParseResult): boolean => {
     const row = modelRows[rowIndex];
-    if (readOnly || !row || !column.set) return false;
+    if (readOnly || !row || !column.set || !isEditable(column, row.original)) return false;
     if (!parsed.ok) {
       setStatus({ text: `${column.header}: ${parsed.message}` });
       return false;
@@ -245,7 +252,14 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     const id = getRowId(row);
     onChange(next, { type: 'insert', rowId: id, index: at });
     focusWanted.current = true;
-    setActive({ rowId: id, row: at, col: Math.max(0, columns.findIndex(isEditable)) });
+    setActive({
+      rowId: id,
+      row: at,
+      col: Math.max(
+        0,
+        columns.findIndex((c) => isEditable(c, row)),
+      ),
+    });
     setStatus(null);
   };
 
@@ -264,9 +278,11 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   const deleteAt = (index: number) => {
     const row = modelRows[index];
     if (!row) return;
+    const action = props.rowAction ? props.rowAction(row.original) : props.fixedRows ? 'reset' : 'delete';
+    if (!action) return;
     const next = rows.filter((_, i) => i !== index);
     onChange(next, { type: 'delete', rowId: row.id });
-    if (props.fixedRows) {
+    if (action === 'reset') {
       // The row stays (it is reset, not removed): keep the focus on it.
       focusWanted.current = true;
       setActive({ rowId: row.id, row: index, col: activePos?.col ?? 0 });
@@ -295,7 +311,14 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
 
   // ── editing ─────────────────────────────────────────────────────────────────────────────────
   const startEdit = (mode: EditMode, text?: string) => {
-    if (readOnly || !activePos || !activeRow || !activeColumn || !isEditable(activeColumn)) return;
+    if (
+      readOnly ||
+      !activePos ||
+      !activeRow ||
+      !activeColumn ||
+      !isEditable(activeColumn, activeRow.original)
+    )
+      return;
     if (activeColumn.kind === 'checkbox') {
       toggleCheckbox();
       return;
@@ -391,7 +414,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       deleteAt(pos.row);
       return;
     }
-    if (!readOnly && !props.fixedRows && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    if (!readOnly && !fixed && e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
       e.preventDefault();
       moveRow(pos.row, e.key === 'ArrowUp' ? -1 : 1);
       return;
@@ -409,7 +432,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     }
 
     const column = activeColumn;
-    if (readOnly || !column || !isEditable(column)) return;
+    if (readOnly || !column || !isEditable(column, activeRow?.original)) return;
     if (e.key === 'Enter' || e.key === 'F2') {
       e.preventDefault();
       startEdit('edit');
@@ -508,7 +531,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
 
     if (!isBlock) {
       if (!activePos || !activeRow || !activeColumn) return;
-      if (isEditable(activeColumn)) {
+      if (isEditable(activeColumn, activeRow.original)) {
         setCell(activePos.row, activeColumn, parseCell(activeColumn, grid[0]![0]!, activeRow.original));
       }
       return;
@@ -567,7 +590,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     const column = columns[pos.col];
     const row = modelRows[pos.row];
     // A click on the box of an already-focused checkbox cell toggles it.
-    if (already && column?.kind === 'checkbox' && isEditable(column) && row) {
+    if (already && column?.kind === 'checkbox' && row && isEditable(column, row.original)) {
       setCell(pos.row, column, { ok: true, value: !column.get(row.original) });
     }
   };
@@ -596,7 +619,6 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   const activeBasis =
     activeRow && activeColumn?.kind === 'computed' ? activeColumn.basis?.(activeRow.original) : undefined;
   const canDuplicate = duplicateRow !== undefined;
-  const fixed = props.fixedRows === true;
   const rowActions = useMemo(
     () => (readOnly ? null : { duplicate: canDuplicate, fixed }),
     [readOnly, canDuplicate, fixed],
@@ -605,11 +627,18 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   const duplicateAtRef = useRef(duplicateAt);
   const deleteAtRef = useRef(deleteAt);
   const moveRowRef = useRef(moveRow);
+  const putBackRef = useRef((_index: number, _col: number) => {});
   const onRowHoverRef = useRef(props.onRowHover);
   useLayoutEffect(() => {
     duplicateAtRef.current = duplicateAt;
     deleteAtRef.current = deleteAt;
     moveRowRef.current = moveRow;
+    putBackRef.current = (index, col) => {
+      const column = columns[col];
+      if (!column) return;
+      setCell(index, column, { ok: true, value: null });
+      focusCell({ row: index, col });
+    };
     onRowHoverRef.current = props.onRowHover;
   });
   const handlers = useMemo<RowHandlers>(
@@ -617,13 +646,15 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       duplicate: (i) => duplicateAtRef.current(i),
       remove: (i) => deleteAtRef.current(i),
       move: (i, by) => moveRowRef.current(i, by),
+      putBack: (i, col) => putBackRef.current(i, col),
       hover: (id) => onRowHoverRef.current?.(id),
     }),
     [],
   );
 
+  const actionsWidth = props.rowAction ? ROW_ACTION_WIDTH : ACTIONS_WIDTH;
   const totalWidth =
-    columns.reduce((w, c) => w + (c.width ?? DEFAULT_WIDTH), 0) + (readOnly ? 0 : ACTIONS_WIDTH);
+    columns.reduce((w, c) => w + (c.width ?? DEFAULT_WIDTH), 0) + (readOnly ? 0 : actionsWidth);
   const tabbable: CellPos = activePos ?? { row: 0, col: 0 };
 
   return (
@@ -656,7 +687,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
             {columns.map((c) => (
               <col key={c.id} style={{ width: colWidth(c) }} />
             ))}
-            {!readOnly && <col style={{ width: ACTIONS_WIDTH }} />}
+            {!readOnly && <col style={{ width: actionsWidth }} />}
             {/* Filler: takes the spare width so the header and row lines run to the edge. */}
             <col />
           </colgroup>
@@ -716,6 +747,9 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
                     ) : null
                   }
                   actions={rowActions}
+                  rowAction={
+                    props.rowAction ? props.rowAction(r.original) : props.fixedRows ? 'reset' : 'delete'
+                  }
                   handlers={handlers}
                 />
               );
@@ -820,6 +854,8 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
 }
 
 const ACTIONS_WIDTH = 168;
+/** One labelled button (`rowAction`). */
+const ROW_ACTION_WIDTH = 92;
 const noChange = (): void => {};
 const DEFAULT_WIDTH = 96;
 
@@ -845,6 +881,7 @@ interface RowHandlers {
   duplicate: (index: number) => void;
   remove: (index: number) => void;
   move: (index: number, by: -1 | 1) => void;
+  putBack: (index: number, col: number) => void;
   hover: (rowId: string | undefined) => void;
 }
 
@@ -865,6 +902,8 @@ interface RowProps<R> {
   editor: ReactNode;
   /** Null in a read-only grid: no actions cell. */
   actions: { duplicate: boolean; fixed: boolean } | null;
+  /** The row's own button. */
+  rowAction: 'delete' | 'reset' | undefined;
   handlers: RowHandlers;
 }
 
@@ -901,6 +940,7 @@ function RowView<R>(p: RowProps<R>) {
         const basis = computed ? c.basis?.(row) : undefined;
         const tipId = `${p.uid}-tip-${index}-${col}`;
         const tip = error ?? basis;
+        const own = c.own?.(row);
         return (
           <WashTd
             key={c.id}
@@ -915,10 +955,28 @@ function RowView<R>(p: RowProps<R>) {
             data-flip={p.last && index > 0 ? true : undefined}
             tabIndex={col === p.tabbableCol && !editing ? 0 : -1}
             aria-invalid={error ? true : undefined}
-            aria-readonly={!isEditable(c) || undefined}
+            aria-readonly={!isEditable(c, row) || undefined}
+            data-own={own ? true : undefined}
             aria-describedby={tip && !editing ? tipId : undefined}
             className={`${styles.td} ${error ? styles.invalid : ''} ${c.kind === 'number' || computed ? 'num' : ''}`}
           >
+            {own?.was !== undefined && !editing && (
+              <button
+                type="button"
+                tabIndex={-1}
+                className={styles.was}
+                aria-label={tf('table.putBack', { value: own.was, column: c.header })}
+                title={tf('table.putBack', { value: own.was, column: c.header })}
+                onMouseDown={(e) => e.stopPropagation()}
+                onDoubleClick={(e) => e.stopPropagation()}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  p.handlers.putBack(index, col);
+                }}
+              >
+                {tf('table.was', { value: own.was })}
+              </button>
+            )}
             {editing ? (
               p.editor
             ) : c.kind === 'checkbox' ? (
@@ -998,16 +1056,18 @@ function RowView<R>(p: RowProps<R>) {
               </>
             )}
             {/* Destructive actions are never icon-only (UI-DESIGN §3). */}
-            <button
-              type="button"
-              tabIndex={-1}
-              className={styles.deleteButton}
-              title={t(p.actions.fixed ? 'table.resetRowTitle' : 'table.deleteRowTitle')}
-              onClick={() => p.handlers.remove(index)}
-            >
-              <Trash2 aria-hidden="true" />
-              {t(p.actions.fixed ? 'table.resetRow' : 'table.deleteRow')}
-            </button>
+            {p.rowAction && (
+              <button
+                type="button"
+                tabIndex={-1}
+                className={styles.deleteButton}
+                title={t(p.rowAction === 'reset' ? 'table.resetRowTitle' : 'table.deleteRowTitle')}
+                onClick={() => p.handlers.remove(index)}
+              >
+                <Trash2 aria-hidden="true" />
+                {t(p.rowAction === 'reset' ? 'table.resetRow' : 'table.deleteRow')}
+              </button>
+            )}
           </span>
         </td>
       )}
@@ -1029,6 +1089,7 @@ function sameRowProps<R>(a: RowProps<R>, b: RowProps<R>): boolean {
     a.tone === b.tone &&
     a.editor === b.editor &&
     a.actions === b.actions &&
+    a.rowAction === b.rowAction &&
     a.handlers === b.handlers &&
     sameErrors(a.errors, b.errors)
   );

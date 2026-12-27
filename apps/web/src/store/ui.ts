@@ -48,6 +48,8 @@ interface UiState {
   libraryOpen: boolean;
   /** Standard packs dialog (ADR-0053). Not persisted. */
   packsOpen: boolean;
+  /** The data book (ADR-0124) and the table it opens on, or null. Not persisted. */
+  dataBook: { tableId: string | undefined } | null;
   /** Quick-start dialog: open with the sub-category the equipment goes to (undefined → the default). */
   quickStart: { subCategoryId: string | undefined } | null;
   /** Quick-thickness helper dialog (PRD §15, ADR-0089): the element it is for. Not persisted. */
@@ -62,6 +64,8 @@ interface UiState {
   setSettingsOpen: (open: boolean) => void;
   setLibraryOpen: (open: boolean) => void;
   setPacksOpen: (open: boolean) => void;
+  openDataBook: (tableId?: string) => void;
+  closeDataBook: () => void;
   startTour: () => void;
   /** Goes to `step`; past the last step (or below 0 → 0) ends the tour. */
   goToTourStep: (step: number, stepCount: number) => void;
@@ -91,6 +95,7 @@ export const useUiStore = create<UiState>()(
       settingsOpen: false,
       libraryOpen: false,
       packsOpen: false,
+      dataBook: null,
       tourDone: false,
       tourStep: null,
       livePanelOpen: false,
@@ -115,6 +120,9 @@ export const useUiStore = create<UiState>()(
       // Packs open over the workbench too, from Settings or the library dialog.
       setPacksOpen: (packsOpen) =>
         set(packsOpen ? { packsOpen, settingsOpen: false, libraryOpen: false } : { packsOpen }),
+      openDataBook: (tableId) =>
+        set({ dataBook: { tableId }, settingsOpen: false, libraryOpen: false, packsOpen: false }),
+      closeDataBook: () => set({ dataBook: null }),
       startTour: () => set({ tourStep: 0, homeOpen: false, treeOpen: false, livePanelOpen: false }),
       goToTourStep: (step, stepCount) =>
         set(step >= stepCount ? { tourStep: null, tourDone: true } : { tourStep: Math.max(0, step) }),

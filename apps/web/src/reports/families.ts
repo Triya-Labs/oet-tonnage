@@ -1,18 +1,19 @@
-// Material family names for report tables (family id → name from the `materials` dataset).
+// Material family names for report tables (family id → name, with the user's own materials).
 import {
   createDatasetResolver,
-  materialCatalogFromDataset,
   tankSketchStairRules,
+  type ProjectDoc,
   type TankSketchStairRules,
 } from '@oet/tonnage-core';
 import { loadEnvironment } from '../datasets/environment';
+import { materialsInUse } from '../library/available';
+import { useEvaluationStore } from '../store/evaluation';
 
-/** Material family id → name from the `materials` dataset (report tables print family names). */
-export async function familyNames(): Promise<Record<string, string>> {
-  const { env } = await loadEnvironment();
-  if (!env.datasets) return {};
+/** Material family id → name, the user's own families included (report tables print family names). */
+export async function familyNames(project?: ProjectDoc): Promise<Record<string, string>> {
+  const env = useEvaluationStore.getState().env ?? (await loadEnvironment()).env;
   const names: Record<string, string> = {};
-  for (const f of materialCatalogFromDataset(env.datasets).catalog.families) names[f.id] = f.name;
+  for (const f of materialsInUse(env, project?.scoped).families) names[f.id] = f.name;
   return names;
 }
 

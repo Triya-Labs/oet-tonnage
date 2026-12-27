@@ -92,12 +92,20 @@ export interface Column<R> {
   aliases?: readonly string[];
   /** A button in the cell (see `CellAction`). */
   action?: CellAction<R>;
+  /** Rows whose cell can be typed in; absent → every row, when the column has `set`. */
+  editable?: (row: R) => boolean;
+  /**
+   * The value is the user's own, not the built-in one (the data book, ADR-0124): set in the accent. With `was`, the
+   * built-in value is shown beside it as a button that puts it back; emptying the cell does the same (`set(row, null)`).
+   */
+  own?: (row: R) => { was?: string } | undefined;
 }
 
 export const EMPTY_TEXT = '—';
 
-export function isEditable<R>(column: Column<R>): boolean {
-  return column.set !== undefined && column.kind !== 'computed';
+export function isEditable<R>(column: Column<R>, row?: R): boolean {
+  if (column.set === undefined || column.kind === 'computed') return false;
+  return row === undefined || (column.editable?.(row) ?? true);
 }
 
 export function columnAlign<R>(column: Column<R>): 'start' | 'end' {
@@ -131,7 +139,7 @@ export function parseCell<R>(column: Column<R>, text: string, row: R): ParseResu
 
 /** Required-ness and the column's own rule, as one message (or undefined). */
 export function validateCell<R>(column: Column<R>, row: R, rows: readonly R[]): string | undefined {
-  if (!isEditable(column)) return undefined;
+  if (!isEditable(column, row)) return undefined;
   return column.validate?.(column.get(row), row, rows);
 }
 

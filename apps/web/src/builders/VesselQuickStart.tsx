@@ -94,7 +94,7 @@ export function VesselQuickStart({
   const addBlank = useProjectStore((s) => s.addEquipment);
   const env = useEvaluationStore((s) => s.env);
   const unitSystem = doc?.unitSystem ?? 'metric';
-  const envDefaults = useMemo(() => (env ? quickStartDefaultsFromEnv(env) : null), [env]);
+  const envDefaults = useMemo(() => (env ? quickStartDefaultsFromEnv(env, doc?.scoped) : null), [env, doc?.scoped]);
 
   const groups = useMemo(() => (doc ? [...doc.subCategories].sort((a, b) => a.order - b.order) : []), [doc]);
   const subCategoryId = target?.subCategoryId ?? groups[0]?.id;
@@ -163,7 +163,7 @@ export function VesselQuickStart({
       partVersion: envDefaults.partVersion,
       insulation: envDefaults.insulation,
     });
-    insert(withMainMaterial(eq, specChoices(env, doc.scoped.specs), doc.settings.formDefaults));
+    insert(withMainMaterial(eq, specChoices(env, doc.scoped), doc.settings.formDefaults));
     close();
   };
 

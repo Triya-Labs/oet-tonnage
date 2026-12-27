@@ -117,7 +117,7 @@ export function TankTab({
   const editBody = (recipe: (b: TankBody) => TankBody, key?: string) =>
     edit(eq, (e) => (e.body.kind === 'tank' ? { ...e, body: recipe(e.body) } : e), key);
 
-  const specs = useMemo(() => specChoices(env, doc.scoped.specs), [env, doc.scoped.specs]);
+  const specs = useMemo(() => specChoices(env, doc.scoped), [env, doc.scoped]);
   const plateSpecs = useMemo(() => specs.filter((s) => s.form === 'plate'), [specs]);
   const plateDefault = (() => {
     const id = equipment.formDefaultsOverride?.plate ?? doc.settings.formDefaults.plate;

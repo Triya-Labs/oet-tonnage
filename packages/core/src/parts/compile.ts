@@ -228,8 +228,6 @@ function withOwnSizes(
   layer: SizeLayer,
 ): [LookupTable, OwnSizes] {
   if (sizes.whole) {
-    // A company table that is still empty changes nothing.
-    if (sizes.rows.length === 0) return [table, before ?? { cells: new Map() }];
     return [
       { ...table, rows: sizes.rows },
       {

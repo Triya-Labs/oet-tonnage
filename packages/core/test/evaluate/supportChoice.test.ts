@@ -453,11 +453,6 @@ describe('on an equipment (ROADMAP M9 acceptance 2)', () => {
     expect(w.diagnostics.map((d) => d.code)).not.toContain('part.table-value-missing');
   });
 
-  it('a company table with no rows yet changes nothing', () => {
-    const w = weigh(heavy(), 'builtin.saddle-set', {}, {}, [{ ...cell({}), whole: true, rows: [] }]);
-    expect(w.kg).toBe(weigh(heavy(), 'builtin.saddle-set').kg);
-  });
-
   it('warns when the vessel is larger than a company table goes', () => {
     const table = (upTo: number): SizeTable => ({
       ...cell({}),
