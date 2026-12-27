@@ -194,6 +194,45 @@ describe('nozzle builder: flanged nozzle with blind, default projection and pad'
   });
 });
 
+// NPS 30 class 150 with a blind: the bolting comes from the B16.47 table of the flange's series (ADR-0126).
+//   Series A 24 studs, Series B 36 studs, both Ø20 × 100 with nuts AF 30 × H 20 (synthetic), so one stud with two nuts is
+//   as above: (0.0785π + 2 × (0.07065√3 − 0.0157π)) = 0.0471π + 0.1413√3 kg
+describe('nozzle builder: bolting above NPS 24', () => {
+  const rows = (count: number) => [['30', 150, count, '3/4', 20, 100, 30, 20]];
+  const env: EvaluationEnvironment = {
+    ...ENV,
+    datasets: buildDatasetIndex([
+      PIPE,
+      {
+        ...FLANGE,
+        rows: [
+          ['30', 150, 'WN', 10],
+          ['30', 150, 'WN-B', 11],
+          ['30', 150, 'BL', 12],
+          ['30', 150, 'BL-B', 14],
+        ].map((r) => [...r, ...FLANGE.rows[0]!.slice(4)]),
+      },
+      BOLTING,
+      { ...BOLTING, name: 'bolting.b1647a', rows: rows(24) },
+      { ...BOLTING, name: 'bolting.b1647b', rows: rows(36) },
+    ]).index,
+  };
+  const blindKg = { WN: 12, 'WN-B': 14 };
+  const set = 0.0471 * PI + 0.1413 * Math.sqrt(3);
+
+  it.each([
+    ['WN', 24, 'bolting.b1647a'],
+    ['WN-B', 36, 'bolting.b1647b'],
+  ] as const)('%s: %i studs from %s', (flangeType, count, dataset) => {
+    const r = run([nozzle(N1, { nps: 30, flangeType, blind: true })], {}, env);
+    const b = line(r, `${N1}:bolting`);
+    close(b.finishedKg, count * set);
+    expect(b.basis).toContain(`[${dataset} v1.0.0 row 30|150]`);
+    // the blind is of the same series
+    close(prim(r, `${N1}:nozzle:blind`).finishedKg, blindKg[flangeType]);
+  });
+});
+
 describe('nozzle builder: options per row', () => {
   it('no blind → no bolting line; entered projection; no pad; no flange', () => {
     // neck L = 150 + 10 = 160: 0.160 × 7.065π = 1.1304π; cut-out −0.19625π → 0.93415π kg

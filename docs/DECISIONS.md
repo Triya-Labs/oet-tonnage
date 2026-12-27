@@ -1578,3 +1578,16 @@ Decision:
 - **A small reader of our own** (`reports/xlsx/reader.ts`, about 150 lines over the browser's XML parser and the kernel's zip) reads values only. It marks cells shown as dates, because Excel turns a typed `1-1/2` into one, and those are named instead of guessed; size columns are written as text to avoid it. Files with a document type, over 64 MB unpacked, or that are not workbooks are refused.
 
 Rejected: SheetJS or ExcelJS (several hundred kB for reading plain cells; the first is not published on npm in current versions); CSV as the main form (one file per table, no units, and Excel guesses its separators); taking values over without a review.
+
+## ADR-0126 — Large flanges get their own bolting, and Series B can be chosen (M9 step 3) (2026-12-28, accepted)
+
+Context: flanges of NPS 26 to 60 had weights but no bolts, so a large manway with a blind was reported without its bolting. The flange tables hold both series of ASME B16.47, but a nozzle could only be Series A.
+
+Decision:
+
+- **The size and the flange type pick the bolting table**: `bolting.b165` to NPS 24; above it `bolting.b1647b` for a type ending in `-B`, else `bolting.b1647a` (`boltingDataset`). One nut and stud formula for all.
+- **A size someone already added to the B16.5 table is used first**, so a saved project keeps the bolting typed for it.
+- **`WN-B` is a nozzle flange type.** Its blind is `BL-B`. It is an addition to schema v5, which is not released, so there is no new migration. Piping runs keep their list: flanged runs above NPS 24 are rare.
+- **Vendored with it** (oet-datasets #34): STD and XS pipe of NPS 52 to 72, the missing ISMB, ISMC and ISA sizes, and hollow sections to IS 4923 and IS 1161 as `section.is-hollow`. Class 75 bolting stays out: only one source prints it.
+
+Rejected: rows above NPS 24 in one bolting table (Series A and B differ for the same size and class, and the table's key has no type); a separate "series" setting beside the flange type (one more column for a rare choice).

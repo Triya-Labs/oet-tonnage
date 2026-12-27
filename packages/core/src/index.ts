@@ -360,6 +360,7 @@ export {
   META_COLUMNS,
   OVERRIDE_LAYERS,
   DatasetFileSchema,
+  boltingDataset,
   buildDatasetIndex,
   createDatasetRegistry,
   createDatasetResolver,

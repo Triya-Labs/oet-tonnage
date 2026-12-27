@@ -274,7 +274,7 @@ export function nozzleItems(
     } else report(f.diagnostic, 'flangeType');
   }
   if (flanged && row.blind) {
-    const b = datasets.flange(catalogue, row.nps, row.cls, 'BL');
+    const b = datasets.flange(catalogue, row.nps, row.cls, row.flangeType === 'WN-B' ? 'BL-B' : 'BL');
     if (b.ok) {
       const id = `${lineId}:blind`;
       primitives.push({
@@ -356,7 +356,7 @@ export function nozzleItems(
 
   // bolting (blind fitted)
   if (flanged && row.blind) {
-    const b = datasets.bolting(row.nps, row.cls);
+    const b = datasets.bolting(row.nps, row.cls, { flangeType: row.flangeType });
     if (!b.ok) report(b.diagnostic, 'blind');
     else {
       const parts = boltingPrimitives(

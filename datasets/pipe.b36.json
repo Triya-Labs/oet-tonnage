@@ -1,6 +1,6 @@
 {
   "name": "pipe.b36",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "computed",
   "source": "ASME B36.10M / B36.19M pipe OD and wall by NPS and schedule, extracted by scripts/pipe.b36 from six public tables; a row is kept only where at least two agree",
   "sourceUrl": "https://github.com/shubhs650/oet-datasets/blob/main/scripts/pipe.b36/SOURCE.md",
@@ -433,6 +433,16 @@
     ["48", "STD", "B36.10M", 1219.2, 9.525, "OD 48.000 in [wikipedia]; t 0.375 in [wikipedia]; agree: wikipedia+wermac+engineersedge+tubingchina", "script:pipe-b36-crosscheck", "2026-12-01"],
     ["48", "40S", "B36.19M", 1219.2, 9.525, "OD 48.000 in [wikipedia]; t .375 in [engineersedge]; agree: engineersedge+tubingchina", "script:pipe-b36-crosscheck", "2026-12-01"],
     ["48", "XS", "B36.10M", 1219.2, 12.7, "OD 48.000 in [wikipedia]; t 0.500 in [wikipedia]; agree: wikipedia+wermac+engineersedge+tubingchina", "script:pipe-b36-crosscheck", "2026-12-01"],
-    ["48", "80S", "B36.19M", 1219.2, 12.7, "OD 48.000 in [wikipedia]; t .500 in [engineersedge]; agree: engineersedge+tubingchina", "script:pipe-b36-crosscheck", "2026-12-01"]
+    ["48", "80S", "B36.19M", 1219.2, 12.7, "OD 48.000 in [wikipedia]; t .500 in [engineersedge]; agree: engineersedge+tubingchina", "script:pipe-b36-crosscheck", "2026-12-01"],
+    ["52", "STD", "B36.10M", 1320.8, 9.525, "OD 52.000 in [wikipedia]; t 0.375 in [wikipedia]; agree: wikipedia+wermac (wermac: wall and OD, no designation)", "script:pipe-b36-crosscheck", "2026-12-01"],
+    ["52", "XS", "B36.10M", 1320.8, 12.7, "OD 52.000 in [wikipedia]; t 0.500 in [wikipedia]; agree: wikipedia+wermac (wermac: wall and OD, no designation)", "script:pipe-b36-crosscheck", "2026-12-01"],
+    ["56", "STD", "B36.10M", 1422.4, 9.525, "OD 56.000 in [wikipedia]; t 0.375 in [wikipedia]; agree: wikipedia+wermac (wermac: wall and OD, no designation)", "script:pipe-b36-crosscheck", "2026-12-01"],
+    ["56", "XS", "B36.10M", 1422.4, 12.7, "OD 56.000 in [wikipedia]; t 0.500 in [wikipedia]; agree: wikipedia+wermac (wermac: wall and OD, no designation)", "script:pipe-b36-crosscheck", "2026-12-01"],
+    ["60", "STD", "B36.10M", 1524.0, 9.525, "OD 60.000 in [wikipedia]; t 0.375 in [wikipedia]; agree: wikipedia+wermac (wermac: wall and OD, no designation)", "script:pipe-b36-crosscheck", "2026-12-01"],
+    ["60", "XS", "B36.10M", 1524.0, 12.7, "OD 60.000 in [wikipedia]; t 0.500 in [wikipedia]; agree: wikipedia+wermac (wermac: wall and OD, no designation)", "script:pipe-b36-crosscheck", "2026-12-01"],
+    ["64", "STD", "B36.10M", 1625.6, 9.525, "OD 64.000 in [wikipedia]; t 0.375 in [wikipedia]; agree: wikipedia+wermac (wermac: wall and OD, no designation)", "script:pipe-b36-crosscheck", "2026-12-01"],
+    ["64", "XS", "B36.10M", 1625.6, 12.7, "OD 64.000 in [wikipedia]; t 0.500 in [wikipedia]; agree: wikipedia+wermac (wermac: wall and OD, no designation)", "script:pipe-b36-crosscheck", "2026-12-01"],
+    ["68", "XS", "B36.10M", 1727.2, 12.7, "OD 68.000 in [wikipedia]; t 0.500 in [wikipedia]; agree: wikipedia+wermac (wermac: wall and OD, no designation)", "script:pipe-b36-crosscheck", "2026-12-01"],
+    ["72", "XS", "B36.10M", 1828.8, 12.7, "OD 72.000 in [wikipedia]; t 0.500 in [wikipedia]; agree: wikipedia+wermac (wermac: wall and OD, no designation)", "script:pipe-b36-crosscheck", "2026-12-01"]
   ]
 }

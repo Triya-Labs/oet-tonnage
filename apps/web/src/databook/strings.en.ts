@@ -186,13 +186,20 @@ export const dataBookStrings = {
   'dataBook.tube.name': 'Exchanger tubes',
   'dataBook.tube.title': 'Exchanger tubes, size and wall',
   'dataBook.tube.source': 'The weight is worked out from the outside diameter and the wall.',
-  'dataBook.bolting.name': 'Flange bolting',
+  'dataBook.bolting.name': 'Up to 24 inch',
+  'dataBook.bolting.nameA': '26 to 60 inch, Series A',
+  'dataBook.bolting.nameB': '26 to 60 inch, Series B',
   'dataBook.bolting.title': 'Bolts of one flange joint',
   'dataBook.bolting.source': 'Flanges to ASME B16.5. The weight is worked out from these sizes.',
+  'dataBook.bolting.sourceA': 'Flanges to ASME B16.47 Series A. The weight is worked out from these sizes.',
+  'dataBook.bolting.sourceB':
+    'Flanges to ASME B16.47 Series B (types ending in B). The weight is worked out from these sizes.',
 
   'dataBook.section.is': 'Indian',
   'dataBook.section.eu': 'European',
   'dataBook.section.us': 'American',
+  'dataBook.section.hollowSource':
+    'Square and rectangular to IS 4923, round to IS 1161, from a maker’s published table.',
   'dataBook.section.name': '{region} {series}',
   'dataBook.section.title': '{name} sections, weight per length',
   'dataBook.section.isSource': 'IS 808.',

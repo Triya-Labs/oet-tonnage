@@ -35,7 +35,7 @@ import {
 import { tf } from '../components/table/text';
 import { classCell, npsCell, npsPaste, sizeMissing } from './pipeSize';
 
-export const FLANGE_TYPES = ['WN', 'SO', 'LWN', 'LJ', 'none'] as const;
+export const FLANGE_TYPES = ['WN', 'WN-B', 'SO', 'LWN', 'LJ', 'none'] as const;
 export type FlangeType = (typeof FLANGE_TYPES)[number];
 
 /** Pressure classes offered as suggestions; any positive whole number is accepted (the kernel reports a missing flange row). */

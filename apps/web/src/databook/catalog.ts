@@ -160,13 +160,19 @@ const fittings = (): BookTable[] =>
     }),
   );
 
-const bolting = (): BookTable =>
+const BOLTING: readonly { dataset: string; name: StringKey; source: StringKey }[] = [
+  { dataset: 'bolting.b165', name: 'dataBook.bolting.name', source: 'dataBook.bolting.source' },
+  { dataset: 'bolting.b1647a', name: 'dataBook.bolting.nameA', source: 'dataBook.bolting.sourceA' },
+  { dataset: 'bolting.b1647b', name: 'dataBook.bolting.nameB', source: 'dataBook.bolting.sourceB' },
+];
+
+const bolting = ({ dataset, name, source }: (typeof BOLTING)[number]): BookTable =>
   listTable({
-    id: 'bolting.b165',
-    name: t('dataBook.bolting.name'),
+    id: dataset,
+    name: t(name),
     title: t('dataBook.bolting.title'),
-    source: t('dataBook.bolting.source'),
-    dataset: 'bolting.b165',
+    source: t(source),
+    dataset,
     columns: [
       pipeSize(),
       text('cls', 'dataBook.col.classNo', { key: true, width: 90 }),
@@ -182,6 +188,7 @@ const bolting = (): BookTable =>
 
 const SECTIONS: readonly { dataset: string; region: StringKey; source: StringKey }[] = [
   { dataset: 'section.is', region: 'dataBook.section.is', source: 'dataBook.section.isSource' },
+  { dataset: 'section.is-hollow', region: 'dataBook.section.is', source: 'dataBook.section.hollowSource' },
   { dataset: 'section.eu', region: 'dataBook.section.eu', source: 'dataBook.section.euSource' },
   { dataset: 'section.us', region: 'dataBook.section.us', source: 'dataBook.section.usSource' },
 ];
@@ -484,7 +491,11 @@ export function bookChapters(env: EvaluationEnvironment): BookChapter[] {
       tables: [...has('pipe.b36', () => [pipes()]), ...has('fitting.b169', fittings)],
     },
     { id: 'tubes', name: 'dataBook.chapter.tubes', tables: has('tube.tema', () => [tubes()]) },
-    { id: 'bolting', name: 'dataBook.chapter.bolting', tables: has('bolting.b165', () => [bolting()]) },
+    {
+      id: 'bolting',
+      name: 'dataBook.chapter.bolting',
+      tables: BOLTING.flatMap((b) => has(b.dataset, () => [bolting(b)])),
+    },
     { id: 'sections', name: 'dataBook.chapter.sections', tables: sections(index) },
     { id: 'materials', name: 'dataBook.chapter.materials', tables: materials(index) },
     {

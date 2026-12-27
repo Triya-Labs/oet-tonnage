@@ -364,7 +364,8 @@ export const NozzleRowSchema = z.object({
   nps: NonNegSchema,
   /** Pressure class (150, 300 …); never converted. 0 = not given. */
   cls: CountSchema,
-  flangeType: z.enum(['WN', 'SO', 'LWN', 'LJ', 'none']),
+  /** `WN-B` = weld neck to ASME B16.47 Series B (NPS 26 to 60); `WN` above NPS 24 is Series A (ADR-0126). */
+  flangeType: z.enum(['WN', 'WN-B', 'SO', 'LWN', 'LJ', 'none']),
   /** Pipe schedule label: "40", "80S", "STD", "XS". */
   schedule: LabelSchema,
   /** Outside projection from vessel OD; omitted → projection table. */

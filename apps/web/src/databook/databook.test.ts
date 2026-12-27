@@ -68,8 +68,34 @@ describe('contents', () => {
         .flatMap(([, x]) => x.rows(fresh, 'all'))
         .reduce((sum, r) => sum + Object.values(r.cells).filter((v) => typeof v === 'number').length, 0);
     const size = (name: string) => env.datasets!.datasets.get(name)!.rows.size;
-    for (const name of ['flange.texasflange', 'flange.weldbend', 'fitting.b169', 'section.is', 'section.us'])
+    for (const name of [
+      'flange.texasflange',
+      'flange.weldbend',
+      'fitting.b169',
+      'section.is',
+      'section.is-hollow',
+      'section.us',
+    ])
       expect(cells(`${name}:`), name).toBe(size(name));
+  });
+
+  it('has bolting for large flanges of both series, and the sizes that were missing', () => {
+    const has = (id: string, start: string) =>
+      tables
+        .get(id)!
+        .rows(fresh, 'all')
+        .some((r) => r.id.startsWith(start));
+    expect(
+      bookChapters(env)
+        .find((c) => c.id === 'bolting')!
+        .tables.map((x) => x.name),
+    ).toEqual(['Up to 24 inch', '26 to 60 inch, Series A', '26 to 60 inch, Series B']);
+    for (const id of ['bolting.b1647a', 'bolting.b1647b'])
+      for (const size of ['26|150', '60|600']) expect(has(id, size), `${id} ${size}`).toBe(true);
+    expect(has('section.is:ISMB', 'ISMB 250')).toBe(true);
+    expect(has('section.is:ISMC', 'ISMC 100')).toBe(true);
+    expect(has('section.is-hollow:Square hollow', 'SHS 100X100X5')).toBe(true);
+    expect(has('pipe.b36', '60|STD')).toBe(true);
   });
 
   it('lists sizes in order and works out the weight per metre of a pipe in the kernel', () => {
