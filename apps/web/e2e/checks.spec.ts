@@ -2,6 +2,7 @@
 // entered, and each line opens the tab where it is put right.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator } from '@playwright/test';
+import { create, newProject, openQuickStart } from './elements-builds';
 
 async function pasteInto(cell: Locator, text: string) {
   await cell.click();
@@ -13,13 +14,8 @@ async function pasteInto(cell: Locator, text: string) {
 }
 
 test('one-list-of-checks', async ({ page }) => {
-  await page.goto('/');
-  await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
-  await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
-  const dialog = page.getByRole('dialog', { name: 'New equipment' });
-  await dialog.getByRole('textbox', { name: 'Tag' }).fill('V-101');
-  await page.keyboard.press('Enter');
-  await expect(dialog).toBeHidden();
+  await newProject(page);
+  await create(page, await openQuickStart(page, null, 'V-101'));
 
   // A new vessel: nothing wrong, but no nozzles yet.
   const strip = page.getByRole('main').getByRole('button', { name: /errors? · / });
