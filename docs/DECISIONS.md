@@ -1397,3 +1397,20 @@ Decision:
 - Both jobs name a GitHub environment (`staging`, `production`) with the site URL so the repository page links the live sites; secrets stay repository secrets. Both still succeed as build-only runs without the secrets.
 
 Consequences: no dependency or shape change. The open Dependabot bump of `cloudflare/wrangler-action` becomes moot (the action is no longer used); wrangler is pinned in `scripts/deploy-pages.sh`. Staging and production are separate origins, so their service-worker caches and local data never mix. `docs/RELEASE.md` §2–4 describe the setup and rollback.
+
+## ADR-0115 — Rebuild the screens around data, supports and custom parts; keep the kernel (M9) (2026-12-28, accepted)
+
+Context: engineers who tried v1.0 found the app simple but could not understand datasets, packs, support inputs (`n_saddles=2; arc=150`) or the part editor, which asks for about twelve ideas (id, version, input, binding, lookup table, expression, scope, pack …) before the first kilogram. Working through real jobs also showed five places where the app gives a wrong weight without saying so: heads and skirt stay behind when the shell diameter changes; choosing SS316L leaves flanges, pipe and bolting in carbon steel and makes the skirt SS316L; a pasted `150 NB` keeps NPS 2; legs and lugs weigh the same on any vessel; saddles are about 49 % heavy against a published example. The maintainer approved the plan, including the PRD changes, on 2026-12-28.
+
+Decision:
+
+- **Keep** the kernel, its formulas, the evaluation pipeline, reports, revisions and package format. New screens write the same document shapes; where a shape must change, it changes with a migration and its own ADR.
+- **Three ideas for the user** (PRD Q31): drawing with a size table, weight sheet, data book. Black is automatic, blue is typed.
+- **Remove, not hide**, the Library, pack and part editor screens once their replacements land (step 7). Library parts and installed packs already stored are carried into the data book.
+- **No named standard ships.** EIL drawings are marked "All rights reserved"; the app offers an empty table in the same layout.
+- **Order**: wrong weights first, then supports, data book, custom parts, catalogue, equipment list, clean up, trial (ROADMAP M9).
+- **Weight changes are listed.** A step that changes a default weight lists before and after in its PR and in the changeset. Issued revisions keep their weights.
+
+Rejected: an "Advanced" switch that keeps the old screens (two ways to do one thing is the confusion reported); a rewrite of the kernel (its results were not criticised); help texts on the current screens (the ideas are the difficulty, not their explanation).
+
+Trial at step 8, no help and no manual: change a saddle width and say the new weight (1 min); replace one flange weight (1 min); build a chimney tray (5 min); paste a nozzle list from a real datasheet (every size right); change the shell diameter and say what else changed.

@@ -541,3 +541,14 @@ The two largest risks are dataset accuracy and the absence of a maintainer-owned
 | Q28 | Engine/license | Pure TypeScript kernel + SPA, no Pyodide; MIT |
 | Q29 | Success criteria | Accuracy ±3 % at Detailed, <10 min drum, package integrity, dataset provenance; adoption a hope not a criterion; validation set from community |
 | Q30 | Structure/onboarding | Free taxonomy with seed, rich equipment header, sample project + tour, user templates |
+
+Added 2026-12-28 after the first colleague trial, approved by the maintainer (ADR-0115). Where an earlier row or section differs, these rows win; each section above is rewritten by the M9 step that changes it.
+
+| # | Topic | Decision |
+| --- | --- | --- |
+| Q31 | Words and concepts | The user meets three things only: a drawing with a size table (supports), a weight sheet (custom parts) and one data book (all tables). Ids, versions, bindings, scopes and packs stay internal. Amends Q3, Q12 |
+| Q32 | Automatic and typed values | An automatic size is black, a typed one is blue and stays when the vessel changes; one click puts the automatic size back; the source of a size is stated in one line; a change of diameter lists what moved and what did not |
+| Q33 | Supports | Skirt base, bracket, leg and saddle arrangements as offered by PV Elite; every size follows the vessel. Named standards still do not ship: the app offers an empty table laid out like the EIL standard, filled once by an engineer who holds it and shared as Excel. Anchor bolts are shown for reference, not weighed. Replaces the pack format of Q13 for users |
+| Q34 | Custom parts | Shape list, sizes, spreadsheet-style formulas, steel sections, parts inside parts. Replaces the part editor of Q12; stored parts keep working |
+| Q35 | Attachments and internals | A catalogue per equipment type with a missed-item check: each usual item is included, not needed or open |
+| Q36 | Bid-stage work | Equipment list with paste, copy and totals; preliminary thickness from design pressure and temperature, marked preliminary; datasheet or bid weight beside ours with the difference in percent |
