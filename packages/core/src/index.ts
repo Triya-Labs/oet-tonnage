@@ -467,6 +467,8 @@ export {
   PACKING_SUPPORT_PRESET_GROUP,
   ELEMENT_TYPE_NAMES,
   FITTING_KINDS_WITH_DATA,
+  JOINT_TOLERANCE_MM,
+  LAP_TOLERANCE_MM,
   OUTLINE_ARC_POINTS,
   attachmentsBuilder,
   bodyBindings,
@@ -486,7 +488,9 @@ export {
   evaluatePart,
   evaluatePrimitive,
   evaluateProject,
+  followDiameters,
   headInput,
+  jointDiagnostics,
   localPrimitiveId,
   hostElement,
   insulationBuilder,
@@ -536,6 +540,7 @@ export {
   type PresetNumber,
   type ProjectResult,
   type SoftItem,
+  type FollowedDiameter,
 } from './evaluate/index';
 // Tank builder (docs/KERNEL.md §7, ADR-0066): every export of evaluate/tank/, so M6 items add theirs there.
 export * from './evaluate/tank/index';

@@ -92,3 +92,10 @@ export { evaluateProject, type ProjectResult, type SoftItem } from './project';
 export { resolveSettings } from './settings';
 export { centreOfGravity } from './cg';
 export { createPositioner, outsideRadiusAtMm, type PositionFrame, type Positioner } from './position';
+export {
+  JOINT_TOLERANCE_MM,
+  LAP_TOLERANCE_MM,
+  followDiameters,
+  jointDiagnostics,
+  type FollowedDiameter,
+} from './joints';

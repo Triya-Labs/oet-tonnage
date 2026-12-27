@@ -1414,3 +1414,19 @@ Decision:
 Rejected: an "Advanced" switch that keeps the old screens (two ways to do one thing is the confusion reported); a rewrite of the kernel (its results were not criticised); help texts on the current screens (the ideas are the difficulty, not their explanation).
 
 Trial at step 8, no help and no manual: change a saddle width and say the new weight (1 min); replace one flange weight (1 min); build a chimney tray (5 min); paste a nozzle list from a real datasheet (every size right); change the shell diameter and say what else changed.
+
+## ADR-0116 — An edited diameter carries to the elements joined to it, and a joint that does not fit is a warning (M9 step 1a) (2026-12-28, accepted)
+
+Context: changing a shell from 2400 to 3000 mm left both heads and the skirt at the old size with 0 errors and 0 warnings. The stack model (ADR-0022) has one diameter per element and nothing compared neighbours.
+
+Decision (KERNEL §16.15):
+
+- **The rule is on the joint, in the kernel**: `evaluate/joints.ts` decides whether two walls line up, warns with `element.diameter-mismatch`, and works out what follows an edit. The UI only applies the result.
+- **Follow by the same amount, not "set equal"**: a neighbour that lined up moves by the change in its own basis, so a skirt on its OD stays flush and a head aligned on the mean stays aligned. A neighbour that did not fit before is left alone and stays reported.
+- **A cone stops it**: only the end at the joint moves, so each section of a stepped column keeps its own diameter.
+- **Said, and reversible**: the Elements tab lists what moved above the table, with "Change only the one I edited". Edit and follow are one undo step.
+- **Tolerances** 3 mm (aligned walls) and 20 mm (fillet-welded skirt or dividing head) are product choices; all 15 reference cases and the sample project give no warning.
+
+Rejected: one shared vessel diameter field (breaks stepped columns and exchangers, needs a migration); following inside `evaluateEquipment` (an issued or imported document would silently change); an error instead of a warning (the weight is still right for the sizes typed).
+
+Consequences: no persisted shape change, no migration, no change to any weight of an existing document. Old projects with a mismatch now show the warning.

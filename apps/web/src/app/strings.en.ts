@@ -198,6 +198,9 @@ export const en = {
   'liquids.error.density': 'The density must be more than 0.',
   'liquids.error.levelUnused': 'The site test is full; clear the level or set the site test to a level.',
   'elements.label': 'Elements',
+  'elements.followed': 'Changed to match: {list}.',
+  'elements.followedItem': '{type} (element {n}) {from} to {to}',
+  'elements.followedUndo': 'Change only the one I edited',
   'elements.notVessel':
     'This equipment has no element stack. Create a vessel with the quick-start form to model heads, shells and cones.',
   'elements.addElement': 'Add element',

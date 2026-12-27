@@ -28,6 +28,7 @@ import type { Diagnostic, LineItem, LinePosition, Primitive, Provenance } from '
 import type { ProjectSettings } from '../model/settings';
 import { type Builder, type BuiltItem, customBodyBuilder } from './builders';
 import { jacketItems } from './jackets';
+import { jointDiagnostics } from './joints';
 import { sphereCompartment } from '../geometry/sphere';
 import { bodyLayout, type BodyLayout } from './layout';
 import { hairpinBodyLiquids } from './hairpin';
@@ -266,6 +267,9 @@ export const elementStackBodyBuilder: Builder = (ctx) => {
         : { line, elementId: e.id },
     );
   });
+
+  // Walls that do not line up where two elements meet (KERNEL §16.15).
+  diagnostics.push(...jointDiagnostics(body.elements));
 
   if (body.kind === 'vessel') {
     const sphere = sphereSupportItems(equipment);

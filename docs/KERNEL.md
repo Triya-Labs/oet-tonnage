@@ -743,6 +743,16 @@ The CG of each bucket from the same lines that give the weights (PRD §8.2, §9:
 
 Accuracy: shell positions are thin-shell (mid-surface) centroids; the error against the solid centroid is O(t/D). Reference cases check `cgMm` and `cgOffsetMm` (TESTING §2).
 
+### 16.15 Joints of the element stack (`evaluate/joints.ts`, ADR-0116)
+
+Two elements next to each other in a stack meet at a joint: the end of one, the start of the next. The last leading skirt meets the first other element, or the top of it when that is a cone widening upwards (a hopper, ADR-0084). The wall at an end is [ID, OD] there (`diameter2` at the end of a cone or a tapered skirt).
+
+**Lined up** (all on diameter, mm): one wall lies within the other ± 3, or the mean diameters agree within 3; a flat head may be larger than the shell it closes; a head between two shells may sit inside the shell (ADR-0099: head OD from shell ID − 20 to shell OD + 3); a skirt lines up when its wall overlaps the body wall within 20. Girth flanges, whole spheres and elements with a size missing are not judged.
+
+**Warning.** `jointDiagnostics(elements)` gives one `element.diameter-mismatch` per joint of a vessel or exchanger that is not lined up, on the head, cone or skirt rather than the shell. Weights are not changed: each element is still weighed at its own size.
+
+**Following an edit.** `followDiameters(before, after)` compares a stack on either side of one edit, by element id. From each element whose ID or OD at an end changed, a neighbour that was lined up before and was not itself edited moves by the same amount in its own basis (given by OD → by the change of OD), and so on along the stack; a cone or tapered skirt moves only the end at the joint, so the change stops there. Returns the new stack and the list of what moved. Example: shell ID 2400 → 3000, t 12: heads 2400 → 3000, skirt OD 2424 → 3024. The UI applies it in the same undo step and shows the list (PRD Q32); `evaluate/` never changes a size.
+
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 
 "Issue revision" freezes one equipment: its inputs, the resolved settings, part versions and dataset rows, and the full result. Pure: ids, timestamps and the engineer profile are passed in.
