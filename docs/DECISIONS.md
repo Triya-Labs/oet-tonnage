@@ -1462,3 +1462,18 @@ Decision (`apps/web/src/builders/pipeSize.ts`):
 Rejected: `null` for an open size (conventions of ADR-0032 use 0 for a cleared required number); refusing the whole paste (the good rows are useful).
 
 Known limit: a bare, headerless list whose every value is also an NPS (50, 40, 32) is read as NPS.
+
+## ADR-0120 — One list of checks for the whole equipment (M9 step 1f) (2026-12-28, accepted)
+
+Context: the status strip counted the kernel's diagnostics only. An error a table shows by itself (a mark used twice), a pasted cell that kept its default, and an equipment with no nozzles or supports were visible in one tab at most, so an item could read "0 errors" with a wrong or short weight.
+
+Decision (`apps/web/src/workbench/checks.ts`, `store/checks.ts`):
+
+- **One list, three levels**: errors, warnings, and "not entered". The strip counts them and opens the list; a line opens the tab and highlights the row.
+- **Tables report, the workbench combines.** `EditableTable` inside a section tab reports its cell errors and unread pasted cells through `ChecksContext`; dialogs and the library are outside it and report nothing. A problem the kernel and a cell both report is listed once, in the kernel's words.
+- **An unread pasted cell is a warning until it is settled**: typed again, pasted again, accepted, or its row is gone. Columns with an open value (ADR-0118) are kernel errors instead.
+- **Not entered** covers nozzles, and supports on vessels and exchangers (a skirt or sphere columns count). It is a reminder, not a warning: early estimates are often sent without nozzles. The missed-item check of step 5 extends this list.
+
+Rejected: moving every table rule into the kernel now (most are about how a row is typed, not about weight); saving the list with the project (it is derived).
+
+Known limit: a table's own cell errors count once its tab has been opened in this session. Everything that changes a weight is a kernel diagnostic and always counts.

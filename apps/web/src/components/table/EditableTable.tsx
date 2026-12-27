@@ -6,6 +6,8 @@
 import {
   memo,
   useCallback,
+  useContext,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -35,6 +37,7 @@ import {
   type ParseResult,
 } from './columns';
 import { moveCell, navKey, type CellPos } from './nav';
+import { ChecksContext, useChecksStore } from '../../store/checks';
 import { PasteDialog } from './PasteDialog';
 import { applyPaste, guessMapping, mappingKey, type PasteMapping, type PasteMode } from './paste';
 import { plural, tf } from './text';
@@ -166,6 +169,23 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     [errors],
   );
 
+  // ── the equipment's list of checks (ADR-0120): errors on cells, while the table is mounted ──
+  const checks = useContext(ChecksContext);
+  const reportCells = useChecksStore((s) => s.reportCells);
+  const reportPaste = useChecksStore((s) => s.reportPaste);
+  const settle = useChecksStore((s) => s.settle);
+  useEffect(() => {
+    if (!checks || readOnly) return;
+    const cells = modelRows.flatMap((r, i) =>
+      (errors.get(r.id) ?? []).flatMap((message, col) =>
+        message
+          ? [{ rowId: r.id, row: i + 1, columnId: columns[col]!.id, column: columns[col]!.header, message }]
+          : [],
+      ),
+    );
+    reportCells(checks, label, cells);
+  }, [checks, readOnly, modelRows, errors, columns, label, reportCells]);
+
   // ── active cell ─────────────────────────────────────────────────────────────────────────────
   const activeIndex =
     active === null || modelRows.length === 0
@@ -207,6 +227,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       setStatus({ text: `${column.header}: ${parsed.message}` });
       return false;
     }
+    if (checks) settle(checks.equipment.id, row.id, column.id);
     if (Object.is(column.get(row.original), parsed.value)) return true;
     const next = [...rows];
     next[rowIndex] = column.set(row.original, parsed.value);
@@ -437,6 +458,23 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     focusWanted.current = true;
     setActive({ rowId: first, row: firstIndex, col: Math.max(0, col) });
     const columnHeader = (id: string) => columns.find((c) => c.id === id)?.header ?? id;
+    if (checks) {
+      // A column with an open value (`unread`) reports the missing size itself, through the kernel.
+      const kept = result.problems.filter((p) => !columns.find((c) => c.id === p.columnId)?.unread);
+      reportPaste(
+        checks,
+        label,
+        result.rowIds.flatMap((rowId) =>
+          mapping.targets.flatMap((columnId) => (columnId ? [{ rowId, columnId }] : [])),
+        ),
+        kept.map((p) => ({
+          rowId: p.rowId,
+          columnId: p.columnId,
+          column: columnHeader(p.columnId),
+          text: p.text,
+        })),
+      );
+    }
     const problems = result.problems.map((p) =>
       tf('paste.problemLine', { line: p.line, column: columnHeader(p.columnId), message: p.message }),
     );
