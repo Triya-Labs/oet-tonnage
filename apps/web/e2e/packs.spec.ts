@@ -49,7 +49,7 @@ test('install-pack-overrides-support-defaults', async ({ page }) => {
   expect(axe.violations).toEqual([]);
   await dialog.getByRole('button', { name: 'Close' }).click();
 
-  // The pack's chord table replaces the built-in one: narrower webs and base plates, a lighter saddle set.
+  // The pack's arc table replaces the built-in one: narrower webs and base plates, a lighter saddle set.
   const kg = async () => Number((await weight.textContent())!.replace(/[^\d.]/g, '') || NaN);
   await expect.poll(kg).toBeLessThan(Number(builtIn.replace(/[^\d.]/g, '')));
 
@@ -111,7 +111,7 @@ test('package-carries-the-pack-it-uses', async ({ page, browser }) => {
 });
 
 // #84: a pack whose tables are CSV files installs when its .json and CSV files are picked together; the CSV
-// table replaces the built-in chord table as the inline one does.
+// table replaces the built-in arc table as the inline one does.
 test('install-pack-with-csv-tables', async ({ page }) => {
   await quickStartDrum(page);
   await page.getByRole('tab', { name: 'Supports' }).click();
@@ -125,7 +125,7 @@ test('install-pack-with-csv-tables', async ({ page }) => {
   // Only the .json: the missing CSV file is named.
   await dialog.getByTestId('packs-install-input').setInputFiles(csvPackFiles()[0]!);
   await expect(dialog.getByTestId('packs-notice')).toContainText(
-    'names CSV file(s) that were not picked: tables/chord.csv',
+    'names CSV file(s) that were not picked: tables/saddle_arcs.csv',
   );
   await dialog.getByTestId('packs-install-input').setInputFiles(csvPackFiles());
   await expect(dialog.getByTestId('packs-notice')).toHaveText(

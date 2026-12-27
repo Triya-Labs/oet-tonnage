@@ -739,7 +739,8 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       <div className={styles.status}>
         <span className="num">
           {plural(rows.length, 'table.rowCount.one', 'table.rowCount.other')}
-          {errorCount > 0 && (
+          {/* In a section tab the workbench's strip counts, warnings apart from errors (ADR-0120). */}
+          {!checks && errorCount > 0 && (
             <span className={styles.errorCount}>
               {' · '}
               {plural(errorCount, 'table.errorCount.one', 'table.errorCount.other')}

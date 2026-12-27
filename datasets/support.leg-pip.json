@@ -1,0 +1,43 @@
+{
+  "name": "support.leg-pip",
+  "version": "1.0.0",
+  "kind": "transcribed",
+  "source": "Angle and beam legs for vertical vessels 12-120 in OD: PIP VEFV1100, October 2017",
+  "sourceUrl": "https://github.com/Triya-Labs/oet-datasets/blob/main/scripts/supports.pip/SOURCE.md",
+  "sourceRevision": "sha256 in scripts/supports.pip/extract.py",
+  "license": "Dimensions only, as facts; the source document is copyrighted and is not redistributed (scripts/supports.pip/SOURCE.md)",
+  "units": {
+    "length": "mm",
+    "odIn": "in",
+    "boltIn": "in"
+  },
+  "note": "Legs for small vertical vessels by outside diameter. Pick the first row with odMaxMm >= the shell OD. section is the designation in section.us (kg/m there). A leg runs from the base plate to shellLapMm above the bottom tangent line, its top cut at 45 degrees under a 1/4 in rain cap; the height below the tangent line is the user's. Carbon steel shells under 1/4 in and stainless under 3/8 in get a pad behind the leg. The source calls these sizes suggested starting values and gives no load rating; estimating default, not a design value.",
+  "columns": [
+    "key",
+    "form",
+    "odFromIn",
+    "odToIn",
+    "odMaxMm",
+    "legCount",
+    "section",
+    "basePlateLengthMm",
+    "basePlateWidthMm",
+    "basePlateThkMm",
+    "shellLapMm",
+    "boltIn",
+    "srcValue",
+    "verifiedBy",
+    "verifiedOn"
+  ],
+  "rows": [
+    ["angle|12", "angle", 12, 24, 609.6, 3, "L3X3X1/4", 152.4, 152.4, 9.525, 228.6, "3/4", "od 12\" TO 24\", section 3\" X 3\" X 1/4\" ANGLE, legs 3, plate 6\" X 6\" X 3/8\", bolt 3/4\", X 1-1/2\"", "script:supports-pip-sheets-agree", "2026-12-28"],
+    ["angle|30", "angle", 30, 36, 914.4, 4, "L3X3X1/4", 152.4, 152.4, 9.525, 228.6, "3/4", "od 30\" TO 36\", section 3\" X 3\" X 1/4\" ANGLE, legs 4, plate 6\" X 6\" X 3/8\", bolt 3/4\", X 1-1/2\"", "script:supports-pip-sheets-agree", "2026-12-28"],
+    ["angle|42", "angle", 42, 48, 1219.2, 4, "L3X3X3/8", 152.4, 152.4, 9.525, 228.6, "1", "od 42\" TO 48\", section 3\" X 3\" X 3/8\" ANGLE, legs 4, plate 6\" X 6\" X 3/8\", bolt 1\", X 1-1/2\"", "script:supports-pip-sheets-agree", "2026-12-28"],
+    ["angle|54", "angle", 54, 66, 1676.4, 4, "L4X4X3/8", 203.2, 203.2, 9.525, 228.6, "1", "od 54\" TO 66\", section 4\" X 4\" X 3/8\" ANGLE, legs 4, plate 8\" X 8\" X 3/8\", bolt 1\", X 2\"", "script:supports-pip-sheets-agree", "2026-12-28"],
+    ["angle|72", "angle", 72, 72, 1828.8, 4, "L4X4X1/2", 203.2, 203.2, 12.7, 228.6, "1", "od 72\", section 4\" X 4\" X 1/2\" ANGLE, legs 4, plate 8\" X 8\" X 1/2\", bolt 1\", X 2\"", "script:supports-pip-sheets-agree", "2026-12-28"],
+    ["angle|78", "angle", 78, 78, 1981.2, 4, "L6X6X3/8", 254, 254, 9.525, 228.6, "1", "od 78\", section 6\" X 6\" X 3/8\" ANGLE, legs 4, plate 10\" X 10\" X 3/8\", bolt 1\", X 2\"", "script:supports-pip-sheets-agree", "2026-12-28"],
+    ["angle|84", "angle", 84, 84, 2133.6, 4, "L6X6X5/8", 254, 254, 12.7, 228.6, "1", "od 84\", section 6\" X 6\" X 5/8\" ANGLE, legs 4, plate 10\" X 10\" X 1/2\", bolt 1\", X 1-3/4\"", "script:supports-pip-sheets-agree", "2026-12-28"],
+    ["beam|90", "beam", 90, 108, 2743.2, 4, "W6X20", 254, 254, 19.05, 304.8, "1", "od 90\" TO 108\", section W6 X 20, legs 4 (MIN.), plate 10\" square x 3/4\" PLATE", "script:supports-pip-one-sheet", "2026-12-28"],
+    ["beam|114", "beam", 114, 120, 3048, 4, "W8X35", 304.8, 304.8, 19.05, 304.8, "1", "od 114\" TO 120\", section W8 X 35, legs 4 (MIN.), plate 12\" square x 3/4\" PLATE", "script:supports-pip-one-sheet", "2026-12-28"]
+  ]
+}

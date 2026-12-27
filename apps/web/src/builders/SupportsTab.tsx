@@ -5,10 +5,20 @@ import type { Element, Equipment, EquipmentResult, Part, ProjectDoc, SupportItem
 import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
+import { tf } from '../components/table/text';
 import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
-import { defaultSupportPart, newSupport, supportColumns, supportDiagnostics, supportLines } from './supports';
+import styles from './ElementsTab.module.css';
+import {
+  defaultSupportPart,
+  newSupport,
+  outdatedSupports,
+  supportColumns,
+  supportDiagnostics,
+  supportLines,
+  withCurrentVersion,
+} from './supports';
 import { partChoices, specChoices } from '../library/available';
 import { effectivePlate, supportSpecOf } from './mainMaterial';
 import { hasSpherePanel } from './sphere';
@@ -65,6 +75,33 @@ export function SupportsTab({
     [doc.unitSystem, doc.settings.rounding, parts, elements, plateSpecs, formDefaultName, lines, kernel],
   );
 
+  const outdated = useMemo(() => outdatedSupports(rows, parts), [rows, parts]);
+  const notice = (
+    <div
+      role="status"
+      className={styles.followed}
+      hidden={outdated.length === 0}
+      data-testid="outdated-supports"
+    >
+      {outdated.length > 0 && (
+        <>
+          <span>
+            {tf('supports.outdated', { list: [...new Set(outdated.map((o) => o.part.name))].join(', ') })}
+          </span>
+          <button
+            type="button"
+            className={styles.followedUndo}
+            onClick={() => {
+              const current = new Map(outdated.map((o) => [o.item.id, withCurrentVersion(o.item, o.part)]));
+              edit(equipment.id, (e) => ({ ...e, supports: e.supports.map((s) => current.get(s.id) ?? s) }));
+            }}
+          >
+            {t('supports.outdatedKeep')}
+          </button>
+        </>
+      )}
+    </div>
+  );
   const table = (
     <EditableTable<SupportItem>
       label={t('supports.label')}
@@ -84,10 +121,17 @@ export function SupportsTab({
     />
   );
   // A storage sphere's columns and bracing are body fields (ADR-0083), edited above the support parts.
-  if (!hasSpherePanel(equipment)) return table;
+  if (!hasSpherePanel(equipment))
+    return (
+      <>
+        {notice}
+        {table}
+      </>
+    );
   return (
     <>
       <SphereSupportsPanel doc={doc} equipment={equipment} result={result} />
+      {notice}
       {table}
     </>
   );

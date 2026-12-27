@@ -99,35 +99,50 @@ describe('vendored built-in parts', () => {
       const w = weigh(id);
       expect(w.diagnostics, id).toEqual([]);
       expect(w.kg, id).toBeGreaterThan(0);
-      const found = findPart(lib, id, '1.0.0');
+      const found = findPart(lib, id, PARTS.get(id)!.version);
       expect(found.ok && [found.entry.layer, found.diagnostics], id).toEqual(['builtin', []]);
     }
   });
 });
 
 describe('supports (KERNEL §4)', () => {
-  it('saddle set: rule defaults, two saddles, hand-derived 2319.294 kg at OD 3000, t 12', () => {
-    // t = max(12, 8) = 12; arc 120° → table chord row 120 → k_chord = sin 60° = 0.866025; n_saddles 2.
-    //   wear  w = π·(3000 + 12)·120/360 = 3154.159024 mm, h = 0.3·3000 = 900
-    //         3.154159024 × 0.9 × 0.012 × 7850 = 267.409602 kg × 2                   = 534.819204
-    //   web   w = 0.866025·3000 = 2598.075, h = 900: 2.598075 × 0.9 × 0.012 × 7850 = 220.264799 kg × 2 = 440.529597
-    //   base  2598.075 × 900 × 12, same                                         220.264799 kg × 2 = 440.529597
-    //   ribs  qty = 2·2·(floor(2598.075/500) + 1) = 4·6 = 24; w = (900 − 12)/2 = 444, h = 900
-    //         0.444 × 0.9 × 0.012 × 7850 = 37.64232 kg × 24                               = 903.41568
-    //   Σ = 534.819204 + 440.529597 + 440.529597 + 903.41568                         = 2319.294078 kg
+  it('saddle set: sizes of OD 3000 (120 in row), hand-derived 714.129 kg', () => {
+    // row ≤ 3048: w_s 254, t_p 15.875, t_base 15.875, 6 ribs (4 inner of 12.7), w_rib 212.725, w_wear 279.4 × 9.525;
+    // h_gap 180; arc 120° → k_chord sin 60° = 0.866025, k_horn (1 − cos 60°)/2 = 0.25, k_mean 0.0727 (mean height of
+    // the arc above its lowest point ÷ OD). kg = mm³ × 7850e-9.
+    //   wear     (π·3009.525·120/360 + 300 = 3451.567) × 279.4 × 9.525      =  72.106992 × 2     = 144.213983
+    //   web      2598.075 × (180 + 218.1 = 398.1) × 15.875                  = 128.892383 × 2     = 257.784765
+    //   base     2598.075 × 254 × 15.875                                    =  82.237290 × 2     = 164.474580
+    //   end ribs 212.725 × (180 + 750 = 930) × 15.875                       =  24.653857 × 4     =  98.615428
+    //   ribs     212.725 × (180 + 109.05 = 289.05) × 12.7                   =   6.130062 × 2 × 4 =  49.040498
+    //   Σ                                                                                        = 714.129255 kg
     const w = weigh('builtin.saddle-set');
-    expect(w.qty).toEqual({ wear: 2, web: 2, base: 2, rib: 24 });
-    close(w.kg, 2319.294078144056);
-    expect(w.expansion.basis).toContain('k_chord = 0.866025 (table chord, arc = 120 → row 120)');
-    expect(w.expansion.basis).toContain(
-      'rib.qty = 2*n_saddles*(floor(k_chord*D/s_rib) + 1) = 2*2*(floor(0.866025*3000/500) + 1) = 24',
-    );
+    expect(w.qty).toEqual({ wear: 2, web: 2, base: 2, rib_end: 4, rib: 8 });
+    close(w.kg, 714.1292549185991);
+    expect(w.expansion.basis).toContain('t_p = 15.875 mm (table saddle_sizes, D = 3000 → row 2895.601)');
   });
 
-  it('saddle set: a 150° arc takes sin 75° from the chord table', () => {
+  it('saddle set: plate thickness and width follow the OD, never the shell thickness', () => {
+    const at = (od: number, t: number) => {
+      const w = weigh('builtin.saddle-set', {}, { ...SHELL, 'shell.OD': od, 'shell.t': t });
+      const v = (n: string) => w.expansion.inputs.find((i) => i.name === n)!.value;
+      return [v('w_s'), v('t_p'), v('t_base'), v('n_ribs')];
+    };
+    expect(at(800, 8)).toEqual([152.4, 6.35, 9.525, 3]);
+    expect(at(2024, 12)).toEqual([203.2, 12.7, 12.7, 5]);
+    // The 3200 ID drum of the maintainer's note: a 5/8 in web, whatever the shell.
+    expect(at(3212, 6)).toEqual([254, 15.875, 15.875, 7]);
+    expect(at(3212, 40)).toEqual([254, 15.875, 15.875, 7]);
+    // Above 144 in OD the load-rated sizes.
+    expect(at(3800, 20)).toEqual([300, 22, 25, 5]);
+    expect(at(5000, 20)).toEqual([410, 22, 38, 7]);
+  });
+
+  it('saddle set: a 150° arc takes sin 75° from the arc table; a typed size wins', () => {
     // row 150 → k_chord = sin 75° = 0.965926 (6 decimals)
-    const w = weigh('builtin.saddle-set', { arc: 150 });
+    const w = weigh('builtin.saddle-set', { arc: 150, t_p: 18 });
     expect(w.expansion.inputs.find((i) => i.name === 'k_chord')!.value).toBe(0.965926);
+    expect(w.expansion.inputs.find((i) => i.name === 't_p')!.value).toBe(18);
   });
 
   it('base ring: width 0.08·OD centred on the skirt OD, 1.5 × skirt t', () => {
@@ -156,23 +171,58 @@ describe('supports (KERNEL §4)', () => {
     expect(weigh('builtin.anchor-chairs', { n_chairs: 6 }).qty.top).toBe(6);
   });
 
-  it('leg set: 4 × NPS 6 Sch 40 × 1500 + base plates; bracing only when entered', () => {
-    // kg/m = π·7850·(168.275 − 7.112)·7.112·1e-6 = 28.266798 kg/m; legs 4 × 1.5 × 28.266798 = 169.600790
-    // base 0.25 × 0.25 × 0.02 × 7850 = 9.8125 × 4 = 39.25;  Σ = 208.850790 kg
+  it('leg set: OD 3000 takes 4 × W8X35 × 1500 + base plates 304.8 × 19.05; bracing only when entered', () => {
+    // W8X35 = 52.086 kg/m (section.us): 4 × 1.5 × 52.086 = 312.516
+    // base 0.3048² × 0.01905 × 7850 = 13.892953 × 4 = 55.571811;  Σ = 368.087811 kg
     const w = weigh('builtin.leg-set');
-    expect(w.qty).toEqual({ leg: 4, base: 4, brace: 0 });
-    close(w.kg, 208.85078998749336);
+    expect(w.qty).toEqual({ section: 4, leg: 0, base: 4, brace: 0 });
+    close(w.kg, 368.08781143679994);
     // + 6000 mm of NPS 2 Sch 40 bracing: π·7850·(60.325 − 3.9116)·3.9116·1e-6 = 5.441748 kg/m × 6 = 32.650... kg
     const kgPerM2 = PI * 7850 * (60.325 - 3.9116) * 3.9116 * 1e-6;
     const b = weigh('builtin.leg-set', { L_brace: 6000 });
     expect(b.qty.brace).toBe(1);
-    close(b.kg, 208.85078998749336 + 6 * kgPerM2);
+    close(b.kg, 368.08781143679994 + 6 * kgPerM2);
   });
 
-  it('support lugs: 4 lugs × (2 gussets + base + top) = 110.528 kg', () => {
-    // gusset 0.2 × 0.3 × 0.016 × 7850 = 7.536 × 8 = 60.288; base 0.25 × 0.2 × 0.02 × 7850 = 7.85 × 4 = 31.4
-    // top 0.25 × 0.15 × 0.016 × 7850 = 4.71 × 4 = 18.84; Σ = 110.528 kg
-    close(weigh('builtin.support-lugs').kg, 110.528);
+  it('leg set: a small vessel gets angle legs: 4 × L3X3X1/4 at OD 800 = 50.698 kg; three legs up to 24 in', () => {
+    // L3X3X1/4 = 7.292 kg/m: 4 × 1.5 × 7.292 = 43.752;  base 0.1524² × 0.009525 × 7850 = 1.736619 × 4 = 6.946476
+    const w = weigh('builtin.leg-set', {}, { ...SHELL, 'shell.OD': 800 });
+    expect(w.qty).toEqual({ section: 4, leg: 0, base: 4, brace: 0 });
+    close(w.kg, 50.69847642959999);
+    expect(weigh('builtin.leg-set', {}, { ...SHELL, 'shell.OD': 500 }).qty.section).toBe(3);
+  });
+
+  it('leg set: pipe legs when a pipe size is typed, and by default above 120 in', () => {
+    // 4 × NPS 6 Sch 40 × 1500: π·7850·(168.275 − 7.112)·7.112e-6 = 28.266798 kg/m × 6 m = 169.600790 + base 55.571811
+    const typed = weigh('builtin.leg-set', { NPS_leg: 6 });
+    expect(typed.qty).toEqual({ section: 0, leg: 4, base: 4, brace: 0 });
+    close(typed.kg, 169.60078998749336 + 55.571811436800004);
+    expect(weigh('builtin.leg-set', {}, { ...SHELL, 'shell.OD': 3224 }).qty.leg).toBe(8);
+  });
+
+  it('support lugs: OD 800, t 8 takes 4 lugs with top plate and pad = 76.392 kg; no pad from 9.525 mm shell', () => {
+    // row ≤ 1400: base 152.4 × 195 × 19.05, gusset 215.9 high, 38.1 wide at the top, 12.7 toe, t 19.05, top 152.4 × 50.8
+    // gusset 195 × 215.9 − (195 − 38.1)(215.9 − 12.7)/2 = 26 159.46 mm² × 19.05 × 7850e-9 = 3.911951 × 8 = 31.295608
+    // base 4.444104 × 4 = 17.776416;  top 1.157746 × 4 = 4.630984;  pad 254 × 355.6 × 8 = 5.672247 × 4 = 22.688987
+    // Σ = 76.391996 kg
+    const thin = weigh('builtin.support-lugs', {}, { ...SHELL, 'shell.OD': 800, 'shell.t': 8 });
+    expect(thin.qty).toEqual({ gusset: 8, base: 4, pad: 4, top: 4 });
+    close(thin.kg, 76.3919956028);
+    const thick = weigh('builtin.support-lugs', {}, { ...SHELL, 'shell.OD': 800, 'shell.t': 10 });
+    expect(thick.qty.pad).toBe(0);
+    close(thick.kg, 76.3919956028 - 22.68898688);
+  });
+
+  it('support lugs: OD 3000 takes 8 load-rated lugs × (2 gussets + base + pad) = 534.106 kg', () => {
+    // row ≤ 3000: l 300, w 335, t 16, h 560, w_g 35, toe 101, t_g 12, pad 465 × 775 of shell t 12
+    // gusset 300 × 560 − 265 × 459/2 = 107 182.5 mm² × 12 × 7850e-9 = 10.096592 × 16 = 161.545464
+    // base 335 × 300 × 16 × 7850e-9 = 12.6228 × 8 = 100.9824;  pad 465 × 775 × 12 × 7850e-9 = 33.947325 × 8 = 271.5786
+    // Σ = 534.106464 kg; no top plate until l_top is entered
+    const w = weigh('builtin.support-lugs');
+    expect(w.qty).toEqual({ gusset: 16, base: 8, pad: 8, top: 0 });
+    close(w.kg, 534.106464);
+    // l_top 150: 335 × 150 × 12 × 7850e-9 = 4.73355 × 8 = 37.8684
+    close(weigh('builtin.support-lugs', { l_top: 150 }).kg, 534.106464 + 37.8684);
   });
 
   it('ring girder: two rings b 250 beyond OD 3000 + 20 gussets at ≤ 600 on the outer edge = 942.799 kg', () => {
@@ -292,26 +342,18 @@ describe('nozzles and exchangers (KERNEL §3, §6)', () => {
 
 describe('end to end: a built-in part on an equipment (KERNEL §16.3 supports builder)', () => {
   it('evaluates builtin.saddle-set from env.parts.builtin bound to the drum shell', () => {
-    // drumBody: shell 2000 ID × 12 → shell.OD 2024, shell.t 12. t = 12, k_chord 0.866025.
-    //   wear  π·2036·120/360 = 2132.094 mm × 0.3·2024 = 607.2 → 2.132094 × 0.6072 × 0.012 × 7850 = 121.951... × 2
-    //   web   0.866025·2024 = 1752.8346 × 607.2 → 1.7528346 × 0.6072 × 0.012 × 7850 = 100.257... × 2
-    //   base  same as web × 2
-    //   ribs  2·2·(floor(1752.8346/500) + 1) = 16 × (607.2 − 12)/2 = 297.6 × 607.2 × 12
-    // Computed below from these same steps, independent of the kernel.
-    const t = 12;
-    const D = 2024;
-    const plate = (w: number, h: number) => (w / 1000) * (h / 1000) * (t / 1000) * 7850;
-    const wear = plate((PI * (D + t) * 120) / 360, 0.3 * D) * 2;
-    const web = plate(0.866025 * D, 0.3 * D) * 2;
-    const ribs = plate((0.3 * D - t) / 2, 0.3 * D) * 16;
-    const expected = wear + 2 * web + ribs;
+    // drumBody: shell 2000 ID × 12 → shell.OD 2024, row ≤ 2438.4: w_s 203.2, plates 12.7, 5 ribs × 165.1, wear 228.6 × 9.525.
+    //   wear (π·2033.525/3 + 202.4) × 228.6 × 9.525 = 39.858526 × 2;  web 1752.8346 × (180 + 147.1448) × 12.7 = 57.168176 × 2
+    //   base 1752.8346 × 203.2 × 12.7 = 35.508965 × 2;  end ribs 165.1 × (180 + 506) × 12.7 = 11.291316 × 4
+    //   ribs 165.1 × (180 + 73.5724) × 12.7 = 4.173712 × 6;  Σ = 335.278869 kg
+    const expected = 335.2788692993134;
 
     const SUP = uid('5b');
     const eq = equipment({
       id: uid('e7'),
       type: 'vessel-horizontal',
       body: drumBody(),
-      supports: [{ id: SUP, part: { partId: 'builtin.saddle-set', partVersion: '1.0.0', qty: 1 } }],
+      supports: [{ id: SUP, part: { partId: 'builtin.saddle-set', partVersion: '3.0.0', qty: 1 } }],
     });
     const env = {
       materials: { families: FAMILIES, builtin: BUILTIN_SPECS, datasetVersion: '0.0.0-test' },
@@ -323,10 +365,34 @@ describe('end to end: a built-in part on an equipment (KERNEL §16.3 supports bu
     close(line.finishedKg, expected);
     expect(result.parts?.find((p) => p.lineId === line.id)).toMatchObject({
       partId: 'builtin.saddle-set',
-      partVersion: '1.0.0',
+      partVersion: '3.0.0',
       layer: 'builtin',
     });
     expect(result.diagnostics.filter((d) => d.sourceId?.startsWith(SUP))).toEqual([]);
+  });
+
+  it('a project saved with the older saddle part is weighed with the new sizes, and says so', () => {
+    const SUP = uid('5d');
+    const eq = equipment({
+      id: uid('e9'),
+      type: 'vessel-horizontal',
+      body: drumBody(),
+      supports: [{ id: SUP, part: { partId: 'builtin.saddle-set', partVersion: '1.0.0', qty: 1 } }],
+    });
+    const env = {
+      materials: { families: FAMILIES, builtin: BUILTIN_SPECS, datasetVersion: '0.0.0-test' },
+      parts: { builtin: [...PARTS.values()] },
+    };
+    const { result } = evaluateEquipment(createEvaluationContext(project([eq]), env), eq);
+    close(result.lines.find((l) => l.sourceId === SUP)!.finishedKg, 335.2788692993134);
+    expect(result.diagnostics.filter((d) => d.sourceId === SUP)).toMatchObject([
+      {
+        severity: 'warning',
+        code: 'part.version-substituted',
+        message:
+          'Part builtin.saddle-set v1.0.0 is no longer available; v3.0.0 is used instead, so its weight may have changed.',
+      },
+    ]);
   });
 
   it('an installed pack the project uses overrides a support default: chairs table → 6 anchor chairs (M4 acceptance)', () => {

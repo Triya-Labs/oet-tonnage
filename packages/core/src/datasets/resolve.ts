@@ -5,7 +5,7 @@
 import type { Diagnostic, Provenance } from '../model/lines';
 import type { DatasetOverride } from '../model/settings';
 import type { DatasetIndex, DatasetValue } from './file';
-import { DATASET_GROUPS, META_COLUMNS, datasetKey, groupLayout, groupOf, normalizeKeyPart } from './keys';
+import { DATASET_GROUPS, META_COLUMNS, datasetKey, groupLayout, groupOf, normalizeKeyPart, splitDatasetKey } from './keys';
 
 /** Layers that hold overrides, lowest first. `item` is one row's own override, passed per lookup. */
 export const OVERRIDE_LAYERS = ['pack', 'library', 'project'] as const;
@@ -250,7 +250,7 @@ export function createDatasetResolver(index: DatasetIndex, layers: readonly Over
       for (const [key, entries] of ovs ?? []) {
         let row = out.get(key);
         if (!row) {
-          const parts = key.split('|');
+          const parts = splitDatasetKey(layout.keys.length, key);
           const values: Record<string, DatasetValue> = {};
           layout.keys.forEach((c, i) => {
             values[c.column] = parts[i]!;

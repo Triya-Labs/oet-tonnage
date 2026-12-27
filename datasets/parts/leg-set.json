@@ -1,13 +1,19 @@
 {
   "id": "builtin.leg-set",
   "name": "Leg set",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "scope": "builtin",
   "inputs": [
     {
+      "name": "D",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.OD"
+    },
+    {
       "name": "n_legs",
       "unit": "count",
-      "default": 4
+      "default": 3
     },
     {
       "name": "L_leg",
@@ -15,19 +21,24 @@
       "default": 1500
     },
     {
+      "name": "kg_m",
+      "unit": "none",
+      "default": 7.292
+    },
+    {
       "name": "NPS_leg",
       "unit": "none",
-      "default": 6
+      "default": 0
     },
     {
       "name": "a_base",
       "unit": "mm",
-      "default": 250
+      "default": 152.4
     },
     {
       "name": "t_base",
       "unit": "mm",
-      "default": 20
+      "default": 9.525
     },
     {
       "name": "L_brace",
@@ -40,15 +51,144 @@
       "default": 2
     }
   ],
+  "tables": [
+    {
+      "name": "leg_sizes",
+      "keyInput": "D",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {
+            "n_legs": 3,
+            "kg_m": 7.292,
+            "NPS_leg": 0,
+            "a_base": 152.4,
+            "t_base": 9.525
+          }
+        },
+        {
+          "key": 609.601,
+          "values": {
+            "n_legs": 4,
+            "kg_m": 7.292,
+            "NPS_leg": 0,
+            "a_base": 152.4,
+            "t_base": 9.525
+          }
+        },
+        {
+          "key": 914.401,
+          "values": {
+            "n_legs": 4,
+            "kg_m": 10.715,
+            "NPS_leg": 0,
+            "a_base": 152.4,
+            "t_base": 9.525
+          }
+        },
+        {
+          "key": 1219.201,
+          "values": {
+            "n_legs": 4,
+            "kg_m": 14.584,
+            "NPS_leg": 0,
+            "a_base": 203.2,
+            "t_base": 9.525
+          }
+        },
+        {
+          "key": 1676.401,
+          "values": {
+            "n_legs": 4,
+            "kg_m": 19.048,
+            "NPS_leg": 0,
+            "a_base": 203.2,
+            "t_base": 12.7
+          }
+        },
+        {
+          "key": 1828.801,
+          "values": {
+            "n_legs": 4,
+            "kg_m": 22.174,
+            "NPS_leg": 0,
+            "a_base": 254,
+            "t_base": 9.525
+          }
+        },
+        {
+          "key": 1981.201,
+          "values": {
+            "n_legs": 4,
+            "kg_m": 36.014,
+            "NPS_leg": 0,
+            "a_base": 254,
+            "t_base": 12.7
+          }
+        },
+        {
+          "key": 2133.601,
+          "values": {
+            "n_legs": 4,
+            "kg_m": 29.763,
+            "NPS_leg": 0,
+            "a_base": 254,
+            "t_base": 19.05
+          }
+        },
+        {
+          "key": 2743.201,
+          "values": {
+            "n_legs": 4,
+            "kg_m": 52.086,
+            "NPS_leg": 0,
+            "a_base": 304.8,
+            "t_base": 19.05
+          }
+        },
+        {
+          "key": 3048.001,
+          "values": {
+            "n_legs": 8,
+            "kg_m": 0,
+            "NPS_leg": 8,
+            "a_base": 320,
+            "t_base": 30
+          }
+        },
+        {
+          "key": 3500.001,
+          "values": {
+            "n_legs": 8,
+            "kg_m": 0,
+            "NPS_leg": 10,
+            "a_base": 380,
+            "t_base": 30
+          }
+        }
+      ]
+    }
+  ],
   "primitives": [
+    {
+      "id": "section",
+      "kind": "fixed",
+      "form": "section",
+      "qty": "if(NPS_leg > 0, 0, n_legs)",
+      "note": "angle or beam legs, kg_m × length",
+      "params": {
+        "kg": "kg_m*L_leg/1000"
+      }
+    },
     {
       "id": "leg",
       "kind": "pipe",
       "form": "pipe",
-      "qty": "n_legs",
-      "note": "legs",
+      "qty": "if(NPS_leg > 0, n_legs, 0)",
+      "note": "pipe legs",
       "params": {
-        "nps": "NPS_leg",
+        "nps": "if(NPS_leg > 0, NPS_leg, 4)",
         "schedule": "40",
         "L": "L_leg"
       }
@@ -83,5 +223,5 @@
     "support",
     "legs"
   ],
-  "note": "Pipe legs per Tonnage KERNEL §4: n_legs pipe legs of NPS_leg Sch 40 and length L_leg, a square base plate on each, and an optional total bracing length L_brace of NPS_brace Sch 40 pipe. Pipe from the project's pipe dataset. Approximate defaults; for section legs copy the part and use a section primitive."
+  "note": "Legs per Tonnage KERNEL §4: n_legs legs of length L_leg, a square base plate on each, and an optional total bracing length L_brace of NPS_brace Sch 40 pipe. A leg is an angle or beam of kg_m, or, when NPS_leg is not 0, a Sch 40 pipe. Number, size and base plate follow the shell OD (table leg_sizes): angles to 2133.6 mm (84 in) and beams to 3048 mm (120 in) from common US standard details, pipe legs calculated for a full vessel above. Estimating sizes: type your own for long legs, a heavy vessel or a company standard."
 }

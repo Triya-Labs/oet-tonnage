@@ -89,8 +89,12 @@ Contract (`evaluate/nozzles`, ADR-0022) in §16.6. Per row: neck = `pipe(nps, sc
 Shipped as `Part`s with inputs bound to `shell.OD`/`shell.t`/`equipment.operatingKg` and generic defaults (ADR-0025: authored in oet-datasets `parts/`, vendored to `datasets/parts/`, ids `builtin.<name>`; rule values from `rules.supports`; one instance of `builtin.saddle-set`, `builtin.anchor-chairs`, `builtin.leg-set`, `builtin.support-lugs` is the whole set, its count an input):
 
 - **Skirt**: the skirt shell is a body element (§16.6); the base ring (`builtin.base-ring`) and anchor chairs (`builtin.anchor-chairs`) are parts. Rule: cylinder/cone (ID = shell OD − 2·t_skirt, height H, t default = shell t), base ring annulus (width default 0.08·OD, t default 1.5·t_skirt), anchor chairs count = bolt count (default by OD class: ≤1000 → 4, ≤2000 → 8, ≤3000 → 12, else 16) × chair part (two gussets + top plate, dims by table), fireproofing area = π·OD·H (operating-only).
-- **Saddles** (×2 default): web plate (width 0.3·OD… table by OD), base plate, ribs count by width, wear plate (arc 120°, width 0.3·OD... table), all thickness defaults ≈ shell t floored at 8 mm.
-- **Legs**: section × count × length + base plates + optional bracing length.
+- **Saddles** (`builtin.saddle-set` 3.0.0, ×2 default, contact arc A = 120°): per saddle, with D = shell OD, half-angle A/2, chord k_c = sin(A/2), horn height k_h = (1 − cos(A/2))/2 and mean height of the arc k_m (all per D, table `saddle_arcs`), clear height h = 180 mm:
+  - web k_c·D × (h + k_m·D) × t_p; base k_c·D × w_s × t_base; two end ribs w_rib × (h + k_h·D) × t_p; (n_ribs − 2) inner ribs w_rib × (h + k_m·D/2) × t_rib;
+  - wear plate (π·(D + t_wear)·A/360 + D/10) × w_wear × t_wear (radius/10 past each horn); t_wear 0 = shell t, 8 to 18 mm.
+- **Legs** (`builtin.leg-set` 2.0.0): n_legs × L_leg of an angle or beam of kg_m, or of NPS_leg Sch 40 pipe when NPS_leg > 0, + square base plates a_base × t_base + optional bracing pipe L_brace.
+- **Support lugs** (`builtin.support-lugs` 3.0.0): per lug two gussets (l_base wide, h_g high, w_g wide at the top, h_toe high at the outer edge), base plate, top plate (l_top > 0) and a pad of shell t when the shell is thinner than t_free (0 = always).
+- **Default sizes follow the shell OD**, never the shell thickness (ADR-0119): each part carries a step table (`saddle_sizes`, `leg_sizes`, `lug_sizes`) generated in oet-datasets by `scripts/parts/support_sizes.py`. Standard details first (`support.*-pip`: saddles to 144 in, legs to 120 in, lugs to 40 kN each), load-rated tables outside (`support.saddle`, `.leg`, `.lug`). Where a load picks the row it is that of a vessel 3 × OD long, full of water. A typed size always wins. The check against the vessel's own weight is M9 step 2.
 
 ### 4.1 Storage sphere columns and bracing (`evaluate/sphere.ts`, ADR-0083)
 

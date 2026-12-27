@@ -1,70 +1,228 @@
 {
   "id": "builtin.support-lugs",
   "name": "Support lugs (brackets)",
-  "version": "1.0.0",
+  "version": "3.0.0",
   "scope": "builtin",
   "inputs": [
+    {
+      "name": "D",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.OD"
+    },
+    {
+      "name": "t_shell",
+      "unit": "mm",
+      "default": 10,
+      "binding": "shell.t"
+    },
     {
       "name": "n_lugs",
       "unit": "count",
       "default": 4
     },
     {
-      "name": "h_g",
+      "name": "l_base",
       "unit": "mm",
-      "default": 300
-    },
-    {
-      "name": "w_g",
-      "unit": "mm",
-      "default": 200
-    },
-    {
-      "name": "t_g",
-      "unit": "mm",
-      "default": 16
+      "default": 195
     },
     {
       "name": "w_base",
       "unit": "mm",
-      "default": 250
-    },
-    {
-      "name": "l_base",
-      "unit": "mm",
-      "default": 200
+      "default": 152.4
     },
     {
       "name": "t_base",
       "unit": "mm",
-      "default": 20
+      "default": 19.05
     },
     {
-      "name": "w_top",
+      "name": "h_g",
       "unit": "mm",
-      "default": 250
+      "default": 215.9
+    },
+    {
+      "name": "w_g",
+      "unit": "mm",
+      "default": 38.1
+    },
+    {
+      "name": "h_toe",
+      "unit": "mm",
+      "default": 12.7
+    },
+    {
+      "name": "t_g",
+      "unit": "mm",
+      "default": 19.05
+    },
+    {
+      "name": "w_pad",
+      "unit": "mm",
+      "default": 254
+    },
+    {
+      "name": "h_pad",
+      "unit": "mm",
+      "default": 355.6
+    },
+    {
+      "name": "t_pad",
+      "unit": "mm",
+      "default": 0
+    },
+    {
+      "name": "t_free",
+      "unit": "mm",
+      "default": 9.525
     },
     {
       "name": "l_top",
       "unit": "mm",
-      "default": 150
-    },
+      "default": 50.8
+    }
+  ],
+  "tables": [
     {
-      "name": "t_top",
-      "unit": "mm",
-      "default": 16
+      "name": "lug_sizes",
+      "keyInput": "D",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {
+            "n_lugs": 4,
+            "l_base": 195,
+            "w_base": 152.4,
+            "t_base": 19.05,
+            "h_g": 215.9,
+            "w_g": 38.1,
+            "h_toe": 12.7,
+            "t_g": 19.05,
+            "l_top": 50.8,
+            "w_pad": 254,
+            "h_pad": 355.6,
+            "t_free": 9.525
+          }
+        },
+        {
+          "key": 1400.001,
+          "values": {
+            "n_lugs": 4,
+            "l_base": 195,
+            "w_base": 203.2,
+            "t_base": 19.05,
+            "h_g": 355.6,
+            "w_g": 63.5,
+            "h_toe": 12.7,
+            "t_g": 19.05,
+            "l_top": 76.2,
+            "w_pad": 304.8,
+            "h_pad": 508,
+            "t_free": 9.525
+          }
+        },
+        {
+          "key": 1600.001,
+          "values": {
+            "n_lugs": 4,
+            "l_base": 240,
+            "w_base": 240,
+            "t_base": 12,
+            "h_g": 430,
+            "w_g": 25,
+            "h_toe": 57.6,
+            "t_g": 8,
+            "l_top": 0,
+            "w_pad": 360,
+            "h_pad": 600,
+            "t_free": 0
+          }
+        },
+        {
+          "key": 2000.001,
+          "values": {
+            "n_lugs": 4,
+            "l_base": 300,
+            "w_base": 335,
+            "t_base": 16,
+            "h_g": 560,
+            "w_g": 35,
+            "h_toe": 101.0,
+            "t_g": 12,
+            "l_top": 0,
+            "w_pad": 465,
+            "h_pad": 775,
+            "t_free": 0
+          }
+        },
+        {
+          "key": 2500.001,
+          "values": {
+            "n_lugs": 8,
+            "l_base": 300,
+            "w_base": 335,
+            "t_base": 16,
+            "h_g": 560,
+            "w_g": 35,
+            "h_toe": 101.0,
+            "t_g": 12,
+            "l_top": 0,
+            "w_pad": 465,
+            "h_pad": 775,
+            "t_free": 0
+          }
+        },
+        {
+          "key": 3000.001,
+          "values": {
+            "n_lugs": 8,
+            "l_base": 380,
+            "w_base": 425,
+            "t_base": 20,
+            "h_g": 720,
+            "w_g": 40,
+            "h_toe": 131.1,
+            "t_g": 14,
+            "l_top": 0,
+            "w_pad": 600,
+            "h_pad": 1000,
+            "t_free": 0
+          }
+        }
+      ]
     }
   ],
   "primitives": [
     {
       "id": "gusset",
-      "kind": "plate-rect",
+      "kind": "plate-polygon",
       "form": "plate",
       "qty": "2*n_lugs",
-      "note": "gussets, two per lug",
+      "note": "gussets, two per lug: w_g wide at the top, h_toe high at the outer edge",
       "params": {
-        "w": "w_g",
-        "h": "h_g",
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            "l_base",
+            0
+          ],
+          [
+            "l_base",
+            "h_toe"
+          ],
+          [
+            "w_g",
+            "h_g"
+          ],
+          [
+            0,
+            "h_g"
+          ]
+        ],
         "t": "t_g"
       }
     },
@@ -81,15 +239,27 @@
       }
     },
     {
+      "id": "pad",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "if(w_pad > 0, if(t_free > 0, if(t_shell < t_free, n_lugs, 0), n_lugs), 0)",
+      "note": "pad on the shell behind each lug",
+      "params": {
+        "w": "max(w_pad, 1)",
+        "h": "max(h_pad, 1)",
+        "t": "if(t_pad > 0, t_pad, t_shell)"
+      }
+    },
+    {
       "id": "top",
       "kind": "plate-rect",
       "form": "plate",
-      "qty": "n_lugs",
+      "qty": "if(l_top > 0, n_lugs, 0)",
       "note": "top plate",
       "params": {
-        "w": "w_top",
-        "h": "l_top",
-        "t": "t_top"
+        "w": "w_base",
+        "h": "max(l_top, 1)",
+        "t": "t_g"
       }
     }
   ],
@@ -98,5 +268,5 @@
     "support",
     "lugs"
   ],
-  "note": "Bracket (lug) supports per Tonnage KERNEL §4: per lug two gussets, a base (bearing) plate and a top plate, × n_lugs. Approximate defaults with no published source; enter your standard's sizes or install a pack."
+  "note": "Bracket (lug) supports per Tonnage KERNEL §4: per lug two gussets sloping from w_g at the top to h_toe at the outer edge, a base (bearing) plate, a top plate (l_top 0 = none) and a pad on a thin shell, × n_lugs. Number and sizes follow the shell OD (table lug_sizes) for a vessel three diameters long and full of water: common US standard details up to about 40 kN on each lug, load-rated published brackets above. Estimating sizes: type your own for a heavier vessel, thick insulation or a company standard. A pad is weighed when the shell is thinner than t_free (0 = always); t_pad 0 = as thick as the shell; w_pad 0 = no pad."
 }

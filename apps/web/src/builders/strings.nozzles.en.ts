@@ -106,6 +106,9 @@ export const nozzleTabStrings = {
   'supports.col.weight': 'Weight',
   'supports.col.weightDescription':
     'Finished weight of the part from the kernel; hover for the basis and the part inputs.',
+  'supports.outdated':
+    'This project was saved with older support sizes. These are now weighed with the current sizes, so check them: {list}.',
+  'supports.outdatedKeep': 'Use the current sizes',
   'supports.elementBody': 'First shell',
   'supports.elementUnknown': 'Unknown element',
   'supports.partMissing': 'This part is not loaded.',

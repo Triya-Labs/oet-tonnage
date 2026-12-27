@@ -44,6 +44,8 @@ Rules:
 | `fitting.b169` | transcribed | Public vendor catalogue | spot-check |
 | `section.is`, `section.eu`, `section.us` | transcribed | Published tables | spot-check |
 | `preset.trays`, `preset.packing`, `preset.platform`, `preset.handrail`, `preset.ladder`, `preset.demister`, `preset.dimple`, `preset.insulation`, `preset.fireproofing`, `preset.davit`, `preset.otl-clearance` | preset | Engineering practice ranges; every value marked approximate | reviewed by maintainer; wide tolerances documented |
+| `support.saddle-pip`, `support.leg-pip`, `support.lug-pip`, `support.skirt-chair-pip` | transcribed | Support sizes of common US standard details by shell OD, load or bolt size; dimensions only (oet-datasets `scripts/supports.pip/SOURCE.md`) | sheets agree; not checked by a person |
+| `support.saddle`, `support.leg`, `support.lug`, `support.skirt-base` | transcribed | Load-rated support sizes from published state standards (oet-datasets `scripts/supports.dims/SOURCE.md`) | printed masses; not checked by a person |
 | `rules.supports` | preset | Generic rule-of-thumb tables by OD class | reviewed |
 | `preset.dimple` | preset | `DIMPLE JACKET 16/14/12 GA`, `INFLATED JACKET 20/18 GA`: jacket sheet thickness `tMm` (dimensions only: no maker prints a kg/m²; the kernel weighs area × t × ρ, ADR-0097). Gauges at least two of Mueller, DCI, Holloway offer; thickness = median of Mueller, Delta T PLATECOIL and the Wikipedia gauge table (`tMmLo`/`tMmHi`) (oet-datasets `scripts/preset.dimple`) | `verifiedBy script:preset.dimple` (readings of ≥ 2 publishers within 8 %); embossed-panel cross-check in its REVIEW.md |
 | `preset.ladder` | preset | `STEEL FIXED LADDER`, `STEEL LADDER CAGE` kg/m: median of ladder-catalogue weight slopes (Cotterman, Tri-Arc) and a member-size calculation (UFGS 05 51 33 sizes); range in `kgPerMLo`/`kgPerMHi` (oet-datasets `scripts/preset.ladder`) | script cross-check of three estimates; wide cage spread flagged in its REVIEW.md |
@@ -75,6 +77,7 @@ Transcription work is done by Claude Code threads following `oet-datasets/CONTRI
   | `section` | `designation` (label) | `kgPerM` | — (all `section.*` searched by name) |
   | `preset` | `key` (label) | — | — (`preset.<group>`) |
   | `rules` | `key` (label) | — (read with `row('rules.supports', key)`; `odMaxMm`, `value`, `unit` pass through) | — (`rules.<group>`) |
+  | `support` | `key` (label; may contain `|`, e.g. `concrete|120`) | — (source of the built-in saddle, leg and lug sizes, ADR-0119) | — (`support.<table>`) |
   | `heads` | `type` (label: `head-hemi`, `head-ellip`, `head-tori`, `head-flat`) | — (`HeadBlankFactors` columns, read by the body builder; null = not used by that rule, ADR-0026) | `heads.blank` |
   | `stress` | `spec` (label), `temp` (label as printed: `RT`, `100 C`, `200 F`) | `stressMPa` (`tempC`/`tempF` upper bounds, `uns`, `form` pass through; PRD §15 helper only) | `stress.sec2d-small` |
   | `materials` | `id` (exact text) | — (interpreted by `materialCatalogFromDataset`, ADR-0026) | `materials` |

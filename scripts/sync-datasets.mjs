@@ -6,7 +6,7 @@ import { execFileSync } from 'node:child_process';
 import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const DEFAULT_URL = 'https://github.com/shubhs650/oet-datasets.git';
+const DEFAULT_URL = 'https://github.com/Triya-Labs/oet-datasets.git';
 const url = process.argv[2] ?? DEFAULT_URL;
 const ref = process.argv[3] ?? 'main';
 const tmp = '.tmp-oet-datasets';

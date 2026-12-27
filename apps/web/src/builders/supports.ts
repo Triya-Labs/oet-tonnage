@@ -59,7 +59,10 @@ export function newSupport(
 
 /** The row with another part: inputs the new part does not have are dropped, the pinned version follows. */
 export function withPart(item: SupportItem, part: Part): SupportItem {
-  if (item.part.partId === part.id) return item;
+  return item.part.partId === part.id ? item : pinned(item, part);
+}
+
+function pinned(item: SupportItem, part: Part): SupportItem {
   const names = new Set(part.inputs.map((i) => i.name));
   const kept = Object.fromEntries(Object.entries(item.part.inputValues ?? {}).filter(([n]) => names.has(n)));
   const { inputValues: _drop, ...rest } = item.part;
@@ -218,6 +221,20 @@ export function partOf(item: SupportItem, parts: readonly Part[]): Part | undefi
   const same = parts.filter((p) => p.id === item.part.partId);
   return same.find((p) => p.version === item.part.partVersion) ?? same[same.length - 1];
 }
+
+/** Rows saved with a built-in part version this app no longer ships, with the version that is weighed now. */
+export function outdatedSupports(
+  items: readonly SupportItem[],
+  parts: readonly Part[],
+): { item: SupportItem; part: Part }[] {
+  return items.flatMap((item) => {
+    const part = partOf(item, parts);
+    return part?.scope === 'builtin' && part.version !== item.part.partVersion ? [{ item, part }] : [];
+  });
+}
+
+/** The row on the version now in use; typed inputs the new version does not have are dropped. */
+export const withCurrentVersion = (item: SupportItem, part: Part): SupportItem => pinned(item, part);
 
 export function supportColumns(o: SupportColumnsOptions): Column<SupportItem>[] {
   const { unitSystem, rounding } = o;
