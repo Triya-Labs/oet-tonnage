@@ -116,6 +116,7 @@ describe('support marks', () => {
         support('builtin.leg-set'),
         support('builtin.base-ring'),
         support('builtin.anchor-chairs'),
+        support('builtin.skirt-base'),
         support('builtin.support-lugs'),
         support('builtin.clip'),
       ],
@@ -124,6 +125,7 @@ describe('support marks', () => {
       'builtin.leg-set',
       'builtin.base-ring',
       'builtin.anchor-chairs',
+      'builtin.skirt-base',
       'builtin.support-lugs',
     ]);
     expect(fit(horizontal, [], [support('builtin.leg-set'), support('builtin.base-ring')]).supports).toEqual(

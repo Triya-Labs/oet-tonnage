@@ -101,7 +101,7 @@ export const en = {
     'Sets the plate, flanges, nozzle pipe and bolting. Skirt and supports stay carbon steel.',
   'quickstart.materialDefault': '{name} (project default)',
   'quickstart.support': 'Support',
-  'quickstart.support.skirt': 'Skirt, base ring, anchor chairs',
+  'quickstart.support.skirt': 'Skirt with base ring and anchor chairs',
   'quickstart.support.legs': 'Legs',
   'quickstart.support.lugs': 'Support lugs',
   'quickstart.support.ring-girder': 'Ring girder',

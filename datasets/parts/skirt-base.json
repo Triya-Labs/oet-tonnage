@@ -1,0 +1,292 @@
+{
+  "id": "builtin.skirt-base",
+  "name": "Skirt base",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "D",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.OD"
+    },
+    {
+      "name": "type",
+      "unit": "none",
+      "default": 3
+    },
+    {
+      "name": "d_bolt",
+      "unit": "mm",
+      "default": 25.4
+    },
+    {
+      "name": "n_bolts",
+      "unit": "count",
+      "default": 4
+    },
+    {
+      "name": "w_ring",
+      "unit": "mm",
+      "default": 152.4
+    },
+    {
+      "name": "p_out",
+      "unit": "mm",
+      "default": 88.9
+    },
+    {
+      "name": "t_ring",
+      "unit": "mm",
+      "default": 12.7
+    },
+    {
+      "name": "h_g",
+      "unit": "mm",
+      "default": 120.65
+    },
+    {
+      "name": "t_g",
+      "unit": "mm",
+      "default": 9.525
+    },
+    {
+      "name": "l_top",
+      "unit": "mm",
+      "default": 127
+    },
+    {
+      "name": "t_top",
+      "unit": "mm",
+      "default": 19.05
+    }
+  ],
+  "tables": [
+    {
+      "name": "skirt_sizes",
+      "keyInput": "d_bolt",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {
+            "w_ring": 152.4,
+            "p_out": 88.9,
+            "t_ring": 12.7,
+            "h_g": 120.65,
+            "t_g": 9.525,
+            "l_top": 127,
+            "t_top": 19.05
+          }
+        },
+        {
+          "key": 20.194,
+          "values": {
+            "w_ring": 152.4,
+            "p_out": 92.075,
+            "t_ring": 12.7,
+            "h_g": 120.65,
+            "t_g": 9.525,
+            "l_top": 127,
+            "t_top": 19.05
+          }
+        },
+        {
+          "key": 23.56,
+          "values": {
+            "w_ring": 152.4,
+            "p_out": 95.25,
+            "t_ring": 12.7,
+            "h_g": 117.475,
+            "t_g": 9.525,
+            "l_top": 127,
+            "t_top": 22.225
+          }
+        },
+        {
+          "key": 26.925,
+          "values": {
+            "w_ring": 152.4,
+            "p_out": 107.95,
+            "t_ring": 12.7,
+            "h_g": 187.325,
+            "t_g": 9.525,
+            "l_top": 152.4,
+            "t_top": 28.575
+          }
+        },
+        {
+          "key": 33.656,
+          "values": {
+            "w_ring": 203.2,
+            "p_out": 120.65,
+            "t_ring": 19.05,
+            "h_g": 200.025,
+            "t_g": 12.7,
+            "l_top": 177.8,
+            "t_top": 34.925
+          }
+        },
+        {
+          "key": 40.387,
+          "values": {
+            "w_ring": 203.2,
+            "p_out": 133.35,
+            "t_ring": 19.05,
+            "h_g": 222.25,
+            "t_g": 12.7,
+            "l_top": 177.8,
+            "t_top": 38.1
+          }
+        },
+        {
+          "key": 47.118,
+          "values": {
+            "w_ring": 203.2,
+            "p_out": 146.05,
+            "t_ring": 19.05,
+            "h_g": 244.475,
+            "t_g": 15.875,
+            "l_top": 203.2,
+            "t_top": 41.275
+          }
+        },
+        {
+          "key": 53.849,
+          "values": {
+            "w_ring": 203.2,
+            "p_out": 158.75,
+            "t_ring": 19.05,
+            "h_g": 292.1,
+            "t_g": 15.875,
+            "l_top": 203.2,
+            "t_top": 44.45
+          }
+        },
+        {
+          "key": 60.58,
+          "values": {
+            "w_ring": 254,
+            "p_out": 171.45,
+            "t_ring": 19.05,
+            "h_g": 314.325,
+            "t_g": 19.05,
+            "l_top": 228.6,
+            "t_top": 47.625
+          }
+        },
+        {
+          "key": 67.311,
+          "values": {
+            "w_ring": 254,
+            "p_out": 184.15,
+            "t_ring": 19.05,
+            "h_g": 311.15,
+            "t_g": 19.05,
+            "l_top": 228.6,
+            "t_top": 50.8
+          }
+        },
+        {
+          "key": 74.042,
+          "values": {
+            "w_ring": 254,
+            "p_out": 196.85,
+            "t_ring": 25.4,
+            "h_g": 323.85,
+            "t_g": 25.4,
+            "l_top": 254,
+            "t_top": 57.15
+          }
+        }
+      ]
+    },
+    {
+      "name": "skirt_bolts",
+      "keyInput": "D",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {
+            "n_bolts": 4
+          }
+        },
+        {
+          "key": 1000.001,
+          "values": {
+            "n_bolts": 8
+          }
+        },
+        {
+          "key": 2000.001,
+          "values": {
+            "n_bolts": 12
+          }
+        },
+        {
+          "key": 3000.001,
+          "values": {
+            "n_bolts": 16
+          }
+        }
+      ]
+    }
+  ],
+  "primitives": [
+    {
+      "id": "ring",
+      "kind": "annulus",
+      "form": "plate",
+      "qty": 1,
+      "note": "base ring, p_out outside the skirt",
+      "params": {
+        "od": "D + 2*p_out",
+        "id": "D + 2*p_out - 2*w_ring",
+        "t": "t_ring"
+      }
+    },
+    {
+      "id": "gusset",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "if(type >= 2, 2*n_bolts, 0)",
+      "note": "gussets, two at each anchor bolt",
+      "params": {
+        "w": "p_out",
+        "h": "if(type >= 3, h_g, h_g + t_top)",
+        "t": "t_g"
+      }
+    },
+    {
+      "id": "top",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "if(type == 3, n_bolts, 0)",
+      "note": "top plate of each anchor chair",
+      "params": {
+        "w": "l_top",
+        "h": "p_out",
+        "t": "t_top"
+      }
+    },
+    {
+      "id": "top_ring",
+      "kind": "annulus",
+      "form": "plate",
+      "qty": "if(type >= 4, 1, 0)",
+      "note": "continuous top ring, from the skirt to the edge of the base ring",
+      "params": {
+        "od": "D + 2*p_out",
+        "id": "D",
+        "t": "t_top"
+      }
+    }
+  ],
+  "category": "support",
+  "tags": [
+    "support",
+    "skirt"
+  ],
+  "note": "Base of a skirt per Tonnage KERNEL §4: a base ring and, by arrangement (type), 1 nothing more, 2 gussets, 3 anchor chairs (two gussets and a top plate at each anchor bolt), 4 gussets under a continuous top ring. Sizes follow the anchor bolt diameter d_bolt (table skirt_sizes, common US standard details for 3/4 to 3 in bolts); Tonnage picks the bolts from the weight and an estimated wind load. The ring reaches p_out outside the skirt and w_ring - p_out inside it. Bolt holes are not deducted; anchor bolts are not weighed. Estimating sizes: type your own for a company standard or a foundation design."
+}

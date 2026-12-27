@@ -68,9 +68,9 @@ export const QUICKSTART_INSULATION_EXTRA = 0.1;
 export const QUICKSTART_INSULATION_PRESET = { group: 'insulation', key: 'MINERAL WOOL WIRED MAT' } as const;
 export const QUICKSTART_CLADDING_PRESET = { group: 'cladding', key: 'ALUMINIUM 0.032 IN' } as const;
 
-/** Built-in parts per support choice (ADR-0025); a skirt is a body element plus these parts. */
+/** Built-in parts per support choice (ADR-0025); a skirt is a body element plus its base. */
 export const SUPPORT_PARTS: Readonly<Record<QuickStartSupport, readonly string[]>> = {
-  skirt: ['builtin.base-ring', 'builtin.anchor-chairs'],
+  skirt: ['builtin.skirt-base'],
   legs: ['builtin.leg-set'],
   lugs: ['builtin.support-lugs'],
   'ring-girder': ['builtin.ring-girder'],

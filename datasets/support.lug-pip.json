@@ -1,6 +1,6 @@
 {
   "name": "support.lug-pip",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "kind": "transcribed",
   "source": "Support lugs with top plate, types A and B: PIP VEFV1100, October 2017",
   "sourceUrl": "https://github.com/Triya-Labs/oet-datasets/blob/main/scripts/supports.pip/SOURCE.md",
@@ -34,7 +34,7 @@
     "verifiedOn"
   ],
   "rows": [
-    ["lug|A", "A", 152.4, 19.05, 50.8, 19.05, 215.9, 19.05, 101.6, 38.1, 12.7, 38.1, 22.225, 50.8, 254, 355.6, "capReach 2\", gussetSetback 1/2, padWidth 10\", gussetClear 4\", gussetThk 3/4\", plateWidth 6, plateOverhang 1/4, boltToGusset 7/8\", steelClear 2\", boltToEdge 1-1/2\", capThk 3/4\", baseThk 3/4\", gussetHeight 8-1/2\", gussetToe 1/2\", padHeight 14\"", "script:supports-pip-one-sheet", "2026-12-28"],
-    ["lug|B", "B", 203.2, 19.05, 76.2, 19.05, 355.6, 19.05, 152.4, 63.5, 12.7, 38.1, 22.225, 50.8, 304.8, 508, "capReach 3\", gussetSetback 1/2\", padWidth 12\", gussetClear 6\", gussetThk 3/4\", plateWidth 8, plateOverhang 1/4\", boltToGusset 7/8\", steelClear 2\" MIN, boltToEdge 1-1/2\", capThk 3/4\", baseThk 3/4\", gussetHeight 14\", gussetToe 1/2, padHeight 20\"", "script:supports-pip-one-sheet", "2026-12-28"]
+    ["lug|A", "A", 152.4, 19.05, 50.8, 19.05, 215.9, 19.05, 101.6, 38.1, 12.7, 38.1, 22.225, 50.8, 254, 355.6, "capReach 2\", gussetSetback 1/2\", padWidth 10\", gussetClear 4\", gussetThk 3/4\", plateWidth 6\", plateOverhang 1/4\", boltToGusset 7/8\", steelClear 2\", boltToEdge 1-1/2\", capThk 3/4\", baseThk 3/4\", gussetHeight 8-1/2\", gussetToe 1/2\", padHeight 14\"", "script:supports-pip-one-sheet", "2026-12-28"],
+    ["lug|B", "B", 203.2, 19.05, 76.2, 19.05, 355.6, 19.05, 152.4, 63.5, 12.7, 38.1, 22.225, 50.8, 304.8, 508, "capReach 3\", gussetSetback 1/2\", padWidth 12\", gussetClear 6\", gussetThk 3/4\", plateWidth 8\", plateOverhang 1/4\", boltToGusset 7/8\", steelClear 2\" MIN., boltToEdge 1-1/2\", capThk 3/4\", baseThk 3/4\", gussetHeight 14\", gussetToe 1/2\", padHeight 20\"", "script:supports-pip-one-sheet", "2026-12-28"]
   ]
 }

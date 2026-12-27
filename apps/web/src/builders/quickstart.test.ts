@@ -26,8 +26,7 @@ function ids() {
 }
 const VERSIONS: Record<string, string> = {
   'builtin.saddle-set': '1.0.0',
-  'builtin.base-ring': '1.0.0',
-  'builtin.anchor-chairs': '1.0.0',
+  'builtin.skirt-base': '1.0.0',
   'builtin.leg-set': '1.0.0',
   'builtin.support-lugs': '1.0.0',
   'builtin.ring-girder': '1.0.0',
@@ -76,10 +75,9 @@ describe('quick-start equipment', () => {
       { type: 'shell', diameterBasis: 'ID', diameter: 1800, thickness: 10, length: 23900 },
       { type: 'head-ellip', diameterBasis: 'ID', diameter: 1800, thickness: 10, straightFlange: 50 },
     ]);
-    // A skirt brings its base ring and anchor chairs (PRD §8.5), sized from the shell by binding.
+    // A skirt brings its base (ring and anchor chairs, PRD §8.5), sized for the vessel's weight and wind.
     expect(eq.supports.map((s) => s.part)).toEqual([
-      { partId: 'builtin.base-ring', partVersion: '1.0.0', qty: 1 },
-      { partId: 'builtin.anchor-chairs', partVersion: '1.0.0', qty: 1 },
+      { partId: 'builtin.skirt-base', partVersion: '1.0.0', qty: 1 },
     ]);
     expect(eq.insulation).toEqual([]);
     expect(eq.formDefaultsOverride).toBeUndefined();

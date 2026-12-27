@@ -207,6 +207,7 @@ export function createPositioner(
     if (vertical && id === 'builtin.leg-set') return at(bottom - input(inst, 'L_leg', 1500) / 2);
     if (vertical && id === 'builtin.base-ring') return at(layout.min);
     if (vertical && id === 'builtin.anchor-chairs') return at(layout.min + input(inst, 'h_g', 300) / 2);
+    if (vertical && id === 'builtin.skirt-base') return at(layout.min + input(inst, 'h_g', 200) / 2);
     if (vertical && id === 'builtin.support-lugs') return at(bottom + 0.15 * (tl1 - bottom));
     return elementAt(inst.elementId);
   };

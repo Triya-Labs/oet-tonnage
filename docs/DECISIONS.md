@@ -1492,3 +1492,20 @@ Decision (`apps/web/src/workbench/checks.ts`, `store/checks.ts`):
 Rejected: moving every table rule into the kernel now (most are about how a row is typed, not about weight); saving the list with the project (it is derived).
 
 Known limit: a table's own cell errors count once its tab has been opened in this session. Everything that changes a weight is a kernel diagnostic and always counts.
+
+## ADR-0121 — Supports are sized for the load on them (M9 step 2, schema v4) (2026-12-28, accepted)
+
+Context: since ADR-0119 default sizes follow the shell diameter, for a vessel three diameters long. A 20 m drum got the saddles of a 5 m one. Skirt base rings and anchor chairs still followed rules of thumb, a leg could not be an I-beam from the section tables, and brackets had no continuous rings. The maintainer's rule is that default sizes are realistic for the vessel, so that default weights are right.
+
+Decision (KERNEL §4, §4.2):
+
+- **The kernel checks the load and moves up a size.** Built-in supports are weighed last. The heaviest first-pass weight over the number of supports is compared with what the standard size carries; above it the load-rated tables, or a calculated pipe leg, give the sizes. The result says which rule applied, the load and both ratings, so the screen can give the reason in a sentence.
+- **Never below the standard size** for the diameter, except brackets, which have no relation to the diameter and follow the load alone.
+- **Ratings are estimates**: the standard details print none, so a row is rated by the heaviest published support that is no larger. Said so wherever it is shown. It is not a strength calculation.
+- **One skirt base part** with four arrangements replaces the base ring and anchor chair parts, sized by its anchor bolts from weight and wind (1.0 kN/m² on the projected area). The two old parts still load, so saved projects keep their weights.
+- **A steel section is a named input** (`Part.sections`, schema v4), separate from the numeric inputs, because expressions work on numbers only. A table row can name one. v3 documents are valid v4 documents; the version is raised so an older app refuses the file instead of dropping the section.
+- **A company table is never changed** by the load check; the load is still reported.
+
+Rejected: ratings as a column in the dataset (they are our estimate, not a transcription); expressions on text (a second type in the language engineers already find hard); changing the count of saddles or legs for the load (that is a layout decision).
+
+Known limits: loads are shared evenly between supports; saddle position, wind and earthquake on saddles, legs and brackets, and local shell stress are not considered. Saddles stop at 1400 kN and 4000 mm, brackets at 630 kN: the largest is used, with a warning. The gyration radius of a leg is taken as 0.3 × its nominal size, because the section tables hold weights only.

@@ -11,14 +11,19 @@ import { lookupTableRow } from './lookup';
 /** Values of the equipment properties inputs bind to (mm, kg, NPS), supplied by the caller (builders). */
 export type BindingValues = Partial<Record<Binding, number>>;
 
-/** Where an input's value came from, in precedence order: entered > table > binding > default. */
-export type InputSource = 'entered' | 'table' | 'binding' | 'default';
+/**
+ * Where an input's value came from, in precedence order: entered > selected > table > binding > default. `selected`: chosen
+ * by the evaluation for the load on the support (KERNEL §4.2).
+ */
+export type InputSource = 'entered' | 'selected' | 'table' | 'binding' | 'default';
 
 export interface ResolvedPartInput {
   name: string;
   unit: PartInput['unit'];
   value: number;
   source: InputSource;
+  /** For an entered value: what it would be if nothing were typed (the other inputs as they are). */
+  auto?: number;
   binding?: Binding;
   /** Set when `source` is `table`. */
   table?: {
@@ -31,9 +36,26 @@ export interface ResolvedPartInput {
   };
 }
 
+/** A steel section input as resolved (schema v4): entered > table > default. */
+export interface ResolvedPartSection {
+  name: string;
+  value: string;
+  source: 'entered' | 'table' | 'default';
+  /** For an entered section: what it would be if none were picked. */
+  auto?: string;
+}
+
+/** Input values the evaluation chose (KERNEL §4.2), with the reason the basis lines give. */
+export interface SelectedValues {
+  values: Readonly<Record<string, number>>;
+  why: string;
+}
+
 export interface ResolvedInputs {
   /** In the part's input order. */
   inputs: ResolvedPartInput[];
+  /** In the part's section order; empty for a part without section inputs. */
+  sections: ResolvedPartSection[];
   /** Input name → value, for expressions. */
   scope: Record<string, number>;
   diagnostics: Diagnostic[];
@@ -45,7 +67,8 @@ export type PartUse = Pick<PartInstance, 'qty' | 'inputValues'> & Partial<PartIn
 const isFiniteNumber = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 
 /**
- * Resolve every input of a compiled part (KERNEL §15.3): a value entered on the instance wins, then a lookup
+ * Resolve every input of a compiled part (KERNEL §15.3): a value entered on the instance wins, then a value the
+ * evaluation selected for the load (`selected`, KERNEL §4.2), then a lookup
  * table that drives the input (keyed on another input, tables in dependency order), then the binding's value
  * from `bindings`, then the input default. A declared binding with no value falls back to the default with a
  * `part.binding-missing` warning (only when no table supplied the value). Units are the inputs' own (mm, kg,
@@ -56,6 +79,10 @@ export function resolvePartInputs(
   inputValues: Readonly<Record<string, number>> | undefined,
   bindings: BindingValues | undefined,
   sourceId?: string,
+  extra: {
+    sections?: Readonly<Record<string, string>> | undefined;
+    selected?: SelectedValues | undefined;
+  } = {},
 ): ResolvedInputs {
   const { part } = compiled;
   const diagnostics: Diagnostic[] = [];
@@ -79,14 +106,36 @@ export function resolvePartInputs(
     const entered =
       inputValues && Object.hasOwn(inputValues, input.name) ? inputValues[input.name] : undefined;
     const bound = input.binding !== undefined ? bindings?.[input.binding] : undefined;
-    const r: ResolvedPartInput = isFiniteNumber(entered)
-      ? { name: input.name, unit: input.unit, value: entered, source: 'entered' }
+    const chosen = extra.selected?.values[input.name];
+    const auto = isFiniteNumber(chosen)
+      ? { value: chosen, source: 'selected' as const }
       : isFiniteNumber(bound)
-        ? { name: input.name, unit: input.unit, value: bound, source: 'binding' }
-        : { name: input.name, unit: input.unit, value: input.default, source: 'default' };
+        ? { value: bound, source: 'binding' as const }
+        : { value: input.default, source: 'default' as const };
+    const r: ResolvedPartInput = isFiniteNumber(entered)
+      ? { name: input.name, unit: input.unit, value: entered, source: 'entered', auto: auto.value }
+      : { name: input.name, unit: input.unit, ...auto };
     if (input.binding !== undefined) r.binding = input.binding;
     byName.set(input.name, r);
     return r;
+  });
+
+  const picked = extra.sections ?? {};
+  for (const name of Object.keys(picked)) {
+    if (!(part.sections ?? []).some((s) => s.name === name)) {
+      at({
+        severity: 'warning',
+        code: 'part.section-unknown',
+        message: `Part "${part.name}" has no steel section "${name}"; the picked section is ignored.`,
+        path: `sections.${name}`,
+      });
+    }
+  }
+  const sections = (part.sections ?? []).map((s): ResolvedPartSection => {
+    const own = Object.hasOwn(picked, s.name) ? picked[s.name] : undefined;
+    return own
+      ? { name: s.name, value: own, source: 'entered', auto: s.default }
+      : { name: s.name, value: s.default, source: 'default' };
   });
 
   for (const active of compiled.tables) {
@@ -116,10 +165,23 @@ export function resolvePartInputs(
         path: `tables.${active.index}`,
       });
     }
+    for (const s of sections) {
+      const v = found.row.sections?.[s.name];
+      if (v === undefined) continue;
+      if (s.source === 'entered') s.auto = v;
+      else {
+        s.value = v;
+        s.source = 'table';
+      }
+    }
     for (const name of active.drives) {
       const r = byName.get(name)!;
-      if (r.source === 'entered') continue;
       const v = found.row.values[name];
+      if (r.source === 'selected') continue;
+      if (r.source === 'entered') {
+        if (isFiniteNumber(v) && !isFiniteNumber(extra.selected?.values[name])) r.auto = v;
+        continue;
+      }
       if (!isFiniteNumber(v)) {
         at({
           severity: 'warning',
@@ -157,7 +219,7 @@ export function resolvePartInputs(
 
   const scope: Record<string, number> = {};
   for (const r of inputs) scope[r.name] = r.value;
-  return { inputs, scope, diagnostics };
+  return { inputs, sections, scope, diagnostics };
 }
 
 const UNIT_SUFFIX: Record<PartInput['unit'], string> = {
@@ -169,7 +231,7 @@ const UNIT_SUFFIX: Record<PartInput['unit'], string> = {
 };
 
 /** `h_web = 450 mm (table saddle_dims, D = 3000 → row 2800)` (KERNEL §11, §15.4). */
-function inputBasis(r: ResolvedPartInput): string {
+function inputBasis(r: ResolvedPartInput, why: string | undefined): string {
   let src: string;
   if (r.source === 'table' && r.table) {
     const t = r.table;
@@ -178,6 +240,8 @@ function inputBasis(r: ResolvedPartInput): string {
     src = `table ${t.name}${pack}, ${t.keyInput} = ${formatExprNumber(t.key)} → row ${formatExprNumber(t.rowKey)}${below}`;
   } else if (r.source === 'binding') {
     src = r.binding!;
+  } else if (r.source === 'selected') {
+    src = why ?? 'chosen for the load';
   } else {
     src = r.source;
   }
@@ -188,12 +252,15 @@ export interface ExpandOptions {
   /** Prefix of derived primitive ids (`<idPrefix>:<primitive id>`), normally the line item id. */
   idPrefix: string;
   bindings?: BindingValues | undefined;
+  /** Values the evaluation chose for the load on a support (KERNEL §4.2). */
+  selected?: SelectedValues | undefined;
 }
 
 export interface ExpandedPart {
   partId: string;
   partVersion: string;
   inputs: ResolvedPartInput[];
+  sections: ResolvedPartSection[];
   /** The part's primitives with expressions replaced by numbers, ids derived, qty × instance qty. */
   primitives: Primitive[];
   /** Input lines, then one line per evaluated expression (`web.w = 0.3*D = 0.3*3000 = 900`). */
@@ -241,15 +308,25 @@ export function expandPart(
   const p = compiled.part;
   const { idPrefix } = options;
   const diagnostics = compiled.issues.map((i) => issueDiagnostic(i, idPrefix));
-  const resolved = resolvePartInputs(compiled, instance.inputValues, options.bindings, idPrefix);
+  const resolved = resolvePartInputs(compiled, instance.inputValues, options.bindings, idPrefix, {
+    sections: instance.sections,
+    selected: options.selected,
+  });
   diagnostics.push(...resolved.diagnostics);
   const { scope } = resolved;
-  const basis = resolved.inputs.map(inputBasis);
+  const basis = [
+    ...resolved.inputs.map((r) => inputBasis(r, options.selected?.why)),
+    ...resolved.sections.map((s) => `${s.name} = ${s.value} (${s.source})`),
+  ];
+  const sectionByName = new Map(resolved.sections.map((s) => [s.name, s.value]));
 
   const primitives = p.primitives.map((prim, index) => {
     const id = `${idPrefix}:${prim.id}`;
     const params: Record<string, ParamValue> = {};
     for (const [k, v] of Object.entries(prim.params)) params[k] = cloneParam(v);
+    const designation = params['designation'];
+    if (typeof designation === 'string')
+      params['designation'] = sectionByName.get(designation) ?? designation;
     for (const cp of compiled.params[index] ?? []) {
       if (!cp.expr) continue;
       const ev = evaluateExpression(cp.expr, scope);
@@ -317,6 +394,7 @@ export function expandPart(
     partId: p.id,
     partVersion: p.version,
     inputs: resolved.inputs,
+    sections: resolved.sections,
     primitives,
     basis,
     provenance,
@@ -347,7 +425,11 @@ export function partLineItem(
   options: PartLineOptions,
 ): { line: LineItem; expansion: ExpandedPart } {
   const compiled = 'issues' in part ? part : compilePart(part);
-  const expansion = expandPart(compiled, instance, { idPrefix: options.id, bindings: options.bindings });
+  const expansion = expandPart(compiled, instance, {
+    idPrefix: options.id,
+    bindings: options.bindings,
+    selected: options.selected,
+  });
   const p = compiled.part;
   const line: LineItem = {
     id: options.id,

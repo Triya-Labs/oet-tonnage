@@ -37,13 +37,29 @@ export const PartInputSchema = z.object({
 });
 export type PartInput = z.infer<typeof PartInputSchema>;
 
-/** A table keyed on one input: `exact` match or `step` (nearest lower key). Rows ascending by key. */
+/**
+ * A steel section a part takes by its designation (`W8X35`, a row of the `section.*` datasets) instead of by a number
+ * (schema v4, ADR-0121). A `designation` param whose text is the section input's name takes the chosen designation.
+ */
+export const PartSectionSchema = z.object({ name: IdentifierSchema, default: RefSchema });
+export type PartSection = z.infer<typeof PartSectionSchema>;
+
+/**
+ * A table keyed on one input: `exact` match or `step` (nearest lower key). Rows ascending by key. A row may also name
+ * steel sections for the part's section inputs (schema v4).
+ */
 export const LookupTableSchema = z.object({
   name: IdentifierSchema,
   keyInput: IdentifierSchema,
   mode: z.enum(['exact', 'step']),
   rows: z
-    .array(z.object({ key: FiniteSchema, values: z.record(IdentifierSchema, FiniteSchema) }))
+    .array(
+      z.object({
+        key: FiniteSchema,
+        values: z.record(IdentifierSchema, FiniteSchema),
+        sections: z.record(IdentifierSchema, RefSchema).optional(),
+      }),
+    )
     .min(1)
     .refine((rows) => strictlyAscending(rows.map((r) => r.key)), 'Rows must be strictly ascending by key'),
 });
@@ -69,6 +85,13 @@ export const PartSchema = z.object({
       (inputs) => new Set(inputs.map((i) => i.name)).size === inputs.length,
       'Input names must be unique',
     ),
+  sections: z
+    .array(PartSectionSchema)
+    .refine(
+      (sections) => new Set(sections.map((s) => s.name)).size === sections.length,
+      'Section names must be unique',
+    )
+    .optional(),
   tables: z.array(LookupTableSchema).optional(),
   primitives: z.array(PartPrimitiveSchema),
   category: CategorySchema,
@@ -83,6 +106,8 @@ export const PartInstanceSchema = z.object({
   partId: RefSchema,
   partVersion: SemverSchema,
   inputValues: z.record(IdentifierSchema, FiniteSchema).optional(),
+  /** Steel sections picked for the part's section inputs, by designation (schema v4). */
+  sections: z.record(IdentifierSchema, RefSchema).optional(),
   qty: PositiveCountSchema,
   elementId: IdSchema.optional(),
   /** mm from the bottom tangent line (vertical) or left tangent line (horizontal). */

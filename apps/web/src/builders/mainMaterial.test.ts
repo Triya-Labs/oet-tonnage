@@ -45,7 +45,7 @@ describe('withMainMaterial', () => {
     expect(e.formDefaultsOverride).toEqual(SS_FORMS);
     expect(skirt(e)?.materialSpecId).toBe('sa-516-70');
     expect(heads(e).map((x) => x.materialSpecId)).toEqual([undefined, undefined, undefined]);
-    expect(e.supports.map((s) => s.part.materialSpecId)).toEqual(['sa-516-70', 'sa-516-70']);
+    expect(e.supports.map((s) => s.part.materialSpecId)).toEqual(['sa-516-70']);
   });
 
   it('a carbon steel vessel is left as it is', () => {

@@ -47,6 +47,7 @@ export {
   PrimitiveKindSchema,
   PrimitiveSchema,
   PartUseResultSchema,
+  SupportCheckSchema,
   PrimitiveMaterialSchema,
   PrimitiveResultSchema,
   ProvenanceSchema,
@@ -63,6 +64,7 @@ export {
   type ParamScalar,
   type ParamValue,
   type PartUseResult,
+  type SupportCheck,
   type PointList,
   type Primitive,
   type PrimitiveMaterial,
@@ -449,6 +451,8 @@ export {
   type PartUse,
   type ResolvedInputs,
   type ResolvedPartInput,
+  type ResolvedPartSection,
+  type SelectedValues,
   type TableCsvDiagnosticCode,
   type TableLookup,
 } from './parts/index';
@@ -551,6 +555,8 @@ export * from './evaluate/tank/index';
 export * from './geometry/sphere';
 export * from './geometry/centroid';
 export * from './evaluate/sphere';
+// Support sizes from the vessel's load (docs/KERNEL.md §4.2, ADR-0121).
+export * from './evaluate/supportChoice';
 export {
   centreOfGravity,
   createPositioner,

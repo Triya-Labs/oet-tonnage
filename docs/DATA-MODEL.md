@@ -15,7 +15,7 @@ Schema v1 conventions (ADR-0010; the zod schemas in `packages/core/src/model/` a
 
 ```ts
 interface ProjectDoc {
-  schemaVersion: number;              // current: 3
+  schemaVersion: number;              // current: 4
   id: string;
   name: string;
   client?: string;
@@ -376,7 +376,9 @@ interface PrimitiveResult {                 // one evaluated primitive; measures
 
 interface PartUseResult {                   // a part instance as expanded, for the BOM appendix
   lineId: string; partId: string; partVersion: string; layer: 'builtin' | 'pack' | 'library' | 'project';
-  inputs: { name: string; value: number; unit: 'mm' | 'kg' | 'count' | 'deg' | 'none'; source: 'entered' | 'table' | 'binding' | 'default' }[];
+  inputs: { name: string; value: number; unit: 'mm' | 'kg' | 'count' | 'deg' | 'none'; source: 'entered' | 'selected' | 'table' | 'binding' | 'default'; auto?: number }[];  // auto: the automatic value beside an entered one
+  sections?: { name: string; value: string; source: 'entered' | 'table' | 'default'; auto?: string }[];  // steel sections (schema v4)
+  check?: SupportCheck;                     // built-in supports: load on one support and how the size was chosen (KERNEL §4.2)
   basis: string[];
 }
 ```
@@ -392,20 +394,21 @@ interface Part {
   id: string; name: string; version: string;         // semver
   scope: 'builtin' | 'library' | 'project';
   inputs: { name: string; unit: 'mm' | 'kg' | 'count' | 'deg' | 'none'; default: number; binding?: Binding }[];
+  sections?: { name: string; default: string }[];    // steel sections by designation (schema v4, ADR-0121)
   tables?: LookupTable[];                            // keyed on an input; nearest-lower or exact
   primitives: PartPrimitive[];                       // params and qty may be expressions over inputs
   category: Category; tags: string[]; note?: string; imageAssetId?: string;
 }
 type Binding = 'shell.ID' | 'shell.OD' | 'shell.t' | 'element.ID' | 'element.OD' | 'element.t' | 'nozzle.NPS' | 'equipment.emptyKg' | 'equipment.operatingKg';
 interface PartPrimitive extends Omit<Primitive, 'qty'> { qty: number | string }   // schema v2 (ADR-0024): qty may be an expression (`n_chairs`)
-interface LookupTable { name: string; keyInput: string; mode: 'exact' | 'step'; rows: { key: number; values: Record<string, number> }[] }
-interface PartInstance { partId: string; partVersion: string; inputValues?: Record<string, number>; qty: number; elementId?: string; elevation?: number; materialSpecId?: string }  // materialSpecId: the whole instance's material (KERNEL §14.6)
+interface LookupTable { name: string; keyInput: string; mode: 'exact' | 'step'; rows: { key: number; values: Record<string, number>; sections?: Record<string, string> }[] }
+interface PartInstance { partId: string; partVersion: string; inputValues?: Record<string, number>; sections?: Record<string, string>; qty: number; elementId?: string; elevation?: number; materialSpecId?: string }  // materialSpecId: the whole instance's material (KERNEL §14.6)
 interface Pack { id: string; name: string; version: string; parts: Part[]; tables: LookupTable[]; projectionTable?: ProjectionTable; padRule?: PadRule; attribution: string; license?: string }  // license: as the owner states it (ADR-0053)
 ```
 
 Input and table value names are expression identifiers (`[A-Za-z_][A-Za-z0-9_]*`), input names unique per part; lookup-table rows are non-empty and strictly ascending by `key`; `PartInstance.qty` is an integer ≥ 1.
 
-Behaviour (`parts/`, KERNEL §15, ADR-0017): input names must not be expression reserved words; a lookup table's `keyInput` and value names are inputs of the part (a table *drives* inputs), table names are unique per part, and a pack table replaces a part table of the same name. An input's value is the entered one, else a driving table's, else its binding's, else its default. Expanded primitives get ids `<lineId>:<primitive id>` and qty (evaluated when it is an expression) × `PartInstance.qty`; expanded and builder primitives always have a numeric qty. These rules are checked by `validatePart`/`loadPack`, not the schema, so no stored part becomes unreadable. A lookup table's CSV form (editor import/export, pack `tables[].csv`) is header = key input then value names, one row per key, blank = no value; read with `lookupTableFromCsv` (KERNEL §15.7, ADR-0051).
+Behaviour (`parts/`, KERNEL §15, ADR-0017): input names must not be expression reserved words; a lookup table's `keyInput` and value names are inputs of the part (a table *drives* inputs), table names are unique per part, and a pack table replaces a part table of the same name. An input's value is the entered one, else the one chosen for the load (built-in supports, KERNEL §4.2), else a driving table's, else its binding's, else its default. A `designation` param whose text is the name of one of the part's `sections` takes the picked section, else the table row's, else the default. Expanded primitives get ids `<lineId>:<primitive id>` and qty (evaluated when it is an expression) × `PartInstance.qty`; expanded and builder primitives always have a numeric qty. These rules are checked by `validatePart`/`loadPack`, not the schema, so no stored part becomes unreadable. A lookup table's CSV form (editor import/export, pack `tables[].csv`) is header = key input then value names, one row per key, blank = no value; read with `lookupTableFromCsv` (KERNEL §15.7, ADR-0051).
 
 ### 7. Snapshots
 
@@ -426,7 +429,7 @@ The hash is computed by `snapshotContentHash` (KERNEL §17.1, ADR-0019): RFC 878
 ### 8. Versioning and migrations
 
 - `schemaVersion` on `ProjectDoc`, `Snapshot`, library records, user template records (ADR-0095: `meta['template:<id>']` holds `{ schemaVersion, template: { id, name, description?, savedAt, equipment, parts, specs } }`, a browser-local record that is not part of `ProjectDoc` or a package), settings, and the package manifest.
-- `core/model/migrations/index.ts` exports `migrate(input: unknown) → { ok: true; doc: ProjectDoc; fromVersion; applied } | { ok: false; error: { code, message, issues? } }`. It deep-copies the input, applies `v1→v2`, `v2→v3`… in order from the document's `schemaVersion` (registry `MIGRATIONS`, contiguous, append-only), then validates against the current `ProjectDocSchema`. It never throws on bad input; error codes: `not-an-object`, `bad-schema-version`, `newer-version` (written by a newer app: refused, never stripped), `no-migration-path`, `migration-failed`, `invalid` (with dotted issue paths). Each migration is a pure function with a test and an archived input fixture under `reference-cases/fixtures/schema/vN/`; a test migrates every archived fixture of every version on each run. Schema history: v1 is the first schema (`reference-cases/fixtures/schema/v1/project.json`); v2 lets a part primitive's `qty` be an expression (ADR-0024), with a no-op v1 → v2 migration (`…/v2/project.json`); v3 adds `PartInstance.materialSpecId` (ADR-0117) and lets a nozzle's `nps` and `cls` be 0, not given (ADR-0118), with a no-op v2 → v3 migration (`…/v3/project.json`).
+- `core/model/migrations/index.ts` exports `migrate(input: unknown) → { ok: true; doc: ProjectDoc; fromVersion; applied } | { ok: false; error: { code, message, issues? } }`. It deep-copies the input, applies `v1→v2`, `v2→v3`… in order from the document's `schemaVersion` (registry `MIGRATIONS`, contiguous, append-only), then validates against the current `ProjectDocSchema`. It never throws on bad input; error codes: `not-an-object`, `bad-schema-version`, `newer-version` (written by a newer app: refused, never stripped), `no-migration-path`, `migration-failed`, `invalid` (with dotted issue paths). Each migration is a pure function with a test and an archived input fixture under `reference-cases/fixtures/schema/vN/`; a test migrates every archived fixture of every version on each run. Schema history: v1 is the first schema (`reference-cases/fixtures/schema/v1/project.json`); v2 lets a part primitive's `qty` be an expression (ADR-0024), with a no-op v1 → v2 migration (`…/v2/project.json`); v3 adds `PartInstance.materialSpecId` (ADR-0117) and lets a nozzle's `nps` and `cls` be 0, not given (ADR-0118), with a no-op v2 → v3 migration (`…/v3/project.json`); v4 lets a part, its table rows and its instances name steel sections (ADR-0121), with a no-op v3 → v4 migration (`…/v4/project.json`).
 - Never change the meaning of an existing field; add a new one and migrate. Never remove a migration.
 - Package manifest:
 

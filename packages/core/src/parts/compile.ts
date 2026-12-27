@@ -10,7 +10,8 @@ import { PartSchema, type LookupTable, type Part } from '../model/parts';
 /**
  * Params read verbatim even when they are text (KERNEL §1.1): `basis` (ID/OD), `schedule` and `designation`.
  * `nps` is a label too, except when its text is an expression over declared inputs (e.g. `NPS` bound to
- * `nozzle.NPS`), which is evaluated.
+ * `nozzle.NPS`), which is evaluated. A `designation` that is the name of one of the part's section inputs takes the
+ * section chosen for it (ADR-0121).
  */
 export const LABEL_PARAMS = ['basis', 'schedule', 'designation'] as const;
 
@@ -25,6 +26,8 @@ export const PART_DIAGNOSTIC_CODES = [
   'part.table-cycle',
   'part.pack-table-incompatible',
   'part.input-unknown',
+  'part.section-name',
+  'part.section-unknown',
   'part.binding-missing',
   'part.table-below-range',
   'part.table-no-match',
@@ -66,6 +69,8 @@ export interface ActiveTable {
   table: LookupTable;
   /** Inputs this table drives (its value names that are inputs of the part). */
   drives: string[];
+  /** Section inputs this table drives. */
+  drivesSections: string[];
   /** Index in `part.tables`, for diagnostic paths. */
   index: number;
   pack?: { id: string; version: string };
@@ -192,6 +197,7 @@ function compileParams(part: Part, issues: PartIssue[]): CompiledParam[][] {
 /** Resolves pack replacements and checks each table's key and values against the part's inputs. */
 function activeTables(part: Part, options: CompileOptions | undefined, issues: PartIssue[]): ActiveTable[] {
   const inputs = new Set(part.inputs.map((i) => i.name));
+  const sections = new Set((part.sections ?? []).map((s) => s.name));
   const names = new Set<string>();
   const out: ActiveTable[] = [];
   (part.tables ?? []).forEach((own, index) => {
@@ -251,7 +257,23 @@ function activeTables(part: Part, options: CompileOptions | undefined, issues: P
         }
       }
     });
-    out.push({ table, drives, index, ...(pack ? { pack } : {}) });
+    const drivesSections: string[] = [];
+    table.rows.forEach((row, r) => {
+      for (const name of Object.keys(row.sections ?? {})) {
+        if (sections.has(name)) {
+          if (!drivesSections.includes(name)) drivesSections.push(name);
+        } else if (!unknown.has(name)) {
+          unknown.add(name);
+          issues.push({
+            severity: pack ? 'warning' : 'error',
+            code: 'part.table-value-unknown',
+            message: `Part "${part.name}": table "${table.name}" section "${name}" is not a section of this part.`,
+            path: `tables.${index}.rows.${r}.sections.${name}`,
+          });
+        }
+      }
+    });
+    out.push({ table, drives, drivesSections, index, ...(pack ? { pack } : {}) });
   });
   return out;
 }
@@ -324,6 +346,16 @@ export function compilePart(part: Part, options?: CompileOptions): CompiledPart 
         code: 'part.input-reserved',
         message: `Part "${part.name}": input name "${input.name}" is reserved by the expression language.`,
         path: `inputs.${i}.name`,
+      });
+    }
+  });
+  (part.sections ?? []).forEach((section, i) => {
+    if (part.inputs.some((input) => input.name === section.name)) {
+      issues.push({
+        severity: 'error',
+        code: 'part.section-name',
+        message: `Part "${part.name}": "${section.name}" is both a number and a steel section.`,
+        path: `sections.${i}.name`,
       });
     }
   });

@@ -238,10 +238,13 @@ export function sketchFittings(layout: BodyLayout, input: FittingsInput): Fittin
         ext.add(x - 0.12 * R, -(top - Ll));
         ext.add(x + 0.12 * R, -(top - Ll) + 0.05 * R);
       }
-    } else if ((id === 'builtin.base-ring' || id === 'builtin.anchor-chairs') && vertical) {
+    } else if (
+      (id === 'builtin.skirt-base' || id === 'builtin.base-ring' || id === 'builtin.anchor-chairs') &&
+      vertical
+    ) {
       const z = layout.min;
       const r = radiusAt(layout, z + 1) ?? R;
-      if (id === 'builtin.base-ring') {
+      if (id !== 'builtin.anchor-chairs') {
         shapes.push(
           poly(
             [
@@ -255,7 +258,9 @@ export function sketchFittings(layout: BodyLayout, input: FittingsInput): Fittin
         );
         ext.add(-1.15 * r, -z + 0.05 * r);
         ext.add(1.15 * r, -z + 0.05 * r);
-      } else {
+      }
+      // A skirt base of type 1 is the ring alone.
+      if (id === 'builtin.anchor-chairs' || (id === 'builtin.skirt-base' && num(s, 'type', 3) > 1)) {
         for (const side of [-1, 1]) {
           const x = side * r;
           shapes.push(
