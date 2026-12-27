@@ -6,6 +6,8 @@ Tonnage is one product with one version. `package.json` at the root, `apps/web` 
 
 ## 1. Prepare a release (any thread)
 
+Both packages are private, so `.changeset/config.json` sets `privatePackages.version`. Keep it: `@changesets/cli` 3 skips private packages without it, and `changeset version` then fails or bumps nothing.
+
 1. Every change that users or integrators would notice has a changeset (`pnpm changeset`, pick the package, write one or two sentences). Changes with no effect on behaviour (tests, docs, CI) do not.
 2. `pnpm changeset version` consumes the pending changesets, bumps `apps/web` and `packages/core`, and writes their `CHANGELOG.md`. Then, by hand: set the same version in the root `package.json` and in `CORE_VERSION` (`packages/core/src/index.ts`), add a `## <version>` entry to the root `CHANGELOG.md`, and write `docs/release-notes/<version>.md` (what is in it, quality gates, known limits, upgrading).
 3. `pnpm release:check` must pass. It verifies that the three versions agree, each changelog and the release notes carry the version, no changeset is pending, `datasets/VERSION` exists, the tag does not yet exist and the working tree is clean. It does not tag, push or deploy.
