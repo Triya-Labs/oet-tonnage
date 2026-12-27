@@ -46,6 +46,7 @@ Rules:
 | `preset.trays`, `preset.packing`, `preset.platform`, `preset.handrail`, `preset.ladder`, `preset.demister`, `preset.dimple`, `preset.insulation`, `preset.fireproofing`, `preset.davit`, `preset.otl-clearance` | preset | Engineering practice ranges; every value marked approximate | reviewed by maintainer; wide tolerances documented |
 | `support.saddle-pip`, `support.leg-pip`, `support.lug-pip`, `support.skirt-chair-pip` | transcribed | Support sizes of common US standard details by shell OD, load or bolt size; dimensions only (oet-datasets `scripts/supports.pip/SOURCE.md`) | sheets agree; not checked by a person |
 | `support.saddle`, `support.leg`, `support.lug`, `support.skirt-base` | transcribed | Load-rated support sizes from published state standards (oet-datasets `scripts/supports.dims/SOURCE.md`) | printed masses; not checked by a person |
+| `attach.*-pip` | transcribed | Attachment sizes of the same standard details: pipe supports and guides, davits, hinges, skirt openings, insulation rings (oet-datasets `scripts/supports.pip/SOURCE.md`); not used yet | sheets agree; not checked by a person |
 | `rules.supports` | preset | Generic rule-of-thumb tables by OD class | reviewed |
 | `preset.dimple` | preset | `DIMPLE JACKET 16/14/12 GA`, `INFLATED JACKET 20/18 GA`: jacket sheet thickness `tMm` (dimensions only: no maker prints a kg/m²; the kernel weighs area × t × ρ, ADR-0097). Gauges at least two of Mueller, DCI, Holloway offer; thickness = median of Mueller, Delta T PLATECOIL and the Wikipedia gauge table (`tMmLo`/`tMmHi`) (oet-datasets `scripts/preset.dimple`) | `verifiedBy script:preset.dimple` (readings of ≥ 2 publishers within 8 %); embossed-panel cross-check in its REVIEW.md |
 | `preset.ladder` | preset | `STEEL FIXED LADDER`, `STEEL LADDER CAGE` kg/m: median of ladder-catalogue weight slopes (Cotterman, Tri-Arc) and a member-size calculation (UFGS 05 51 33 sizes); range in `kgPerMLo`/`kgPerMHi` (oet-datasets `scripts/preset.ladder`) | script cross-check of three estimates; wide cage spread flagged in its REVIEW.md |
@@ -55,7 +56,7 @@ Rules:
 | `stress.sec2d-small` | transcribed | Few common specs × few temperatures | spot-check |
 | `tubecount.ch330` | transcribed (test fixture) | Published tube-count table (shell 8.07–42 in, 5/8–1 in tubes, □/Δ pitch, 1–8 passes, OTL per shell on page 1) from a scan, four OCR readings, count kept where ≥ 2 agree and it fits the lattice bound (oet-datasets `scripts/tubecount.ch330`); for the M5 ±2 % tube-count check, not read by evaluation (ADR-0061) | script cross-check; licence basis under review (oet-datasets #22) |
 | `materials` | transcribed | Family/spec/form/density | reviewed |
-| `parts/*.json` (built-in parts) | parametric `Part` JSON (DATA-MODEL §6, schema v2) | `scripts/parts/generate.py` from templates; KERNEL §4 rule values read from `rules.supports`; vendored to `datasets/parts/`, loaded as the `builtin` part layer (ADR-0025) | every part loads with no diagnostics; a hand-derived weight test per part (`packages/core/test/parts/builtin.test.ts`); defaults without a source in a needs-human review issue |
+| `parts/*.json` (built-in parts) | parametric `Part` JSON (DATA-MODEL §6, schema v4) | `scripts/parts/generate.py` from templates; KERNEL §4 rule values read from `rules.supports`; vendored to `datasets/parts/`, loaded as the `builtin` part layer (ADR-0025) | every part loads with no diagnostics; a hand-derived weight test per part (`packages/core/test/parts/builtin.test.ts`); defaults without a source in a needs-human review issue |
 
 Transcription work is done by Claude Code threads following `oet-datasets/CONTRIBUTING.md`: extract from the PDF with code, never type values from memory, and generate the spot-check sample for a human to verify. A dataset PR is not merged until its spot-check rows carry `verifiedBy`.
 
@@ -77,7 +78,8 @@ Transcription work is done by Claude Code threads following `oet-datasets/CONTRI
   | `section` | `designation` (label) | `kgPerM` | — (all `section.*` searched by name) |
   | `preset` | `key` (label) | — | — (`preset.<group>`) |
   | `rules` | `key` (label) | — (read with `row('rules.supports', key)`; `odMaxMm`, `value`, `unit` pass through) | — (`rules.<group>`) |
-  | `support` | `key` (label; may contain `|`, e.g. `concrete|120`) | — (source of the built-in saddle, leg and lug sizes, ADR-0119) | — (`support.<table>`) |
+  | `support` | `key` (label; may contain `|`, e.g. `concrete|120`) | — (source of the built-in saddle, leg, bracket and skirt base sizes, ADR-0119; read by the load check, KERNEL §4.2) | — (`support.<table>`) |
+  | `attach` | `key` (label) | — (attachment sizes, read from M9 step 5 on) | — (`attach.<table>`) |
   | `heads` | `type` (label: `head-hemi`, `head-ellip`, `head-tori`, `head-flat`) | — (`HeadBlankFactors` columns, read by the body builder; null = not used by that rule, ADR-0026) | `heads.blank` |
   | `stress` | `spec` (label), `temp` (label as printed: `RT`, `100 C`, `200 F`) | `stressMPa` (`tempC`/`tempF` upper bounds, `uns`, `form` pass through; PRD §15 helper only) | `stress.sec2d-small` |
   | `materials` | `id` (exact text) | — (interpreted by `materialCatalogFromDataset`, ADR-0026) | `materials` |

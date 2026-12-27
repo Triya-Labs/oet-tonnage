@@ -28,8 +28,7 @@ function ids() {
 }
 const VERSIONS: Record<string, string> = {
   'builtin.leg-set': '1.0.0',
-  'builtin.base-ring': '1.0.0',
-  'builtin.anchor-chairs': '1.0.0',
+  'builtin.skirt-base': '1.0.0',
 };
 const ctx = () => ({
   newId: ids(),
@@ -90,7 +89,7 @@ describe('silo quick-start', () => {
     expect(eq.formDefaultsOverride).toBeUndefined();
   });
 
-  it('skirt: a skirt from grade to the hopper junction, base ring and anchor chairs; laid out round the hopper', () => {
+  it('skirt: a skirt from grade to the hopper junction, and its base; laid out round the hopper', () => {
     const input = { ...defaultSiloQuickStart('S-2'), support: 'skirt' as const };
     const eq = siloQuickStartEquipment(input, ctx());
     if (eq.body.kind !== 'vessel') throw new Error('not a vessel body');
@@ -98,7 +97,7 @@ describe('silo quick-start', () => {
     // OD = 4000 + 2 × 8 = 4016, t 8, L = clearance 1500 + hopper 3117.69
     expect(skirt).toMatchObject({ type: 'skirt', diameterBasis: 'OD', diameter: 4016, thickness: 8 });
     expect(skirt.length).toBeCloseTo(1500 + H, 9);
-    expect(eq.supports.map((s) => s.part.partId)).toEqual(['builtin.base-ring', 'builtin.anchor-chairs']);
+    expect(eq.supports.map((s) => s.part.partId)).toEqual(['builtin.skirt-base']);
     // The skirt ends at the cone top (ADR-0084): −1500 … 3117.69; grade is 1500 below the outlet.
     const layout = bodyLayout(eq.body);
     expect(layout.elements[0]!.start).toBeCloseTo(-1500, 6);

@@ -60,10 +60,10 @@ export const SILO_ROOF_OPENING_MM = 600;
 /** Length of each leg up the shell above the hopper-to-shell junction (flat: the bottom plate), mm (ADR-0084). */
 export const SILO_LEG_OVERLAP_MM = 600;
 
-/** Built-in parts per support choice (ADR-0025); a skirt is a body element plus these parts. */
+/** Built-in parts per support choice (ADR-0025); a skirt is a body element plus its base. */
 export const SILO_SUPPORT_PARTS: Readonly<Record<SiloSupport, readonly string[]>> = {
   legs: ['builtin.leg-set'],
-  skirt: ['builtin.base-ring', 'builtin.anchor-chairs'],
+  skirt: ['builtin.skirt-base'],
   none: [],
 };
 
@@ -242,7 +242,7 @@ export function siloQuickStartEquipment(input: SiloQuickStartInput, ctx: SiloQui
     if (version === undefined) continue;
     const part: PartInstance = { partId, partVersion: version, qty: 1 };
     if (partId === 'builtin.leg-set') {
-      // Legs from grade, past the hopper, up the shell (ADR-0084); pipe size and bracing keep the part defaults.
+      // Legs from grade, past the hopper, up the shell (ADR-0084); size and bracing follow the silo's weight.
       part.inputValues = {
         n_legs: siloLegCount(D),
         L_leg: input.clearance + hopper + SILO_LEG_OVERLAP_MM,

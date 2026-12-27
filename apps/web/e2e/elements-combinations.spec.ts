@@ -30,10 +30,9 @@ test('column-cylinder-cone-cylinder-with-different-heads-and-skirt', async ({ pa
   await expect(fab(page)).not.toHaveText(/^0\.00/);
   await expect(page.getByRole('main').getByText(/^0 errors · 0 warnings/)).toBeVisible();
   await page.getByRole('tab', { name: 'Supports' }).click();
-  // Quick-start's skirt brought its base ring and anchor chairs.
+  // Quick-start's skirt brought its base.
   const supports = page.getByRole('grid', { name: 'Supports' });
-  await expect(supports.getByText('Skirt base ring')).toBeVisible();
-  await expect(supports.getByText('Anchor chairs')).toBeVisible();
+  await expect(supports.getByText('Skirt base')).toBeVisible();
 });
 
 test('drum-different-heads-each-end-two-courses-on-saddles', async ({ page }) => {
@@ -50,7 +49,7 @@ test('drum-different-heads-each-end-two-courses-on-saddles', async ({ page }) =>
   await supports.locator('[data-cell="0:0"]').click();
   await page.keyboard.type('lugs');
   await page.keyboard.press('Enter');
-  await expect(supports.locator('[data-cell="0:0"]')).toHaveText('Support lugs (brackets)');
+  await expect(supports.locator('[data-cell="0:0"]')).toHaveText('Brackets (support lugs)');
 });
 
 test('vessel-supports-legs-lugs-and-none-from-the-quick-start', async ({ page }) => {
@@ -61,7 +60,7 @@ test('vessel-supports-legs-lugs-and-none-from-the-quick-start', async ({ page })
   await buildSupported(page, 'V-202', 'Support lugs');
   await page.getByRole('tab', { name: 'Supports' }).click();
   await expect(
-    page.getByRole('grid', { name: 'Supports' }).getByText('Support lugs (brackets)'),
+    page.getByRole('grid', { name: 'Supports' }).getByText('Brackets (support lugs)'),
   ).toBeVisible();
   await buildSupported(page, 'V-203', 'None');
   await page.getByRole('tab', { name: 'Supports' }).click();
