@@ -1,0 +1,45 @@
+{
+  "name": "support.leg",
+  "version": "1.0.0",
+  "kind": "transcribed",
+  "source": "Pipe and angle legs for vertical vessels, 10-160 kN each: ATK 24.200.03-90, tables 3, 4, 6",
+  "sourceUrl": "https://github.com/Triya-Labs/oet-datasets/blob/main/scripts/supports.dims/SOURCE.md",
+  "sourceRevision": "retrieved 2026-12-27; sha256 per file in scripts/supports.dims/sources.json",
+  "license": "Dimensional facts from official documents of state bodies; attribution in scripts/supports.dims/SOURCE.md",
+  "units": {
+    "length": "mm",
+    "mass": "kg",
+    "force": "kN"
+  },
+  "note": "Vessel legs by permitted vertical load on one leg. Pick the first row with loadKn >= the vessel's heaviest weight / number of legs and heightMaxMm >= the leg height; a taller or heavier leg is outside the table and needs a rolled section chosen by the engineer. form pipe: sectionMm = pipe outside diameter, under the head. form angle: equal angle sectionMm x sectionMm x wallMm, lapped shellLapMm up the shell. Masses are one leg at heightMaxMm with its base plate; publishedMaxKg is the document's stated maximum and is rounded up. Estimating default, not a design value.",
+  "columns": [
+    "key",
+    "form",
+    "loadKn",
+    "sectionMm",
+    "wallMm",
+    "basePlateLengthMm",
+    "basePlateWidthMm",
+    "basePlateThkMm",
+    "heightMaxMm",
+    "shellLapMm",
+    "boltHoleMm",
+    "publishedMaxKg",
+    "recomputedKg",
+    "srcValue",
+    "verifiedBy",
+    "verifiedOn"
+  ],
+  "rows": [
+    ["pipe|10", "pipe", 10, 57, 3.5, 170, 110, 14, 1200, null, 19, 7.6, 7.5, "57 x 3.5, a 110, b 170, h1 14, hmax 1200, d 19, max 7.6 kg", "script:supports-mass-recompute", "2026-12-27"],
+    ["pipe|25", "pipe", 25, 76, 3.5, 200, 130, 16, 1300, null, 24, 11.5, 11.3, "76 x 3.5, a 130, b 200, h1 16, hmax 1300, d 24, max 11.5 kg", "script:supports-mass-recompute", "2026-12-27"],
+    ["pipe|40", "pipe", 40, 89, 4, 250, 150, 20, 1400, null, 35, 17.5, 17.5, "89 x 4, a 150, b 250, h1 20, hmax 1400, d 35, max 17.5 kg", "script:supports-mass-recompute", "2026-12-27"],
+    ["pipe|63", "pipe", 63, 108, 4.5, 280, 170, 25, 1600, null, 35, 27.5, 27.4, "108 x 4.5, a 170, b 280, h1 25, hmax 1600, d 35, max 27.5 kg", "script:supports-mass-recompute", "2026-12-27"],
+    ["pipe|100", "pipe", 100, 133, 5, 340, 200, 30, 1600, null, 42, 41, 40.8, "133 x 5, a 200, b 340, h1 30, hmax 1600, d 42, max 41 kg", "script:supports-mass-recompute", "2026-12-27"],
+    ["pipe|160", "pipe", 160, 159, 6, 310, 230, 30, 1600, null, 42, 52, 52.3, "159 x 6, a 230, b 310, h1 30, hmax 1600, d 42, max 52 kg", "script:supports-mass-recompute", "2026-12-27"],
+    ["angle|25", "angle", 25, 63, 6, 150, 130, 16, 900, 200, 24, 8, 7.4, "63 x 6, a 130, b 150, h1 16, hmax 900, d 24, max 8 kg", "script:supports-mass-recompute", "2026-12-27"],
+    ["angle|40", "angle", 40, 80, 8, 210, 150, 20, 1100, 200, 35, 16, 15.3, "80 x 8, a 150, b 210, h1 20, hmax 1100, d 35, max 16 kg", "script:supports-mass-recompute", "2026-12-27"],
+    ["angle|63", "angle", 63, 100, 10, 230, 170, 25, 1500, 250, 35, 31, 29.7, "100 x 10, a 170, b 230, h1 25, hmax 1500, d 35, max 31 kg", "script:supports-mass-recompute", "2026-12-27"],
+    ["angle|100", "angle", 100, 125, 12, 230, 200, 25, 1500, 250, 42, 48, 42.1, "125 x 12, a 200, b 230, h1 25, hmax 1500, d 42, max 48 kg", "script:supports-mass-recompute", "2026-12-27"]
+  ]
+}

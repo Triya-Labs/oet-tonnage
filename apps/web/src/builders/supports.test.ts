@@ -8,10 +8,12 @@ import {
   describeInputs,
   formatInputs,
   newSupport,
+  outdatedSupports,
   parseInputs,
   supportColumns,
   supportDiagnostics,
   supportLines,
+  withCurrentVersion,
   withPart,
   type SupportColumnsOptions,
 } from './supports';
@@ -201,5 +203,23 @@ describe('kernel diagnostics', () => {
     expect(map.get('s1')?.get('element')).toBe('unknown element');
     expect(map.get('s2')?.get('part')).toBe('no part');
     expect(map.size).toBe(2);
+  });
+});
+
+describe('supports saved with an older built-in version', () => {
+  const current = part('builtin.saddle-set', [['n_saddles', 2]], { version: '3.0.0' });
+
+  it('are listed, and take the current version without inputs it no longer has', () => {
+    const old = item({ inputValues: { n_saddles: 3, k_wear: 0.3 } });
+    expect(outdatedSupports([old], [current])).toEqual([{ item: old, part: current }]);
+    const next = withCurrentVersion(old, current);
+    expect(next.part).toMatchObject({ partVersion: '3.0.0', inputValues: { n_saddles: 3 } });
+    expect(next.part.inputValues).not.toHaveProperty('k_wear');
+    expect(outdatedSupports([next], [current])).toEqual([]);
+  });
+
+  it('leave library and project parts, and unknown parts, alone', () => {
+    expect(outdatedSupports([item()], [{ ...current, scope: 'library' }])).toEqual([]);
+    expect(outdatedSupports([item()], [])).toEqual([]);
   });
 });

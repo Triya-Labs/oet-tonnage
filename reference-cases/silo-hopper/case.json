@@ -348,7 +348,7 @@
           "id": "0190a1b2-0000-7000-8000-000000000751",
           "part": {
             "partId": "builtin.leg-set",
-            "partVersion": "1.0.0",
+            "partVersion": "2.0.0",
             "qty": 1,
             "inputValues": {
               "n_legs": 4,

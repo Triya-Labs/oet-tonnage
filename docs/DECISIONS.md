@@ -1462,3 +1462,33 @@ Decision (`apps/web/src/builders/pipeSize.ts`):
 Rejected: `null` for an open size (conventions of ADR-0032 use 0 for a cleared required number); refusing the whole paste (the good rows are useful).
 
 Known limit: a bare, headerless list whose every value is also an NPS (50, 40, 32) is read as NPS.
+
+## ADR-0119 — Support sizes come from published tables, by shell diameter (M9 steps 1d and 1e) (2026-12-28, accepted)
+
+Context: the built-in legs (209 kg) and support lugs (111 kg) were the same for any vessel, and saddle plates were 0.3 × OD wide and as thick as the shell: 514 kg a pair at OD 1576 where a published design has 346 kg. The maintainer asked that default sizes be realistic for the vessel, and gave the standard details to take them from.
+
+Decision (KERNEL §4):
+
+- **Standard details first, load-rated tables outside their range.** Saddles and legs by shell OD, lugs by the load on one lug. Dimensions only, from datasets of their own; the parts say "common US standard details" and name no document. This amends Q33, which shipped no named standard.
+- **A part's table follows one input**, the shell OD. Where a load picks the row (lugs, and pipe legs above 120 in) it is that of a vessel three diameters long and full of water. Checking the vessel's own weight belongs to step 2.
+- **New part versions** (`saddle-set` 3.0.0, `leg-set` 2.0.0, `support-lugs` 3.0.0); the old ones are not shipped, because their weights were wrong. A saved project is weighed with the new sizes, warns, and the Supports tab offers "Use the current sizes". Issued revisions keep the part they were issued with.
+- **A dataset group with one key column keeps its key whole** (`support` keys such as `concrete|120` contain the joiner).
+
+Rejected: keeping the old versions beside the new (projects would stay silently wrong); sizes fitted by formula to a few designs (tables exist).
+
+Known limits: no row has been checked by a person. Saddle and leg details carry no printed load rating, so a very long or heavy vessel needs typed sizes until step 2. A pack that replaced the saddle table `chord` must now name `saddle_arcs`.
+
+## ADR-0120 — One list of checks for the whole equipment (M9 step 1f) (2026-12-28, accepted)
+
+Context: the status strip counted the kernel's diagnostics only. An error a table shows by itself (a mark used twice), a pasted cell that kept its default, and an equipment with no nozzles or supports were visible in one tab at most, so an item could read "0 errors" with a wrong or short weight.
+
+Decision (`apps/web/src/workbench/checks.ts`, `store/checks.ts`):
+
+- **One list, three levels**: errors, warnings, and "not entered". The strip counts them and opens the list; a line opens the tab and highlights the row.
+- **Tables report, the workbench combines.** `EditableTable` inside a section tab reports its cell errors and unread pasted cells through `ChecksContext`; dialogs and the library are outside it and report nothing. A problem the kernel and a cell both report is listed once, in the kernel's words.
+- **An unread pasted cell is a warning until it is settled**: typed again, pasted again, accepted, or its row is gone. Columns with an open value (ADR-0118) are kernel errors instead.
+- **Not entered** covers nozzles, and supports on vessels and exchangers (a skirt or sphere columns count). It is a reminder, not a warning: early estimates are often sent without nozzles. The missed-item check of step 5 extends this list.
+
+Rejected: moving every table rule into the kernel now (most are about how a row is typed, not about weight); saving the list with the project (it is derived).
+
+Known limit: a table's own cell errors count once its tab has been opened in this session. Everything that changes a weight is a kernel diagnostic and always counts.

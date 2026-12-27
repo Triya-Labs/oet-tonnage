@@ -28,7 +28,7 @@ describe('vendored datasets', () => {
     const parsed = files.map((f) => JSON.parse(readFileSync(join(DIR, f), 'utf8')) as { name?: unknown });
     const { index, diagnostics } = buildDatasetIndex(parsed);
     expect(diagnostics).toEqual([]);
-    expect([...index.datasets.keys()].sort()).toEqual(files.map((f) => f.replace(/\.json$/, '')));
+    expect([...index.datasets.keys()].sort()).toEqual(files.map((f) => f.replace(/\.json$/, '')).sort());
   });
 
   it('every row of every file resolves through the resolver', () => {

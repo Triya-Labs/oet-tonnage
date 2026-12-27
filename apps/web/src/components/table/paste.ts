@@ -16,6 +16,8 @@ export type PasteMode = 'overwrite' | 'append';
 export interface PasteProblem {
   /** 1-based row of the pasted block, counting a header row, as the user sees it in Excel. */
   line: number;
+  /** The row the cell was written to. */
+  rowId: string;
   columnId: string;
   text: string;
   message: string;
@@ -152,7 +154,7 @@ export function applyPaste<R>(args: {
       if (parsed.ok) row = column.set(row, parsed.value);
       else {
         if (column.unread) row = column.unread(row);
-        problems.push({ line, columnId: column.id, text, message: parsed.message });
+        problems.push({ line, rowId: getRowId(row), columnId: column.id, text, message: parsed.message });
       }
     });
     if (target < out.length) out[target] = row;

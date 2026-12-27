@@ -2,7 +2,7 @@
 // ≤1366 px, where the live panel is a drawer — the five totals. The tables arrive with M3 items 3–5.
 import { MATURITIES, type Equipment, type Maturity } from '@oet/tonnage-core';
 import { Trash2 } from 'lucide-react';
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { t } from '../app/i18n';
 import { InternalsTab } from '../builders/InternalsTab';
 import { PlatformsTab } from '../builders/PlatformsTab';
@@ -19,6 +19,8 @@ import { ExchangerTab } from '../builders/ExchangerTab';
 import { TankTab } from '../builders/TankTab';
 import { CustomTab } from '../builders/CustomTab';
 import { selectDoc, selectEquipment, tabsFor, useProjectStore, type EditorTab } from '../store/project';
+import { ChecksContext } from '../store/checks';
+import { ChecksStrip } from './ChecksStrip';
 import { formatSummaryMass } from './format';
 import { IconButton } from './IconButton';
 import { RevisionsButton } from '../revisions/RevisionsButton';
@@ -266,8 +268,10 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
   const openQuickStart = useUiStore((s) => s.openQuickStart);
   const result = useEvaluationStore((s) => (s.evaluated === doc ? s.result : null));
   const eqResult = equipment ? equipmentResult(result, equipment.id) : null;
-  const errors = eqResult?.diagnostics.filter((d) => d.severity === 'error').length ?? 0;
-  const warnings = eqResult?.diagnostics.filter((d) => d.severity === 'warning').length ?? 0;
+  const checksScope = useMemo(
+    () => (equipment ? { equipment, tab: activeTab } : null),
+    [equipment, activeTab],
+  );
 
   return (
     <main className={`${styles.editor} ${className ?? ''}`} aria-label={t('editor.title')}>
@@ -292,45 +296,51 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
             id={`tabpanel-${activeTab}`}
             aria-labelledby={`tab-${activeTab}`}
           >
-            <SampleNote projectName={doc.name} tag={equipment.tag} tab={activeTab} />
-            {activeTab === 'elements' ? (
-              <BodyTab doc={doc} equipment={equipment} result={eqResult} />
-            ) : activeTab === 'exchanger' ? (
-              <ExchangerTab doc={doc} equipment={equipment} result={eqResult} />
-            ) : activeTab === 'custom' ? (
-              <CustomTab doc={doc} equipment={equipment} result={eqResult} />
-            ) : activeTab === 'tank' ? (
-              <TankTab doc={doc} equipment={equipment} result={eqResult} />
-            ) : activeTab === 'internals' ? (
-              <InternalsTab doc={doc} equipment={equipment} result={eqResult} />
-            ) : activeTab === 'platforms' ? (
-              <PlatformsTab doc={doc} equipment={equipment} result={eqResult} />
-            ) : activeTab === 'nozzles' ? (
-              <NozzlesTab doc={doc} equipment={equipment} result={eqResult} />
-            ) : activeTab === 'supports' ? (
-              <SupportsTab doc={doc} equipment={equipment} result={eqResult} />
-            ) : activeTab === 'piping' ? (
-              <PipingTab doc={doc} equipment={equipment} result={eqResult} />
-            ) : activeTab === 'insulation' ? (
-              <InsulationTab doc={doc} equipment={equipment} result={eqResult} />
-            ) : activeTab === 'attachments' ? (
-              <AttachmentsTab doc={doc} equipment={equipment} result={eqResult} />
-            ) : activeTab === 'settings' ? (
-              <SettingsTab doc={doc} equipment={equipment} />
-            ) : (
-              <p className={styles.tabHint}>{t(`tabHint.${activeTab}`)}</p>
-            )}
+            <ChecksContext.Provider value={checksScope}>
+              <SampleNote projectName={doc.name} tag={equipment.tag} tab={activeTab} />
+              {activeTab === 'elements' ? (
+                <BodyTab doc={doc} equipment={equipment} result={eqResult} />
+              ) : activeTab === 'exchanger' ? (
+                <ExchangerTab doc={doc} equipment={equipment} result={eqResult} />
+              ) : activeTab === 'custom' ? (
+                <CustomTab doc={doc} equipment={equipment} result={eqResult} />
+              ) : activeTab === 'tank' ? (
+                <TankTab doc={doc} equipment={equipment} result={eqResult} />
+              ) : activeTab === 'internals' ? (
+                <InternalsTab doc={doc} equipment={equipment} result={eqResult} />
+              ) : activeTab === 'platforms' ? (
+                <PlatformsTab doc={doc} equipment={equipment} result={eqResult} />
+              ) : activeTab === 'nozzles' ? (
+                <NozzlesTab doc={doc} equipment={equipment} result={eqResult} />
+              ) : activeTab === 'supports' ? (
+                <SupportsTab doc={doc} equipment={equipment} result={eqResult} />
+              ) : activeTab === 'piping' ? (
+                <PipingTab doc={doc} equipment={equipment} result={eqResult} />
+              ) : activeTab === 'insulation' ? (
+                <InsulationTab doc={doc} equipment={equipment} result={eqResult} />
+              ) : activeTab === 'attachments' ? (
+                <AttachmentsTab doc={doc} equipment={equipment} result={eqResult} />
+              ) : activeTab === 'settings' ? (
+                <SettingsTab doc={doc} equipment={equipment} />
+              ) : (
+                <p className={styles.tabHint}>{t(`tabHint.${activeTab}`)}</p>
+              )}
+            </ChecksContext.Provider>
           </div>
         </>
       )}
       <div className={styles.status} data-ui="status">
-        <span role="status">
-          {equipment
-            ? eqResult
-              ? t('editor.diagnostics', { errors, warnings })
-              : t('live.loadingDatasets')
-            : t('editor.status')}
-        </span>
+        {equipment && eqResult ? (
+          <ChecksStrip
+            key={equipment.id}
+            equipment={equipment}
+            result={eqResult}
+            activeTab={activeTab}
+            onOpen={setActiveTab}
+          />
+        ) : (
+          <span role="status">{equipment ? t('live.loadingDatasets') : t('editor.status')}</span>
+        )}
         {equipment && (
           <span className={`mono ${styles.sheetNo}`}>
             {t('editor.sheet', {

@@ -90,6 +90,7 @@ describe('DATASET_GROUPS', () => {
       'rules',
       'section',
       'stress',
+      'support',
       'tube',
       'tubecount',
     ]);

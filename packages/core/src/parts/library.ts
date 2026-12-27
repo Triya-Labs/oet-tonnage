@@ -193,7 +193,7 @@ export function findPart(
     diagnostics.push({
       severity: 'warning',
       code: 'part.version-substituted',
-      message: `Part ${partId} v${partVersion} is not in the library; v${entry.part.version} is used instead.`,
+      message: `Part ${partId} v${partVersion} is no longer available; v${entry.part.version} is used instead, so its weight may have changed.`,
       ...src,
     });
   }

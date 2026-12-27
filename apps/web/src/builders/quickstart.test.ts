@@ -190,7 +190,7 @@ describe('quick-start through the kernel', () => {
     const d = quickStartDefaultsFromEnv(env);
     // preset.insulation MINERAL WOOL WIRED MAT kgPerM3, preset.cladding ALUMINIUM 0.032 IN kgPerM2.
     expect(d.insulation).toEqual({ density: 99.7, claddingKgPerM2: 2.195 });
-    expect(d.partVersion('builtin.saddle-set')).toBe('1.0.0');
+    expect(d.partVersion('builtin.saddle-set')).toBe('3.0.0');
     expect(d.plateSpecs.some((s) => s.id === 'sa-516-70')).toBe(true);
     expect(d.plateSpecs.every((s) => s.form === 'plate')).toBe(true);
   });

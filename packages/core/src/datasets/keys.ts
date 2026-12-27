@@ -31,7 +31,8 @@ export interface DatasetGroup {
 /**
  * Registered dataset groups (docs/DATASETS.md §2). `pipe` and `tube` follow the oet-datasets 1.0.0 files;
  * the value columns of `flange` (massKg), `fitting` (massKg) and `section` (kgPerM) are the contract the M2
- * dataset threads build to; `bolting`, `preset`, `rules`, `heads` and `materials` rows pass through; `stress` rows need `stressMPa` for their consumers; `tubecount` rows (published tube counts, a test fixture for the
+ * dataset threads build to; `bolting`, `preset`, `rules`, `heads`, `materials` and `support`
+ * (published support sizes, the source of the built-in saddles, legs and lugs) rows pass through; `stress` rows need `stressMPa` for their consumers; `tubecount` rows (published tube counts, a test fixture for the
  * tube-count estimator, ADR-0061) need `count` and the mm dimensions.
  */
 export const DATASET_GROUPS = {
@@ -79,6 +80,7 @@ export const DATASET_GROUPS = {
   section: { keys: [{ column: 'designation', kind: 'label' }], values: ['kgPerM'] },
   preset: { keys: [{ column: 'key', kind: 'label' }], values: [] },
   rules: { keys: [{ column: 'key', kind: 'label' }], values: [] },
+  support: { keys: [{ column: 'key', kind: 'label' }], values: [] },
   heads: { keys: [{ column: 'type', kind: 'label' }], values: [], defaultDataset: 'heads.blank' },
   stress: {
     keys: [
@@ -201,6 +203,9 @@ export function normalizeKeyPart(kind: KeyKind, value: unknown): string | undefi
 
 export type DatasetKeyResult = { ok: true; key: string } | { ok: false; reason: string };
 
+/** The parts of a joined key. A group with one key column keeps the text whole: `support` labels contain `|`. */
+export const splitDatasetKey = (columns: number, key: string): string[] => (columns === 1 ? [key] : key.split('|'));
+
 /**
  * The canonical natural key of a row of `dataset` from its key parts (in the group's key order) or from a
  * `|`-joined string such as `"6|150|WN"`. Used for dataset rows, override keys and accessor lookups.
@@ -210,7 +215,7 @@ export function datasetKey(dataset: string, parts: readonly unknown[] | string):
   if (!layout) {
     return { ok: false, reason: `no key layout is registered for dataset group "${groupOf(dataset)}"` };
   }
-  const list = typeof parts === 'string' ? parts.split('|') : parts;
+  const list = typeof parts === 'string' ? splitDatasetKey(layout.keys.length, parts) : parts;
   if (list.length !== layout.keys.length) {
     const names = layout.keys.map((k) => k.column).join('|');
     return {
