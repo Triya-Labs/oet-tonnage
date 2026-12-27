@@ -10,6 +10,9 @@ import { newId, selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { bookChapters } from './catalog';
 import styles from './DataBook.module.css';
+import { bookSheets, readBook, type ExcelChoice } from './excel';
+import { ExcelReview } from './ExcelReview';
+import type { ReadSheet } from '../reports/xlsx/reader';
 import { gridColumns, showValue } from './gridColumns';
 import type { BookData, BookScope } from './layers';
 import { changedCells, shareTable, type BookRow, type BookTable, type BookValue } from './table';
@@ -73,6 +76,12 @@ export default function DataBook() {
     };
   }, []);
 
+  const [saving, setSaving] = useState(false);
+  const [fileError, setFileError] = useState<string>();
+  const [incoming, setIncoming] = useState<{ file: string; sheets: readonly ReadSheet[] }>();
+  const [taken, setTaken] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
   const env = data?.env;
   const datasets = env?.datasets;
   const builtinParts = env?.parts?.builtin;
@@ -118,8 +127,46 @@ export default function DataBook() {
       .filter((c) => c.tables.length > 0);
     return { listed, byRow };
   }, [chapters, needle, data, scope, units]);
+  const changedAny = [...counts.values()].some((n) => n > 0);
+
+  const saveExcel = async (choice: ExcelChoice) => {
+    if (!data) return;
+    setSaving(false);
+    const [{ writeXlsx }, { downloadBytes }] = await Promise.all([
+      import('../reports/xlsx/writer'),
+      import('../package/download'),
+    ]);
+    const name = t('dataBook.excel.file');
+    const only = typeof choice === 'object' ? tables.find((x) => x.id === choice.tableId) : undefined;
+    downloadBytes(
+      writeXlsx(bookSheets(chapters, data, scope, units, choice), { title: name }),
+      `${name}${only ? ` - ${only.name.replace(/[\\/:*?"<>|]/g, '-')}` : ''}.xlsx`,
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    );
+  };
+  const readExcel = async (file: File) => {
+    if (!data) return;
+    setFileError(undefined);
+    setTaken(false);
+    setSaving(false);
+    const { readXlsx } = await import('../reports/xlsx/reader');
+    const r = readXlsx(new Uint8Array(await file.arrayBuffer()));
+    if (!r.ok) return setFileError(t(`dataBook.excel.error.${r.reason}`));
+    if (readBook(r.sheets, chapters, data, scope, units, newId, table).found === 0)
+      return setFileError(t('dataBook.excel.error.noTable'));
+    setIncoming({ file: file.name, sheets: r.sheets });
+  };
+  // Compared with the data book as it is now, so another choice of "apply to" compares again.
+  const review = useMemo(
+    () =>
+      incoming && data ? readBook(incoming.sheets, chapters, data, scope, units, newId, table) : undefined,
+    [incoming, chapters, data, scope, units, table],
+  );
+
   const [rowQuery, setRowQuery] = useState('');
   const show = (id: string) => {
+    setIncoming(undefined);
+    setTaken(false);
     setTableId(id);
     setRowQuery(byRow.has(id) ? find.trim() : '');
   };
@@ -168,10 +215,72 @@ export default function DataBook() {
             </option>
           </select>
         </label>
+        <div className={styles.excel}>
+          <button
+            type="button"
+            className={dialog.secondary}
+            aria-expanded={saving}
+            disabled={!data}
+            onClick={() => setSaving(!saving)}
+          >
+            {t('dataBook.excel.save')}
+          </button>
+          <button
+            type="button"
+            className={dialog.secondary}
+            disabled={!data}
+            onClick={() => fileRef.current?.click()}
+          >
+            {t('dataBook.excel.read')}
+          </button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            hidden
+            data-testid="excel-input"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = '';
+              if (f) void readExcel(f);
+            }}
+          />
+        </div>
         <button type="button" className={dialog.primary} onClick={close}>
           {t('dataBook.close')}
         </button>
       </header>
+      {saving && (
+        <div className={styles.saveBar} role="group" aria-label={t('dataBook.excel.save')}>
+          <span>{t('dataBook.excel.what')}</span>
+          {table && (
+            <button
+              type="button"
+              className={dialog.secondary}
+              onClick={() => void saveExcel({ tableId: table.id })}
+            >
+              {t('dataBook.excel.this')}
+            </button>
+          )}
+          <button type="button" className={dialog.secondary} onClick={() => void saveExcel('all')}>
+            {t('dataBook.excel.all')}
+          </button>
+          <button
+            type="button"
+            className={dialog.secondary}
+            disabled={!changedAny}
+            title={changedAny ? undefined : t('dataBook.excel.mineNone')}
+            onClick={() => void saveExcel('mine')}
+          >
+            {t('dataBook.excel.mine')}
+          </button>
+        </div>
+      )}
+      {fileError && (
+        <p role="alert" className={styles.alert}>
+          {fileError}
+        </p>
+      )}
       {!book.canKeep && scope === 'all' && (
         <p role="alert" className={styles.alert}>
           {t('dataBook.unavailable')}
@@ -180,6 +289,23 @@ export default function DataBook() {
       {book.error && (
         <p role="alert" className={styles.alert}>
           {t('dataBook.failed', { reason: book.error })}
+        </p>
+      )}
+      {taken && (
+        <p className={styles.notice} role="status">
+          {t('dataBook.excel.done')}
+          {book.canUndo(scope) && (
+            <button
+              type="button"
+              className={styles.link}
+              onClick={() => {
+                book.undo(scope);
+                setTaken(false);
+              }}
+            >
+              {t('dataBook.undo')}
+            </button>
+          )}
         </p>
       )}
       <div className={styles.body}>
@@ -231,7 +357,19 @@ export default function DataBook() {
             })}
           </div>
         </nav>
-        {data && table ? (
+        {data && incoming && review ? (
+          <ExcelReview
+            file={incoming.file}
+            review={review}
+            scope={scope}
+            onUse={() => {
+              book.apply(review.next);
+              setIncoming(undefined);
+              setTaken(true);
+            }}
+            onCancel={() => setIncoming(undefined)}
+          />
+        ) : data && table ? (
           <TableView
             key={`${table.id}:${scope}:${rowQuery}`}
             find={rowQuery}

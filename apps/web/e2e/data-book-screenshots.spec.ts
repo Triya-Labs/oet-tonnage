@@ -37,6 +37,10 @@ for (const [width, height] of [
       for (const [c, v] of ['200', '200', '14', '16', '10', '260'].entries()) await type(3, c + 1, v);
       await expect(cell(3, 6)).toHaveText('260');
       await shot('saddles');
+      await page.getByTestId('excel-input').setInputFiles('e2e/fixtures/company-saddles.xlsx');
+      await expect(page.getByTestId('excel-review')).toBeVisible();
+      await shot('excel');
+      await page.getByTestId('excel-review').getByRole('button', { name: 'Cancel' }).click();
       await book.getByRole('button', { name: 'Materials', exact: true }).click();
       await type(0, 1, '7860');
       await shot('materials');

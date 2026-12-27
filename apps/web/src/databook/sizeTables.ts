@@ -221,6 +221,24 @@ export function sizeTable(spec: SizeSpec): BookTable {
               };
         return withSizes(withSizes(data, 'all', name, next), 'project', name, undefined);
       },
+      fill: (data, scope, cells, newId) => {
+        const refused: { row: number; message: string }[] = [];
+        const next: LimitRow[] = [];
+        cells.forEach((typed, row) => {
+          const upTo = typeof typed[LIMIT] === 'number' ? typed[LIMIT] : null;
+          if (next.some((r) => r.upTo === upTo))
+            return refused.push({ row, message: t('dataBook.error.limit') });
+          let r: LimitRow = { upTo, values: {}, sections: {} };
+          for (const [c, v] of Object.entries(typed)) if (c !== LIMIT) r = { ...r, ...put(r, c, v) };
+          next.push(r);
+        });
+        if (next.length === 0) return { data, refused };
+        const id = ownOf(layerOf(data, scope), name)?.id ?? newId();
+        return {
+          data: withSizes(data, scope, name, { id, table: name, whole: true, ...keyed(next) }),
+          refused,
+        };
+      },
       start: (data, scope, from, newId) => {
         const { mine, rows, upTo, state } = seen(data, scope);
         const now = state === 'own' ? rows : over(rows, mine);

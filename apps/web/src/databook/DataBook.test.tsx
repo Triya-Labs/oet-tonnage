@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import type { EvaluationEnvironment } from '@oet/tonnage-core';
 import { loadBaseEnvironment } from '../datasets/environment';
 import { useEvaluationStore } from '../store/evaluation';
+import { writeXlsx } from '../reports/xlsx/writer';
 import { startLibrary, useLibraryStore, type Library } from '../store/library';
 import { configureProjectStore, selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
@@ -144,5 +145,44 @@ describe('the data book', () => {
     expect(scoped().datasetOverrides).toMatchObject([
       { dataset: 'section.is', key: 'ISMC 90', values: { kgPerM: 8 } },
     ]);
+  });
+
+  it('reads a workbook: shows what differs, keeps nothing until asked, and can be undone', async () => {
+    project().newProject('P');
+    open('section.is:ISMC');
+    const file = (kg: number | string) =>
+      new File(
+        [
+          writeXlsx([
+            {
+              name: 'Channels',
+              rows: [
+                ['Steel sections: Indian ISMC'],
+                ['Section', 'Weight per length (kg/m)'],
+                ['ISMC 125', kg],
+              ],
+            },
+          ]) as BlobPart,
+        ],
+        'company.xlsx',
+      );
+    const read = (f: File) => fireEvent.change(screen.getByTestId('excel-input'), { target: { files: [f] } });
+    read(file(13.7));
+    const review = await screen.findByTestId('excel-review');
+    expect(within(review).getByText('1 value differs.')).toBeTruthy();
+    expect(within(review).getByText(/will apply to this project/)).toBeTruthy();
+    expect(scoped().datasetOverrides).toEqual([]);
+    fireEvent.click(button('Use these values'));
+    expect(scoped().datasetOverrides).toMatchObject([{ key: 'ISMC 125', values: { kgPerM: 13.7 } }]);
+    fireEvent.click(button('Undo'));
+    expect(scoped().datasetOverrides).toEqual([]);
+
+    read(file('heavy'));
+    expect(await screen.findByText(/1 cell could not be used/)).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Use these values' })).toBeNull();
+    fireEvent.click(within(screen.getByTestId('excel-review')).getByRole('button', { name: 'Close' }));
+
+    read(new File(['size,kg'], 'a.csv'));
+    expect((await screen.findByRole('alert')).textContent).toContain('not an Excel workbook');
   });
 });
