@@ -5,7 +5,7 @@ import { datasetKey } from '../datasets/keys';
 import type { Equipment } from '../model/equipment';
 import { isUuid } from '../model/ids';
 import type { Diagnostic } from '../model/lines';
-import type { Pack, Part } from '../model/parts';
+import type { Pack, Part, SizeTable } from '../model/parts';
 import type { ProjectDoc, Snapshot } from '../model/project';
 import type { DatasetOverride, MaterialSpec } from '../model/settings';
 import { canonicalJson, cloneJson } from '../snapshots/hash';
@@ -66,6 +66,29 @@ function collapseOverrides(
   return [...out, ...below.values()];
 }
 
+/** The sender's own sizes for all projects under the project's own (KERNEL §15.8, §18.4). */
+function collapseSizeTables(project: readonly SizeTable[], library: readonly SizeTable[]): SizeTable[] {
+  const out = [...project];
+  for (const lib of library) {
+    const i = out.findIndex((s) => s.table === lib.table);
+    const mine = out[i];
+    if (!mine) out.push(lib);
+    else if (!mine.whole) {
+      const rows = new Map(lib.rows.map((r) => [r.key, r]));
+      for (const r of mine.rows) {
+        const below = rows.get(r.key);
+        rows.set(r.key, {
+          key: r.key,
+          values: { ...below?.values, ...r.values },
+          ...(below?.sections || r.sections ? { sections: { ...below?.sections, ...r.sections } } : {}),
+        });
+      }
+      out[i] = { ...mine, whole: lib.whole, rows: [...rows.values()].sort((a, b) => a.key - b.key) };
+    }
+  }
+  return out;
+}
+
 /**
  * Land a read package as a self-contained project (KERNEL §18.4): the user-library parts and material specs it
  * carries become `scoped.parts` / `scoped.specs` with `scope: 'project'`; the sender's pack and library dataset
@@ -117,6 +140,8 @@ export function landPackage(pkg: TonnagePackage, opts: LandPackageOptions = {}):
     cloneJson(pkg.datasetOverrides.pack),
     cloneJson(pkg.datasetOverrides.library),
   );
+  const sizeTables = collapseSizeTables(project.scoped.sizeTables ?? [], cloneJson(pkg.sizeTables ?? []));
+  if (sizeTables.length > 0) project.scoped.sizeTables = sizeTables;
 
   if (opts.datasetVersions) {
     for (const [name, version] of Object.entries(pkg.manifest.datasetVersions)) {
@@ -390,6 +415,19 @@ function mergeScoped(project: ProjectDoc, source: ProjectDoc, diagnostics: Diagn
         message: `The package overrides ${o.dataset} row ${o.key} differently from this project; this project's override is kept.`,
         sourceId: o.id,
         path: 'scoped.datasetOverrides',
+      });
+    }
+  }
+  for (const s of source.scoped.sizeTables ?? []) {
+    const existing = (scoped.sizeTables ?? []).find((q) => q.table === s.table);
+    if (!existing) scoped.sizeTables = [...(scoped.sizeTables ?? []), cloneJson(s)];
+    else if (!same({ ...existing, id: '' }, { ...s, id: '' })) {
+      diagnostics.push({
+        severity: 'warning',
+        code: 'package.sizes-conflict',
+        message: `The package has its own support sizes (${s.table}) that differ from this project's; this project's are kept.`,
+        sourceId: s.id,
+        path: 'scoped.sizeTables',
       });
     }
   }

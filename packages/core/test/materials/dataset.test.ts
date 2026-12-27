@@ -1,7 +1,14 @@
 // materialCatalogFromDataset: the `materials` dataset (oet-datasets 1.0.0 layout) → MaterialCatalog families and
 // built-in specs (KERNEL §14.1, ADR-0026). Synthetic rows with round numbers, NOT catalogue data.
 import { describe, expect, it } from 'vitest';
-import { buildDatasetIndex, createMaterialLibrary, materialCatalogFromDataset } from '../../src/index';
+import {
+  buildDatasetIndex,
+  createEvaluationContext,
+  createMaterialLibrary,
+  materialCatalogFromDataset,
+  type DatasetOverride,
+} from '../../src/index';
+import { project, uid } from '../fixtures/evaluate';
 
 const COLUMNS = [
   'id',
@@ -108,5 +115,47 @@ describe('materialCatalogFromDataset', () => {
       ['material.dataset-row-invalid', 'warning', 'materials|no-family'],
       ['material.dataset-row-invalid', 'warning', 'materials|neg'],
     ]);
+  });
+});
+
+describe('densities changed in the data book (ADR-0123)', () => {
+  const idx = index([
+    ['z-fam', 'family', 'Zed family', null, null, 1000, 'ZF'],
+    ['z-plate', 'spec', 'Zed plate', 'z-fam', 'plate', null, 'ZP'],
+    ['z-heavy', 'spec', 'Heavy zed', 'z-fam', 'plate', 1100, null],
+  ]);
+  const o = (key: string, values: DatasetOverride['values']): DatasetOverride => ({
+    id: uid('c1'),
+    dataset: 'materials',
+    key,
+    values,
+  });
+  const library = (own: DatasetOverride[], all: DatasetOverride[] = []) =>
+    createEvaluationContext(
+      project([], { scoped: { parts: [], specs: [], packs: [], datasetOverrides: own } }),
+      { datasets: idx, datasetOverrides: { library: all } },
+    ).materials;
+
+  it('a changed family density reaches its specs, and says which layer it is from', () => {
+    const lib = library([], [o('z-fam', { density: 1050 })]);
+    const f = lib.families[0]!;
+    expect(f).toMatchObject({ name: 'Zed family', density: 1050, provenance: { layer: 'library' } });
+    // The project's own value wins over the one for all projects.
+    expect(
+      library([o('z-fam', { density: 1060 })], [o('z-fam', { density: 1050 })]).families[0]!.density,
+    ).toBe(1060);
+  });
+
+  it('a changed built-in spec becomes a spec of that layer; other specs stay built in', () => {
+    const lib = library([o('z-heavy', { density: 1200, aliases: 'HZ; H' })]);
+    expect(lib.specs.map((s) => [s.spec.id, s.layer, s.spec.density])).toEqual([
+      ['z-plate', 'builtin', undefined],
+      ['z-heavy', 'project', 1200],
+    ]);
+    expect(lib.specs[1]!.spec.aliases).toEqual(['HZ', 'H']);
+  });
+
+  it('a density that is not a positive number is ignored', () => {
+    expect(library([o('z-fam', { density: 0 })]).families[0]!.density).toBe(1000);
   });
 });

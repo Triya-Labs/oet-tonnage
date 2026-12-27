@@ -1,12 +1,13 @@
 // Package export (docs/KERNEL.md §18.2, PRD §18, ADR-0019): a self-contained `.tonnage.zip` with the project (or
 // selected equipment), the custom data it references from outside the project, assets and optional reports.
-import { datasetKey } from '../datasets/keys';
+import { datasetKey, groupOf } from '../datasets/keys';
 import {
   createEvaluationContext,
   evaluateEquipment,
   type EquipmentEvaluation,
   type EvaluationEnvironment,
 } from '../evaluate/equipment';
+import { MATERIALS_DATASET } from '../materials/dataset';
 import { specById } from '../materials/library';
 import type { Diagnostic } from '../model/lines';
 import type { Pack, Part } from '../model/parts';
@@ -114,7 +115,11 @@ function packagedProject(
     const usedSpecs = specIdsUsed(doc, evaluations);
     doc.scoped.specs = doc.scoped.specs.filter((s) => usedSpecs.has(s.id));
     const usedRows = rowKeysUsed(evaluations);
-    doc.scoped.datasetOverrides = doc.scoped.datasetOverrides.filter((o) => usedRows.has(overrideRowKey(o)));
+    doc.scoped.datasetOverrides = doc.scoped.datasetOverrides.filter((o) => overrideMatters(o, usedRows));
+    if (doc.scoped.sizeTables) {
+      const tables = tableNamesUsed(evaluations);
+      doc.scoped.sizeTables = doc.scoped.sizeTables.filter((s) => tables.has(s.table));
+    }
   }
   if (stripCost) {
     delete doc.settings.rateCard;
@@ -147,6 +152,23 @@ function overrideRowKey(o: DatasetOverride): string {
 }
 
 /**
+ * Whether the exported weights can depend on an override: its row was served, or it belongs to a table that is read as a
+ * whole (material densities; the load-rated support sizes a size is picked from).
+ */
+function overrideMatters(o: DatasetOverride, usedRows: ReadonlySet<string>): boolean {
+  return (
+    usedRows.has(overrideRowKey(o)) || o.dataset === MATERIALS_DATASET || groupOf(o.dataset) === 'support'
+  );
+}
+
+/** Names of the lookup tables of every part the evaluations expanded. */
+function tableNamesUsed(evaluations: readonly EquipmentEvaluation[]): Set<string> {
+  return new Set(
+    evaluations.flatMap((ev) => ev.resolved.parts.flatMap((p) => (p.tables ?? []).map((t) => t.name))),
+  );
+}
+
+/**
  * Assemble a package's files without zipping them (KERNEL §18.2). Evaluates the exported equipment with `env`
  * (the sender's datasets, libraries and packs) to find what they reference from outside the project:
  *
@@ -155,6 +177,7 @@ function overrideRowKey(o: DatasetOverride): string {
  *   project parts are in `project.json`, pack parts travel in their pack);
  * - `packs/<id>@<version>.json`: installed packs the project references in `scoped.packs`;
  * - `datasets/overrides.json`: pack- and library-layer dataset overrides of rows the evaluations used;
+ * - `supports/sizes.json`: the sender's own support sizes for all projects, for the tables used (§15.8);
  * - `materials/specs.json`: user-library material specs the evaluations or form-defaults use;
  * - `assets/<id>`: every `imageAssetId` referenced anywhere in those files; `reports/<name>`: `opts.reports`;
  * - `manifest.json` (DATA-MODEL §8) with the dataset versions, sorted contents and the package content hash.
@@ -246,13 +269,18 @@ export function buildPackage(
   // Dataset overrides from outside the project, for the rows used.
   const usedRows = rowKeysUsed(evaluations);
   const pick = (list: readonly DatasetOverride[] | undefined): DatasetOverride[] =>
-    (list ?? []).filter((o) => usedRows.has(overrideRowKey(o)));
+    (list ?? []).filter((o) => overrideMatters(o, usedRows));
   const overrides: PackagedOverrides = {
     pack: pick(env.datasetOverrides?.pack),
     library: pick(env.datasetOverrides?.library),
   };
   if (overrides.pack.length + overrides.library.length > 0)
     files[PACKAGE_PATHS.datasetOverrides] = sortedJson(overrides);
+
+  // Own support sizes for all projects, for the tables used.
+  const tables = tableNamesUsed(evaluations);
+  const sizeTables = (env.sizeTables ?? []).filter((s) => tables.has(s.table));
+  if (sizeTables.length > 0) files[PACKAGE_PATHS.sizeTables] = sortedJson(sizeTables);
 
   // Library material specs used.
   const specs: MaterialSpec[] = [];

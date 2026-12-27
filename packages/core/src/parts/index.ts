@@ -9,10 +9,13 @@ export {
   type CompileOptions,
   type CompiledParam,
   type CompiledPart,
+  type OwnSizes,
   type PackTable,
   type ParsePartResult,
   type PartDiagnosticCode,
   type PartIssue,
+  type SizeLayer,
+  type SizeLayerInput,
 } from './compile';
 export { lookupTableRow, type LookupRow, type TableLookup } from './lookup';
 export {

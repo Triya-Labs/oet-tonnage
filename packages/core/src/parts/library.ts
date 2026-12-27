@@ -2,7 +2,7 @@
 // (docs/KERNEL.md §15.5, PRD §12.4–12.5, ARCHITECTURE §6). Pure; never throws.
 import type { Diagnostic } from '../model/lines';
 import type { Pack, Part } from '../model/parts';
-import { compilePart, type CompiledPart, type PackTable } from './compile';
+import { compilePart, type CompiledPart, type PackTable, type SizeLayerInput } from './compile';
 
 /** Part layers, lowest precedence first (the dataset layer order of ARCHITECTURE §6). */
 export const PART_LAYERS = ['builtin', 'pack', 'library', 'project'] as const;
@@ -30,6 +30,8 @@ export interface PartLibraryInput {
   library?: readonly Part[] | undefined;
   /** Project-scoped parts (`ProjectDoc.scoped.parts`), e.g. from an imported package. */
   project?: readonly Part[] | undefined;
+  /** Own support sizes, library first (KERNEL §15.8). */
+  sizes?: readonly SizeLayerInput[] | undefined;
 }
 
 /** Effective parts and pack tables. Build once per project evaluation; treat as immutable. */
@@ -38,6 +40,8 @@ export interface PartLibrary {
   readonly entries: readonly LibraryPart[];
   /** Pack tables by name (the last pack defining a name wins). */
   readonly tables: ReadonlyMap<string, PackTable>;
+  /** Own support sizes, applied over part and pack tables. */
+  readonly sizes: readonly SizeLayerInput[];
   /** Catalogue problems (duplicates within a layer, duplicate pack tables). */
   readonly diagnostics: readonly Diagnostic[];
   /** @internal id → versions (ascending) */
@@ -152,7 +156,7 @@ export function createPartLibrary(input: PartLibraryInput): PartLibrary {
     list.push(e);
     byId.set(e.part.id, list);
   }
-  return { entries, tables, diagnostics, byId, compiled: new Map() };
+  return { entries, tables, sizes: input.sizes ?? [], diagnostics, byId, compiled: new Map() };
 }
 
 export type FindPartResult =
@@ -200,7 +204,7 @@ export function findPart(
   const key = `${entry.part.id}@${entry.part.version}`;
   let compiled = lib.compiled.get(key);
   if (!compiled) {
-    compiled = compilePart(entry.part, { tables: lib.tables });
+    compiled = compilePart(entry.part, { tables: lib.tables, sizes: lib.sizes });
     lib.compiled.set(key, compiled);
   }
   return { ok: true, entry, compiled, diagnostics };

@@ -229,6 +229,8 @@ export const PartUseResultSchema = z.object({
       source: z.enum(['entered', 'selected', 'table', 'binding', 'default']),
       /** For an entered value: the automatic one it replaces. */
       auto: FiniteSchema.optional(),
+      /** From the engineer's own size table, for this project or for all projects (KERNEL §15.8). */
+      own: z.enum(['library', 'project']).optional(),
     }),
   ),
   /** Steel sections of the part (schema v4). */
@@ -238,6 +240,7 @@ export const PartUseResultSchema = z.object({
         name: z.string().min(1),
         value: RefSchema,
         source: z.enum(['entered', 'table', 'default']),
+        own: z.enum(['library', 'project']).optional(),
         auto: RefSchema.optional(),
       }),
     )

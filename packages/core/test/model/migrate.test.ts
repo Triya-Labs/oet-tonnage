@@ -17,26 +17,45 @@ const v3 = (): Record<string, unknown> =>
   readJson(new URL('v3/project.json', SCHEMA_FIXTURES)) as Record<string, unknown>;
 const v4 = (): Record<string, unknown> =>
   readJson(new URL('v4/project.json', SCHEMA_FIXTURES)) as Record<string, unknown>;
+const v5 = (): Record<string, unknown> =>
+  readJson(new URL('v5/project.json', SCHEMA_FIXTURES)) as Record<string, unknown>;
 const V1_V2 = 'v1→v2: part primitive qty may be an expression (no data change)';
 const V2_V3 = 'v2→v3: part instance material; nozzle size and class may be 0 = not given (no data change)';
 const V3_V4 = 'v3→v4: parts may take a steel section by name (no data change)';
+const V4_V5 = 'v4→v5: a project may hold its own support sizes (no data change)';
 
 describe('migrate()', () => {
   it('passes a current-version document through unchanged, applying no migrations', () => {
+    const r = migrate(v5());
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.fromVersion).toBe(5);
+    expect(r.applied).toEqual([]);
+    expect(r.doc).toEqual(ProjectDocSchema.parse(v5()));
+  });
+
+  it('v4 → v5 (ADR-0123) only bumps schemaVersion: a v4 document is a valid v5 document', () => {
     const r = migrate(v4());
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.fromVersion).toBe(4);
-    expect(r.applied).toEqual([]);
-    expect(r.doc).toEqual(ProjectDocSchema.parse(v4()));
+    expect(r.applied).toEqual([V4_V5]);
+    expect(r.doc).toEqual(ProjectDocSchema.parse({ ...v4(), schemaVersion: 5 }));
+  });
+
+  it('keeps the support sizes of a project (v5)', () => {
+    const r = migrate(v5());
+    if (!r.ok) throw new Error('fixture must migrate');
+    expect(r.doc.scoped.sizeTables).toMatchObject([
+      { table: 'saddle_sizes', whole: false, rows: [{ key: 1828.801, values: { t_p: 16 } }] },
+    ]);
   });
 
   it('v3 → v4 (ADR-0121) only bumps schemaVersion: a v3 document is a valid v4 document', () => {
     const r = migrate(v3());
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.applied).toEqual([V3_V4]);
-    expect(r.doc).toEqual(ProjectDocSchema.parse({ ...v3(), schemaVersion: 4 }));
+    expect(r.applied).toEqual([V3_V4, V4_V5]);
+    expect(r.doc).toEqual(ProjectDocSchema.parse({ ...v3(), schemaVersion: 5 }));
   });
 
   it('keeps the steel sections of a part, its table rows and its instance (v4)', () => {
@@ -52,8 +71,8 @@ describe('migrate()', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.fromVersion).toBe(2);
-    expect(r.applied).toEqual([V2_V3, V3_V4]);
-    expect(r.doc).toEqual(ProjectDocSchema.parse({ ...v2(), schemaVersion: 4 }));
+    expect(r.applied).toEqual([V2_V3, V3_V4, V4_V5]);
+    expect(r.doc).toEqual(ProjectDocSchema.parse({ ...v2(), schemaVersion: 5 }));
   });
 
   it('keeps a support material and a nozzle whose size is not given (v3)', () => {
@@ -69,8 +88,8 @@ describe('migrate()', () => {
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.fromVersion).toBe(1);
-    expect(r.applied).toEqual([V1_V2, V2_V3, V3_V4]);
-    expect(r.doc).toEqual(ProjectDocSchema.parse({ ...v1(), schemaVersion: 4 }));
+    expect(r.applied).toEqual([V1_V2, V2_V3, V3_V4, V4_V5]);
+    expect(r.doc).toEqual(ProjectDocSchema.parse({ ...v1(), schemaVersion: 5 }));
   });
 
   it('keeps an expression qty on a part primitive (v2)', () => {

@@ -5,7 +5,7 @@ import type { z } from 'zod/v4';
 import { isReservedExprName, type ExprDiagnostic, type Expression } from '../expr/ast';
 import { parseExpression } from '../expr/parse';
 import type { Diagnostic, ParamScalar } from '../model/lines';
-import { PartSchema, type LookupTable, type Part } from '../model/parts';
+import { PartSchema, type LookupTable, type Part, type SizeTable } from '../model/parts';
 
 /**
  * Params read verbatim even when they are text (KERNEL §1.1): `basis` (ID/OD), `schedule` and `designation`.
@@ -74,6 +74,21 @@ export interface ActiveTable {
   /** Index in `part.tables`, for diagnostic paths. */
   index: number;
   pack?: { id: string; version: string };
+  /** Own sizes applied to it (KERNEL §15.8). */
+  own?: OwnSizes;
+}
+
+export type SizeLayer = 'library' | 'project';
+
+/** Which values of a table are the engineer's own: all of them (`whole`), or the named ones per row key. */
+export interface OwnSizes {
+  whole?: SizeLayer;
+  cells: ReadonlyMap<number, ReadonlyMap<string, SizeLayer>>;
+}
+
+/** The layer that typed value `name` in row `rowKey` of the table, or `undefined` for a built-in value. */
+export function ownLayer(active: ActiveTable, rowKey: number, name: string): SizeLayer | 'pack' | undefined {
+  return active.own?.cells.get(rowKey)?.get(name) ?? active.own?.whole ?? (active.pack ? 'pack' : undefined);
 }
 
 /** One param value to compute at expansion. `coord` is set for a point-list coordinate `[point, axis]`. */
@@ -104,6 +119,13 @@ export interface CompiledPart {
 export interface CompileOptions {
   /** Pack tables by name; a same-named part table is replaced (PRD §12.5). */
   tables?: ReadonlyMap<string, PackTable> | undefined;
+  /** The engineer's own sizes, applied in order over the part's or the pack's tables (KERNEL §15.8). */
+  sizes?: readonly SizeLayerInput[] | undefined;
+}
+
+export interface SizeLayerInput {
+  layer: SizeLayer;
+  tables: readonly SizeTable[];
 }
 
 /** Whether a string param is an expression: not a label param, and for `nps` only when it names inputs. */
@@ -194,6 +216,39 @@ function compileParams(part: Part, issues: PartIssue[]): CompiledParam[][] {
   });
 }
 
+/** Applies one set of own sizes to a table (KERNEL §15.8). */
+function withOwnSizes(
+  table: LookupTable,
+  before: OwnSizes | undefined,
+  sizes: SizeTable,
+  layer: SizeLayer,
+): [LookupTable, OwnSizes] {
+  if (sizes.whole)
+    return [
+      { ...table, rows: sizes.rows },
+      { whole: layer, cells: new Map() },
+    ];
+  const rows = new Map(table.rows.map((r) => [r.key, r]));
+  const cells = new Map(before?.cells ?? []);
+  for (const row of sizes.rows) {
+    // A row that is no longer in the table keeps its place: the other values come from the row that served it.
+    let base = rows.get(row.key);
+    if (!base) for (const r of rows.values()) if (r.key < row.key && (!base || r.key > base.key)) base = r;
+    rows.set(row.key, {
+      key: row.key,
+      values: { ...base?.values, ...row.values },
+      ...(base?.sections || row.sections ? { sections: { ...base?.sections, ...row.sections } } : {}),
+    });
+    const names = new Map(cells.get(row.key) ?? []);
+    for (const n of [...Object.keys(row.values), ...Object.keys(row.sections ?? {})]) names.set(n, layer);
+    cells.set(row.key, names);
+  }
+  return [
+    { ...table, rows: [...rows.values()].sort((a, b) => a.key - b.key) },
+    { ...(before?.whole ? { whole: before.whole } : {}), cells },
+  ];
+}
+
 /** Resolves pack replacements and checks each table's key and values against the part's inputs. */
 function activeTables(part: Part, options: CompileOptions | undefined, issues: PartIssue[]): ActiveTable[] {
   const inputs = new Set(part.inputs.map((i) => i.name));
@@ -229,6 +284,12 @@ function activeTables(part: Part, options: CompileOptions | undefined, issues: P
         });
       }
     }
+    let ownSizes: OwnSizes | undefined;
+    for (const { layer, tables } of options?.sizes ?? [])
+      for (const s of tables)
+        if (s.table === own.name) [table, ownSizes] = withOwnSizes(table, ownSizes, s, layer);
+    // A whole table of the engineer's own takes the place of a pack's.
+    if (ownSizes?.whole) pack = undefined;
     if (!inputs.has(table.keyInput)) {
       issues.push({
         severity: 'error',
@@ -247,7 +308,7 @@ function activeTables(part: Part, options: CompileOptions | undefined, issues: P
         } else if (!unknown.has(name)) {
           unknown.add(name);
           issues.push({
-            severity: pack ? 'warning' : 'error',
+            severity: pack || ownSizes ? 'warning' : 'error',
             code: 'part.table-value-unknown',
             message: pack
               ? `Part "${part.name}": pack ${pack.id} table "${table.name}" value "${name}" is not an input of this part; ignored.`
@@ -265,7 +326,7 @@ function activeTables(part: Part, options: CompileOptions | undefined, issues: P
         } else if (!unknown.has(name)) {
           unknown.add(name);
           issues.push({
-            severity: pack ? 'warning' : 'error',
+            severity: pack || ownSizes ? 'warning' : 'error',
             code: 'part.table-value-unknown',
             message: `Part "${part.name}": table "${table.name}" section "${name}" is not a section of this part.`,
             path: `tables.${index}.rows.${r}.sections.${name}`,
@@ -273,7 +334,14 @@ function activeTables(part: Part, options: CompileOptions | undefined, issues: P
         }
       }
     });
-    out.push({ table, drives, drivesSections, index, ...(pack ? { pack } : {}) });
+    out.push({
+      table,
+      drives,
+      drivesSections,
+      index,
+      ...(pack ? { pack } : {}),
+      ...(ownSizes ? { own: ownSizes } : {}),
+    });
   });
   return out;
 }

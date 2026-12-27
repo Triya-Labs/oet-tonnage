@@ -66,6 +66,22 @@ export const LookupTableSchema = z.object({
 export type LookupTable = z.infer<typeof LookupTableSchema>;
 
 /**
+ * The engineer's own sizes in a part's lookup table, by table name (schema v5, ADR-0123, KERNEL §15.8). `whole: false`:
+ * each row changes only the values it names in the row with the same key. `whole: true`: these rows are the whole table
+ * (a company table), and the load on a support never changes its sizes. Kept in the project (`scoped.sizeTables`) or for
+ * all projects (the user library); the project wins.
+ */
+export const SizeTableSchema = z.object({
+  id: IdSchema,
+  /** Name of the table it changes or replaces, e.g. `saddle_sizes`. */
+  table: IdentifierSchema,
+  whole: z.boolean(),
+  rows: LookupTableSchema.shape.rows,
+  note: z.string().optional(),
+});
+export type SizeTable = z.infer<typeof SizeTableSchema>;
+
+/**
  * A primitive inside a part: as `Primitive`, but `qty` may also be an expression over the part's inputs
  * (`n_chairs`, `2*n_ribs`), evaluated by `expandPart` and then multiplied by the instance qty (KERNEL §15.4,
  * schema v2, ADR-0024). Expanded line items always carry a numeric `qty`.

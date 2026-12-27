@@ -3,7 +3,14 @@
 import { strFromU8 } from 'fflate';
 import { migrate } from '../model/migrations/index';
 import type { Diagnostic } from '../model/lines';
-import { PackSchema, PartSchema, type Pack, type Part } from '../model/parts';
+import {
+  PackSchema,
+  PartSchema,
+  SizeTableSchema,
+  type Pack,
+  type Part,
+  type SizeTable,
+} from '../model/parts';
 import type { ProjectDoc } from '../model/project';
 import { MaterialSpecSchema, type MaterialSpec } from '../model/settings';
 import { verifySnapshot } from '../snapshots/index';
@@ -30,6 +37,8 @@ export interface TonnagePackage {
   packs: Pack[];
   /** The sender's pack- and library-layer dataset overrides of the rows used. */
   datasetOverrides: PackagedOverrides;
+  /** The sender's own support sizes for all projects, from `supports/sizes.json`. */
+  sizeTables?: SizeTable[];
   /** User-library material specs from `materials/specs.json`. */
   specs: MaterialSpec[];
   /** Asset id → bytes. */
@@ -201,6 +210,7 @@ export function readPackage(bytes: Uint8Array, opts: ReadPackageOptions = {}): R
   const reports: Record<string, Uint8Array> = {};
   let datasetOverrides: PackagedOverrides = { pack: [], library: [] };
   let specs: MaterialSpec[] = [];
+  let sizeTables: SizeTable[] = [];
 
   const side = <T>(
     path: string,
@@ -246,6 +256,8 @@ export function readPackage(bytes: Uint8Array, opts: ReadPackageOptions = {}): R
       if (pack) packs.push(pack);
     } else if (path === PACKAGE_PATHS.datasetOverrides) {
       datasetOverrides = side(path, 'package.overrides-invalid', PackagedOverridesSchema) ?? datasetOverrides;
+    } else if (path === PACKAGE_PATHS.sizeTables) {
+      sizeTables = side(path, 'package.sizes-invalid', SizeTableSchema.array()) ?? sizeTables;
     } else if (path === PACKAGE_PATHS.specs) {
       specs = side(path, 'package.specs-invalid', MaterialSpecSchema.array()) ?? specs;
     } else if (path.startsWith(PACKAGE_PATHS.assetsDir)) {
@@ -257,7 +269,7 @@ export function readPackage(bytes: Uint8Array, opts: ReadPackageOptions = {}): R
 
   return {
     ok: true,
-    package: { manifest, project, parts, packs, datasetOverrides, specs, assets, reports },
+    package: { manifest, project, parts, packs, datasetOverrides, sizeTables, specs, assets, reports },
     diagnostics,
   };
 }

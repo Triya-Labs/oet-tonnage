@@ -15,6 +15,7 @@ export const PACKAGE_PATHS = {
   project: 'project.json',
   datasetOverrides: 'datasets/overrides.json',
   specs: 'materials/specs.json',
+  sizeTables: 'supports/sizes.json',
   partsDir: 'parts/',
   packsDir: 'packs/',
   assetsDir: 'assets/',
