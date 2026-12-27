@@ -461,6 +461,7 @@ Materials are family → spec × form. A **family** (carbon steel, 316 type, tit
 - Provenance per spec: `{ layer, rowId: spec id }`, plus `datasetVersion`/`source` for built-ins. Family rows use their own `provenance`, else `{ layer: 'builtin', rowId: 'family:<id>', datasetVersion, source }`.
 - `listFamilies`, `listSpecs({ familyId?, form? })` (the three-click picker), `specById`, `familyById`.
 - `materialCatalogFromDataset(index)` (ADR-0026) reads the `materials` dataset (oet-datasets layout: rows keyed by `id`, `kind` `family` | `spec`, `name`, `familyId`, `form`, `density` kg/m³ or empty, `aliases` "; "-separated) into `{ families, builtin, datasetVersion, source: 'materials' }` in file (display) order. A row with another kind, a spec without `familyId` or with a form outside `MATERIAL_FORMS`, or a non-positive density is left out with a `material.dataset-row-invalid` warning. No `materials` dataset → empty catalogue. `createEvaluationContext` uses it when `env.materials` is omitted.
+- `withMaterialOverrides(catalog, layers)` (ADR-0123) applies dataset overrides of `materials` rows (`name`, `density`, `aliases`): a changed family names the layer in its provenance; a changed built-in spec becomes a spec of that layer, unless the user has a spec with that id there. `createEvaluationContext` always applies it.
 
 ### 14.2 Names, aliases, equivalents
 
@@ -579,13 +580,23 @@ entered (PartInstance.inputValues)  >  selected (built-in supports: chosen for t
 - **Rows.** Blank cell = no value for that row. Warnings (path `csv.<line>.<column>`): `table.csv-header` (a value header that is not an identifier; skipped), `table.csv-duplicate-column` (a repeated name or the key name; the later column skipped), `table.csv-key` (key not a number; row skipped), `table.csv-duplicate-key` (row skipped), `table.csv-value` (value not a number; cell left blank), `table.csv-extra-cells`. Rows are sorted ascending by key (`table.csv-sorted`, info). Errors refuse the table (`ok: false`): `table.csv-name` (name not an identifier), `table.csv-empty` (no header), `table.csv-header` on the key column with no `keyInput`, `table.csv-no-rows`. Whether the key and value names are inputs of a part is `compilePart`'s check (§15.1), not the reader's.
 - `lookupTableToCsv(table)` writes `keyInput` then value names in order of first use (`lookupTableValueNames`), comma-separated, shortest round-trip number text, blank for a missing value; reading it back gives the same table.
 
+### 15.8 Own support sizes (ADR-0123)
+
+A `SizeTable` `{ id, table, whole, rows, note? }` holds the engineer's own sizes for one named lookup table of a part (`saddle_sizes`, `leg_sizes`, `lug_sizes`, `skirt_sizes`). They come from `env.sizeTables` (all projects) and `scoped.sizeTables` (this project) and apply in that order, over the part's own or a pack's table:
+
+- **`whole: false`**: each row changes only the values and sections it names in the row with the same key. If the table no longer has that key, the row is added there and takes its other values from the row below it.
+- **`whole: true`** (a company table): the rows are the table. A later layer may still change single values in it.
+- Every such value is the engineer's own (`ResolvedPartInput.table.own`, `PartUseResult.inputs[].own`: `library` | `project`). It ranks below a value typed on the support and **above what the load asks for** (§4.2); values that are not own still follow the load. When a whole table leaves nothing for the load to choose, the check reads `company`. A company skirt table is looked up with the bolt size chosen for weight and wind.
+- Basis: `t_p = 16 mm (table saddle_sizes, D = 3232 → row 3048.001, own size, this project)`; the line's provenance gets `{ source: 'own sizes', layer, rowId: '<table>|<key>' }`.
+- Names a part does not have are ignored with `part.table-value-unknown` (warning).
+
 ## 16. Evaluation pipeline (`evaluate/`, ARCHITECTURE §3, ADR-0018)
 
 `createEvaluationContext(project, env)` builds the per-project libraries once; `evaluateEquipment(ctx, equipment)` runs the pipeline for one equipment (the UI passes the edited copy of the open equipment); `evaluateProject(project, env)` does both for every equipment and rolls up. Pure, deterministic (two runs are deep-equal), never throws: every problem is a `Diagnostic` on the result.
 
 ### 16.1 Inputs and settings
 
-- `env` (all optional): `datasets` (a loaded `DatasetIndex`), `datasetOverrides.pack` / `.library`, `materials` (families + built-in and library specs, KERNEL §14; omitted → families and built-in specs from the `materials` dataset in `datasets`, `materialCatalogFromDataset`, ADR-0026), `parts.builtin` / `.library`, installed `packs`, and `builders` that replace or add to `DEFAULT_BUILDERS`. The project supplies its own layer of each: `scoped.specs`, `scoped.parts`, `scoped.datasetOverrides`; of the installed packs only those `scoped.packs` references are used (`evaluate.pack-missing` when one is not installed, `evaluate.pack-version-mismatch` when another version is).
+- `env` (all optional): `datasets` (a loaded `DatasetIndex`), `datasetOverrides.pack` / `.library`, `materials` (families + built-in and library specs, KERNEL §14; omitted → families and built-in specs from the `materials` dataset in `datasets`, `materialCatalogFromDataset`, ADR-0026), `parts.builtin` / `.library`, the user's own support sizes `sizeTables` (§15.8), installed `packs`, and `builders` that replace or add to `DEFAULT_BUILDERS`. The project supplies its own layer of each: `scoped.specs`, `scoped.parts`, `scoped.datasetOverrides`, `scoped.sizeTables`; of the installed packs only those `scoped.packs` references are used (`evaluate.pack-missing` when one is not installed, `evaluate.pack-version-mismatch` when another version is).
 - `resolveSettings(project.settings, equipment.settingsOverride)`: each set field replaces the project's; the rule matrix is overridden row by row. Allowance cells and form-defaults have their own override fields and are applied where they are read (§9, §14).
 - Context diagnostics (material and part catalogue, packs, rejected dataset overrides) belong to the project and are reported once, in `ProjectResult.diagnostics`, not on each equipment.
 
@@ -821,7 +832,8 @@ Two elements next to each other in a stack meet at a joint: the end of one, the 
 | `project.json` | the `ProjectDoc` (an equipment package carries a trimmed one, §18.2) |
 | `parts/<id>@<version>.json` | user-library parts the evaluations expanded (ids URI-encoded) |
 | `packs/<id>@<version>.json` | installed packs the project references in `scoped.packs` |
-| `datasets/overrides.json` | `{ pack, library }`: the sender's pack- and library-layer overrides of rows the evaluations used |
+| `datasets/overrides.json` | `{ pack, library }`: the sender's pack- and library-layer overrides of rows the evaluations used, and every one of `materials` and `support.*` (read as whole tables) |
+| `supports/sizes.json` | `SizeTable[]`: the sender's own support sizes for all projects, for the tables of the parts used (§15.8); on import they land in `scoped.sizeTables` under the project's own |
 | `materials/specs.json` | user-library material specs the evaluations or form-defaults use |
 | `assets/<id>` | every `imageAssetId` referenced in the files above |
 | `reports/<name>` | optional generated reports (PDF) |

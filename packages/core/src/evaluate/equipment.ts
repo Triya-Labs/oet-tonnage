@@ -18,7 +18,7 @@ import { buildDatasetIndex, type DatasetIndex } from '../datasets/file';
 import { createDatasetResolver, type OverrideLayer } from '../datasets/resolve';
 import { fmtSig } from '../geometry/format';
 import { sumLineMass } from '../geometry/primitives';
-import { materialCatalogFromDataset } from '../materials/dataset';
+import { materialCatalogFromDataset, withMaterialOverrides } from '../materials/dataset';
 import {
   createMaterialLibrary,
   specById,
@@ -39,7 +39,7 @@ import type {
   Provenance,
   SupportCheck,
 } from '../model/lines';
-import type { Binding, Pack, Part } from '../model/parts';
+import type { Binding, Pack, Part, SizeTable } from '../model/parts';
 import type { ProjectDoc } from '../model/project';
 import type { Bucket, MaterialForm } from '../model/scalars';
 import type { DatasetOverride, ProjectSettings } from '../model/settings';
@@ -49,6 +49,7 @@ import {
   resolvePartInputs,
   type BindingValues,
   type ExpandedPart,
+  type ResolvedPartInput,
   type SelectedValues,
 } from '../parts/expand';
 import { createPartLibrary, findPart, type LibraryPart, type PartLibrary } from '../parts/library';
@@ -85,6 +86,8 @@ export interface EvaluationEnvironment {
   materials?: Omit<MaterialCatalog, 'project'> | undefined;
   /** Built-in and user-library parts (the project's come from `scoped.parts`). */
   parts?: { builtin?: readonly Part[] | undefined; library?: readonly Part[] | undefined } | undefined;
+  /** The user's own support sizes for all projects (the project's come from `scoped.sizeTables`), KERNEL §15.8. */
+  sizeTables?: readonly SizeTable[] | undefined;
   /** Installed packs; those the project references in `scoped.packs` are used. */
   packs?: readonly Pack[] | undefined;
   /** Builders replacing or adding to `DEFAULT_BUILDERS`, by section. */
@@ -120,6 +123,9 @@ export interface EquipmentEvaluation {
   resolved: EquipmentResolved;
 }
 
+/** A resolved input whose value the engineer typed in a table of the data book (KERNEL §15.8). */
+const isOwn = (i: ResolvedPartInput): boolean => i.source === 'table' && !!(i.table?.own ?? i.table?.pack);
+
 const KG_BINDINGS: readonly Binding[] = ['equipment.emptyKg', 'equipment.operatingKg'];
 
 /**
@@ -141,14 +147,27 @@ export function createEvaluationContext(
     diagnostics.push(...fromDataset.diagnostics);
     catalog = fromDataset.catalog;
   }
-  const materials = createMaterialLibrary({
-    families: catalog?.families ?? [],
-    builtin: catalog?.builtin,
-    library: catalog?.library,
-    project: project.scoped.specs,
-    datasetVersion: catalog?.datasetVersion,
-    source: catalog?.source,
-  });
+  const datasetIndex = env.datasets ?? buildDatasetIndex([]).index;
+  const datasetLayers: OverrideLayer[] = [];
+  if (env.datasetOverrides?.pack?.length)
+    datasetLayers.push({ layer: 'pack', overrides: env.datasetOverrides.pack });
+  if (env.datasetOverrides?.library?.length)
+    datasetLayers.push({ layer: 'library', overrides: env.datasetOverrides.library });
+  if (project.scoped.datasetOverrides.length)
+    datasetLayers.push({ layer: 'project', overrides: project.scoped.datasetOverrides });
+  // Densities and names changed in the data book (`materials` overrides) apply to families and built-in specs (§14.1).
+  const known = withMaterialOverrides(
+    {
+      families: catalog?.families ?? [],
+      builtin: catalog?.builtin,
+      library: catalog?.library,
+      project: project.scoped.specs,
+      datasetVersion: catalog?.datasetVersion,
+      source: catalog?.source,
+    },
+    datasetLayers,
+  );
+  const materials = createMaterialLibrary(known);
   diagnostics.push(...materials.diagnostics);
 
   const packs: Pack[] = [];
@@ -180,17 +199,13 @@ export function createEvaluationContext(
     packs,
     library: env.parts?.library,
     project: project.scoped.parts,
+    sizes: [
+      { layer: 'library', tables: env.sizeTables ?? [] },
+      { layer: 'project', tables: project.scoped.sizeTables ?? [] },
+    ],
   });
   diagnostics.push(...parts.diagnostics);
 
-  const datasetIndex = env.datasets ?? buildDatasetIndex([]).index;
-  const datasetLayers: OverrideLayer[] = [];
-  if (env.datasetOverrides?.pack?.length)
-    datasetLayers.push({ layer: 'pack', overrides: env.datasetOverrides.pack });
-  if (env.datasetOverrides?.library?.length)
-    datasetLayers.push({ layer: 'library', overrides: env.datasetOverrides.library });
-  if (project.scoped.datasetOverrides.length)
-    datasetLayers.push({ layer: 'project', overrides: project.scoped.datasetOverrides });
   diagnostics.push(...createDatasetResolver(datasetIndex, datasetLayers).diagnostics);
 
   return {
@@ -391,12 +406,13 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       partId: expansion.partId,
       partVersion: expansion.partVersion,
       layer: entry.layer,
-      inputs: expansion.inputs.map(({ name, value, unit, source, auto }) => ({
+      inputs: expansion.inputs.map(({ name, value, unit, source, auto, table }) => ({
         name,
         value,
         unit,
         source,
         ...(auto === undefined ? {} : { auto }),
+        ...(source === 'table' && table?.own ? { own: table.own } : {}),
       })),
       ...(expansion.sections.length > 0 ? { sections: expansion.sections.map((s) => ({ ...s })) } : {}),
       ...(check ? { check } : {}),
@@ -475,8 +491,8 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       part: inst.partId,
       base: resolved.scope,
       auto: Object.fromEntries(resolved.inputs.map((i) => [i.name, i.auto ?? i.value])),
-      typed: new Set(resolved.inputs.filter((i) => i.source === 'entered').map((i) => i.name)),
-      section: section && { value: section.value, typed: section.source === 'entered' },
+      typed: new Set(resolved.inputs.filter((i) => i.source === 'entered' || isOwn(i)).map((i) => i.name)),
+      section: section && { value: section.value, typed: section.source === 'entered' || !!section.own },
       totalKg: first[loadCase].total,
       loadCase,
       emptyKg: first.empty.total,
@@ -485,8 +501,12 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       datasets,
     });
     if (!choice) return undefined;
-    // A company table is the engineer's own: its sizes are not changed.
-    if (compiled.tables.some((t) => t.pack)) {
+    // Sizes from the engineer's own table are kept (KERNEL §15.8); a company table leaves nothing for the load to change.
+    const isDriven = (name: string) =>
+      compiled.tables.some((t) => (t.pack || t.own?.whole) && t.drives.includes(name));
+    const whole = compiled.tables.some((t) => t.pack || t.own?.whole);
+    const values = Object.fromEntries(Object.entries(choice.values).filter(([k]) => !isDriven(k)));
+    if (whole && Object.keys(values).length === 0) {
       const { count, loadKn, totalKg } = choice.check;
       return { check: { rule: 'company', count, loadKn, totalKg, loadCase } };
     }
@@ -495,7 +515,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       inst.partId === 'builtin.skirt-base'
         ? `for ${load} kN on the base ring, weight and wind`
         : `for ${load} kN on each support`;
-    return { selected: { values: choice.values, why }, check: choice.check };
+    return { selected: { values, why }, check: choice.check };
   }
 
   // 4. expand parts (those bound to the equipment weight wait for the second pass)

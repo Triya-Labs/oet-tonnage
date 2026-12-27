@@ -85,6 +85,7 @@ export {
   PartPrimitiveSchema,
   PartSchema,
   ProjectionTableSchema,
+  SizeTableSchema,
   type Binding,
   type LookupTable,
   type Pack,
@@ -95,6 +96,7 @@ export {
   type PartInstance,
   type PartPrimitive,
   type ProjectionRow,
+  type SizeTable,
 } from './model/parts';
 export {
   ROUNDING_QUANTITIES,

@@ -1528,3 +1528,19 @@ The size table is a form with one labelled field per size, not a grid of rows th
 Rejected: a dialog per support (hides the live weight and sketch); dimension boxes on the drawing itself (too small to type in at 1366 px, and not reachable in reading order); drawing leg sections to scale (the section tables hold weights, not dimensions, so the sheet shows the shape only and says so).
 
 Consequence: `name=value` text pasted into the Supports table is no longer read. The Attachments and Internals tabs keep their Inputs cell until steps 4 and 5.
+
+## ADR-0123 — Own support sizes and changed densities are ordinary layers, and the load never overrides them (M9 step 3, schema v5) (2026-12-28, accepted)
+
+Context: the data book must let an engineer change one saddle thickness, or put a whole company saddle table in, for one project or for all of them. Dataset overrides (ADR-0016) cover catalogue rows, but support sizes are lookup tables inside the built-in parts, and only an installed pack could replace one, whole, for a project that refers to it. A density changed through an override was accepted and ignored: families and built-in specs were read straight from the dataset.
+
+Decision (KERNEL §15.8, §14.1):
+
+- **`SizeTable`**: sparse rows by key over the table of that name (`whole: false`), or the whole table (`whole: true`). Held in `scoped.sizeTables` or, for all projects, in the user library (`env.sizeTables`). Schema v5, only wider; the version is raised so an older app refuses the file instead of dropping the sizes.
+- **Own is own, value by value.** A size typed in the data book is treated like one typed on the support: the load check does not change it, and the other sizes of the row still follow the load. A company table leaves nothing to change and the check says `company`, as for a pack's table. A company skirt table still gets the bolts picked for weight and wind.
+- **Changing limits or adding a row makes it a whole table.** A sparse row cannot say that the row above it now ends earlier.
+- **`materials` overrides are applied** to families and built-in specs when the context is built, whoever supplied the catalogue.
+- **Packages carry them**: `supports/sizes.json` for the sender's sizes for all projects, and every `materials` and `support.*` override, because those tables are read whole and a single row served does not show what decided the choice.
+
+Rejected: a hidden pack made by the app (a pack is referred to by each project, so "all my projects" would need an edit in every one); storing a full copy of the table for one changed cell (later corrections to the built-in table would never arrive); switching the load check off for a table with one changed cell (every other vessel size would silently get lighter supports).
+
+Consequences: no weight of an existing document changes.

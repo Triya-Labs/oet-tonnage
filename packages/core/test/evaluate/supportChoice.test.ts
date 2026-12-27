@@ -10,12 +10,16 @@ import {
   createDatasetResolver,
   createEvaluationContext,
   evaluateEquipment,
+  exportPackage,
+  landPackage,
   pipeLegUse,
+  readPackage,
   type Element,
   type Equipment,
   type LoadSizedPart,
   type Pack,
   type PartInstance,
+  type SizeTable,
   type SupportChoiceInput,
 } from '../../src/index';
 import { equipment, project, uid } from '../fixtures/evaluate';
@@ -234,7 +238,8 @@ function weigh(
   body: Equipment['body'],
   id: string,
   inst: Partial<PartInstance> = {},
-  env: { packs?: Pack[] } = {},
+  env: { packs?: Pack[]; sizeTables?: SizeTable[] } = {},
+  own?: SizeTable[],
 ) {
   const partVersion = loaded.parts.find((p) => p.id === id)!.version;
   const eq = equipment({
@@ -249,6 +254,7 @@ function weigh(
       datasetOverrides: [],
       specs: [],
       packs: (env.packs ?? []).map((x) => ({ packId: x.id, name: x.name, version: x.version })),
+      ...(own ? { sizeTables: own } : {}),
     },
   });
   const ctx = createEvaluationContext(p, {
@@ -361,8 +367,151 @@ describe('on an equipment (ROADMAP M9 acceptance 2)', () => {
     expect(w.use.check!.loadKn).toBeGreaterThan(900);
   });
 
+  // Own sizes (KERNEL §15.8). A 20 m drum of 3232 OD uses the saddle row from 3048.001 (15.875 mm web, 254 wide, 7 ribs) and
+  // the load of about 990 kN on each saddle asks for a 20 mm web and a wider base.
+  const cell = (values: Record<string, number>, key = 3048.001): SizeTable => ({
+    id: uid('a1'),
+    table: 'saddle_sizes',
+    whole: false,
+    rows: [{ key, values }],
+  });
+  const heavy = () => vessel({ od: 3232, L: 20000, t: 16 });
+
+  it('an own size is kept whatever the load asks for; the other sizes still follow the load', () => {
+    const auto = weigh(heavy(), 'builtin.saddle-set');
+    const w = weigh(heavy(), 'builtin.saddle-set', {}, {}, [cell({ t_p: 16 })]);
+    expect(w.v('t_p')).toMatchObject({ value: 16, source: 'table', own: 'project' });
+    expect(w.v('w_s')).toEqual(auto.v('w_s'));
+    expect(w.v('w_s').source).toBe('selected');
+    expect(w.use.check?.rule).toBe('heavier');
+    expect(w.use.basis.join('\n')).toMatch(/t_p = 16 mm \(table saddle_sizes, .*own size, this project\)/);
+  });
+
+  it('an own size in another row changes nothing', () => {
+    const auto = weigh(heavy(), 'builtin.saddle-set');
+    const w = weigh(heavy(), 'builtin.saddle-set', {}, {}, [cell({ t_p: 50 }, 1828.801)]);
+    expect(w.kg).toBe(auto.kg);
+  });
+
+  it('this project wins over all projects, value by value', () => {
+    const w = weigh(heavy(), 'builtin.saddle-set', {}, { sizeTables: [cell({ t_p: 40, n_ribs: 9 })] }, [
+      cell({ t_p: 16 }),
+    ]);
+    expect(w.v('t_p')).toMatchObject({ value: 16, own: 'project' });
+    expect(w.v('n_ribs')).toMatchObject({ value: 9, own: 'library' });
+  });
+
+  it('typed on the support wins over an own table size, which becomes its automatic value', () => {
+    const w = weigh(heavy(), 'builtin.saddle-set', { inputValues: { t_p: 30 } }, {}, [cell({ t_p: 16 })]);
+    expect(w.v('t_p')).toMatchObject({ value: 30, source: 'entered', auto: 16 });
+  });
+
+  it('a whole company table is not changed for the load', () => {
+    const rows = [
+      {
+        key: 0,
+        values: {
+          w_s: 300,
+          t_p: 14,
+          t_base: 20,
+          n_ribs: 4,
+          w_wear: 400,
+          t_wear: 10,
+          w_rib: 280,
+          t_rib: 14,
+          h_gap: 200,
+        },
+      },
+    ];
+    const w = weigh(heavy(), 'builtin.saddle-set', {}, {}, [{ ...cell({}), whole: true, rows }]);
+    for (const [k, v] of Object.entries(rows[0]!.values))
+      expect(w.v(k), k).toMatchObject({ value: v, own: 'project' });
+    expect(w.use.check).toMatchObject({ rule: 'company', count: 2 });
+  });
+
+  it('a company skirt base table keeps the anchor bolts picked for the weight and wind', () => {
+    const body = () => vessel({ od: 2000, L: 12000, t: 12, vertical: true, skirt: 3000 });
+    const auto = weigh(body(), 'builtin.skirt-base');
+    const rows = [
+      { key: 0, values: { w_ring: 250, p_out: 150, t_ring: 40, h_g: 250, t_g: 16, l_top: 200, t_top: 36 } },
+    ];
+    const w = weigh(body(), 'builtin.skirt-base', {}, {}, [
+      { ...cell({}), table: 'skirt_sizes', whole: true, rows },
+    ]);
+    expect(w.v('d_bolt').value).toBe(auto.v('d_bolt').value);
+    expect(w.v('n_bolts').value).toBe(auto.v('n_bolts').value);
+    expect(w.v('t_ring')).toMatchObject({ value: 40, own: 'project' });
+  });
+
+  it('a company leg table names its steel section, which the load does not replace', () => {
+    const w = weigh(vessel({ od: 2400, L: 9000, t: 12, vertical: true }), 'builtin.leg-set', {}, {}, [
+      {
+        ...cell({}),
+        table: 'leg_sizes',
+        whole: true,
+        rows: [
+          {
+            key: 0,
+            values: { n_legs: 4, NPS_leg: 0, a_base: 300, t_base: 20 },
+            sections: { section: 'ISMB 200' },
+          },
+        ],
+      },
+    ]);
+    expect(w.use.sections).toMatchObject([{ value: 'ISMB 200', source: 'table', own: 'project' }]);
+    expect(w.v('NPS_leg').value).toBe(0);
+    expect(w.use.check?.rule).toBe('company');
+  });
+
   it('warns when no published size carries the load', () => {
     const w = weigh(vessel({ od: 4040, L: 30000, t: 20 }), 'builtin.saddle-set');
     expect(w.diagnostics.map((d) => d.code)).toContain('support.beyond-tables');
+  });
+});
+
+describe('own support sizes in a package (KERNEL §18.4)', () => {
+  it('the sizes the sender keeps for all projects land in the project, under its own', () => {
+    const body = vessel({ od: 3232, L: 20000, t: 16 });
+    const partVersion = loaded.parts.find((p) => p.id === 'builtin.saddle-set')!.version;
+    const eq = equipment({
+      id: uid('d1'),
+      type: 'vessel-horizontal',
+      body,
+      supports: [{ id: uid('b1'), part: { partId: 'builtin.saddle-set', partVersion, qty: 1 } }],
+    });
+    const table = (id: string, name: string, values: Record<string, number>): SizeTable => ({
+      id: uid(id),
+      table: name,
+      whole: false,
+      rows: [{ key: 3048.001, values }],
+    });
+    const p = project([eq], {
+      scoped: {
+        parts: [],
+        datasetOverrides: [],
+        specs: [],
+        packs: [],
+        sizeTables: [table('a1', 'saddle_sizes', { t_p: 16 })],
+      },
+    });
+    const base = { datasets: loaded.index, parts: { builtin: loaded.parts } };
+    const env = {
+      ...base,
+      sizeTables: [table('a2', 'saddle_sizes', { t_p: 40, n_ribs: 9 }), table('a3', 'lug_sizes', { t_g: 9 })],
+    };
+    const kg = (doc: typeof p, e: typeof base) =>
+      evaluateEquipment(createEvaluationContext(doc, e), doc.equipment[0]!).result.weights.fabrication.total;
+    const out = exportPackage(p, env, {
+      kind: 'project',
+      exportedAt: '2026-12-28T10:00:00Z',
+      appVersion: '1.0.0',
+      sender: { name: 'A. Sender' },
+    });
+    if (!out.ok) throw new Error('export failed');
+    const read = readPackage(out.bytes);
+    if (!read.ok) throw new Error('read failed');
+    const landed = landPackage(read.package).project;
+    expect(landed.scoped.sizeTables).toEqual([{ ...table('a1', 'saddle_sizes', { t_p: 16, n_ribs: 9 }) }]);
+    expect(kg(landed, base)).toBe(kg(p, env));
   });
 });

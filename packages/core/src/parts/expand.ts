@@ -5,7 +5,7 @@ import { formatExprNumber, printExpression } from '../expr/print';
 import type { Diagnostic, LineItem, LineSource, ParamValue, Primitive, Provenance } from '../model/lines';
 import type { Binding, Part, PartInput, PartInstance } from '../model/parts';
 import type { BucketOverride } from '../model/scalars';
-import { compilePart, type CompiledPart, type PartIssue } from './compile';
+import { compilePart, ownLayer, type CompiledPart, type PartIssue, type SizeLayer } from './compile';
 import { lookupTableRow } from './lookup';
 
 /** Values of the equipment properties inputs bind to (mm, kg, NPS), supplied by the caller (builders). */
@@ -33,6 +33,8 @@ export interface ResolvedPartInput {
     rowKey: number;
     belowRange?: true;
     pack?: { id: string; version: string };
+    /** The value is the engineer's own, typed for this project or for all projects (KERNEL §15.8). */
+    own?: SizeLayer;
   };
 }
 
@@ -41,6 +43,8 @@ export interface ResolvedPartSection {
   name: string;
   value: string;
   source: 'entered' | 'table' | 'default';
+  /** From the engineer's own table (KERNEL §15.8). */
+  own?: SizeLayer;
   /** For an entered section: what it would be if none were picked. */
   auto?: string;
 }
@@ -172,14 +176,19 @@ export function resolvePartInputs(
       else {
         s.value = v;
         s.source = 'table';
+        const own = ownLayer(active, found.row.key, s.name);
+        if (own === 'library' || own === 'project') s.own = own;
       }
     }
     for (const name of active.drives) {
       const r = byName.get(name)!;
       const v = found.row.values[name];
-      if (r.source === 'selected') continue;
+      const own = ownLayer(active, found.row.key, name);
+      // The engineer's own table value is kept, whatever the load asks for.
+      const kept = own !== undefined && isFiniteNumber(v);
+      if (r.source === 'selected' && !kept) continue;
       if (r.source === 'entered') {
-        if (isFiniteNumber(v) && !isFiniteNumber(extra.selected?.values[name])) r.auto = v;
+        if (isFiniteNumber(v) && (kept || !isFiniteNumber(extra.selected?.values[name]))) r.auto = v;
         continue;
       }
       if (!isFiniteNumber(v)) {
@@ -202,6 +211,7 @@ export function resolvePartInputs(
         rowKey: found.row.key,
         ...(found.belowRange ? { belowRange: true as const } : {}),
         ...(active.pack ? { pack: active.pack } : {}),
+        ...(own === 'library' || own === 'project' ? { own } : {}),
       };
     }
   }
@@ -230,6 +240,8 @@ const UNIT_SUFFIX: Record<PartInput['unit'], string> = {
   none: '',
 };
 
+const OWN_TEXT: Record<SizeLayer, string> = { library: 'all projects', project: 'this project' };
+
 /** `h_web = 450 mm (table saddle_dims, D = 3000 → row 2800)` (KERNEL §11, §15.4). */
 function inputBasis(r: ResolvedPartInput, why: string | undefined): string {
   let src: string;
@@ -237,7 +249,8 @@ function inputBasis(r: ResolvedPartInput, why: string | undefined): string {
     const t = r.table;
     const pack = t.pack ? ` from pack ${t.pack.id} v${t.pack.version}` : '';
     const below = t.belowRange ? ', below the first row' : '';
-    src = `table ${t.name}${pack}, ${t.keyInput} = ${formatExprNumber(t.key)} → row ${formatExprNumber(t.rowKey)}${below}`;
+    const own = t.own ? `, own size, ${OWN_TEXT[t.own]}` : '';
+    src = `table ${t.name}${pack}, ${t.keyInput} = ${formatExprNumber(t.key)} → row ${formatExprNumber(t.rowKey)}${below}${own}`;
   } else if (r.source === 'binding') {
     src = r.binding!;
   } else if (r.source === 'selected') {
@@ -383,10 +396,14 @@ export function expandPart(
   const seen = new Set<string>();
   for (const r of resolved.inputs) {
     const t = r.table;
-    if (!t?.pack) continue;
+    if (!t?.pack && !t?.own) continue;
     const rowId = `${t.name}|${formatExprNumber(t.rowKey)}`;
     if (seen.has(rowId)) continue;
     seen.add(rowId);
+    if (!t.pack || t.own) {
+      provenance.push({ source: 'own sizes', layer: t.own!, rowId });
+      continue;
+    }
     provenance.push({ source: `pack ${t.pack.id}`, datasetVersion: t.pack.version, layer: 'pack', rowId });
   }
 

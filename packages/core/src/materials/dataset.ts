@@ -3,6 +3,7 @@
 // the family has no single value, aliases) and `spec` (name, familyId, form, density or empty for the family
 // density, aliases). Aliases are one text cell, "; "-separated.
 import type { DatasetIndex, DatasetRow } from '../datasets/file';
+import type { OverrideLayer } from '../datasets/resolve';
 import type { Diagnostic } from '../model/lines';
 import { MATERIAL_FORMS, type MaterialForm } from '../model/scalars';
 import type { MaterialSpec } from '../model/settings';
@@ -102,5 +103,81 @@ export function materialCatalogFromDataset(index: DatasetIndex): {
   return {
     catalog: { families, builtin, datasetVersion: ds.version, source: ds.name },
     diagnostics,
+  };
+}
+
+const splitAliases = (v: unknown): string[] =>
+  String(v)
+    .split(';')
+    .map((a) => a.trim())
+    .filter((a) => a !== '');
+
+/**
+ * Applies the `materials` rows changed in the data book (name, density kg/m³, aliases) to a catalogue (KERNEL §14.1,
+ * ADR-0123). A changed family keeps its place and names the layer in its provenance. A changed built-in spec becomes a
+ * spec of that layer, below a spec of the same id the user added there. A density that is not a positive number is
+ * ignored. Layers apply pack ← library ← project; nothing is mutated.
+ */
+export function withMaterialOverrides(
+  catalog: MaterialCatalog,
+  layers: readonly OverrideLayer[],
+): MaterialCatalog {
+  const rank = { pack: 0, library: 1, project: 2 };
+  const changes = [...layers]
+    .sort((a, b) => rank[a.layer] - rank[b.layer])
+    .flatMap(({ layer, overrides }) =>
+      overrides.filter((o) => o.dataset === MATERIALS_DATASET).map((o) => ({ layer, o })),
+    );
+  if (changes.length === 0) return catalog;
+  const families = new Map(catalog.families.map((f) => [f.id, f]));
+  const specs = new Map((catalog.builtin ?? []).map((s) => [s.id, s]));
+  const added: Record<'library' | 'project', Map<string, MaterialSpec>> = {
+    library: new Map(),
+    project: new Map(),
+  };
+  for (const { layer, o } of changes) {
+    const id = o.key.trim();
+    const rho = o.values['density'];
+    const patch = {
+      ...(typeof o.values['name'] === 'string' && o.values['name'].trim()
+        ? { name: o.values['name'].trim() }
+        : {}),
+      ...(typeof rho === 'number' && Number.isFinite(rho) && rho > 0 ? { density: rho } : {}),
+      ...(o.values['aliases'] === undefined ? {} : { aliases: splitAliases(o.values['aliases']) }),
+    };
+    const family = families.get(id);
+    const spec = specs.get(id);
+    if (family) {
+      const version = family.provenance?.datasetVersion ?? catalog.datasetVersion;
+      families.set(id, {
+        ...family,
+        ...patch,
+        provenance: {
+          layer,
+          rowId: `family:${id}`,
+          source: catalog.source ?? MATERIALS_DATASET,
+          ...(version === undefined ? {} : { datasetVersion: version }),
+        },
+      });
+    } else if (spec) {
+      const next: MaterialSpec = { ...spec, ...patch };
+      specs.set(id, next);
+      if (layer !== 'pack') added[layer].set(id, { ...next, scope: layer });
+    }
+  }
+  // The first of two specs with one id in a layer wins, so the user's own spec goes before a changed built-in one.
+  const join = (
+    own: readonly MaterialSpec[] | undefined,
+    more: Map<string, MaterialSpec>,
+  ): MaterialSpec[] => [
+    ...(own ?? []),
+    ...[...more.values()].filter((s) => !(own ?? []).some((x) => x.id === s.id)),
+  ];
+  return {
+    ...catalog,
+    families: [...families.values()],
+    builtin: catalog.builtin,
+    library: join(catalog.library, added.library),
+    project: join(catalog.project, added.project),
   };
 }

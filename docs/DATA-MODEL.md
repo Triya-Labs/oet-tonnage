@@ -31,6 +31,7 @@ interface ProjectDoc {
     datasetOverrides: DatasetOverride[];
     specs: MaterialSpec[];
     packs: PackRef[];
+    sizeTables?: SizeTable[];          // own support sizes, this project only (schema v5, §6)
   };
   snapshots: Snapshot[];               // immutable; see §7
   docNumberPattern: string;            // "{PROJ}-{AREA}-{TAG}-WT-{REV}"
@@ -402,6 +403,8 @@ interface Part {
 type Binding = 'shell.ID' | 'shell.OD' | 'shell.t' | 'element.ID' | 'element.OD' | 'element.t' | 'nozzle.NPS' | 'equipment.emptyKg' | 'equipment.operatingKg';
 interface PartPrimitive extends Omit<Primitive, 'qty'> { qty: number | string }   // schema v2 (ADR-0024): qty may be an expression (`n_chairs`)
 interface LookupTable { name: string; keyInput: string; mode: 'exact' | 'step'; rows: { key: number; values: Record<string, number>; sections?: Record<string, string> }[] }
+
+interface SizeTable { id: string; table: string; whole: boolean; rows: LookupTable['rows']; note?: string }  // own support sizes over the table of that name (schema v5, ADR-0123, KERNEL §15.8)
 interface PartInstance { partId: string; partVersion: string; inputValues?: Record<string, number>; sections?: Record<string, string>; qty: number; elementId?: string; elevation?: number; materialSpecId?: string }  // materialSpecId: the whole instance's material (KERNEL §14.6)
 interface Pack { id: string; name: string; version: string; parts: Part[]; tables: LookupTable[]; projectionTable?: ProjectionTable; padRule?: PadRule; attribution: string; license?: string }  // license: as the owner states it (ADR-0053)
 ```
@@ -429,7 +432,7 @@ The hash is computed by `snapshotContentHash` (KERNEL §17.1, ADR-0019): RFC 878
 ### 8. Versioning and migrations
 
 - `schemaVersion` on `ProjectDoc`, `Snapshot`, library records, user template records (ADR-0095: `meta['template:<id>']` holds `{ schemaVersion, template: { id, name, description?, savedAt, equipment, parts, specs } }`, a browser-local record that is not part of `ProjectDoc` or a package), settings, and the package manifest.
-- `core/model/migrations/index.ts` exports `migrate(input: unknown) → { ok: true; doc: ProjectDoc; fromVersion; applied } | { ok: false; error: { code, message, issues? } }`. It deep-copies the input, applies `v1→v2`, `v2→v3`… in order from the document's `schemaVersion` (registry `MIGRATIONS`, contiguous, append-only), then validates against the current `ProjectDocSchema`. It never throws on bad input; error codes: `not-an-object`, `bad-schema-version`, `newer-version` (written by a newer app: refused, never stripped), `no-migration-path`, `migration-failed`, `invalid` (with dotted issue paths). Each migration is a pure function with a test and an archived input fixture under `reference-cases/fixtures/schema/vN/`; a test migrates every archived fixture of every version on each run. Schema history: v1 is the first schema (`reference-cases/fixtures/schema/v1/project.json`); v2 lets a part primitive's `qty` be an expression (ADR-0024), with a no-op v1 → v2 migration (`…/v2/project.json`); v3 adds `PartInstance.materialSpecId` (ADR-0117) and lets a nozzle's `nps` and `cls` be 0, not given (ADR-0118), with a no-op v2 → v3 migration (`…/v3/project.json`); v4 lets a part, its table rows and its instances name steel sections (ADR-0121), with a no-op v3 → v4 migration (`…/v4/project.json`).
+- `core/model/migrations/index.ts` exports `migrate(input: unknown) → { ok: true; doc: ProjectDoc; fromVersion; applied } | { ok: false; error: { code, message, issues? } }`. It deep-copies the input, applies `v1→v2`, `v2→v3`… in order from the document's `schemaVersion` (registry `MIGRATIONS`, contiguous, append-only), then validates against the current `ProjectDocSchema`. It never throws on bad input; error codes: `not-an-object`, `bad-schema-version`, `newer-version` (written by a newer app: refused, never stripped), `no-migration-path`, `migration-failed`, `invalid` (with dotted issue paths). Each migration is a pure function with a test and an archived input fixture under `reference-cases/fixtures/schema/vN/`; a test migrates every archived fixture of every version on each run. Schema history: v1 is the first schema (`reference-cases/fixtures/schema/v1/project.json`); v2 lets a part primitive's `qty` be an expression (ADR-0024), with a no-op v1 → v2 migration (`…/v2/project.json`); v3 adds `PartInstance.materialSpecId` (ADR-0117) and lets a nozzle's `nps` and `cls` be 0, not given (ADR-0118), with a no-op v2 → v3 migration (`…/v3/project.json`); v4 lets a part, its table rows and its instances name steel sections (ADR-0121), with a no-op v3 → v4 migration (`…/v4/project.json`); v5 lets a project hold its own support sizes, `scoped.sizeTables` (ADR-0123), with a no-op v4 → v5 migration (`…/v5/project.json`).
 - Never change the meaning of an existing field; add a new one and migrate. Never remove a migration.
 - Package manifest:
 

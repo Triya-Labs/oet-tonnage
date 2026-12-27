@@ -2,7 +2,7 @@
 import { z } from 'zod/v4';
 import { EquipmentSchema } from './equipment';
 import { EquipmentResultSchema } from './lines';
-import { PackRefSchema, PartSchema } from './parts';
+import { PackRefSchema, PartSchema, SizeTableSchema } from './parts';
 import {
   CURRENT_SCHEMA_VERSION,
   IdSchema,
@@ -74,6 +74,8 @@ export const ProjectDocSchema = z.object({
     datasetOverrides: z.array(DatasetOverrideSchema),
     specs: z.array(MaterialSpecSchema),
     packs: z.array(PackRefSchema),
+    /** Own support sizes used in this project only (schema v5, ADR-0123). */
+    sizeTables: z.array(SizeTableSchema).optional(),
   }),
   snapshots: z.array(SnapshotSchema),
   /** e.g. "{PROJ}-{AREA}-{TAG}-WT-{REV}". */
