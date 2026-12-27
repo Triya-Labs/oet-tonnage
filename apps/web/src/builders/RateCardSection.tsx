@@ -1,11 +1,7 @@
 // Rate card editor (PRD §16, ADR-0091): the project's `settings.rateCard` as three tables (material rates, fabrication
 // rates, lump sums and percentages), the empty template, a free currency label and CSV paste. A section of the equipment
 // Settings tab like the S table, and project-wide. It writes `setRateCard` only; costs are the kernel's.
-import {
-  type MaterialForm,
-  type ProjectDoc,
-  type RateCard,
-} from '@oet/tonnage-core';
+import { type MaterialForm, type ProjectDoc, type RateCard } from '@oet/tonnage-core';
 import { useId, useMemo, useState } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';

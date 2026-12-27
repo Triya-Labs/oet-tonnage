@@ -94,7 +94,10 @@ export function VesselQuickStart({
   const addBlank = useProjectStore((s) => s.addEquipment);
   const env = useEvaluationStore((s) => s.env);
   const unitSystem = doc?.unitSystem ?? 'metric';
-  const envDefaults = useMemo(() => (env ? quickStartDefaultsFromEnv(env, doc?.scoped) : null), [env, doc?.scoped]);
+  const envDefaults = useMemo(
+    () => (env ? quickStartDefaultsFromEnv(env, doc?.scoped) : null),
+    [env, doc?.scoped],
+  );
 
   const groups = useMemo(() => (doc ? [...doc.subCategories].sort((a, b) => a.order - b.order) : []), [doc]);
   const subCategoryId = target?.subCategoryId ?? groups[0]?.id;

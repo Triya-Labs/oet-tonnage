@@ -404,7 +404,7 @@ type Binding = 'shell.ID' | 'shell.OD' | 'shell.t' | 'element.ID' | 'element.OD'
 interface PartPrimitive extends Omit<Primitive, 'qty'> { qty: number | string }   // schema v2 (ADR-0024): qty may be an expression (`n_chairs`)
 interface LookupTable { name: string; keyInput: string; mode: 'exact' | 'step'; rows: { key: number; values: Record<string, number>; sections?: Record<string, string> }[] }
 
-interface SizeTable { id: string; table: string; whole: boolean; rows: LookupTable['rows']; note?: string }  // own support sizes over the table of that name (schema v5, ADR-0123, KERNEL §15.8)
+interface SizeTable { id: string; table: string; whole: boolean; rows: LookupTable['rows']; upTo?: number; note?: string }  // own support sizes over the table of that name; upTo = largest key a whole table is meant for (schema v5, ADR-0123, ADR-0124, KERNEL §15.8)
 interface PartInstance { partId: string; partVersion: string; inputValues?: Record<string, number>; sections?: Record<string, string>; qty: number; elementId?: string; elevation?: number; materialSpecId?: string }  // materialSpecId: the whole instance's material (KERNEL §14.6)
 interface Pack { id: string; name: string; version: string; parts: Part[]; tables: LookupTable[]; projectionTable?: ProjectionTable; padRule?: PadRule; attribution: string; license?: string }  // license: as the owner states it (ADR-0053)
 ```

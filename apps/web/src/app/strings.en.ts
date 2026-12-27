@@ -367,7 +367,7 @@ export const en = {
     'Enter edits and commits · Esc cancels · Ctrl+Enter adds a row · Ctrl+D duplicates · Ctrl+V pastes from Excel',
   'table.rowDeleted': 'Row deleted.',
   'table.was': 'was {value}',
-  'table.putBack': '{column}: put {value} back',
+  'table.putBack': 'was {value}: put it back in {column}',
   'table.error.required': 'Required',
   'table.error.yesNo': '"{text}" is not yes or no',
   'table.error.option': '"{text}" is not one of the listed options',

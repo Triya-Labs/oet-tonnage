@@ -64,7 +64,10 @@ export function ReactorQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
   const insert = useProjectStore((s) => s.insertEquipment);
   const env = useEvaluationStore((s) => s.env);
   const unitSystem = doc?.unitSystem ?? 'metric';
-  const envDefaults = useMemo(() => (env ? quickStartDefaultsFromEnv(env, doc?.scoped) : null), [env, doc?.scoped]);
+  const envDefaults = useMemo(
+    () => (env ? quickStartDefaultsFromEnv(env, doc?.scoped) : null),
+    [env, doc?.scoped],
+  );
   const groups = doc ? [...doc.subCategories].sort((a, b) => a.order - b.order) : [];
   const subCategoryId = target?.subCategoryId ?? groups[0]?.id;
 

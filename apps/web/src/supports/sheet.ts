@@ -51,6 +51,7 @@ const SHELL: SizeDef = { input: 't_shell', label: 'supportSheet.size.shellT', un
 const SHEETS: Readonly<Record<string, SheetDef>> = {
   'builtin.saddle-set': {
     kind: 'saddle',
+    table: 'support:saddle',
     count: { input: 'n_saddles', what: 'supportSheet.what.saddle' },
     sizes: [
       {
@@ -89,6 +90,7 @@ const SHEETS: Readonly<Record<string, SheetDef>> = {
   },
   'builtin.skirt-base': {
     kind: 'skirt',
+    table: 'support:skirt',
     choice: {
       input: 'type',
       label: 'supportSheet.chips.arrangement',
@@ -147,6 +149,7 @@ const SHEETS: Readonly<Record<string, SheetDef>> = {
   },
   'builtin.support-lugs': {
     kind: 'bracket',
+    table: 'support:bracket',
     count: { input: 'n_lugs', what: 'supportSheet.what.bracket' },
     choice: {
       input: 'type',
@@ -231,6 +234,7 @@ const SHEETS: Readonly<Record<string, SheetDef>> = {
   },
   'builtin.leg-set': {
     kind: 'leg',
+    table: 'support:leg',
     count: { input: 'n_legs', what: 'supportSheet.what.leg' },
     choice: {
       input: 'bracing',

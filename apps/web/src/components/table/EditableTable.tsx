@@ -21,7 +21,7 @@ import {
   type TdHTMLAttributes,
 } from 'react';
 import { tableFeatures, useTable, type ColumnDef, type RowData } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, Calculator, Check, Copy, Keyboard, Plus, Trash2 } from 'lucide-react';
+import { ArrowDown, ArrowUp, Calculator, Check, Copy, Keyboard, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { t } from '../../app/i18n';
 import { useChangeWash } from '../../motion/useChangeWash';
 import { CellEditor, type EditMode, type EditorExit } from './CellEditor';
@@ -1064,7 +1064,7 @@ function RowView<R>(p: RowProps<R>) {
                 title={t(p.rowAction === 'reset' ? 'table.resetRowTitle' : 'table.deleteRowTitle')}
                 onClick={() => p.handlers.remove(index)}
               >
-                <Trash2 aria-hidden="true" />
+                {p.rowAction === 'reset' ? <RotateCcw aria-hidden="true" /> : <Trash2 aria-hidden="true" />}
                 {t(p.rowAction === 'reset' ? 'table.resetRow' : 'table.deleteRow')}
               </button>
             )}

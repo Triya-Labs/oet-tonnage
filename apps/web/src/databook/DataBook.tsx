@@ -1,6 +1,7 @@
 // The data book (M9 step 3, ADR-0124): every built-in table on one screen. A cell is typed in like in a spreadsheet,
 // shows the built-in value beside it and can be put back; one switch says whether changes are for this project or for
 // all of them. Tables and rules are in `catalog.ts`; nothing here computes a weight.
+import type { UnitSystem } from '@oet/tonnage-core';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
@@ -33,6 +34,15 @@ function useSteadyRows(rows: BookRow[], tableId: string): BookRow[] {
 }
 
 let drafts = 0;
+
+/** What a search looks at in a row: its names and sizes, not its weights. */
+const rowText = (table: BookTable, row: BookRow, units: UnitSystem): string =>
+  table.columns
+    .filter((c) => c.kind === 'text' || c.key)
+    .map((c) => showValue(c, row.cells[c.id] ?? null, units))
+    .join(' ')
+    .toLowerCase();
+const wordsOf = (query: string): string[] => query.trim().toLowerCase().split(/\s+/).filter(Boolean);
 
 export default function DataBook() {
   const close = useUiStore((s) => s.closeDataBook);
@@ -88,14 +98,31 @@ export default function DataBook() {
   );
 
   const needle = find.trim().toLowerCase();
-  const listed = chapters
-    .map((c) => ({
-      ...c,
-      tables: c.tables.filter(
-        (x) => needle === '' || `${t(c.name)} ${x.name} ${x.title}`.toLowerCase().includes(needle),
-      ),
-    }))
-    .filter((c) => c.tables.length > 0);
+  /** Tables found by their name, and those found only by a row in them. */
+  const { listed, byRow } = useMemo(() => {
+    const byRow = new Set<string>();
+    const words = wordsOf(needle);
+    const matches = (chapter: string, x: BookTable) => {
+      if (words.length === 0 || `${chapter} ${x.name} ${x.title}`.toLowerCase().includes(needle)) return true;
+      const found = data
+        ? x.rows(data, scope).some((r) => {
+            const text = rowText(x, r, units);
+            return words.every((w) => text.includes(w));
+          })
+        : false;
+      if (found) byRow.add(x.id);
+      return found;
+    };
+    const listed = chapters
+      .map((c) => ({ ...c, tables: c.tables.filter((x) => matches(t(c.name), x)) }))
+      .filter((c) => c.tables.length > 0);
+    return { listed, byRow };
+  }, [chapters, needle, data, scope, units]);
+  const [rowQuery, setRowQuery] = useState('');
+  const show = (id: string) => {
+    setTableId(id);
+    setRowQuery(byRow.has(id) ? find.trim() : '');
+  };
 
   // Undo here is for the changes this screen makes; the workbench behind it must not undo something else.
   const onKeyDown = (e: KeyboardEvent) => {
@@ -177,7 +204,7 @@ export default function DataBook() {
                     className={styles.chapterName}
                     aria-expanded={open}
                     data-current={current || undefined}
-                    onClick={() => setTableId(c.tables[0]!.id)}
+                    onClick={() => show(c.tables[0]!.id)}
                   >
                     {t(c.name)}
                     {n > 0 && !open && <Mark n={n} />}
@@ -190,7 +217,7 @@ export default function DataBook() {
                             type="button"
                             className={styles.tableName}
                             aria-current={x.id === table?.id || undefined}
-                            onClick={() => setTableId(x.id)}
+                            onClick={() => show(x.id)}
                           >
                             {x.name}
                             {(counts.get(x.id) ?? 0) > 0 && <Mark n={counts.get(x.id)!} />}
@@ -206,7 +233,8 @@ export default function DataBook() {
         </nav>
         {data && table ? (
           <TableView
-            key={`${table.id}:${scope}`}
+            key={`${table.id}:${scope}:${rowQuery}`}
+            find={rowQuery}
             table={table}
             data={data}
             scope={scope}
@@ -235,13 +263,15 @@ interface TableViewProps {
   table: BookTable;
   data: BookData;
   scope: BookScope;
-  units: 'metric' | 'imperial';
+  units: UnitSystem;
+  /** Search text the table opens with. */
+  find: string;
   apply: (next: BookData) => void;
   undo: (() => void) | undefined;
 }
 
-function TableView({ table, data, scope, units, apply, undo }: TableViewProps) {
-  const [query, setQuery] = useState('');
+function TableView({ table, data, scope, units, find, apply, undo }: TableViewProps) {
+  const [query, setQuery] = useState(find);
   const [onlyMine, setOnlyMine] = useState(false);
   const [asking, setAsking] = useState(false);
   const [notice, setNotice] = useState<{ text: string; undo?: boolean; error?: boolean } | null>(null);
@@ -267,16 +297,12 @@ function TableView({ table, data, scope, units, apply, undo }: TableViewProps) {
   }, [table, data, scope, kept]);
   const mine = state === 'own' || changed > shared;
 
-  const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const words = wordsOf(query);
   const rows = [
     ...kept.filter((r) => {
       if (onlyMine && changedCells(r).length === 0) return false;
       if (words.length === 0) return true;
-      const text = table.columns
-        .filter((c) => c.kind === 'text' || c.key)
-        .map((c) => showValue(c, r.cells[c.id] ?? null, units))
-        .join(' ')
-        .toLowerCase();
+      const text = rowText(table, r, units);
       return words.every((w) => text.includes(w));
     }),
     ...own,

@@ -83,7 +83,10 @@ export function tablesInUse(
 }
 
 /** Families and specs with the changes of the data book laid in, the way the evaluation reads them (KERNEL §14.1). */
-export function materialsInUse(env: EvaluationEnvironment | null, project: ProjectValues = {}): MaterialCatalog {
+export function materialsInUse(
+  env: EvaluationEnvironment | null,
+  project: ProjectValues = {},
+): MaterialCatalog {
   return withMaterialOverrides(
     {
       families:
