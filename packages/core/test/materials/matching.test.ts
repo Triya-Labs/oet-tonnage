@@ -14,7 +14,7 @@ const file: unknown = JSON.parse(
   readFileSync(new URL('../../../../datasets/materials.json', import.meta.url), 'utf8'),
 );
 const specs: MaterialSpec[] = [
-  ...materialCatalogFromDataset(buildDatasetIndex([file]).index).catalog.builtin,
+  ...materialCatalogFromDataset(buildDatasetIndex([file]).index).catalog.builtin!,
 ];
 const spec = (id: string) => specs.find((s) => s.id === id)!;
 const CS = { forging: 'sa-105', pipe: 'sa-106-b', fitting: 'sa-234-wpb', bolting: 'sa-193-b7' };
