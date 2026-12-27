@@ -19,7 +19,6 @@ export const supportSheetStrings = {
   'supportSheet.toScale': 'Drawn to scale from the sizes in the table; each view has its own scale.',
   'supportSheet.legShape': 'The leg section shows the shape only.',
   'supportSheet.followsShell': 'from shell',
-  'supportSheet.followsVessel': 'follows the vessel',
   'supportSheet.unused': 'Not used by this support: {name}',
   'supportSheet.unit.each': 'nos.',
   'supportSheet.unit.deg': 'deg',

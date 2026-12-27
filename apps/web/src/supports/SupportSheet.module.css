@@ -79,7 +79,7 @@
   align-items: start;
 }
 
-@container (min-width: 720px) {
+@container (min-width: 860px) {
   .columns:has(.figure) {
     grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
   }
@@ -150,13 +150,13 @@
 }
 
 .value {
-  width: 130px;
+  width: 112px;
   padding: 2px 0;
   text-align: right;
 }
 
 .unit {
-  width: 92px;
+  width: 60px;
   padding-left: var(--sp-8);
   color: var(--text-faint);
   font-size: var(--fs-12);

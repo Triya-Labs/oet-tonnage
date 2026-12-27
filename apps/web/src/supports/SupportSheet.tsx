@@ -203,8 +203,6 @@ export function SupportSheet(props: SupportSheetProps) {
           >
             {t('supportSheet.undo')}
           </button>
-        ) : r.def.of ? (
-          t('supportSheet.followsVessel')
         ) : r.value === 0 && r.def.zero ? (
           ''
         ) : (
