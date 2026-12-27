@@ -82,7 +82,7 @@ test('column-on-a-ring-girder-from-the-quick-start', async ({ page }) => {
   await page.getByRole('tab', { name: 'Supports' }).click();
   const supports = page.getByRole('grid', { name: 'Supports' });
   await expect(supports.locator('[data-cell="0:0"]')).toHaveText('Ring girder support');
-  await expect(supports.locator('[data-cell="0:5"]')).toHaveText(/^\d/);
+  await expect(supports.locator('[data-cell="0:4"]')).toHaveText(/^\d/);
 });
 
 test('exchanger-adds-a-shell-course-and-the-kettle-has-a-cone', async ({ page }) => {

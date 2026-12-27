@@ -75,7 +75,8 @@ export const en = {
   'tabHint.custom': 'A lump weight per bucket, the description and the notes of a custom equipment.',
   'tabHint.elements': 'Heads, shells, cones and flanges of the body, listed from one end to the other.',
   'tabHint.nozzles': 'One row per nozzle mark: NPS, rating, flange type, schedule, projection, pad, blind.',
-  'tabHint.supports': 'Skirt, saddles, legs, lugs or a ring girder, sized from the vessel.',
+  'tabHint.supports':
+    'Skirt base, saddles, legs, brackets or a ring girder, sized from the vessel and its weight.',
   'tabHint.internals': 'Trays, packing, demisters and other internals.',
   'tabHint.piping': 'Internal piping, distributors and coils.',
   'tabHint.platforms': 'Platforms, ladders, cages and handrails.',

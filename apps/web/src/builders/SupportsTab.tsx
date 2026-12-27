@@ -1,8 +1,8 @@
-// Supports tab (PRD §8.5, ADR-0033): one row per support part instance (base ring, anchor chairs, saddles,
-// legs, lugs …) in the shared EditableTable. Part dimensions come from the vessel through the part's bindings;
-// the Inputs cell overrides single inputs. The kernel expands the parts and supplies the weights.
+// Supports tab (PRD §8.5, ADR-0033, ADR-0122): one row per support (skirt base, saddles, legs, brackets …) in the shared
+// EditableTable, and under it the size sheet of the row the user is on. Sizes follow the vessel and the load; the sheet
+// types over single ones. The kernel expands the parts and supplies the weights.
 import type { Element, Equipment, EquipmentResult, Part, ProjectDoc, SupportItem } from '@oet/tonnage-core';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
 import { tf } from '../components/table/text';
@@ -10,10 +10,14 @@ import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import styles from './ElementsTab.module.css';
+import sheetStyles from '../supports/SupportSheet.module.css';
+import { SupportSheet } from '../supports/SupportSheet';
 import {
+  asSkirtBase,
   defaultSupportPart,
   newSupport,
   outdatedSupports,
+  partOf,
   supportColumns,
   supportDiagnostics,
   supportLines,
@@ -60,6 +64,8 @@ export function SupportsTab({
   const plateId = effectivePlate(equipment, doc.settings.formDefaults);
   const formDefaultName = plateSpecs.find((s) => s.id === plateId)?.name ?? plateId;
   const materialSpecId = supportSpecOf(equipment, plateSpecs, doc.settings.formDefaults);
+  const [chosen, setChosen] = useState<string>();
+  const inUse = useMemo(() => new Set(rows.map((r) => r.part.partId)), [rows]);
   const columns = useMemo(
     () =>
       supportColumns({
@@ -71,8 +77,19 @@ export function SupportsTab({
         formDefaultName,
         lines,
         kernel,
+        inUse,
       }),
-    [doc.unitSystem, doc.settings.rounding, parts, elements, plateSpecs, formDefaultName, lines, kernel],
+    [
+      doc.unitSystem,
+      doc.settings.rounding,
+      parts,
+      elements,
+      plateSpecs,
+      formDefaultName,
+      lines,
+      kernel,
+      inUse,
+    ],
   );
 
   const outdated = useMemo(() => outdatedSupports(rows, parts), [rows, parts]);
@@ -118,21 +135,55 @@ export function SupportsTab({
       emptyHint={t('supports.empty')}
       highlightRowId={hovered}
       onRowHover={setHovered}
+      onRowFocus={setChosen}
     />
   );
+  // The size sheet shows the row the user is on, the first one until then.
+  const at = Math.max(
+    0,
+    rows.findIndex((r) => r.id === chosen),
+  );
+  const item = rows[at];
+  const part = item && partOf(item, parts);
+  const skirtBase = parts.filter((p) => p.id === 'builtin.skirt-base').at(-1);
+  const replace = (next: SupportItem, key: string) =>
+    edit(
+      equipment.id,
+      (e) => ({ ...e, supports: e.supports.map((s) => (s.id === next.id ? next : s)) }),
+      `supports:${next.id}:${key}`,
+    );
+  const sheet = item && part && (
+    <SupportSheet
+      key={`${item.id}:${part.id}`}
+      part={part}
+      instance={item.part}
+      use={result?.parts?.find((p) => p.lineId === `${item.id}:part`)}
+      lines={lines.get(item.id) ?? []}
+      units={doc.unitSystem}
+      rounding={doc.settings.rounding}
+      datasets={env?.datasets}
+      place={rows.length > 1 ? { n: at + 1, total: rows.length } : undefined}
+      onChange={(next, key) => replace({ ...item, part: next }, `size:${key}`)}
+      onReplace={skirtBase && (() => replace(asSkirtBase(item, skirtBase), 'part'))}
+    />
+  );
+  // With a sheet under it the table takes only the height of its rows.
+  const list = sheet ? <div className={sheetStyles.tableBox}>{table}</div> : table;
   // A storage sphere's columns and bracing are body fields (ADR-0083), edited above the support parts.
   if (!hasSpherePanel(equipment))
     return (
       <>
         {notice}
-        {table}
+        {list}
+        {sheet}
       </>
     );
   return (
     <>
       <SphereSupportsPanel doc={doc} equipment={equipment} result={result} />
       {notice}
-      {table}
+      {list}
+      {sheet}
     </>
   );
 }

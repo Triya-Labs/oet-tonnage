@@ -85,27 +85,22 @@ export const nozzleTabStrings = {
   // Supports
   'supports.label': 'Supports',
   'supports.empty':
-    'No supports yet. Add a row (Ctrl+Enter) and pick a part: skirt base ring, anchor chairs, saddles, legs, lugs or a ring girder.',
+    'No supports yet. Add a row (Ctrl+Enter) and pick one: skirt base, saddles, legs, brackets or a ring girder.',
   'supports.col.part': 'Support',
   'supports.col.partDescription':
-    'A built-in parametric support part. Its dimensions come from the vessel; override them in Inputs.',
+    'Type of support. Its sizes follow the vessel and the load on it; see and change them below the table.',
   'supports.col.qty': 'Sets',
-  'supports.col.qtyDescription':
-    'Number of complete sets of this part (a saddle set already has its saddles).',
-  'supports.col.inputs': 'Inputs',
-  'supports.col.inputsDescription':
-    'Only the values that differ from the part defaults, as name=value pairs separated by semicolons, in the units of the part inputs (mm, kg, count or degrees, whatever the unit system): n_saddles=2; arc=150. Hover the weight for the part inputs.',
+  'supports.col.qtyDescription': 'Number of complete sets (a saddle set already has its two saddles).',
   'supports.col.element': 'On element',
   'supports.col.elementDescription':
-    'The element whose diameter and thickness the part reads. Empty uses the first shell.',
+    'The shell the support sits on; its diameter and thickness set the sizes. Empty uses the first shell.',
   'supports.col.elevation': 'Elevation',
   'supports.col.elevationDescription':
-    'Position along the vessel axis from the first tangent line, for the sketch. Empty places the part by its type.',
+    'Position along the vessel axis from the first tangent line, for the sketch. Empty places the support by its type.',
   'supports.col.materialDescription':
     'Material of the whole support. Pipe and sections in it use the same family. Empty uses the equipment material.',
   'supports.col.weight': 'Weight',
-  'supports.col.weightDescription':
-    'Finished weight of the part from the kernel; hover for the basis and the part inputs.',
+  'supports.col.weightDescription': 'Finished weight of the support; hover to see how it is made up.',
   'supports.outdated':
     'This project was saved with older support sizes. These are now weighed with the current sizes, so check them: {list}.',
   'supports.outdatedKeep': 'Use the current sizes',

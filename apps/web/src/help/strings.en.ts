@@ -93,8 +93,12 @@ export const helpStrings = {
     '- Paste the nozzle list from Excel: the first paste asks you to map the columns, and the mapping is remembered for the session.\n' +
     '- Duplicate a row with Ctrl+D for a nozzle of the same size on another mark.',
   'help.tab.supports.body':
-    'Skirt with base ring and anchor chairs, saddles, legs or lugs, sized from the vessel by library parts. Add a row, then pick the part; its dimensions are derived from the vessel.\n\n' +
-    'A standard pack can replace the default support tables with your company standard. Choose Standard packs in Settings or the Library, and tick Use for the project.',
+    'Saddles, legs, brackets, a skirt base or a ring girder. Add a row and pick the support; its sizes come from tables of common standard details, by the vessel diameter and the weight on it when full of water.\n\n' +
+    '- Below the list is a scale drawing with letters and a table with the same letters. Click another row to see its sizes.\n' +
+    '- Black sizes are automatic and follow the vessel. Type over any of them: it turns to colour and stays as typed until you press Undo.\n' +
+    '- Pick the arrangement with the buttons: anchor chairs or a continuous top ring on a skirt base, continuous rings on brackets, bracing on legs. Legs can be any angle, channel, I-beam or pipe in the lists.\n' +
+    '- Why this size says what load the support carries and which size was used. The ratings are estimates for a realistic weight, not a strength calculation.\n\n' +
+    'A standard pack can replace these sizes with your company standard. Choose Standard packs in Settings or the Library, and tick Use for the project.',
   'help.tab.internals.body':
     'Trays, packing, demisters and library parts such as an internal dome.\n\n' +
     '- Shop fitted: clear it for trays or internals fitted on site; they then leave the fabrication and shop hydrotest weights.\n' +

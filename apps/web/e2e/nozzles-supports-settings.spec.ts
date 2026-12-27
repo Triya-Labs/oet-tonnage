@@ -65,27 +65,26 @@ test('nozzles-added-and-edited-from-the-keyboard', async ({ page }) => {
   await expect(grid.locator('[data-cell="1:0"]')).toHaveCount(0);
 });
 
-test('supports-part-inputs-change-the-weight', async ({ page }) => {
+test('supports-typed-sizes-change-the-weight', async ({ page }) => {
   await quickStartDrum(page);
   await page.getByRole('tab', { name: 'Supports' }).click();
   const grid = page.getByRole('grid', { name: 'Supports' });
   // Quick-start put a saddle set on the horizontal drum.
   await expect(grid.locator('[data-cell="0:0"]')).toHaveText('Saddle set');
-  const weight = grid.locator('[data-cell="0:5"]');
+  const weight = grid.locator('[data-cell="0:4"]');
   await expect(weight).not.toHaveText('—');
   const before = await weight.textContent();
-  await grid.locator('[data-cell="0:2"]').click();
-  await page.keyboard.type('n_saddles=3');
-  await page.keyboard.press('Enter');
-  await expect(grid.locator('[data-cell="0:2"]')).toHaveText('n_saddles=3');
+  const count = page.getByRole('textbox', { name: 'Number of saddles' });
+  await count.fill('3');
+  await count.press('Enter');
+  await expect(page.getByTestId('support-sheet-weight')).toContainText('for 3 saddles');
   await expect(weight).not.toHaveText(before!);
 
-  // A name the part does not have is refused with the part's inputs listed.
-  await grid.locator('[data-cell="0:2"]').click();
-  await page.keyboard.type('width=3');
-  await page.keyboard.press('Enter');
-  await expect(page.getByText(/has no input "width"/)).toBeVisible();
-  await page.keyboard.press('Escape');
+  // What is not a number of saddles is refused with the reason, and the size stays.
+  await count.fill('2.5');
+  await expect(page.getByRole('alert')).toHaveText('Enter a whole number, 1 or more.');
+  await count.press('Escape');
+  await expect(count).toHaveValue('3');
 
   // Saddles are drawn on the horizontal sketch.
   await expect(page.getByTestId('vessel-sketch').locator('path[data-row-id]')).toHaveCount(1);
