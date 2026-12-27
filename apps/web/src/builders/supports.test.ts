@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { formatCell, parseCell, validateCell, type Column } from '../components/table/columns';
 import {
   SUPPORT_COLUMN_ORDER,
+  asSkirtBase,
   defaultSupportPart,
   describeInputs,
   formatInputs,
@@ -87,6 +88,24 @@ describe('support rows', () => {
   });
 });
 
+describe('steel sections and older skirt parts', () => {
+  const beams = { ...legs, sections: [{ name: 'section', default: 'L3X3X1/4' }] };
+  const picked = item({ partId: 'x', sections: { section: 'ISMC 150' }, inputValues: { L_leg: 900 } });
+  it('a picked section stays with a part that takes one and goes with a part that does not', () => {
+    expect(withPart(picked, beams).part.sections).toEqual({ section: 'ISMC 150' });
+    expect(withPart(picked, saddles).part).not.toHaveProperty('sections');
+  });
+  it('an older skirt part becomes a skirt base without its typed sizes', () => {
+    const base = part('builtin.skirt-base', [['w_ring', 150]]);
+    expect(
+      asSkirtBase(item({ partId: 'builtin.base-ring', inputValues: { k_w: 0.1 }, elementId: 'e1' }), base),
+    ).toEqual({
+      id: 's1',
+      part: { partId: 'builtin.skirt-base', partVersion: '1.0.0', qty: 1, elementId: 'e1' },
+    });
+  });
+});
+
 describe('inputs text', () => {
   it('parses name=value pairs, matching names case-insensitively', () => {
     expect(parseInputs('n_saddles=3; ARC=150', saddles)).toEqual({
@@ -142,15 +161,12 @@ describe('support columns', () => {
     );
     expect(validateCell(columns()('part'), item(), [])).toBeUndefined();
   });
-  it('the inputs cell reads and writes only overrides, and rejects unknown names', () => {
-    const inputs = columns()('inputs');
-    expect(formatCell(inputs, item())).toBe('');
-    const set = inputs.set!(item(), 'n_saddles=3; arc=150');
-    expect(set.part.inputValues).toEqual({ n_saddles: 3, arc: 150 });
-    expect(inputs.set!(set, null).part).not.toHaveProperty('inputValues');
-    expect(parseCell(inputs, 'width=3', item())).toMatchObject({ ok: false });
-    // A stored name the part no longer has is shown as an error on the cell.
-    expect(validateCell(inputs, item({ inputValues: { width: 3 } }), [])).toMatch(/no input "width"/);
+  it('offers an older skirt part only where a row already has one', () => {
+    const old = part('builtin.base-ring', [['D', 2000]]);
+    const options = (inUse: string[]) =>
+      columns({ parts: [saddles, old], inUse: new Set(inUse) })('part').options?.map((o) => o.value);
+    expect(options([])).toEqual(['builtin.saddle-set']);
+    expect(options(['builtin.base-ring'])).toEqual(['builtin.saddle-set', 'builtin.base-ring']);
   });
   it('quantity is a required whole number ≥ 1', () => {
     const qty = columns()('qty');
@@ -165,7 +181,7 @@ describe('support columns', () => {
     expect(columns()('elevation').set!(item(), 1200).part.elevation).toBe(1200);
     expect(parseCell(columns()('elevation'), '2 ft', item())).toEqual({ ok: true, value: 609.6 });
   });
-  it('weight is the sum of the support lines, with the part inputs in its basis', () => {
+  it('weight is the sum of the support lines, with their basis', () => {
     const lines = supportLines([
       {
         id: 's1:part',
@@ -178,8 +194,7 @@ describe('support columns', () => {
     ]);
     const w = columns({ lines })('weight');
     expect(w.get(item())).toBe(300);
-    expect(w.basis!(item())).toContain('saddle plates');
-    expect(w.basis!(item())).toContain('n_saddles = 2 mm');
+    expect(w.basis!(item())).toBe('saddle plates');
     expect(w.get({ ...item(), id: 'none' })).toBeNull();
   });
 });
@@ -199,7 +214,7 @@ describe('kernel diagnostics', () => {
       ],
       items,
     );
-    expect(map.get('s1')?.get('inputs')).toBe('bad input');
+    expect(map.get('s1')?.get('part')).toBe('bad input');
     expect(map.get('s1')?.get('element')).toBe('unknown element');
     expect(map.get('s2')?.get('part')).toBe('no part');
     expect(map.size).toBe(2);

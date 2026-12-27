@@ -83,6 +83,8 @@ export interface EditableTableProps<R extends RowData> {
   rowTone?: ((row: R) => RowTone | undefined) | undefined;
   /** Hover and focus report the row, so the sketch can highlight it. */
   onRowHover?: (rowId: string | undefined) => void;
+  /** The row the user moved to by click or keyboard, for a detail view beside the table. */
+  onRowFocus?: ((rowId: string) => void) | undefined;
   className?: string;
   /**
    * The table lists a fixed set of rows (the Settings overrides): no moving rows, no pasting past the last
@@ -586,6 +588,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       setActive({ rowId: row.id, row: pos.row, col: pos.col });
     }
     props.onRowHover?.(row?.id);
+    if (row) props.onRowFocus?.(row.id);
   };
 
   // ── render ─────────────────────────────────────────────────────────────────────────────────

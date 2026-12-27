@@ -1509,3 +1509,22 @@ Decision (KERNEL §4, §4.2):
 Rejected: ratings as a column in the dataset (they are our estimate, not a transcription); expressions on text (a second type in the language engineers already find hard); changing the count of saddles or legs for the load (that is a layout decision).
 
 Known limits: loads are shared evenly between supports; saddle position, wind and earthquake on saddles, legs and brackets, and local shell stress are not considered. Saddles stop at 1400 kN and 4000 mm, brackets at 630 kN: the largest is used, with a warning. The gyration radius of a leg is taken as 0.3 × its nominal size, because the section tables hold weights only.
+
+## ADR-0122 — The support screen: a drawing with letters beside a size table (M9 step 2) (2026-12-28, accepted)
+
+Context: a support was a row with an Inputs cell, `n_saddles=2; arc=150`. Colleagues read it as a programming language and could not tell which sizes were in use, whether they followed the vessel, or why (ADR-0115, PRD Q31, Q33).
+
+Decision:
+
+- **The table stays, the Inputs cell goes.** The list of supports keeps paste, copy and keyboard. The sizes of the row in hand are in a sheet under it, drawn and lettered as on a vendor detail.
+- **Two states only: automatic and typed.** Typed is what the row stores (`inputValues`, `sections`); everything else is what the kernel resolved, whichever of load, table, vessel or default gave it. Undo deletes the typed value, so nothing is left behind.
+- **The reason comes from the kernel** (`PartUseResult.check`), and the sheet only puts it in a sentence. A picked leg section says to check it, because no rating is calculated for it.
+- **One list of sizes per built-in support** (`src/supports/sheet.ts`): name, unit, letter, when it is shown. A test keeps it in step with the parts: every input has a row or a choice.
+- **Changing what legs are made from** picks the lightest one that weighs at least as much per metre, Indian sections in metric projects and US ones in imperial projects. It is a first pick to change, not a check of strength.
+- **The two older skirt parts** are offered only where a project already has one, with a button to change it.
+
+The size table is a form with one labelled field per size, not a grid of rows the user adds or pastes, so it is not an `EditableTable`.
+
+Rejected: a dialog per support (hides the live weight and sketch); dimension boxes on the drawing itself (too small to type in at 1366 px, and not reachable in reading order); drawing leg sections to scale (the section tables hold weights, not dimensions, so the sheet shows the shape only and says so).
+
+Consequence: `name=value` text pasted into the Supports table is no longer read. The Attachments and Internals tabs keep their Inputs cell until steps 4 and 5.

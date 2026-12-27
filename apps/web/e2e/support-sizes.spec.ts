@@ -16,7 +16,7 @@ test('legs-follow-the-vessel-diameter', async ({ page }) => {
     await dialog.getByRole('combobox', { name: 'Support' }).selectOption('legs');
     await create(page, dialog);
     await page.getByRole('tab', { name: 'Supports' }).click();
-    const weight = page.getByRole('grid', { name: 'Supports' }).locator('[data-cell="0:5"] span').first();
+    const weight = page.getByRole('grid', { name: 'Supports' }).locator('[data-cell="0:4"] span').first();
     await expect(weight).toHaveText(/\d/);
     weights.push((await weight.textContent())!);
   }

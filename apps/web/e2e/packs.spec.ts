@@ -31,7 +31,7 @@ test('install-pack-overrides-support-defaults', async ({ page }) => {
   const grid = page.getByRole('grid', { name: 'Supports' });
   await expect(grid.locator('[data-cell="0:0"]')).toHaveText('Saddle set');
   // The cell's first span is the shown weight; the second is its basis tooltip.
-  const weight = grid.locator('[data-cell="0:5"] span').first();
+  const weight = grid.locator('[data-cell="0:4"] span').first();
   await expect(weight).not.toHaveText('—');
   const builtIn = (await weight.textContent())!;
 
@@ -115,7 +115,7 @@ test('package-carries-the-pack-it-uses', async ({ page, browser }) => {
 test('install-pack-with-csv-tables', async ({ page }) => {
   await quickStartDrum(page);
   await page.getByRole('tab', { name: 'Supports' }).click();
-  const weight = page.getByRole('grid', { name: 'Supports' }).locator('[data-cell="0:5"] span').first();
+  const weight = page.getByRole('grid', { name: 'Supports' }).locator('[data-cell="0:4"] span').first();
   await expect(weight).not.toHaveText('—');
   const builtIn = Number((await weight.textContent())!.replace(/[^\d.]/g, ''));
 

@@ -7,6 +7,7 @@ import { rateStrings } from '../builders/strings.rates.en';
 import { internalsStrings } from '../builders/strings.internals.en';
 import { nozzleTabStrings } from '../builders/strings.nozzles.en';
 import { sectionStrings } from '../builders/sectionStrings.en';
+import { supportSheetStrings } from '../supports/strings.en';
 import { packageStrings } from '../package/strings.en';
 import { reportStrings } from '../reports/strings.en';
 import { compareStrings } from '../compare/strings.en';
@@ -29,6 +30,7 @@ const strings = {
   ...compareStrings,
   ...sectionStrings,
   ...nozzleTabStrings,
+  ...supportSheetStrings,
   ...homeStrings,
   ...tourStrings,
   ...sampleStrings,

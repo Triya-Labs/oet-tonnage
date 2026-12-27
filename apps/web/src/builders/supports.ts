@@ -1,7 +1,7 @@
-// Supports tab model (PRD §8.5, ADR-0033): one row per support part instance (skirt base ring, anchor chairs,
-// saddles, legs, lugs …). Rows ARE the model's `SupportItem`s. Part inputs are edited as one text cell
-// (`n_saddles=2; arc=150`) holding only the values that differ from the part's defaults; the table never
-// evaluates a part (the kernel expands it) and computes no weight.
+// Supports tab model (PRD §8.5, ADR-0033, ADR-0122): one row per support part instance (skirt base, saddles, legs,
+// brackets …). Rows ARE the model's `SupportItem`s. The sizes are edited in the size sheet under the table
+// (`supports/`); the table never evaluates a part (the kernel expands it) and computes no weight. The `name=value` text
+// cell of part inputs lives on here for the Attachments and Internals tabs.
 import {
   display,
   unitLabel,
@@ -21,12 +21,12 @@ import {
   integerColumn,
   quantityColumn,
   selectColumn,
-  textColumn,
   type CellValue,
   type Column,
   type SelectOption,
 } from '../components/table';
 import { tf } from '../components/table/text';
+import { REPLACED_BY_SKIRT_BASE } from '../supports/sheet';
 
 /** Part used for a new row: saddles on a horizontal body, a leg set on a vertical one, else the first support. */
 export function defaultSupportPart(
@@ -65,7 +65,9 @@ export function withPart(item: SupportItem, part: Part): SupportItem {
 function pinned(item: SupportItem, part: Part): SupportItem {
   const names = new Set(part.inputs.map((i) => i.name));
   const kept = Object.fromEntries(Object.entries(item.part.inputValues ?? {}).filter(([n]) => names.has(n)));
-  const { inputValues: _drop, ...rest } = item.part;
+  const slots = new Set((part.sections ?? []).map((s) => s.name));
+  const sections = Object.fromEntries(Object.entries(item.part.sections ?? {}).filter(([n]) => slots.has(n)));
+  const { inputValues: _drop, sections: _dropSections, ...rest } = item.part;
   return {
     ...item,
     part: {
@@ -73,8 +75,15 @@ function pinned(item: SupportItem, part: Part): SupportItem {
       partId: part.id,
       partVersion: part.version,
       ...(Object.keys(kept).length > 0 && { inputValues: kept }),
+      ...(Object.keys(sections).length > 0 && { sections }),
     },
   };
+}
+
+/** An older skirt support as a Skirt base: none of its typed sizes mean the same there, so they are dropped. */
+export function asSkirtBase(item: SupportItem, skirtBase: Part): SupportItem {
+  const { inputValues: _v, sections: _s, ...rest } = item.part;
+  return { ...item, part: { ...rest, partId: skirtBase.id, partVersion: skirtBase.version } };
 }
 
 const fmtNumber = (v: number): string => String(Math.round(v * 1e6) / 1e6);
@@ -127,11 +136,6 @@ export function parseInputs(text: string, part: Part | undefined): InputsParse {
   return { ok: true, values };
 }
 
-function withInputs(item: SupportItem, values: Record<string, number>): SupportItem {
-  const { inputValues: _drop, ...rest } = item.part;
-  return { ...item, part: Object.keys(values).length > 0 ? { ...rest, inputValues: values } : rest };
-}
-
 /** Input names that are not on the part (a part that changed under the row). */
 export function unknownInputs(item: SupportItem, part: Part | undefined): string[] {
   if (!part) return [];
@@ -164,15 +168,8 @@ export function supportDiagnostics(
     if (m) id = items[Number(m[1])]?.id ?? id;
     if (!id) continue;
     const tail = m?.[2] ?? d.path ?? '';
-    const column = /^inputValues|^inputs/.test(tail)
-      ? 'inputs'
-      : tail === 'elementId'
-        ? 'element'
-        : tail === 'materialSpecId'
-          ? 'material'
-          : tail === 'partId' || tail === 'partVersion'
-            ? 'part'
-            : 'part';
+    // The sizes are not a column: what is wrong with one shows on the support's own cell.
+    const column = tail === 'elementId' ? 'element' : tail === 'materialSpecId' ? 'material' : 'part';
     const byColumn = out.get(id) ?? new Map<string, string>();
     if (!byColumn.has(column)) byColumn.set(column, d.message);
     out.set(id, byColumn);
@@ -204,17 +201,11 @@ export interface SupportColumnsOptions {
   formDefaultName: string | undefined;
   lines: ReadonlyMap<string, readonly EvaluatedLine[]>;
   kernel: ReadonlyMap<string, ReadonlyMap<string, string>>;
+  /** Parts already on a row: an older skirt part is offered only when it is one of them. */
+  inUse?: ReadonlySet<string> | undefined;
 }
 
-export const SUPPORT_COLUMN_ORDER = [
-  'part',
-  'qty',
-  'inputs',
-  'element',
-  'elevation',
-  'weight',
-  'material',
-] as const;
+export const SUPPORT_COLUMN_ORDER = ['part', 'qty', 'element', 'elevation', 'weight', 'material'] as const;
 
 /** The part an item points to: its pinned version, else the newest known version of that id. */
 export function partOf(item: SupportItem, parts: readonly Part[]): Part | undefined {
@@ -241,7 +232,7 @@ export function supportColumns(o: SupportColumnsOptions): Column<SupportItem>[] 
   const kernel = (row: SupportItem, id: string) => o.kernel.get(row.id)?.get(id);
 
   const partOptions: SelectOption[] = o.parts
-    .filter((p) => p.category === 'support')
+    .filter((p) => p.category === 'support' && (!REPLACED_BY_SKIRT_BASE.includes(p.id) || o.inUse?.has(p.id)))
     .map((p) => ({ value: p.id, label: p.name, aliases: [p.id, p.id.replace(/^builtin\./, '')] }));
   const labelOf = (id: string) =>
     partOptions.find((p) => p.value === id)?.label ?? o.parts.find((p) => p.id === id)?.name ?? id;
@@ -307,42 +298,6 @@ export function supportColumns(o: SupportColumnsOptions): Column<SupportItem>[] 
       }),
       get: (row) => row.part.qty,
       set: (row, value) => ({ ...row, part: { ...row.part, qty: typeof value === 'number' ? value : 0 } }),
-    },
-    {
-      ...textColumn<SupportItem>({
-        id: 'inputs',
-        field: 'id', // placeholder; get/set replaced below
-        header: t('supports.col.inputs'),
-        description: t('supports.col.inputsDescription'),
-        width: 300,
-        aliases: ['inputs', 'dimensions', 'parameters', 'params', 'overrides'],
-        validate: (_v, row) => {
-          const extra = unknownInputs(row, partOf(row, o.parts));
-          if (extra.length > 0) {
-            return tf('supports.error.inputUnknown', {
-              name: extra[0]!,
-              part: partOf(row, o.parts)?.name ?? '',
-              names:
-                partOf(row, o.parts)
-                  ?.inputs.map((i) => i.name)
-                  .join(', ') ?? '',
-            });
-          }
-          return kernel(row, 'inputs');
-        },
-      }),
-      get: (row) => formatInputs(row.part.inputValues, partOf(row, o.parts)) || null,
-      parse: (text, row) => {
-        const parsed = parseInputs(text, partOf(row, o.parts));
-        if (!parsed.ok) return { ok: false, message: parsed.message };
-        return { ok: true, value: formatInputs(parsed.values, partOf(row, o.parts)) || null };
-      },
-      set: (row, value) => {
-        const part = partOf(row, o.parts);
-        const parsed =
-          typeof value === 'string' ? parseInputs(value, part) : { ok: true as const, values: {} };
-        return parsed.ok ? withInputs(row, parsed.values) : row;
-      },
     },
     {
       ...selectColumn<SupportItem>({
@@ -414,16 +369,11 @@ export function supportColumns(o: SupportColumnsOptions): Column<SupportItem>[] 
       },
       format: (v) =>
         typeof v === 'number' ? display(v, 'itemMass', unitSystem, rounding ? { rounding } : {}).text : '—',
-      basis: (row) => {
-        const part = partOf(row, o.parts);
-        const lines = o.lines
+      basis: (row) =>
+        o.lines
           .get(row.id)
           ?.map((l) => l.basis)
-          .join('\n');
-        return [lines, part ? `${t('supports.inputsHeading')}\n${describeInputs(part)}` : undefined]
-          .filter(Boolean)
-          .join('\n\n');
-      },
+          .join('\n') || undefined,
     }),
   ];
   return SUPPORT_COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!);
