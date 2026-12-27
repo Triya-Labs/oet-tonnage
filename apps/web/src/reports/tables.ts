@@ -84,7 +84,9 @@ export function cellText(cell: Cell, grouping = true): string {
   if (typeof cell === 'number') return String(cell);
   if (typeof cell.v === 'string') return cell.v;
   if (!Number.isFinite(cell.v)) return '—';
-  const fixed = cell.v.toFixed((cell as NumberCell).decimals ?? 0);
+  const { decimals } = cell as NumberCell;
+  if (decimals === 'general') return String(cell.v);
+  const fixed = cell.v.toFixed(decimals ?? 0);
   if (!grouping) return fixed;
   const [int, frac] = fixed.split('.') as [string, string | undefined];
   const sign = int.startsWith('-') ? '-' : '';

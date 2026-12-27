@@ -129,6 +129,7 @@ export const helpStrings = {
     '- Add row adds a size or an item that is missing. It then appears in the pick lists of the tabs.\n' +
     '- "Put all back" returns the whole table to the built-in values.\n\n' +
     'Supports have general sizes that follow the vessel and the load. To use your company standard, open its table under Supports and choose "Make my own table from these sizes" or "Make a blank table to fill in". Each row serves vessels up to the diameter you type. The app then takes your sizes as they are and does not change them for the load. A cell you leave blank uses the general size.\n\n' +
+    'Save to Excel gives one sheet per table, laid out as on the screen. Change it, then use Read from Excel. You see every difference first and decide. A blank cell leaves the value as it is, and the unit is read from the column head. "Only my changes" makes one file with your company values that a colleague can read into their own data book.\n\n' +
     'Values for all your projects stay in this browser. A project you send to someone takes along the values it uses.',
   'help.tables.title': 'Editing tables and the keyboard',
   'help.tables.body':

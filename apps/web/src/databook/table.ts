@@ -85,6 +85,13 @@ export interface CompanyTable {
   /** `general`: Tonnage's sizes, some changed; `own`: this scope has its own table; `all`: the one for all projects. */
   state: (data: BookData, scope: BookScope) => 'general' | 'own' | 'all';
   start: (data: BookData, scope: BookScope, from: 'copy' | 'blank', newId: () => string) => BookData;
+  /** The whole table from rows of cells (an Excel sheet), in any order. Rows it cannot take are named. */
+  fill: (
+    data: BookData,
+    scope: BookScope,
+    rows: readonly Readonly<Record<string, BookValue>>[],
+    newId: () => string,
+  ) => { data: BookData; refused: { row: number; message: string }[] };
   /** The project's sizes moved to all projects. */
   share: (data: BookData, newId: () => string) => BookData;
 }

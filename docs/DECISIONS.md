@@ -1562,3 +1562,19 @@ Decision:
 Rejected: showing both layers as separate columns (three numbers per cell); a save button (nothing else in the app has one); hiding the tables that few people change (then "every number" is not true).
 
 Not in the data book: published tube counts (test data only), ratings behind the load check and the published support tables the general sizes are made from (changing one would not change the sizes shown), head blank sizes, and attachment sizes, which come with the attachments of step 5. The Library dialog stays until step 7.
+
+## ADR-0125 — The data book goes out to Excel and comes back through a review (M9 step 3) (2026-12-28, accepted)
+
+Context: engineers keep standards in Excel. A company standard should be one workbook that is filled in, read, and passed on, not a pack with a manifest.
+
+Decision:
+
+- **One sheet per table, laid out as on the screen**, in the user's units, with the unit in the column head. Three choices: this table, all tables, only my changes. The last one is what a company shares: company support tables whole, other tables the changed rows only.
+- **A sheet is recognised by its first cell** (`Supports: Saddles`), else its sheet name; a column by its head; a row by its size or name. Order does not matter, and extra columns and notes are ignored. No codes are printed.
+- **The unit in the head is used**, so a metric sheet reads right in an imperial project; a unit that does not fit is refused for that cell.
+- **Reading shows the differences first.** Every value that would change is listed with the present one; cells that cannot be used come first, with their place in the sheet, and never stop the others. Nothing is stored until the user agrees, and it is one undo step.
+- **A value equal to the one shown (six figures) is no change.** All tables out and in again change nothing, in both unit systems, also after LibreOffice has saved the file; a test holds this.
+- **A blank cell and a missing row leave things as they are**, except in a company support table, where the sheet is the table. A support sheet is taken as a company table when it says so in its third row or has size steps the general table does not have.
+- **A small reader of our own** (`reports/xlsx/reader.ts`, about 150 lines over the browser's XML parser and the kernel's zip) reads values only. It marks cells shown as dates, because Excel turns a typed `1-1/2` into one, and those are named instead of guessed; size columns are written as text to avoid it. Files with a document type, over 64 MB unpacked, or that are not workbooks are refused.
+
+Rejected: SheetJS or ExcelJS (several hundred kB for reading plain cells; the first is not published on npm in current versions); CSV as the main form (one file per table, no units, and Excel guesses its separators); taking values over without a review.

@@ -8,14 +8,15 @@ import { argb, FONT_MONO, FONT_SANS } from '../theme';
 /**
  * Cell style: plain, bold (subtotals), title (sheet heading), head (table head: capitals on the sunken fill, ink
  * rules above and below), headRight (the same, right-aligned over numbers), label and tag/block (the cells of the
- * title block: a small capital label over its value; `tag` is the large mono tag).
+ * title block: a small capital label over its value; `tag` is the large mono tag), own (a value of the user's own in the
+ * data book: bold in the accent colour).
  */
-export type CellStyle = 'plain' | 'bold' | 'title' | 'head' | 'headRight' | 'label' | 'tag' | 'block';
+export type CellStyle = 'plain' | 'bold' | 'title' | 'head' | 'headRight' | 'label' | 'tag' | 'block' | 'own';
 
-/** A number cell keeps its value and prints with `decimals` (0–4) and thousands grouping. */
+/** A number cell keeps its value and prints with `decimals` (0–4) and thousands grouping, or as it is (`general`). */
 export interface NumberCell {
   v: number;
-  decimals?: number;
+  decimals?: number | 'general';
   style?: CellStyle;
 }
 export interface TextCell {
@@ -32,6 +33,8 @@ export interface Sheet {
   freezeRows?: number;
   /** Column widths in characters; missing columns are sized from their content (6–80). */
   widths?: number[];
+  /** Columns (from 0) kept as text, also in cells typed later: Excel reads `1-1/2` as a date otherwise. */
+  textColumns?: readonly number[];
 }
 
 export interface WorkbookMeta {
@@ -47,6 +50,11 @@ const MAX_DECIMALS = 4;
 const NUMBER_BASE = 3;
 const TEXT_STYLES: readonly CellStyle[] = ['head', 'headRight', 'label', 'tag', 'block'];
 const TEXT_BASE = NUMBER_BASE + 2 * (MAX_DECIMALS + 1);
+// Then the cells of a data book sheet: number as it is, own number, text kept as text, own text.
+const GENERAL = TEXT_BASE + TEXT_STYLES.length;
+const GENERAL_OWN = GENERAL + 1;
+const KEPT_TEXT = GENERAL + 2;
+const OWN_TEXT = GENERAL + 3;
 
 function numFmtId(decimals: number): number {
   // Built-in 3 = "#,##0", 4 = "#,##0.00"; others are custom from 164.
@@ -65,7 +73,7 @@ function border(sides: Partial<Record<'left' | 'right' | 'top' | 'bottom', 'thin
   return `<border>${side('left')}${side('right')}${side('top')}${side('bottom')}<diagonal/></border>`;
 }
 
-// Fonts: 0 Plex Sans, 1 Plex Sans bold, 2 title, 3 Plex Mono, 4 Plex Mono bold, 5 head, 6 label, 7 tag, 8 block.
+// Fonts: 0 Plex Sans, 1 Plex Sans bold, 2 title, 3 Plex Mono, 4 Plex Mono bold, 5 head, 6 label, 7 tag, 8 block, 9 own number, 10 own text.
 const FONTS = [
   font(FONT_SANS, 10, 'ink'),
   font(FONT_SANS, 10, 'ink', true),
@@ -76,6 +84,8 @@ const FONTS = [
   font(FONT_SANS, 7, 'faint', true),
   font(FONT_MONO, 14, 'ink', true),
   font(FONT_SANS, 11, 'ink', true),
+  font(FONT_MONO, 10, 'accent', true),
+  font(FONT_SANS, 10, 'accent', true),
 ];
 // Borders: 0 none, 1 head (2 px rule above, 1 px below), 2 title-block label, 3 title-block value.
 const BORDERS = [
@@ -113,6 +123,15 @@ function stylesXml(): string {
         `<xf numFmtId="${numFmtId(d)}" fontId="${fontId}" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>`,
       );
   for (const s of TEXT_STYLES) xfs.push(textXf(s));
+  for (const [numFmt, fontId] of [
+    [0, 3],
+    [0, 9],
+    [49, 0],
+    [49, 10],
+  ])
+    xfs.push(
+      `<xf numFmtId="${numFmt}" fontId="${fontId}" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" applyFont="1"/>`,
+    );
   return (
     '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
     '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">' +
@@ -175,23 +194,26 @@ export function sheetNames(names: readonly string[]): string[] {
 function styleIndex(style: CellStyle | undefined): number {
   if (style === 'bold') return 1;
   if (style === 'title') return 2;
+  if (style === 'own') return OWN_TEXT;
   const i = TEXT_STYLES.indexOf(style ?? 'plain');
   return i < 0 ? 0 : TEXT_BASE + i;
 }
 
-function cellXml(ref: string, cell: Cell): string | undefined {
+function cellXml(ref: string, cell: Cell, keepText = false): string | undefined {
   if (cell === null || cell === undefined) return undefined;
   if (typeof cell === 'number') cell = { v: cell };
   if (typeof cell === 'string') cell = { v: cell };
   if (typeof cell.v === 'number') {
     if (!Number.isFinite(cell.v)) return `<c r="${ref}" t="inlineStr"><is><t>—</t></is></c>`;
     const c = cell as NumberCell;
+    if (c.decimals === 'general')
+      return `<c r="${ref}" s="${c.style === 'own' ? GENERAL_OWN : GENERAL}"><v>${String(c.v)}</v></c>`;
     const d = Math.max(0, Math.min(MAX_DECIMALS, Math.round(c.decimals ?? 0)));
     const s = NUMBER_BASE + (c.style === 'bold' || c.style === 'title' ? 1 : 0) * (MAX_DECIMALS + 1) + d;
     return `<c r="${ref}" s="${s}"><v>${String(c.v)}</v></c>`;
   }
   const text = xmlText(cell.v);
-  const s = styleIndex(cell.style);
+  const s = keepText && (cell.style ?? 'plain') === 'plain' ? KEPT_TEXT : styleIndex(cell.style);
   const space = /^\s|\s$/.test(text) ? ' xml:space="preserve"' : '';
   return `<c r="${ref}" t="inlineStr"${s ? ` s="${s}"` : ''}><is><t${space}>${text}</t></is></c>`;
 }
@@ -200,8 +222,12 @@ function cellLength(cell: Cell): number {
   if (cell === null || cell === undefined) return 0;
   if (typeof cell === 'number') return String(cell).length + 2;
   if (typeof cell === 'string') return cell.length;
-  if (typeof cell.v === 'number')
-    return String(Math.round(cell.v)).length + ((cell as NumberCell).decimals ?? 0) + 3;
+  if (typeof cell.v === 'number') {
+    const { decimals } = cell as NumberCell;
+    return decimals === 'general'
+      ? String(cell.v).length + 2
+      : String(Math.round(cell.v)).length + (decimals ?? 0) + 3;
+  }
   // Titles span columns; they do not size the first column.
   return cell.style === 'title' ? 0 : cell.v.length;
 }
@@ -223,12 +249,12 @@ function sheetXml(sheet: Sheet): string {
       ? `<sheetViews><sheetView workbookViewId="0"><pane ySplit="${freeze}" topLeftCell="A${freeze + 1}" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>`
       : '<sheetViews><sheetView workbookViewId="0"/></sheetViews>';
   const colXml = widths.length
-    ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>`
+    ? `<cols>${widths.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"${sheet.textColumns?.includes(i) ? ` style="${KEPT_TEXT}"` : ''}/>`).join('')}</cols>`
     : '';
   const rows = sheet.rows
     .map((row, r) => {
       const cells = row
-        .map((cell, c) => cellXml(`${columnName(c)}${r + 1}`, cell))
+        .map((cell, c) => cellXml(`${columnName(c)}${r + 1}`, cell, sheet.textColumns?.includes(c)))
         .filter((x): x is string => x !== undefined);
       return cells.length ? `<row r="${r + 1}">${cells.join('')}</row>` : '';
     })

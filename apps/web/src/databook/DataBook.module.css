@@ -68,6 +68,20 @@
   color: var(--text-muted);
 }
 
+.excel,
+.saveBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8);
+}
+
+.saveBar {
+  padding: var(--sp-8) var(--sp-24);
+  border-bottom: var(--hairline) solid var(--border);
+  background: var(--surface);
+}
+
 .scope select,
 .find {
   height: 32px;

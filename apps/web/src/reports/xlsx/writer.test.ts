@@ -92,8 +92,8 @@ describe('writeXlsx', () => {
     expect(s).toMatch(/<col min="1" max="1" width="\d+" customWidth="1"\/>/);
   });
 
-  it('declares 18 cell formats (3 text + 2 × 5 number + 5 Drafting sheet text styles)', () => {
-    expect(text(f['xl/styles.xml'])).toContain('<cellXfs count="18">');
+  it('declares 22 cell formats (3 text + 2 × 5 number + 5 Drafting sheet text styles + 4 of the data book)', () => {
+    expect(text(f['xl/styles.xml'])).toContain('<cellXfs count="22">');
   });
 
   it('styles in the Drafting sheet look (ADR-0102): Plex fonts, ink rules on the head, title-block cells', () => {
