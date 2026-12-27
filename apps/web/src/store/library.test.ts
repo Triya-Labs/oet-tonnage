@@ -63,6 +63,7 @@ describe('user library store', () => {
       parts: [testPart(), testPart({ id: 'acme.pad' })],
       specs: [testSpec({ density: 7850 })],
       overrides: [testOverride(), testOverride({ id: '0190a1b2-0000-7000-8000-0000000000cc' })],
+      sizes: [],
     });
     // acme.lug identical → unchanged; acme.pad and the override (second one same row → skipped) new; spec replaced.
     expect(report).toEqual({ added: 2, replaced: 1, unchanged: 1 });

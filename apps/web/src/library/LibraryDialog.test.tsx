@@ -110,7 +110,7 @@ describe('LibraryDialog', () => {
 
   it('imports a library file through the running library', async () => {
     const file = buildLibraryFile(
-      { parts: [testPart()], specs: [], overrides: [] },
+      { parts: [testPart()], specs: [], overrides: [], sizes: [] },
       '2026-12-01T10:00:00Z',
       '0',
     );

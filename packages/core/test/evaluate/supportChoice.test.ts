@@ -443,6 +443,34 @@ describe('on an equipment (ROADMAP M9 acceptance 2)', () => {
     expect(w.v('t_ring')).toMatchObject({ value: 40, own: 'project' });
   });
 
+  it('a size left blank in a company table is the general one, and still follows the load', () => {
+    const auto = weigh(heavy(), 'builtin.saddle-set');
+    const w = weigh(heavy(), 'builtin.saddle-set', {}, {}, [
+      { ...cell({}), whole: true, rows: [{ key: 0, values: { t_p: 14 } }] },
+    ]);
+    expect(w.v('t_p')).toMatchObject({ value: 14, source: 'table', own: 'project' });
+    for (const k of ['w_s', 't_base', 'n_ribs']) expect(w.v(k), k).toEqual(auto.v(k));
+    expect(w.diagnostics.map((d) => d.code)).not.toContain('part.table-value-missing');
+  });
+
+  it('a company table with no rows yet changes nothing', () => {
+    const w = weigh(heavy(), 'builtin.saddle-set', {}, {}, [{ ...cell({}), whole: true, rows: [] }]);
+    expect(w.kg).toBe(weigh(heavy(), 'builtin.saddle-set').kg);
+  });
+
+  it('warns when the vessel is larger than a company table goes', () => {
+    const table = (upTo: number): SizeTable => ({
+      ...cell({}),
+      whole: true,
+      upTo,
+      rows: [{ key: 0, values: { t_p: 14 } }],
+    });
+    const codes = (upTo: number) =>
+      weigh(heavy(), 'builtin.saddle-set', {}, {}, [table(upTo)]).diagnostics.map((d) => d.code);
+    expect(codes(3000)).toContain('part.table-above-range');
+    expect(codes(3232)).not.toContain('part.table-above-range');
+  });
+
   it('a company leg table names its steel section, which the load does not replace', () => {
     const w = weigh(vessel({ od: 2400, L: 9000, t: 12, vertical: true }), 'builtin.leg-set', {}, {}, [
       {

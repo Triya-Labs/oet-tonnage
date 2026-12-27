@@ -315,6 +315,7 @@ export {
   primitiveMaterialRequest,
   resolveMaterial,
   specById,
+  withMaterialOverrides,
   type LibrarySpec,
   type MaterialCatalog,
   type MaterialDefaults,

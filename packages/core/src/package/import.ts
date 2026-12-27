@@ -83,7 +83,12 @@ function collapseSizeTables(project: readonly SizeTable[], library: readonly Siz
           ...(below?.sections || r.sections ? { sections: { ...below?.sections, ...r.sections } } : {}),
         });
       }
-      out[i] = { ...mine, whole: lib.whole, rows: [...rows.values()].sort((a, b) => a.key - b.key) };
+      out[i] = {
+        ...mine,
+        whole: lib.whole,
+        ...(lib.upTo === undefined ? {} : { upTo: lib.upTo }),
+        rows: [...rows.values()].sort((a, b) => a.key - b.key),
+      };
     }
   }
   return out;

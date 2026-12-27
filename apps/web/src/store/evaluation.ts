@@ -130,7 +130,13 @@ export function startEvaluation({
     if (s.history?.present !== prev.history?.present) schedule();
   });
   const unsubscribeLibrary = useLibraryStore.subscribe((s, prev) => {
-    if (s.parts !== prev.parts || s.specs !== prev.specs || s.overrides !== prev.overrides) compose();
+    if (
+      s.parts !== prev.parts ||
+      s.specs !== prev.specs ||
+      s.overrides !== prev.overrides ||
+      s.sizes !== prev.sizes
+    )
+      compose();
   });
 
   const unsubscribePacks = usePacksStore.subscribe((s, prev) => {

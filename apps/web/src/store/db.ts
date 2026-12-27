@@ -277,7 +277,7 @@ export async function putProjectFile(db: TonnageDb, record: ProjectFileRecord): 
  * gives per-record reads and writes without an IndexedDB version bump (a bump blocks while another tab holds
  * the old version open). Values are stored as given and validated on read by the library service.
  */
-export type LibraryKind = 'part' | 'spec' | 'override';
+export type LibraryKind = 'part' | 'spec' | 'override' | 'sizes';
 export const LIBRARY_RECORD_SCHEMA_VERSION = 1;
 export const LIBRARY_KEY_PREFIX = 'library:';
 
@@ -287,11 +287,11 @@ export interface LibraryRecord {
   kind: LibraryKind;
   /** ISO date-time of the last write. */
   savedAt: string;
-  /** The stored item (a `Part`, `MaterialSpec` or `DatasetOverride`), validated on read. */
+  /** The stored item (a `Part`, `MaterialSpec`, `DatasetOverride` or `SizeTable`), validated on read. */
   item: unknown;
 }
 
-/** `library:part:<id>@<version>`, `library:spec:<id>`, `library:override:<id>`. */
+/** `library:part:<id>@<version>`, `library:spec:<id>`, `library:override:<id>`, `library:sizes:<table>`. */
 export function libraryKey(kind: LibraryKind, identity: string): string {
   return `${LIBRARY_KEY_PREFIX}${kind}:${identity}`;
 }

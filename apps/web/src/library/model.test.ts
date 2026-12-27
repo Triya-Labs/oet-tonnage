@@ -55,11 +55,13 @@ describe('scopes listing', () => {
       parts: [testPart({ id: 'builtin.lug', scope: 'library' }), testPart({ scope: 'library' })],
       specs: [testSpec({ scope: 'library', density: 7800 })],
       overrides: [testOverride()],
+      sizes: [],
     };
     const project = {
       parts: [testPart(), testPart({ id: 'acme.pad', name: 'Pad' }), testPart({ version: '1.1.0' })],
       specs: [testSpec({ density: 7850 })],
       overrides: [testOverride({ values: { kg: 13 } })],
+      sizes: [],
     };
     const rows = scopeRows({ builtin, library, project });
     expect(rows.map((r) => r.scope)).toEqual([
@@ -94,7 +96,12 @@ describe('scopes listing', () => {
     const rows = scopeRows({
       builtin,
       library: { ...EMPTY_LIBRARY, parts: [testPart({ scope: 'library' })] },
-      project: { parts: [testPart(), testPart({ id: 'acme.pad' })], specs: [testSpec()], overrides: [] },
+      project: {
+        parts: [testPart(), testPart({ id: 'acme.pad' })],
+        specs: [testSpec()],
+        overrides: [],
+        sizes: [],
+      },
     });
     expect(rows.filter(canPromote).map((r) => r.identity)).toEqual(['acme.pad@1.0.0', 'acme.cs-plate']);
     expect(rows.filter(canRemove).map((r) => r.identity)).toEqual(['acme.lug@1.0.0']);
@@ -105,6 +112,7 @@ describe('scopes listing', () => {
       parts: [testPart(), testPart({ id: 'acme.pad' })],
       specs: [testSpec()],
       overrides: [testOverride()],
+      sizes: [],
     };
     const rows = scopeRows({ builtin, library: EMPTY_LIBRARY, project });
     const picked = rows.filter((r) => r.scope === 'project' && r.id !== 'acme.lug');
@@ -118,7 +126,7 @@ describe('scopes listing', () => {
     const rows = scopeRows({
       builtin,
       library: { ...EMPTY_LIBRARY, overrides: [testOverride()] },
-      project: { parts: [testPart({ name: 'Davit arm' })], specs: [], overrides: [] },
+      project: { parts: [testPart({ name: 'Davit arm' })], specs: [], overrides: [], sizes: [] },
     });
     expect(filterRows(rows, { scope: 'builtin', kind: 'part', query: '' }).map((r) => r.id)).toEqual([
       'builtin.lug',
@@ -143,6 +151,7 @@ describe('library file', () => {
         parts: [testPart({ version: '1.10.0' }), testPart({ version: '1.2.0' })],
         specs: [testSpec()],
         overrides: [testOverride()],
+        sizes: [],
       },
       '2026-12-01T10:00:00.000Z',
       '0.4.0',
