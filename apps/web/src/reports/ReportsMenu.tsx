@@ -67,7 +67,11 @@ export function ReportsMenu() {
     setBusy(kind);
     setError(null);
     try {
-      const [gen, names, stairs] = await Promise.all([import('./generate'), familyNames(), stairRules()]);
+      const [gen, names, stairs] = await Promise.all([
+        import('./generate'),
+        familyNames(evaluated),
+        stairRules(),
+      ]);
       const file = await gen.generateReport(kind, {
         project: evaluated,
         result,

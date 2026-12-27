@@ -23,6 +23,8 @@ export const LIVE_PANEL_ID = 'live-panel';
 
 /** The part editor is code-split: it loads the first time a part is opened (size budget, web rules). */
 const PartEditor = lazy(() => import('../parts/PartEditor'));
+/** The data book loads the first time it is opened. */
+const DataBook = lazy(() => import('../databook/DataBook'));
 
 /** Fields that keep their own text undo (Ctrl+Z inside an input edits the text, not the project). */
 function isTextField(target: EventTarget | null): boolean {
@@ -62,6 +64,7 @@ export function Workbench() {
   const settingsOpen = useUiStore((s) => s.settingsOpen);
   const libraryOpen = useUiStore((s) => s.libraryOpen);
   const packsOpen = useUiStore((s) => s.packsOpen);
+  const dataBookOpen = useUiStore((s) => s.dataBook !== null);
   const homeOpen = useUiStore((s) => s.homeOpen);
   const touring = useUiStore((s) => s.tourStep !== null);
   const hasProject = useProjectStore((s) => selectDoc(s) !== null);
@@ -108,6 +111,11 @@ export function Workbench() {
         />
       )}
       <PackageDialogs />
+      {dataBookOpen && (
+        <Suspense fallback={null}>
+          <DataBook />
+        </Suspense>
+      )}
       {partEditorOpen && (
         <Suspense fallback={null}>
           <PartEditor />

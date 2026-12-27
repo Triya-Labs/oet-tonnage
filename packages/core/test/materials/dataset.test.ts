@@ -155,6 +155,29 @@ describe('densities changed in the data book (ADR-0123)', () => {
     expect(lib.specs[1]!.spec.aliases).toEqual(['HZ', 'H']);
   });
 
+  it('a row with a new id adds a grade or a family; one that says too little is skipped', () => {
+    const lib = library([
+      o('own-fam', { kind: 'family', name: 'Alloy 59', density: 8600, aliases: 'N06059' }),
+      o('own-plate', { kind: 'spec', name: 'SB-575 N06059', familyId: 'own-fam', form: 'plate' }),
+      o('no-form', { kind: 'spec', name: 'No form', familyId: 'z-fam' }),
+      o('no-kind', { density: 5000 }),
+    ]);
+    expect(lib.families.map((f) => [f.id, f.density])).toEqual([
+      ['z-fam', 1000],
+      ['own-fam', 8600],
+    ]);
+    expect(lib.specs.filter((s) => s.layer === 'project').map((s) => s.spec)).toEqual([
+      {
+        id: 'own-plate',
+        name: 'SB-575 N06059',
+        familyId: 'own-fam',
+        form: 'plate',
+        aliases: [],
+        scope: 'project',
+      },
+    ]);
+  });
+
   it('a density that is not a positive number is ignored', () => {
     expect(library([o('z-fam', { density: 0 })]).families[0]!.density).toBe(1000);
   });

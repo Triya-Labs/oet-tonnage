@@ -4,7 +4,6 @@
 // for review (issue "Review: quick-start defaults").
 import {
   createDatasetResolver,
-  materialCatalogFromDataset,
   presetNumber,
   type Element,
   type EvaluationEnvironment,
@@ -20,6 +19,7 @@ import { createEquipment } from '../store/defaults';
 import { t } from '../app/i18n';
 import { lengthText } from '../app/unitText';
 import { tf } from '../components/table/text';
+import { specChoices, tablesInUse, type ProjectValues } from '../library/available';
 
 export type Orientation = 'vertical' | 'horizontal';
 export type QuickStartSupport = 'skirt' | 'legs' | 'lugs' | 'ring-girder' | 'saddles' | 'none';
@@ -211,17 +211,21 @@ export function quickStartEquipment(input: QuickStartInput, ctx: QuickStartConte
 export interface QuickStartEnvDefaults {
   partVersion: (partId: string) => string | undefined;
   insulation: QuickStartContext['insulation'];
-  /** Built-in plate specs in catalogue order (the material picker). */
+  /** Plate specs in catalogue order (the material picker). */
   plateSpecs: MaterialSpec[];
 }
 
-/** What the form needs from the loaded environment: part versions, insulation presets, plate specs. */
-export function quickStartDefaultsFromEnv(env: EvaluationEnvironment): QuickStartEnvDefaults {
+/** What the form needs from the tables in use: part versions, insulation presets, plate specs. */
+export function quickStartDefaultsFromEnv(
+  env: EvaluationEnvironment,
+  project?: ProjectValues,
+): QuickStartEnvDefaults {
   const parts = new Map((env.parts?.builtin ?? []).map((p) => [p.id, p.version]));
   let insulation: QuickStartContext['insulation'];
-  let plateSpecs: MaterialSpec[] = [];
-  if (env.datasets) {
-    const resolver = createDatasetResolver(env.datasets);
+  const plateSpecs = specChoices(env, project).filter((s) => s.form === 'plate');
+  const tables = tablesInUse(env, project?.datasetOverrides);
+  if (tables) {
+    const resolver = createDatasetResolver(tables);
     const density = presetNumber(
       resolver,
       QUICKSTART_INSULATION_PRESET.group,
@@ -235,9 +239,6 @@ export function quickStartDefaultsFromEnv(env: EvaluationEnvironment): QuickStar
       'kgPerM2',
     );
     if (density.ok && cladding.ok) insulation = { density: density.value, claddingKgPerM2: cladding.value };
-    plateSpecs = (materialCatalogFromDataset(env.datasets).catalog.builtin ?? []).filter(
-      (s) => s.form === 'plate',
-    );
   }
   return { partVersion: (id) => parts.get(id), insulation, plateSpecs };
 }

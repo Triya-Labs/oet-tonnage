@@ -16,7 +16,7 @@ import { useUiStore } from '../store/ui';
 import styles from './ElementsTab.module.css';
 import { internalColumns, internalDiagnostics, newInternal, presetKeys, type PresetLists } from './internals';
 import { linesBySource } from './itemDiagnostics';
-import { partChoices, specChoices } from '../library/available';
+import { partChoices, specChoices, tablesInUse } from '../library/available';
 import { PartsToolbar } from '../parts/PartsToolbar';
 
 const changeKey = (c: TableChange): string | undefined =>
@@ -33,6 +33,7 @@ export function InternalsTab({
 }) {
   const setSectionRows = useProjectStore((s) => s.setSectionRows);
   const env = useEvaluationStore((s) => s.env);
+  const tables = tablesInUse(env, doc.scoped.datasetOverrides);
   const hovered = useUiStore((s) => s.hoveredRowId);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
   const body = equipment.body;
@@ -41,15 +42,15 @@ export function InternalsTab({
 
   const presets = useMemo<PresetLists>(
     () => ({
-      trays: presetKeys(env?.datasets, 'preset.trays'),
-      packing: presetKeys(env?.datasets, 'preset.packing'),
-      demister: presetKeys(env?.datasets, 'preset.demister'),
+      trays: presetKeys(tables, 'preset.trays'),
+      packing: presetKeys(tables, 'preset.packing'),
+      demister: presetKeys(tables, 'preset.demister'),
     }),
-    [env],
+    [tables],
   );
   const plateSpecs = useMemo(() => {
-    return specChoices(env, doc.scoped.specs).filter((s) => s.form === 'plate');
-  }, [env, doc.scoped.specs]);
+    return specChoices(env, doc.scoped).filter((s) => s.form === 'plate');
+  }, [env, doc.scoped]);
   const parts = useMemo<readonly Part[]>(
     () => partChoices(env, doc.scoped.parts, doc.scoped.packs),
     [env, doc.scoped.parts, doc.scoped.packs],

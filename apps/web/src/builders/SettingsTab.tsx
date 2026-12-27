@@ -77,8 +77,8 @@ export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Eq
   const settings = doc.settings;
 
   const specs = useMemo(() => {
-    return specChoices(env, doc.scoped.specs);
-  }, [env, doc.scoped.specs]);
+    return specChoices(env, doc.scoped);
+  }, [env, doc.scoped]);
 
   const formRows = useMemo(() => formDefaultRows(equipment), [equipment]);
   const formCols = useMemo(

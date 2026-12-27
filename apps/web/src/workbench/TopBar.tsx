@@ -1,6 +1,7 @@
 import {
   CircleHelp,
   FolderOpen,
+  BookOpen,
   Library,
   Moon,
   PanelLeft,
@@ -102,6 +103,7 @@ export function TopBar({ className }: { className?: string | undefined }) {
   const setHomeOpen = useUiStore((s) => s.setHomeOpen);
   const setSettingsOpen = useUiStore((s) => s.setSettingsOpen);
   const setLibraryOpen = useUiStore((s) => s.setLibraryOpen);
+  const openDataBook = useUiStore((s) => s.openDataBook);
   const canUndo = useProjectStore((s) => s.canUndo);
   const canRedo = useProjectStore((s) => s.canRedo);
   const undo = useProjectStore((s) => s.undo);
@@ -159,6 +161,15 @@ export function TopBar({ className }: { className?: string | undefined }) {
       <IconButton label={t('help.openTitle')} onClick={openHelp} data-testid="help-open">
         <CircleHelp />
       </IconButton>
+      <button
+        type="button"
+        className={styles.dataBook}
+        onClick={() => openDataBook()}
+        data-testid="data-book-open"
+      >
+        <BookOpen aria-hidden="true" />
+        {t('dataBook.open')}
+      </button>
       <IconButton label={t('topbar.library')} onClick={() => setLibraryOpen(true)} data-testid="library-open">
         <Library />
       </IconButton>

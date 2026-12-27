@@ -27,7 +27,7 @@ import {
   presetChoices,
 } from './insulation';
 import styles from './InsulationTab.module.css';
-import { specChoices } from '../library/available';
+import { specChoices, tablesInUse } from '../library/available';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `${c.rowId}:${c.columnId}` : undefined;
@@ -43,6 +43,7 @@ export function InsulationTab({
 }) {
   const setRows = useProjectStore((s) => s.setSectionRows);
   const env = useEvaluationStore((s) => s.env);
+  const tables = tablesInUse(env, doc.scoped.datasetOverrides);
   const hovered = useUiStore((s) => s.hoveredRowId);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
   const body = equipment.body;
@@ -54,11 +55,11 @@ export function InsulationTab({
   const insulation = equipment.insulation;
   const lining = equipment.lining;
 
-  const insulationPresets = useMemo(() => presetChoices(env?.datasets, 'insulation', 'kgPerM3'), [env]);
-  const claddingPresets = useMemo(() => presetChoices(env?.datasets, 'cladding', 'kgPerM2'), [env]);
+  const insulationPresets = useMemo(() => presetChoices(tables, 'insulation', 'kgPerM3'), [tables]);
+  const claddingPresets = useMemo(() => presetChoices(tables, 'cladding', 'kgPerM2'), [tables]);
   const plateSpecs = useMemo(() => {
-    return specChoices(env, doc.scoped.specs).filter((s) => s.form === 'plate');
-  }, [env, doc.scoped.specs]);
+    return specChoices(env, doc.scoped).filter((s) => s.form === 'plate');
+  }, [env, doc.scoped]);
   const diagnostics = useMemo(() => result?.diagnostics ?? [], [result]);
   const insResults = useMemo(() => insulationResults(result), [result]);
   const linResults = useMemo(() => liningResults(result), [result]);

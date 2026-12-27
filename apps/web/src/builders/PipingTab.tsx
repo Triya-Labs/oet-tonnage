@@ -9,7 +9,7 @@ import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import styles from './ElementsTab.module.css';
 import { newPipingRow, pipingColumns, pipingDiagnostics, pipingResults, scheduleOptions } from './piping';
-import { specChoices } from '../library/available';
+import { specChoices, tablesInUse } from '../library/available';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `${c.rowId}:${c.columnId}` : undefined;
@@ -25,16 +25,17 @@ export function PipingTab({
 }) {
   const setRows = useProjectStore((s) => s.setSectionRows);
   const env = useEvaluationStore((s) => s.env);
+  const tables = tablesInUse(env, doc.scoped.datasetOverrides);
   const body = equipment.body;
   const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : null;
   const rows = equipment.piping;
 
   const pipeSpecs = useMemo(() => {
-    return specChoices(env, doc.scoped.specs).filter((s) => s.form === 'pipe');
-  }, [env, doc.scoped.specs]);
+    return specChoices(env, doc.scoped).filter((s) => s.form === 'pipe');
+  }, [env, doc.scoped]);
   const formDefaultId = equipment.formDefaultsOverride?.pipe ?? doc.settings.formDefaults.pipe;
   const formDefaultName = pipeSpecs.find((s) => s.id === formDefaultId)?.name ?? formDefaultId;
-  const schedules = useMemo(() => scheduleOptions(env?.datasets), [env]);
+  const schedules = useMemo(() => scheduleOptions(tables), [tables]);
   const results = useMemo(() => pipingResults(result), [result]);
   const kernel = useMemo(() => pipingDiagnostics(result?.diagnostics ?? [], rows), [result, rows]);
   const columns = useMemo(

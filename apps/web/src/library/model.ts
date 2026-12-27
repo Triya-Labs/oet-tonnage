@@ -4,30 +4,41 @@
 import {
   DatasetOverrideSchema,
   MaterialSpecSchema,
+  SizeTableSchema,
   canonicalJson,
   compareSemver,
   parsePart,
   type DatasetOverride,
   type MaterialSpec,
   type Part,
+  type SizeTable,
 } from '@oet/tonnage-core';
 
-export type LibraryItemKind = 'part' | 'spec' | 'override';
+export type LibraryItemKind = 'part' | 'spec' | 'override' | 'sizes';
 
-/** The user's library: parts (several versions of an id allowed), material specs, dataset overrides. */
+/** The user's library: parts (several versions of an id allowed), material specs, dataset overrides, own support sizes. */
 export interface LibraryContents {
   parts: readonly Part[];
   specs: readonly MaterialSpec[];
   overrides: readonly DatasetOverride[];
+  /** Own support sizes for all projects, one per table (KERNEL §15.8). */
+  sizes: readonly SizeTable[];
 }
 
-export const EMPTY_LIBRARY: LibraryContents = Object.freeze({ parts: [], specs: [], overrides: [] });
+export const EMPTY_LIBRARY: LibraryContents = Object.freeze({
+  parts: [],
+  specs: [],
+  overrides: [],
+  sizes: [],
+});
 
 /** Parts are identified by id + version (a pinned version), specs by id, overrides by the row they change. */
 export const partIdentity = (p: Pick<Part, 'id' | 'version'>): string => `${p.id}@${p.version}`;
 export const specIdentity = (s: Pick<MaterialSpec, 'id'>): string => s.id;
 export const overrideIdentity = (o: Pick<DatasetOverride, 'dataset' | 'key'>): string =>
   `${o.dataset}|${o.key}`;
+
+export const sizesIdentity = (s: Pick<SizeTable, 'table'>): string => s.table;
 
 /** Same content, ignoring `scope` (a promoted copy differs only in scope) and key order. */
 export function samePart(a: Part, b: Part): boolean {
@@ -40,6 +51,9 @@ export function sameSpec(a: MaterialSpec, b: MaterialSpec): boolean {
 export function sameOverride(a: DatasetOverride, b: DatasetOverride): boolean {
   return canonicalJson([a.dataset, a.key, a.values]) === canonicalJson([b.dataset, b.key, b.values]);
 }
+
+export const sameSizes = (a: SizeTable, b: SizeTable): boolean =>
+  canonicalJson({ ...a, id: '' }) === canonicalJson({ ...b, id: '' });
 
 /** Versions of a part id in the library, ascending by semver. */
 export function partVersions(parts: readonly Part[], id: string): string[] {
@@ -59,6 +73,7 @@ export function sortLibrary(c: LibraryContents): LibraryContents {
     parts: [...c.parts].sort((a, b) => by<Part>((p) => p.id)(a, b) || compareSemver(a.version, b.version)),
     specs: [...c.specs].sort(by(specIdentity)),
     overrides: [...c.overrides].sort(by(overrideIdentity)),
+    sizes: [...c.sizes].sort(by(sizesIdentity)),
   };
 }
 
@@ -94,6 +109,11 @@ export function checkOverride(input: unknown): ItemCheck<DatasetOverride> {
   return r.success ? { ok: true, item: r.data } : { ok: false, message: firstIssue(r.error.issues) };
 }
 
+export function checkSizes(input: unknown): ItemCheck<SizeTable> {
+  const r = SizeTableSchema.safeParse(input);
+  return r.success ? { ok: true, item: r.data } : { ok: false, message: firstIssue(r.error.issues) };
+}
+
 // ── library file (export / import) ─────────────────────────────────────────────────────────────────
 
 export const LIBRARY_FILE_FORMAT = 'tonnage-library';
@@ -107,6 +127,7 @@ export interface LibraryFile {
   parts: Part[];
   specs: MaterialSpec[];
   overrides: DatasetOverride[];
+  sizes: SizeTable[];
 }
 
 export function buildLibraryFile(c: LibraryContents, exportedAt: string, appVersion: string): LibraryFile {
@@ -119,6 +140,7 @@ export function buildLibraryFile(c: LibraryContents, exportedAt: string, appVers
     parts: [...s.parts],
     specs: [...s.specs],
     overrides: [...s.overrides],
+    sizes: [...s.sizes],
   };
 }
 
@@ -139,7 +161,7 @@ export function readLibraryFile(text: string): ReadLibraryFile {
     (json as { format?: unknown }).format !== LIBRARY_FILE_FORMAT
   )
     return { ok: false, message: 'The file is not a Tonnage library file.' };
-  const file = json as Partial<Record<'formatVersion' | 'parts' | 'specs' | 'overrides', unknown>>;
+  const file = json as Partial<Record<'formatVersion' | 'parts' | 'specs' | 'overrides' | 'sizes', unknown>>;
   if (typeof file.formatVersion !== 'number' || file.formatVersion > LIBRARY_FILE_VERSION)
     return { ok: false, message: 'The library file was written by a newer version of Tonnage.' };
   const problems: string[] = [];
@@ -163,6 +185,7 @@ export function readLibraryFile(text: string): ReadLibraryFile {
       parts: take(file.parts, 'Part', checkPart),
       specs: take(file.specs, 'Material', checkSpec),
       overrides: take(file.overrides, 'Override', checkOverride),
+      sizes: take(file.sizes, 'Support sizes', checkSizes),
     },
     problems,
   };
@@ -344,6 +367,7 @@ export function projectItems(rows: readonly ScopeRow[], project: LibraryContents
     parts: project.parts.filter((p) => want.has(`part:${partIdentity(p)}`)),
     specs: project.specs.filter((s) => want.has(`spec:${specIdentity(s)}`)),
     overrides: project.overrides.filter((o) => want.has(`override:${overrideIdentity(o)}`)),
+    sizes: [],
   };
 }
 

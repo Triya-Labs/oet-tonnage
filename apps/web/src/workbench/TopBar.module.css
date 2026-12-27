@@ -193,3 +193,36 @@
   outline: var(--focus-outline) solid var(--focus-ring);
   outline-offset: -3px;
 }
+
+/* The data book has a name beside its icon: it is where every number of the app is looked up and changed. */
+.dataBook {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  flex: none;
+  height: 30px;
+  white-space: nowrap;
+  padding: 0 var(--sp-12);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-medium);
+  cursor: pointer;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.dataBook:hover,
+.dataBook:active {
+  background: var(--surface-hover);
+  border-color: var(--text-faint);
+}
+
+.dataBook svg {
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
+  color: var(--text-muted);
+}

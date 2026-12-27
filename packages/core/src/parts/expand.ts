@@ -169,21 +169,38 @@ export function resolvePartInputs(
         path: `tables.${active.index}`,
       });
     }
+    const upTo = active.own?.upTo;
+    if (upTo !== undefined && key > upTo) {
+      at({
+        severity: 'warning',
+        code: 'part.table-above-range',
+        message:
+          `Part "${part.name}": ${table.keyInput} = ${formatExprNumber(key)} is above the largest size ` +
+          `(${formatExprNumber(upTo)}) of your table "${table.name}"; its last row is used.`,
+        path: `tables.${active.index}`,
+      });
+    }
+    // Sizes left blank in a whole table of the engineer's own come from the general table (KERNEL §15.8).
+    const general = active.own?.general && lookupTableRow(active.own.general, key);
+    const generalRow = general?.ok ? general.row : undefined;
     for (const s of sections) {
-      const v = found.row.sections?.[s.name];
+      const blank = found.row.sections?.[s.name] === undefined;
+      const v = found.row.sections?.[s.name] ?? generalRow?.sections?.[s.name];
       if (v === undefined) continue;
       if (s.source === 'entered') s.auto = v;
       else {
         s.value = v;
         s.source = 'table';
-        const own = ownLayer(active, found.row.key, s.name);
+        const own = blank ? undefined : ownLayer(active, found.row.key, s.name);
         if (own === 'library' || own === 'project') s.own = own;
       }
     }
     for (const name of active.drives) {
       const r = byName.get(name)!;
-      const v = found.row.values[name];
-      const own = ownLayer(active, found.row.key, name);
+      const blank = !isFiniteNumber(found.row.values[name]) && isFiniteNumber(generalRow?.values[name]);
+      const row = blank ? generalRow! : found.row;
+      const v = row.values[name];
+      const own = blank ? undefined : ownLayer(active, found.row.key, name);
       // The engineer's own table value is kept, whatever the load asks for.
       const kept = own !== undefined && isFiniteNumber(v);
       if (r.source === 'selected' && !kept) continue;
@@ -208,7 +225,7 @@ export function resolvePartInputs(
         name: table.name,
         keyInput: table.keyInput,
         key,
-        rowKey: found.row.key,
+        rowKey: row.key,
         ...(found.belowRange ? { belowRange: true as const } : {}),
         ...(active.pack ? { pack: active.pack } : {}),
         ...(own === 'library' || own === 'project' ? { own } : {}),

@@ -54,6 +54,28 @@ describe('user library store', () => {
     expect(s()).toMatchObject({ parts: [], specs: [], overrides: [] });
   });
 
+  it('keeps the changes of the data book: only what differs, in the order it was typed', async () => {
+    const lib = start();
+    await lib.ready;
+    const sizes = [
+      {
+        id: '0190a1b2-0000-7000-8000-0000000000dd',
+        table: 'saddle_sizes',
+        whole: false,
+        rows: [{ key: 0, values: { t_p: 12 } }],
+      },
+    ];
+    // Not awaited between: the second call must see what the first one writes.
+    const first = lib.replaceBook({ overrides: [testOverride()], sizes });
+    const second = lib.replaceBook({ overrides: [], sizes });
+    await Promise.all([first, second]);
+    expect(s()).toMatchObject({ overrides: [], sizes });
+    lib.stop();
+    const again = start();
+    await again.ready;
+    expect(s()).toMatchObject({ overrides: [], sizes, problems: [] });
+  });
+
   it('promotes project items: new ones added, different ones replaced, identical ones left alone', async () => {
     const lib = start();
     await lib.ready;
@@ -63,6 +85,7 @@ describe('user library store', () => {
       parts: [testPart(), testPart({ id: 'acme.pad' })],
       specs: [testSpec({ density: 7850 })],
       overrides: [testOverride(), testOverride({ id: '0190a1b2-0000-7000-8000-0000000000cc' })],
+      sizes: [],
     });
     // acme.lug identical → unchanged; acme.pad and the override (second one same row → skipped) new; spec replaced.
     expect(report).toEqual({ added: 2, replaced: 1, unchanged: 1 });

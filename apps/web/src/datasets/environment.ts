@@ -94,7 +94,7 @@ const composed = new WeakMap<
 
 /**
  * The base environment with the user library as its `library` layer (ADR-0049): `parts.library`,
- * `materials.library` (with the families and built-in specs of the `materials` dataset, ADR-0026) and
+ * own support sizes as `sizeTables`, `materials.library` (with the families and built-in specs of the `materials` dataset, ADR-0026) and
  * `datasetOverrides.library`, and the installed standard packs as `env.packs` (ADR-0053; a project uses only
  * those its `scoped.packs` references). An empty library and no packs leave the base as it is. The same inputs
  * give the same object, so the evaluation store can tell when the environment really changed.
@@ -105,7 +105,11 @@ export function withLibrary(
   packs: readonly Pack[] = NO_PACKS,
 ): LoadedEnvironment {
   const empty =
-    lib.parts.length === 0 && lib.specs.length === 0 && lib.overrides.length === 0 && packs.length === 0;
+    lib.parts.length === 0 &&
+    lib.specs.length === 0 &&
+    lib.overrides.length === 0 &&
+    lib.sizes.length === 0 &&
+    packs.length === 0;
   if (empty) return base;
   const hit = composed.get(base);
   if (
@@ -113,6 +117,7 @@ export function withLibrary(
     hit.lib.parts === lib.parts &&
     hit.lib.specs === lib.specs &&
     hit.lib.overrides === lib.overrides &&
+    hit.lib.sizes === lib.sizes &&
     hit.packs === packs
   )
     return hit.out;
@@ -121,12 +126,15 @@ export function withLibrary(
   const diagnostics = [...base.diagnostics];
   if (lib.parts.length) env.parts = { ...base.env.parts, library: lib.parts };
   if (lib.overrides.length) env.datasetOverrides = { ...base.env.datasetOverrides, library: lib.overrides };
+  if (lib.sizes.length) env.sizeTables = lib.sizes;
   if (lib.specs.length) {
-    const catalog = base.env.materials ?? (base.env.datasets ? fromDataset(base.env.datasets, diagnostics) : undefined);
+    const catalog =
+      base.env.materials ?? (base.env.datasets ? fromDataset(base.env.datasets, diagnostics) : undefined);
     env.materials = { families: [], ...catalog, library: lib.specs };
   }
   const out = { env, diagnostics };
-  composed.set(base, { lib: { parts: lib.parts, specs: lib.specs, overrides: lib.overrides }, packs, out });
+  const { parts, specs, overrides, sizes } = lib;
+  composed.set(base, { lib: { parts, specs, overrides, sizes }, packs, out });
   return out;
 }
 

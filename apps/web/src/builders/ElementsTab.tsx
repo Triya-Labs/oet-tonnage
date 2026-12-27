@@ -58,8 +58,8 @@ export function ElementsTab({
   const orientation = body.kind === 'vessel' || body.kind === 'exchanger' ? body.orientation : 'vertical';
 
   const plateSpecs = useMemo(() => {
-    return specChoices(env, doc.scoped.specs).filter((s) => s.form === 'plate');
-  }, [env, doc.scoped.specs]);
+    return specChoices(env, doc.scoped).filter((s) => s.form === 'plate');
+  }, [env, doc.scoped]);
   const skirtSpecId = supportSpecOf(equipment, plateSpecs, doc.settings.formDefaults);
   const formDefaultId = equipment.formDefaultsOverride?.plate ?? doc.settings.formDefaults.plate;
   const formDefaultName = plateSpecs.find((s) => s.id === formDefaultId)?.name ?? formDefaultId;

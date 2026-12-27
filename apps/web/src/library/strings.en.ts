@@ -24,6 +24,7 @@ export const libraryStrings = {
   'library.kind.override': 'Dataset override',
   'library.kind.parts': 'Parts',
   'library.kind.specs': 'Materials',
+  'library.kind.sizes': 'Support sizes',
   'library.kind.overrides': 'Dataset overrides',
   'library.col.select': 'Select',
   'library.col.selectHint': 'Tick rows, then promote them or remove them from your library.',

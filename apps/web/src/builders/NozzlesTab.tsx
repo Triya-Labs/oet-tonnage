@@ -41,8 +41,8 @@ export function NozzlesTab({
   const tank = body.kind === 'tank' ? body : undefined;
 
   const specs = useMemo(() => {
-    return specChoices(env, doc.scoped.specs);
-  }, [env, doc.scoped.specs]);
+    return specChoices(env, doc.scoped);
+  }, [env, doc.scoped]);
   const projectionTable = equipment.settingsOverride?.projectionTable ?? doc.settings.projectionTable;
   const lines = useMemo(() => nozzleLines(result?.lines ?? []), [result]);
   const kernel = useMemo(() => nozzleDiagnostics(result?.diagnostics ?? [], rows), [result, rows]);

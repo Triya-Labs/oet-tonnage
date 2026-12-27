@@ -1544,3 +1544,21 @@ Decision (KERNEL §15.8, §14.1):
 Rejected: a hidden pack made by the app (a pack is referred to by each project, so "all my projects" would need an edit in every one); storing a full copy of the table for one changed cell (later corrections to the built-in table would never arrive); switching the load check off for a table with one changed cell (every other vessel size would silently get lighter supports).
 
 Consequences: no weight of an existing document changes.
+
+## ADR-0124 — The data book: one place for every table, two places a change can count (M9 step 3) (2026-12-28, accepted)
+
+Context: built-in values were spread over the Library, packs, the part editor's lookup tables and dataset overrides typed as rows of `dataset, key, column, value`. Colleagues could not find a flange weight, let alone change one, and read scopes and promoting as programming (ADR-0115, PRD Q32).
+
+Decision:
+
+- **One screen lists every table** as an engineer knows it: a flange weight is a size against a class, not a row keyed `6|150|WN`. `src/databook/catalog.ts` says how each dataset and support table is laid out; everything else (typing, putting back, adding, sharing) is one set of rules over two layers.
+- **Two choices, not scopes**: This project, or All my projects. The project sees both; "All my projects" shows only what is set for all. Underneath these are the existing project and library layers, so packages, snapshots and the evaluation are unchanged.
+- **A layer keeps only differences from what is under it.** Typing the value that is already there stores nothing, so a later correction of a built-in table still arrives. Putting back a value that was changed for all projects stores the built-in one for this project. Numbers are shown with six figures and compared with a tolerance of 5e-6, so a value typed as shown is no change.
+- **A company support table is a table, not a file.** It starts as a copy of the general sizes or blank with the same diameter steps, and its steps can then be changed. Blank cells use the general size and keep following the load, so a standard that gives only part of the sizes is usable. `SizeTable.upTo` holds the largest vessel it is meant for; above it there is a warning. Both are additions to schema v5, which has not been released.
+- **Rows and materials the user adds count like built-in ones**, in the calculation and in every pick list (`library/available.ts`, `tablesInUse`, `specChoices`).
+- **Own support sizes for all projects are a new kind of library item** (`sizes`) and go in the library file.
+- **Undo** for this project is the project's own undo; for all projects the screen keeps its last 50 steps.
+
+Rejected: showing both layers as separate columns (three numbers per cell); a save button (nothing else in the app has one); hiding the tables that few people change (then "every number" is not true).
+
+Not in the data book: published tube counts (test data only), ratings behind the load check and the published support tables the general sizes are made from (changing one would not change the sizes shown), head blank sizes, and attachment sizes, which come with the attachments of step 5. The Library dialog stays until step 7.

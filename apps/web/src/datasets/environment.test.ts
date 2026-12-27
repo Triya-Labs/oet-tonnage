@@ -62,11 +62,12 @@ describe('vendored datasets in the app', () => {
 describe('the user library layered on the base environment (ADR-0049)', () => {
   it('returns the base for an empty library and one stable object per library state', async () => {
     const base = await loadBaseEnvironment();
-    expect(withLibrary(base, { parts: [], specs: [], overrides: [] })).toBe(base);
+    expect(withLibrary(base, { parts: [], specs: [], overrides: [], sizes: [] })).toBe(base);
     const lib = {
       parts: [testPart({ scope: 'library' })],
       specs: [testSpec({ scope: 'library' })],
       overrides: [],
+      sizes: [],
     };
     const out = withLibrary(base, lib);
     expect(withLibrary(base, { ...lib })).toBe(out);
@@ -82,7 +83,7 @@ describe('the user library layered on the base environment (ADR-0049)', () => {
 
   it('adds installed packs as env.packs (ADR-0053), stable for the same arrays', async () => {
     const base = await loadBaseEnvironment();
-    const empty = { parts: [], specs: [], overrides: [] };
+    const empty = { parts: [], specs: [], overrides: [], sizes: [] };
     const packs = [testPack()];
     const out = withLibrary(base, empty, packs);
     expect(out).not.toBe(base);

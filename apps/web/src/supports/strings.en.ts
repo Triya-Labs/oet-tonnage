@@ -4,6 +4,7 @@ export const supportSheetStrings = {
   'supportSheet.row': 'Support {n} of {total}. Click a row above to see its sizes.',
   'supportSheet.legend':
     'Black sizes come from the tables and follow the vessel. Type over any of them: it turns to colour and stays as typed until you press Undo.',
+  'supportSheet.table': 'See or change the whole size table',
   'supportSheet.undo': 'Undo',
   'supportSheet.undoOne': 'Undo {name}, back to {value}',
   'supportSheet.undoAll': 'Undo all typed sizes',

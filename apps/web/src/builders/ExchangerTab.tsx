@@ -133,7 +133,7 @@ export function ExchangerTab({
   const editBody = (recipe: (b: ExchangerBody) => ExchangerBody, key?: string) =>
     edit(id, (eq) => (eq.body.kind === 'exchanger' ? { ...eq, body: recipe(eq.body) } : eq), key);
 
-  const specs = useMemo(() => specChoices(env, doc.scoped.specs), [env, doc.scoped.specs]);
+  const specs = useMemo(() => specChoices(env, doc.scoped), [env, doc.scoped]);
   const plateSpecs = useMemo(() => specs.filter((s) => s.form === 'plate' || s.form === 'forging'), [specs]);
   const tubeSpecs = useMemo(() => specs.filter((s) => s.form === 'tube'), [specs]);
   const nameOf = (specId: string | undefined) => specs.find((s) => s.id === specId)?.name ?? specId;

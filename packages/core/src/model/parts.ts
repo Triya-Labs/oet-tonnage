@@ -76,6 +76,8 @@ export const SizeTableSchema = z.object({
   /** Name of the table it changes or replaces, e.g. `saddle_sizes`. */
   table: IdentifierSchema,
   whole: z.boolean(),
+  /** Largest key a whole table is meant for; above it the last row is used with a warning. Absent: no limit. */
+  upTo: PositiveSchema.optional(),
   rows: LookupTableSchema.shape.rows,
   note: z.string().optional(),
 });

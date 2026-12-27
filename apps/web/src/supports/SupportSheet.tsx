@@ -52,6 +52,8 @@ export interface SupportSheetProps {
   /** Place of this support in the table, when there is more than one. */
   place?: { n: number; total: number } | undefined;
   onChange: (next: PartInstance, key: string) => void;
+  /** Opens the size table of this support in the data book. */
+  onOpenTable?: ((tableId: string) => void) | undefined;
   /** Older skirt parts: replace the row by a Skirt base. */
   onReplace?: (() => void) | undefined;
 }
@@ -400,7 +402,19 @@ export function SupportSheet(props: SupportSheetProps) {
                 : tf('supportSheet.weightOne', kgText)}
             </p>
           )}
-          <p className={styles.legend}>{t('supportSheet.legend')}</p>
+          <p className={styles.legend}>
+            {t('supportSheet.legend')}{' '}
+            {sheet?.table && props.onOpenTable && (
+              <button
+                type="button"
+                className={styles.undo}
+                data-testid="support-table"
+                onClick={() => props.onOpenTable!(sheet.table!)}
+              >
+                {t('supportSheet.table')}
+              </button>
+            )}
+          </p>
         </div>
       </div>
       {check && (

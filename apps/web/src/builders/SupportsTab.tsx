@@ -23,7 +23,7 @@ import {
   supportLines,
   withCurrentVersion,
 } from './supports';
-import { partChoices, specChoices } from '../library/available';
+import { partChoices, specChoices, tablesInUse } from '../library/available';
 import { effectivePlate, supportSpecOf } from './mainMaterial';
 import { hasSpherePanel } from './sphere';
 import { SphereSupportsPanel } from './SphereSupportsPanel';
@@ -46,6 +46,7 @@ export function SupportsTab({
   const env = useEvaluationStore((s) => s.env);
   const hovered = useUiStore((s) => s.hoveredRowId);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
+  const openDataBook = useUiStore((s) => s.openDataBook);
   const body = equipment.body;
   const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : NO_ELEMENTS;
   const orientation = body.kind === 'vessel' || body.kind === 'exchanger' ? body.orientation : undefined;
@@ -58,8 +59,8 @@ export function SupportsTab({
   const lines = useMemo(() => supportLines(result?.lines ?? []), [result]);
   const kernel = useMemo(() => supportDiagnostics(result?.diagnostics ?? [], rows), [result, rows]);
   const plateSpecs = useMemo(
-    () => specChoices(env, doc.scoped.specs).filter((s) => s.form === 'plate'),
-    [env, doc.scoped.specs],
+    () => specChoices(env, doc.scoped).filter((s) => s.form === 'plate'),
+    [env, doc.scoped],
   );
   const plateId = effectivePlate(equipment, doc.settings.formDefaults);
   const formDefaultName = plateSpecs.find((s) => s.id === plateId)?.name ?? plateId;
@@ -161,9 +162,10 @@ export function SupportsTab({
       lines={lines.get(item.id) ?? []}
       units={doc.unitSystem}
       rounding={doc.settings.rounding}
-      datasets={env?.datasets}
+      datasets={tablesInUse(env, doc.scoped.datasetOverrides)}
       place={rows.length > 1 ? { n: at + 1, total: rows.length } : undefined}
       onChange={(next, key) => replace({ ...item, part: next }, `size:${key}`)}
+      onOpenTable={openDataBook}
       onReplace={skirtBase && (() => replace(asSkirtBase(item, skirtBase), 'part'))}
     />
   );

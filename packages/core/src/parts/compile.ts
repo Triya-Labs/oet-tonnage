@@ -83,6 +83,10 @@ export type SizeLayer = 'library' | 'project';
 /** Which values of a table are the engineer's own: all of them (`whole`), or the named ones per row key. */
 export interface OwnSizes {
   whole?: SizeLayer;
+  /** The table a whole one took the place of: it fills the sizes left blank there. */
+  general?: LookupTable;
+  /** Largest key the whole table is meant for. */
+  upTo?: number;
   cells: ReadonlyMap<number, ReadonlyMap<string, SizeLayer>>;
 }
 
@@ -223,11 +227,17 @@ function withOwnSizes(
   sizes: SizeTable,
   layer: SizeLayer,
 ): [LookupTable, OwnSizes] {
-  if (sizes.whole)
+  if (sizes.whole) {
     return [
       { ...table, rows: sizes.rows },
-      { whole: layer, cells: new Map() },
+      {
+        whole: layer,
+        general: before?.general ?? table,
+        ...(sizes.upTo === undefined ? {} : { upTo: sizes.upTo }),
+        cells: new Map(),
+      },
     ];
+  }
   const rows = new Map(table.rows.map((r) => [r.key, r]));
   const cells = new Map(before?.cells ?? []);
   for (const row of sizes.rows) {
@@ -245,7 +255,7 @@ function withOwnSizes(
   }
   return [
     { ...table, rows: [...rows.values()].sort((a, b) => a.key - b.key) },
-    { ...(before?.whole ? { whole: before.whole } : {}), cells },
+    { ...before, cells },
   ];
 }
 
@@ -318,6 +328,9 @@ function activeTables(part: Part, options: CompileOptions | undefined, issues: P
         }
       }
     });
+    for (const row of ownSizes?.general?.rows ?? [])
+      for (const name of Object.keys(row.values))
+        if (inputs.has(name) && !drives.includes(name)) drives.push(name);
     const drivesSections: string[] = [];
     table.rows.forEach((row, r) => {
       for (const name of Object.keys(row.sections ?? {})) {

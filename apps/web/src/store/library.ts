@@ -4,19 +4,22 @@
 // the project's own scoped copies. Records live in the `meta` store under `library:<kind>:<identity>` (./db.ts);
 // every read is validated, so an unreadable record is listed as a problem instead of breaking the app.
 // Other tabs are told about writes on a BroadcastChannel and re-read the library.
-import type { DatasetOverride, MaterialSpec, Part } from '@oet/tonnage-core';
+import type { DatasetOverride, MaterialSpec, Part, SizeTable } from '@oet/tonnage-core';
 import { create } from 'zustand';
 import {
   EMPTY_LIBRARY,
   checkOverride,
   checkPart,
+  checkSizes,
   checkSpec,
   overrideIdentity,
   partIdentity,
   partVersions as versionsOf,
   sameOverride,
   samePart,
+  sameSizes,
   sameSpec,
+  sizesIdentity,
   sortLibrary,
   specIdentity,
   type LibraryContents,
@@ -85,6 +88,11 @@ export interface Library {
   saveOverride: (override: DatasetOverride) => Promise<void>;
   deleteOverride: (dataset: string, key: string) => Promise<void>;
   /**
+   * Replaces the dataset overrides and own support sizes together (the data book's "all my projects", ADR-0124): only
+   * what differs is written.
+   */
+  replaceBook: (book: Pick<LibraryContents, 'overrides' | 'sizes'>) => Promise<void>;
+  /**
    * Promote (project → library) or import: each item is written with library scope; an identity already
    * holding the same content is left alone, a different one is replaced.
    */
@@ -125,6 +133,7 @@ export function readRecords(records: readonly LibraryRecord[]): {
   const parts: Part[] = [];
   const specs: MaterialSpec[] = [];
   const overrides: DatasetOverride[] = [];
+  const sizes: SizeTable[] = [];
   const problems: string[] = [];
   for (const r of records) {
     if (typeof r !== 'object' || r === null || typeof r.schemaVersion !== 'number') {
@@ -142,14 +151,17 @@ export function readRecords(records: readonly LibraryRecord[]): {
           ? checkSpec(r.item)
           : r.kind === 'override'
             ? checkOverride(r.item)
-            : undefined;
+            : r.kind === 'sizes'
+              ? checkSizes(r.item)
+              : undefined;
     if (!check) problems.push(`${r.key}: unknown kind`);
     else if (!check.ok) problems.push(`${r.key}: ${check.message}`);
     else if (r.kind === 'part') parts.push(check.item as Part);
     else if (r.kind === 'spec') specs.push(check.item as MaterialSpec);
+    else if (r.kind === 'sizes') sizes.push(check.item as SizeTable);
     else overrides.push(check.item as DatasetOverride);
   }
-  return { contents: sortLibrary({ parts, specs, overrides }), problems };
+  return { contents: sortLibrary({ parts, specs, overrides, sizes }), problems };
 }
 
 export function startLibrary({
@@ -248,6 +260,7 @@ export function startLibrary({
       scope: 'library' as const,
     }));
     consider('override', items.overrides, s.overrides, overrideIdentity, sameOverride, (o) => o);
+    consider('sizes', items.sizes, s.sizes, sizesIdentity, sameSizes, (x) => x);
     await write(put);
     return report;
   };
@@ -261,6 +274,34 @@ export function startLibrary({
     deleteSpec: (id) => write([], [libraryKey('spec', id)]),
     saveOverride: (o) => write([record('override', overrideIdentity(o), o)]),
     deleteOverride: (dataset, key) => write([], [libraryKey('override', overrideIdentity({ dataset, key }))]),
+    replaceBook: (book) =>
+      enqueue(async () => {
+        if (!db) throw new Error('The library is not available in this browser.');
+        const s = get();
+        const put: LibraryRecord[] = [];
+        const drop: string[] = [];
+        const diff = <T>(
+          kind: LibraryItemKind,
+          next: readonly T[],
+          now: readonly T[],
+          identity: (x: T) => string,
+          same: (a: T, b: T) => boolean,
+        ) => {
+          const have = new Map(now.map((x) => [identity(x), x]));
+          for (const x of next) {
+            const old = have.get(identity(x));
+            if (!old || !same(old, x)) put.push(record(kind, identity(x), x));
+            have.delete(identity(x));
+          }
+          for (const k of have.keys()) drop.push(libraryKey(kind, k));
+        };
+        diff('override', book.overrides, s.overrides, overrideIdentity, sameOverride);
+        diff('sizes', book.sizes, s.sizes, sizesIdentity, sameSizes);
+        if (put.length === 0 && drop.length === 0) return;
+        await writeLibraryRecords(db, put, drop);
+        await load();
+        channel?.postMessage({ type: 'changed' });
+      }),
     merge,
     remove: (items) =>
       write(

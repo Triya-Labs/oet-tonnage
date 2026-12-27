@@ -116,7 +116,8 @@ const splitAliases = (v: unknown): string[] =>
  * Applies the `materials` rows changed in the data book (name, density kg/m³, aliases) to a catalogue (KERNEL §14.1,
  * ADR-0123). A changed family keeps its place and names the layer in its provenance. A changed built-in spec becomes a
  * spec of that layer, below a spec of the same id the user added there. A density that is not a positive number is
- * ignored. Layers apply pack ← library ← project; nothing is mutated.
+ * ignored. A row with a new id adds a family (`kind` `family`) or a spec (`kind` `spec`, `familyId`, `form`) in that
+ * layer; one that does not say enough is skipped. Layers apply pack ← library ← project; nothing is mutated.
  */
 export function withMaterialOverrides(
   catalog: MaterialCatalog,
@@ -131,6 +132,7 @@ export function withMaterialOverrides(
   if (changes.length === 0) return catalog;
   const families = new Map(catalog.families.map((f) => [f.id, f]));
   const specs = new Map((catalog.builtin ?? []).map((s) => [s.id, s]));
+  const word = (v: unknown) => (typeof v === 'string' && v.trim() ? v.trim() : undefined);
   const added: Record<'library' | 'project', Map<string, MaterialSpec>> = {
     library: new Map(),
     project: new Map(),
@@ -163,6 +165,25 @@ export function withMaterialOverrides(
       const next: MaterialSpec = { ...spec, ...patch };
       specs.set(id, next);
       if (layer !== 'pack') added[layer].set(id, { ...next, scope: layer });
+    } else if (layer !== 'pack' && patch.name) {
+      const familyId = word(o.values['familyId']);
+      const form = word(o.values['form']);
+      const row = {
+        id,
+        name: patch.name,
+        aliases: patch.aliases ?? [],
+        ...(patch.density ? { density: patch.density } : {}),
+      };
+      if (o.values['kind'] === 'family')
+        families.set(id, {
+          ...row,
+          provenance: { layer, rowId: `family:${id}`, source: catalog.source ?? MATERIALS_DATASET },
+        });
+      else if (familyId && form && FORMS.has(form)) {
+        const next: MaterialSpec = { ...row, familyId, form: form as MaterialForm, scope: layer };
+        specs.set(id, next);
+        added[layer].set(id, next);
+      }
     }
   }
   // The first of two specs with one id in a layer wins, so the user's own spec goes before a changed built-in one.

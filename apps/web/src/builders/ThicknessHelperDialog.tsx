@@ -97,10 +97,10 @@ function Body({
   const materialName = useMemo(() => {
     const id =
       element.materialSpecId ?? equipment.formDefaultsOverride?.plate ?? doc.settings.formDefaults.plate;
-    return specChoices(env, doc.scoped.specs).find((s) => s.id === id)?.name;
+    return specChoices(env, doc.scoped).find((s) => s.id === id)?.name;
   }, [
     env,
-    doc.scoped.specs,
+    doc.scoped,
     doc.settings.formDefaults.plate,
     element.materialSpecId,
     equipment.formDefaultsOverride?.plate,

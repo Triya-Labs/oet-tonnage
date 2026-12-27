@@ -50,7 +50,7 @@ export function PasteDialog<R>(props: Props<R>) {
   const [mode, setMode] = useState<PasteMode>(overwriteFrom === undefined ? 'append' : 'overwrite');
   const dialogRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
-  const editable = columns.filter(isEditable);
+  const editable = columns.filter((c) => isEditable(c));
   const width = grid[0]?.length ?? 0;
   const lines = dataLines(grid, mapping.hasHeader);
 

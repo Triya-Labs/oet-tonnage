@@ -44,6 +44,7 @@ const KIND_KEY: Record<LibraryItemKind, StringKey> = {
   part: 'library.kind.part',
   spec: 'library.kind.spec',
   override: 'library.kind.override',
+  sizes: 'library.kind.sizes',
 };
 const SCOPE_KEY: Record<ScopeName, StringKey> = {
   builtin: 'library.scope.builtin',
@@ -108,7 +109,12 @@ export function LibraryDialog() {
   const project: LibraryContents | null = useMemo(
     () =>
       doc
-        ? { parts: doc.scoped.parts, specs: doc.scoped.specs, overrides: doc.scoped.datasetOverrides }
+        ? {
+            parts: doc.scoped.parts,
+            specs: doc.scoped.specs,
+            overrides: doc.scoped.datasetOverrides,
+            sizes: [],
+          }
         : null,
     [doc],
   );
@@ -123,10 +129,10 @@ export function LibraryDialog() {
     () =>
       scopeRows({
         builtin,
-        library: { parts: lib.parts, specs: lib.specs, overrides: lib.overrides },
+        library: { parts: lib.parts, specs: lib.specs, overrides: lib.overrides, sizes: lib.sizes },
         project,
       }),
-    [builtin, lib.parts, lib.specs, lib.overrides, project],
+    [builtin, lib.parts, lib.specs, lib.overrides, lib.sizes, project],
   );
   const shown = useMemo(() => filterRows(all, filter), [all, filter]);
   const rows = useMemo<Row[]>(

@@ -503,7 +503,9 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     if (!choice) return undefined;
     // Sizes from the engineer's own table are kept (KERNEL §15.8); a company table leaves nothing for the load to change.
     const isDriven = (name: string) =>
-      compiled.tables.some((t) => (t.pack || t.own?.whole) && t.drives.includes(name));
+      compiled.tables.some((t) =>
+        t.own?.whole ? t.table.rows.some((r) => name in r.values) : t.pack && t.drives.includes(name),
+      );
     const whole = compiled.tables.some((t) => t.pack || t.own?.whole);
     const values = Object.fromEntries(Object.entries(choice.values).filter(([k]) => !isDriven(k)));
     if (whole && Object.keys(values).length === 0) {
