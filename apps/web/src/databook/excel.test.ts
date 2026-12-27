@@ -52,7 +52,7 @@ describe('out and in again', () => {
 
   it.each(['metric', 'imperial'] as const)('changes nothing, for all tables (%s)', (units) => {
     const sheets = out(fresh, 'all', units);
-    expect(sheets).toHaveLength(chapters.flatMap((c) => c.tables).length);
+    expect(sheets).toHaveLength(chapters.flatMap((c) => c.tables).filter((x) => !x.prices).length);
     const r = back(sheets, fresh, units);
     expect(r.lines.slice(0, 5)).toEqual([]);
     expect(r).toMatchObject({ changed: 0, added: 0, problems: 0, company: [], unknown: [] });
@@ -63,6 +63,23 @@ describe('out and in again', () => {
   it('a metric sheet read in an imperial project keeps its units', () => {
     const r = back(out(fresh, { tableId: 'section.is:ISMC' }), fresh, 'imperial');
     expect(r).toMatchObject({ found: 1, changed: 0, problems: 0 });
+  });
+
+  it('cost rates go out only when their own table is saved, and come back with their currency', () => {
+    const material = tableOf('rates.material');
+    const cells = { familyId: 'cs', form: 'plate', specId: null, ratePerKg: 95, currency: 'INR' };
+    const priced = material.add!(fresh, 'project', cells, newId);
+    if (!priced.ok) throw new Error(priced.message);
+    for (const choice of ['all', 'mine'] as const)
+      expect(JSON.stringify(out(priced.data, choice))).not.toContain('INR');
+    const sheets = out(priced.data, { tableId: 'rates.material' });
+    expect(back(sheets, priced.data)).toMatchObject({ found: 1, changed: 0, added: 0, problems: 0 });
+    const r = back(sheets);
+    expect(r).toMatchObject({ added: 1, problems: 0 });
+    expect(r.next.project!.rules!.rateCard).toMatchObject({
+      currency: 'INR',
+      material: [{ familyId: 'cs', form: 'plate', ratePerKg: 95 }],
+    });
   });
 
   it('only my changes: the changed rows, enough to give a colleague the same values', () => {

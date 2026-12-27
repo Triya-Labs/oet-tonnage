@@ -12,6 +12,7 @@ import {
   checkPart,
   checkSizes,
   checkSpec,
+  checkStarting,
   overrideIdentity,
   partIdentity,
   partVersions as versionsOf,
@@ -19,11 +20,14 @@ import {
   samePart,
   sameSizes,
   sameSpec,
+  sameStarting,
   sizesIdentity,
   sortLibrary,
   specIdentity,
+  startingIdentity,
   type LibraryContents,
   type LibraryItemKind,
+  type StartingValues,
 } from '../library/model';
 import {
   LIBRARY_RECORD_SCHEMA_VERSION,
@@ -88,10 +92,10 @@ export interface Library {
   saveOverride: (override: DatasetOverride) => Promise<void>;
   deleteOverride: (dataset: string, key: string) => Promise<void>;
   /**
-   * Replaces the dataset overrides and own support sizes together (the data book's "all my projects", ADR-0124): only
+   * Replaces the dataset overrides, own support sizes and starting values together (the data book's "all my projects", ADR-0124): only
    * what differs is written.
    */
-  replaceBook: (book: Pick<LibraryContents, 'overrides' | 'sizes'>) => Promise<void>;
+  replaceBook: (book: Pick<LibraryContents, 'overrides' | 'sizes' | 'starting'>) => Promise<void>;
   /**
    * Promote (project → library) or import: each item is written with library scope; an identity already
    * holding the same content is left alone, a different one is replaced.
@@ -134,6 +138,7 @@ export function readRecords(records: readonly LibraryRecord[]): {
   const specs: MaterialSpec[] = [];
   const overrides: DatasetOverride[] = [];
   const sizes: SizeTable[] = [];
+  const starting: StartingValues[] = [];
   const problems: string[] = [];
   for (const r of records) {
     if (typeof r !== 'object' || r === null || typeof r.schemaVersion !== 'number') {
@@ -153,15 +158,18 @@ export function readRecords(records: readonly LibraryRecord[]): {
             ? checkOverride(r.item)
             : r.kind === 'sizes'
               ? checkSizes(r.item)
-              : undefined;
+              : r.kind === 'starting'
+                ? checkStarting(r.item)
+                : undefined;
     if (!check) problems.push(`${r.key}: unknown kind`);
     else if (!check.ok) problems.push(`${r.key}: ${check.message}`);
     else if (r.kind === 'part') parts.push(check.item as Part);
     else if (r.kind === 'spec') specs.push(check.item as MaterialSpec);
     else if (r.kind === 'sizes') sizes.push(check.item as SizeTable);
+    else if (r.kind === 'starting') starting.push(check.item as StartingValues);
     else overrides.push(check.item as DatasetOverride);
   }
-  return { contents: sortLibrary({ parts, specs, overrides, sizes }), problems };
+  return { contents: sortLibrary({ parts, specs, overrides, sizes, starting }), problems };
 }
 
 export function startLibrary({
@@ -261,6 +269,7 @@ export function startLibrary({
     }));
     consider('override', items.overrides, s.overrides, overrideIdentity, sameOverride, (o) => o);
     consider('sizes', items.sizes, s.sizes, sizesIdentity, sameSizes, (x) => x);
+    consider('starting', items.starting ?? [], s.starting ?? [], startingIdentity, sameStarting, (x) => x);
     await write(put);
     return report;
   };
@@ -297,6 +306,7 @@ export function startLibrary({
         };
         diff('override', book.overrides, s.overrides, overrideIdentity, sameOverride);
         diff('sizes', book.sizes, s.sizes, sizesIdentity, sameSizes);
+        diff('starting', book.starting ?? [], s.starting ?? [], startingIdentity, sameStarting);
         if (put.length === 0 && drop.length === 0) return;
         await writeLibraryRecords(db, put, drop);
         await load();

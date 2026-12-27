@@ -123,7 +123,8 @@ export const nozzleTabStrings = {
   'settings.hint.forms':
     'The spec used when an element or part has no material of its own, per product form. Changing the plate also changes flanges, pipe and bolting to match.',
   'settings.hint.allowance':
-    'Allowance as a percentage of the modelled weight, per category and maturity. Empty cells use the project matrix.',
+    'Allowance as a percentage of the modelled weight, per category and maturity. Empty cells use the project’s allowances.',
+  'settings.projectAllowance': 'Change the project’s allowances in the Data book',
   'settings.hint.rules':
     'Which of the five weights each category counts in. Ticking Override, or changing a flag, gives this equipment its own row.',
   'settings.hint.nozzles':

@@ -82,7 +82,7 @@ export function bookSheets(
   const out: Sheet[] = [];
   for (const chapter of chapters)
     for (const table of chapter.tables) {
-      if (typeof choice === 'object' && choice.tableId !== table.id) continue;
+      if (typeof choice === 'object' ? choice.tableId !== table.id : table.prices) continue;
       const all = table.rows(data, scope);
       const whole = table.company !== undefined && table.company.state(data, scope) !== 'general';
       const rows = choice === 'mine' && !whole ? all.filter((r) => changedCells(r).length > 0) : all;

@@ -10,6 +10,7 @@ import {
   type ProjectDoc,
   type ProjectSettings,
 } from '@oet/tonnage-core';
+import type { StartingValues } from '../library/model';
 
 /** Tree groups of a new project (docs/UI-DESIGN.md §2). */
 export const DEFAULT_SUB_CATEGORIES = ['Columns', 'Vessels', 'Exchangers', 'Tanks'] as const;
@@ -70,9 +71,17 @@ export interface CreateProjectOptions {
   name: string;
   /** Default 'metric'. */
   unitSystem?: ProjectDoc['unitSystem'];
+  /** Rules the user set for new projects in the data book (ADR-0127). */
+  starting?: StartingValues;
 }
 
-export function createProject({ newId, now, name, unitSystem = 'metric' }: CreateProjectOptions): ProjectDoc {
+export function createProject({
+  newId,
+  now,
+  name,
+  unitSystem = 'metric',
+  starting,
+}: CreateProjectOptions): ProjectDoc {
   return {
     schemaVersion: CURRENT_SCHEMA_VERSION,
     id: newId(),
@@ -81,7 +90,7 @@ export function createProject({ newId, now, name, unitSystem = 'metric' }: Creat
     updatedAt: now,
     unitSystem,
     subCategories: DEFAULT_SUB_CATEGORIES.map((n, order) => ({ id: newId(), name: n, order })),
-    settings: defaultSettings(),
+    settings: { ...defaultSettings(), ...(starting && cloneJson(starting)) },
     equipment: [],
     scoped: { parts: [], datasetOverrides: [], specs: [], packs: [] },
     snapshots: [],

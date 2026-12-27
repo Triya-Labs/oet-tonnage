@@ -44,4 +44,8 @@ for (const [width, height] of [
       await book.getByRole('button', { name: 'Materials', exact: true }).click();
       await type(0, 1, '7860');
       await shot('materials');
+      await book.getByRole('button', { name: 'Nozzle projection and allowances' }).click();
+      await book.getByRole('button', { name: 'Allowances', exact: true }).click();
+      await type(0, 1, '12');
+      await shot('allowances');
     });

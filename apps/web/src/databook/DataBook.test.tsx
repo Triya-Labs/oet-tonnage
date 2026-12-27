@@ -185,4 +185,25 @@ describe('the data book', () => {
     read(new File(['size,kg'], 'a.csv'));
     expect((await screen.findByRole('alert')).textContent).toContain('not an Excel workbook');
   });
+
+  it('a nozzle projection for this project, and allowances new projects start with', async () => {
+    project().newProject('First');
+    open('rules.projection');
+    // Row 0: up to 12 inch, 200 mm.
+    expect(cell(0, 1).textContent).toBe('200');
+    typeIn(0, 1, '180');
+    expect(cell(0, 1).textContent).toBe('was 200180');
+    expect(selectDoc(project())!.settings.projectionTable[0]).toEqual({ maxNps: 12, projectionMm: 180 });
+    fireEvent.click(button('Use them for new projects'));
+    await waitFor(() =>
+      expect(useLibraryStore.getState().starting).toMatchObject([
+        { projectionTable: [{ maxNps: 12, projectionMm: 180 }, { maxNps: 60 }] },
+      ]),
+    );
+    fireEvent.change(screen.getByLabelText('My changes apply to'), { target: { value: 'all' } });
+    expect(screen.getByText(/Projects you already have keep their own/)).toBeTruthy();
+    const next = project().newProject('Second');
+    expect(next.settings.projectionTable[0]).toEqual({ maxNps: 12, projectionMm: 180 });
+    expect(next.settings.rateCard).toBeUndefined();
+  });
 });

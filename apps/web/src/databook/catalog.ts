@@ -12,6 +12,7 @@ import { sectionChoices } from '../supports/legs';
 import { inputStates, sheetOf, sizeRows, type SizeUnit } from '../supports/sheet';
 import { gridTable, listTable } from './datasetTables';
 import { readPipeSize, readTubeSize, sizeNumber } from './pipeSizeText';
+import { allowanceBook, costBooks, projectionBook, type RateChoices } from './ruleTables';
 import { LIMIT, sizeTable } from './sizeTables';
 import type { BookChapter, BookColumn, BookTable, BookValue } from './table';
 
@@ -478,6 +479,15 @@ const rules = (index: DatasetIndex): BookTable[] => [
     : []),
 ];
 
+function rateChoices(index: DatasetIndex): RateChoices {
+  const rows = [...(index.datasets.get('materials')?.rows.values() ?? [])];
+  const of = (kind: string) =>
+    rows
+      .filter((r) => r.values['kind'] === kind)
+      .map((r) => ({ value: r.key, label: String(r.values['name'] ?? r.key) }));
+  return { families: of('family'), grades: of('spec') };
+}
+
 /** Every chapter, with the tables of the loaded datasets and parts. */
 export function bookChapters(env: EvaluationEnvironment): BookChapter[] {
   const index = env.datasets;
@@ -504,6 +514,12 @@ export function bookChapters(env: EvaluationEnvironment): BookChapter[] {
       tables: supports(env.parts?.builtin ?? [], index),
     },
     { id: 'rates', name: 'dataBook.chapter.rates', tables: rates(index) },
+    {
+      id: 'project',
+      name: 'dataBook.chapter.project',
+      tables: [projectionBook(), allowanceBook()],
+    },
+    { id: 'cost', name: 'dataBook.chapter.cost', tables: costBooks(rateChoices(index)) },
     {
       id: 'stress',
       name: 'dataBook.chapter.stress',

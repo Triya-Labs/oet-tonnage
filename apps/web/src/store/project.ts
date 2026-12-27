@@ -13,6 +13,7 @@ import {
 } from '@oet/tonnage-core';
 import { create } from 'zustand';
 import { createEquipment, createProject, nextTag } from './defaults';
+import { useLibraryStore } from './library';
 import { canRedo, canUndo, commit, createHistory, redo, undo, type History } from './history';
 
 /** Equipment editor tabs (PRD §22), in display order. */
@@ -172,11 +173,13 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
     },
     close: () => set({ history: null, canUndo: false, canRedo: false, selectedEquipmentId: null }),
     newProject: (name, unitSystem) => {
+      const starting = useLibraryStore.getState().starting?.[0];
       const doc = createProject({
         newId: deps.newId,
         now: new Date(deps.now()).toISOString(),
         name,
         ...(unitSystem ? { unitSystem } : {}),
+        ...(starting ? { starting } : {}),
       });
       get().open(doc);
       return doc;

@@ -18,6 +18,8 @@ export interface BookColumn {
   key?: boolean;
   /** Typed only in a row of the user's own, but not part of its name. */
   ownRowsOnly?: boolean;
+  /** A key that may stay empty (a rate for any grade). */
+  optional?: boolean;
   /** A new row is kept once it has these. */
   required?: boolean;
   options?: readonly SelectOption[];
@@ -77,6 +79,10 @@ export interface BookTable {
   remove?: (data: BookData, scope: BookScope, row: BookRow) => BookData;
   /** Drops every change of the scope's own layer. */
   reset: (data: BookData, scope: BookScope) => BookData;
+  /** Kept in each project: "all my projects" are the values a new project starts with (ADR-0127). */
+  starting?: true;
+  /** Holds prices: saved to Excel only when asked for by name. */
+  prices?: true;
   /** Support tables: general sizes or a company table. */
   company?: CompanyTable;
 }

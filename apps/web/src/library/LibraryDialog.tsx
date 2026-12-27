@@ -45,6 +45,7 @@ const KIND_KEY: Record<LibraryItemKind, StringKey> = {
   spec: 'library.kind.spec',
   override: 'library.kind.override',
   sizes: 'library.kind.sizes',
+  starting: 'library.kind.starting',
 };
 const SCOPE_KEY: Record<ScopeName, StringKey> = {
   builtin: 'library.scope.builtin',

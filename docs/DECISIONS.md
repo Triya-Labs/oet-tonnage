@@ -1591,3 +1591,20 @@ Decision:
 - **Vendored with it** (oet-datasets #34): STD and XS pipe of NPS 52 to 72, the missing ISMB, ISMC and ISA sizes, and hollow sections to IS 4923 and IS 1161 as `section.is-hollow`. Class 75 bolting stays out: only one source prints it.
 
 Rejected: rows above NPS 24 in one bolting table (Series A and B differ for the same size and class, and the table's key has no type); a separate "series" setting beside the flange type (one more column for a rare choice).
+
+## ADR-0127 — Nozzle projection, allowances and cost rates are tables of the data book (M9 step 3) (2026-12-28, accepted)
+
+Context: the project's nozzle projections and allowances could not be changed anywhere on the screen; only an item's own allowances could. Cost rates had their own editor on the Settings tab. The plan puts every number in the data book.
+
+Decision:
+
+- **Three groups of tables** (`src/databook/ruleTables.ts`): nozzle projection by size, allowances by weight group and maturity (as percentages), and cost rates for material, fabrication and extras. They work like every other table: typing, blue values, put back, Excel.
+- **"This project" writes the project's settings.** No persisted project shape changes.
+- **"All my projects" are starting values.** A project keeps its own copy of these rules, because its past weights and revisions depend on them, so a change here reaches only projects started later. The screen says so beside the table, and the button reads "Use them for new projects".
+- **Kept as one library item** (`starting`, `library:starting:project`) with only the rules that differ from the built-in ones. Older app versions list it as an unknown record and leave it alone.
+- **Prices stay in.** Cost rates are left out of "All tables" and "Only my changes", and out of a library file, because those are made to be passed on. Saving the table of rates itself writes them.
+- **One currency.** The first rate asks for it; it is a column of every row and changing it changes the whole card.
+
+Deferred: the rule for reinforcing pads, scrap, plate thicknesses and test water, which also live only in the project's settings; the item and project rate editor on the Settings tab stays until step 7.
+
+Rejected: resolving these rules through layers at calculation time (a change for all projects would alter weights already issued).

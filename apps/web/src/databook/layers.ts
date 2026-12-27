@@ -10,6 +10,7 @@ import {
   type ResolvedRow,
   type SizeTable,
 } from '@oet/tonnage-core';
+import type { StartingValues } from '../library/model';
 
 /** Where a change is kept: the open project, or all the user's projects. */
 export type BookScope = 'project' | 'all';
@@ -18,6 +19,8 @@ export type BookScope = 'project' | 'all';
 export interface BookLayer {
   overrides: readonly DatasetOverride[];
   sizes: readonly SizeTable[];
+  /** Project rules (ADR-0127): the project's own, or what a new project starts with. */
+  rules?: StartingValues;
 }
 
 export const EMPTY_LAYER: BookLayer = Object.freeze({ overrides: [], sizes: [] });
