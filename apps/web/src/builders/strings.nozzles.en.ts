@@ -76,7 +76,9 @@ export const nozzleTabStrings = {
     'A long weld neck has its neck in the catalogue weight; clear the inside projection.',
   'nozzles.error.padOff': 'This nozzle has no pad; set the pad to Rule or clear the cell.',
   'nozzles.error.duplicateMark': 'Another nozzle has this mark.',
-  'nozzles.error.nps': '"{text}" is not a pipe size. Use 6, 0.75, 3/4 or 1-1/2.',
+  'nozzles.error.nps': '"{text}" is not a pipe size. Use 6, 3/4, 1-1/2, 150 NB or DN 150.',
+  'nozzles.error.sizeMissing': 'Enter the pipe size.',
+  'nozzles.error.cls': '"{text}" is not a pressure class. Use 150, 300# or Class 600.',
   'nozzles.error.degrees': '"{text}" is not an angle in degrees.',
   'nozzles.error.degreesRange': 'Use 0 to 360 degrees.',
 
@@ -99,6 +101,8 @@ export const nozzleTabStrings = {
   'supports.col.elevation': 'Elevation',
   'supports.col.elevationDescription':
     'Position along the vessel axis from the first tangent line, for the sketch. Empty places the part by its type.',
+  'supports.col.materialDescription':
+    'Material of the whole support. Pipe and sections in it use the same family. Empty uses the equipment material.',
   'supports.col.weight': 'Weight',
   'supports.col.weightDescription':
     'Finished weight of the part from the kernel; hover for the basis and the part inputs.',
@@ -118,7 +122,7 @@ export const nozzleTabStrings = {
   'settings.intro':
     'Overrides of the project settings for this equipment only. Empty cells use the project values; press Ctrl+Delete on a row to reset it.',
   'settings.hint.forms':
-    'The spec used when an element or part has no material of its own, per product form.',
+    'The spec used when an element or part has no material of its own, per product form. Changing the plate also changes flanges, pipe and bolting to match.',
   'settings.hint.allowance':
     'Allowance as a percentage of the modelled weight, per category and maturity. Empty cells use the project matrix.',
   'settings.hint.rules':

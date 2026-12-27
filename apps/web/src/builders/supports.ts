@@ -8,6 +8,7 @@ import {
   type Diagnostic,
   type Element,
   type EvaluatedLine,
+  type MaterialSpec,
   type Part,
   type PartInput,
   type RoundingTable,
@@ -37,7 +38,13 @@ export function defaultSupportPart(
   return supports.find((p) => p.id === wanted) ?? supports[0];
 }
 
-export function newSupport(id: string, part: Part | undefined, elementId?: string): SupportItem {
+export function newSupport(
+  id: string,
+  part: Part | undefined,
+  elementId?: string,
+  /** Its material when the vessel is not carbon steel (`supportSpecOf`, ADR-0117). */
+  materialSpecId?: string | undefined,
+): SupportItem {
   return {
     id,
     part: {
@@ -45,6 +52,7 @@ export function newSupport(id: string, part: Part | undefined, elementId?: strin
       partVersion: part?.version ?? '1.0.0',
       qty: 1,
       ...(elementId !== undefined && { elementId }),
+      ...(materialSpecId !== undefined && { materialSpecId }),
     },
   };
 }
@@ -157,9 +165,11 @@ export function supportDiagnostics(
       ? 'inputs'
       : tail === 'elementId'
         ? 'element'
-        : tail === 'partId' || tail === 'partVersion'
-          ? 'part'
-          : 'part';
+        : tail === 'materialSpecId'
+          ? 'material'
+          : tail === 'partId' || tail === 'partVersion'
+            ? 'part'
+            : 'part';
     const byColumn = out.get(id) ?? new Map<string, string>();
     if (!byColumn.has(column)) byColumn.set(column, d.message);
     out.set(id, byColumn);
@@ -185,11 +195,23 @@ export interface SupportColumnsOptions {
   /** Every part that can be found (built-in, library, project), newest version of each id wins. */
   parts: readonly Part[];
   elements: readonly Element[];
+  /** Plate specs offered as the material of a support. */
+  plateSpecs: readonly MaterialSpec[];
+  /** Name of the equipment's plate, shown in an empty material cell. */
+  formDefaultName: string | undefined;
   lines: ReadonlyMap<string, readonly EvaluatedLine[]>;
   kernel: ReadonlyMap<string, ReadonlyMap<string, string>>;
 }
 
-export const SUPPORT_COLUMN_ORDER = ['part', 'qty', 'inputs', 'element', 'elevation', 'weight'] as const;
+export const SUPPORT_COLUMN_ORDER = [
+  'part',
+  'qty',
+  'inputs',
+  'element',
+  'elevation',
+  'weight',
+  'material',
+] as const;
 
 /** The part an item points to: its pinned version, else the newest known version of that id. */
 export function partOf(item: SupportItem, parts: readonly Part[]): Part | undefined {
@@ -210,6 +232,12 @@ export function supportColumns(o: SupportColumnsOptions): Column<SupportItem>[] 
     value: e.id,
     label: `${i + 1} · ${t(`element.${e.type}`)}`,
     aliases: [String(i + 1), t(`element.${e.type}`)],
+  }));
+
+  const specOptions: SelectOption[] = o.plateSpecs.map((s) => ({
+    value: s.id,
+    label: s.name,
+    aliases: [...s.aliases],
   }));
 
   const elevation = quantityColumn<SupportItem>({
@@ -329,6 +357,32 @@ export function supportColumns(o: SupportColumnsOptions): Column<SupportItem>[] 
       set: (row, value: CellValue) => {
         const { elevation: _drop, ...rest } = row.part;
         return { ...row, part: typeof value === 'number' ? { ...rest, elevation: value } : rest };
+      },
+    },
+    {
+      ...selectColumn<SupportItem>({
+        id: 'material',
+        field: 'id', // placeholder; get/set replaced below
+        header: t('elements.col.material'),
+        description: t('supports.col.materialDescription'),
+        width: 176,
+        options: specOptions,
+        aliases: ['material', 'moc', 'spec'],
+        validate: (_v, row) => kernel(row, 'material'),
+      }),
+      get: (row) => row.part.materialSpecId ?? null,
+      format: (value) =>
+        typeof value === 'string'
+          ? (specOptions.find((s) => s.value === value)?.label ?? value)
+          : o.formDefaultName
+            ? tf('elements.formDefaultNamed', { name: o.formDefaultName })
+            : t('elements.formDefault'),
+      set: (row, value) => {
+        const { materialSpecId: _drop, ...rest } = row.part;
+        return {
+          ...row,
+          part: typeof value === 'string' && value !== '' ? { ...rest, materialSpecId: value } : rest,
+        };
       },
     },
     computedColumn<SupportItem>({

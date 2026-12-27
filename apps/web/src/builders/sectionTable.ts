@@ -118,24 +118,6 @@ export function refuseEmpty<R>(column: Column<R>): Column<R> {
   };
 }
 
-/**
- * Nominal pipe size from text: `6`, `6"`, `NPS 6`, `1.5`, `3/4`, `1-1/2`, `1 1/2`. Returns the number of
- * inches (the model stores NPS as a number), or `undefined` when the text is not a size.
- */
-export function parseNps(text: string): number | undefined {
-  const s = text
-    .trim()
-    .replace(/^nps\s*/i, '')
-    .replace(/["”″]|\s*in(ch(es)?)?\.?$/gi, '')
-    .trim();
-  const mixed = /^(\d+)[\s-]+(\d+)\/(\d+)$/.exec(s);
-  if (mixed) return Number(mixed[1]) + Number(mixed[2]) / Number(mixed[3]);
-  const frac = /^(\d+)\/(\d+)$/.exec(s);
-  if (frac) return Number(frac[1]) / Number(frac[2]);
-  if (/^(\d+\.?\d*|\.\d+)$/.test(s)) return Number(s);
-  return undefined;
-}
-
 /** NPS for display: `6`, `3/4`, `1-1/2` (nearest 1/16 for fractions). */
 export function formatNps(nps: number): string {
   const whole = Math.trunc(nps);

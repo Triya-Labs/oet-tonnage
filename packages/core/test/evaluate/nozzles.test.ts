@@ -369,3 +369,61 @@ describe('nozzle builder: bolting catalogues', () => {
     expect(r.result.diagnostics.some((d) => d.code === 'dataset.value-invalid')).toBe(true);
   });
 });
+
+// A size or class left open (ADR-0118): reported on its cell, never guessed.
+describe('nozzle builder: size or class not given', () => {
+  it('no size: an error on the size cell and no weight', () => {
+    const r = run([nozzle(N1, { nps: 0 })]);
+    expect(r.result.lines.some((l) => l.sourceId === N1)).toBe(false);
+    expect(r.result.diagnostics.filter((d) => d.sourceId === N1)).toEqual([
+      {
+        severity: 'error',
+        code: 'nozzle.size-missing',
+        message: 'Nozzle N1 has no size, so it is not weighed.',
+        sourceId: N1,
+        path: 'nozzles.0.nps',
+      },
+    ]);
+  });
+
+  it('no class: an error on the class cell, the neck is weighed and the flange is not', () => {
+    const r = run([nozzle(N1, { cls: 0, pad: false, projection: 200 })]);
+    expect(
+      r.result.diagnostics.filter((d) => d.sourceId === N1).map((d) => [d.severity, d.code, d.path]),
+    ).toEqual([['error', 'nozzle.class-missing', 'nozzles.0.cls']]);
+    // neck 1.48365π − cut-out 0.19625π = 1.2874π kg (as derived above, without flange and pad)
+    close(line(r, `${N1}:nozzle`).finishedKg, 1.2874 * PI);
+  });
+
+  it('a nozzle without a flange needs no class', () => {
+    const r = run([nozzle(N1, { cls: 0, flangeType: 'none', pad: false, projection: 200 })]);
+    expect(r.result.diagnostics.filter((d) => d.sourceId === N1)).toEqual([]);
+  });
+});
+
+// The plate is 316L for this equipment only, its flanges still the project's SA-105 (KERNEL §14.6, ADR-0117).
+describe('flange material left behind', () => {
+  const codes = (r: ReturnType<typeof run>) =>
+    r.result.diagnostics
+      .filter((d) => d.code === 'material.default-differs')
+      .map((d) => [d.severity, d.path]);
+
+  it('warns once, naming the forms', () => {
+    const r = run([nozzle(N1), nozzle(uid('99'), { mark: 'N9' })], {
+      formDefaultsOverride: { plate: 'sa-240-316l' },
+    });
+    expect(codes(r)).toEqual([['warning', 'formDefaultsOverride.pipe']]);
+    const d = r.result.diagnostics.find((x) => x.code === 'material.default-differs')!;
+    expect(d.message).toContain('SA-240 316L');
+    expect(d.message).toContain('pipe (SA-106 Gr.B)');
+    expect(d.message).toContain('flanges (SA-105)');
+  });
+
+  it('is quiet when the equipment sets them, or chose the other family itself', () => {
+    const r = run([nozzle(N1)], {
+      formDefaultsOverride: { plate: 'sa-240-316l', forging: 'sa-182-f316l', pipe: 'sa-106-b' },
+    });
+    expect(codes(r)).toEqual([]);
+    expect(codes(run([nozzle(N1)]))).toEqual([]);
+  });
+});

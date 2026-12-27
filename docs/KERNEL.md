@@ -474,6 +474,20 @@ density (kg/m³) = spec.density ?? family.density
 
 `primitiveMaterialRequest(p)` asks for `p.materialSpecId` as `p.form ?? defaultFormForKind(p.kind, p.params)`: plate kinds, `cylinder`, `cone`, `sphere-zone`, `annulus` → plate; `pipe`, `torus` → pipe; `tube` → tube; `section` → section; `revolve`/`extrude` → forging when solid (no `t`), plate when thin-walled; `fixed`/`area`/`volume` → none (no density needed). `materialGeometryContext(material)` supplies `densityKgM3` and `specLabel` to `primitiveGeometry` (§1.1).
 
+### 14.5 Item materials
+
+An element, plate or lining names its own spec (`materialSpecId`); a nozzle names one per form (`materialOverride`).
+
+### 14.6 One main material (`materials/matching.ts`, ADR-0117)
+
+`matchingSpec(specs, spec, form)` is the spec of another product form that goes with `spec`: `spec` itself when that is its form; else, among its family's specs of the form, the one of the same normalised name (Monel 400), else the first sharing a grade number (`SA-387 Gr.22` → `SA-182 F22`; the standard's own number does not count; duplex UNS 31803/32205 pairs with F51, 32750 with F53), else the only one there is, else `undefined`.
+
+`mainMaterialDefaults(specs, plate, current)` → `{ defaults, missing }` over the forms forging, pipe, fitting and bolting: a form whose `current` default is of the plate's family is left out of both; otherwise it gets the matching spec or is listed as missing. Tube, casting and section are never set. The app calls it; evaluation never changes a material by itself.
+
+A part instance with `materialSpecId` gives each of its primitives without an own spec the one matching that primitive's form; a form without a match uses the form-defaults. An unknown id: `material.unknown` warning, form-defaults used.
+
+`material.default-differs` (warning, once per equipment): the equipment sets its own plate, and flanges, pipe or fittings of its nozzles or piping still resolve through the project's defaults to another family. A form the equipment sets itself is a choice and is not reported.
+
 ## 15. Parts (`parts/`, PRD §12, ADR-0017)
 
 A part (DATA-MODEL §6) is a named list of primitives whose params are numbers, labels or expressions (§10) over the part's declared inputs. `parts/` compiles a part once, resolves its inputs for one use, and expands it to numeric primitives that `geometry/` evaluates (ARCHITECTURE §3 step 4). Nothing throws; problems are `Diagnostic`s.
@@ -629,6 +643,8 @@ Elements are additive along the axis: a head's straight flange is its own cylind
 
 **Supports.** Saddles, skirts-as-parts, legs and lugs stay part instances through `supportsBuilder` (§4, §16.3: `shell.OD`/`shell.t` bindings); the built-in `builtin.saddle-set` (M2 item 7, ADR-0025) binds `shell.OD`/`shell.t`.
 
+**Size or class not given** (ADR-0118): `nps` 0 → `nozzle.size-missing` error and no line; `cls` 0 with a flange → `nozzle.class-missing` error, neck and pad weighed, flange and bolting not.
+
 ### 16.7 Internals and platforms builders (ADR-0027)
 
 Rates come from the item or a preset row; a looked-up row travels as builder provenance and is appended to the primitive's basis. Diagnostic paths are equipment-relative (`internals.<i>…`, `platforms.<i>…`).
@@ -742,6 +758,16 @@ The CG of each bucket from the same lines that give the weights (PRD §8.2, §9:
 - *No position*: custom-body lines, hairpin runs and their liquids, loose attachments, project/library parts with no elevation and no element, and anything a rule above does not cover.
 
 Accuracy: shell positions are thin-shell (mid-surface) centroids; the error against the solid centroid is O(t/D). Reference cases check `cgMm` and `cgOffsetMm` (TESTING §2).
+
+### 16.15 Joints of the element stack (`evaluate/joints.ts`, ADR-0116)
+
+Two elements next to each other in a stack meet at a joint: the end of one, the start of the next. The last leading skirt meets the first other element, or the top of it when that is a cone widening upwards (a hopper, ADR-0084). The wall at an end is [ID, OD] there (`diameter2` at the end of a cone or a tapered skirt).
+
+**Lined up** (all on diameter, mm): one wall lies within the other ± 3, or the mean diameters agree within 3; a flat head may be larger than the shell it closes; a head between two shells may sit inside the shell (ADR-0099: head OD from shell ID − 20 to shell OD + 3); a skirt lines up when its wall overlaps the body wall within 20. Girth flanges, whole spheres and elements with a size missing are not judged.
+
+**Warning.** `jointDiagnostics(elements)` gives one `element.diameter-mismatch` per joint of a vessel or exchanger that is not lined up, on the head, cone or skirt rather than the shell. Weights are not changed: each element is still weighed at its own size.
+
+**Following an edit.** `followDiameters(before, after)` compares a stack on either side of one edit, by element id. From each element whose ID or OD at an end changed, a neighbour that was lined up before and was not itself edited moves by the same amount in its own basis (given by OD → by the change of OD), and so on along the stack; a cone or tapered skirt moves only the end at the joint, so the change stops there. Returns the new stack and the list of what moved. Example: shell ID 2400 → 3000, t 12: heads 2400 → 3000, skirt OD 2424 → 3024. The UI applies it in the same undo step and shows the list (PRD Q32); `evaluate/` never changes a size.
 
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 

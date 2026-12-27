@@ -51,8 +51,8 @@ describe('ProjectDocSchema on the archived current-version fixture', () => {
   });
 
   it('pins schemaVersion to the current version', () => {
-    expect(CURRENT_SCHEMA_VERSION).toBe(2); // v2: part primitive qty may be an expression (ADR-0024)
-    for (const v of [1, 3]) {
+    expect(CURRENT_SCHEMA_VERSION).toBe(3); // v3: part instance material, nozzle size/class 0 (ADR-0117, ADR-0118)
+    for (const v of [2, 4]) {
       const doc = fixture();
       doc.schemaVersion = v;
       expect(paths(ProjectDocSchema.safeParse(doc))).toEqual(['schemaVersion']);

@@ -332,7 +332,7 @@ describe('clipboard', () => {
     s.focus(0, 'mark');
     s.paste('N1\tlots\r\n');
     fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Paste rows' }));
-    expect(screen.getByText(/1 cells were not understood/)).toBeTruthy();
+    expect(screen.getByText(/Cells not understood: 1/)).toBeTruthy();
     expect(screen.getByText('Line 1, Qty: "lots" is not a whole number')).toBeTruthy();
     expect(s.rows()[0]!.qty).toBe(1);
   });

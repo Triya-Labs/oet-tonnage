@@ -25,6 +25,7 @@ import {
   type NozzleRulesRow,
   type RuleMatrixRow,
 } from './settings';
+import { effectivePlate, withMainMaterial } from './mainMaterial';
 import styles from './SettingsTab.module.css';
 import { RateCardSection } from './RateCardSection';
 import { StressTableSection } from './StressTableSection';
@@ -121,11 +122,21 @@ export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Eq
           onChange={(next, change) =>
             edit(
               id,
-              (e) =>
-                touched(change).reduce((acc, rowId) => {
+              (e) => {
+                const out = touched(change).reduce((acc, rowId) => {
                   const row = change.type === 'delete' ? undefined : next.find((r) => r.id === rowId);
                   return setFormDefault(acc, rowId as MaterialForm, row?.specId);
-                }, e),
+                }, e);
+                // The plate is the main material: flanges, pipe and bolting go with it (ADR-0117).
+                return touched(change).includes('plate')
+                  ? withMainMaterial(
+                      out,
+                      specs,
+                      settings.formDefaults,
+                      effectivePlate(e, settings.formDefaults),
+                    )
+                  : out;
+              },
               changeKey('forms', change),
             )
           }

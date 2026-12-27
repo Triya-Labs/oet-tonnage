@@ -13,24 +13,45 @@ const v1 = (): Record<string, unknown> =>
   readJson(new URL('v1/project.json', SCHEMA_FIXTURES)) as Record<string, unknown>;
 const v2 = (): Record<string, unknown> =>
   readJson(new URL('v2/project.json', SCHEMA_FIXTURES)) as Record<string, unknown>;
+const v3 = (): Record<string, unknown> =>
+  readJson(new URL('v3/project.json', SCHEMA_FIXTURES)) as Record<string, unknown>;
+const V1_V2 = 'v1→v2: part primitive qty may be an expression (no data change)';
+const V2_V3 = 'v2→v3: part instance material; nozzle size and class may be 0 = not given (no data change)';
 
 describe('migrate()', () => {
   it('passes a current-version document through unchanged, applying no migrations', () => {
+    const r = migrate(v3());
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.fromVersion).toBe(3);
+    expect(r.applied).toEqual([]);
+    expect(r.doc).toEqual(ProjectDocSchema.parse(v3()));
+  });
+
+  it('v2 → v3 (ADR-0117, ADR-0118) only bumps schemaVersion: a v2 document is a valid v3 document', () => {
     const r = migrate(v2());
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.fromVersion).toBe(2);
-    expect(r.applied).toEqual([]);
-    expect(r.doc).toEqual(ProjectDocSchema.parse(v2()));
+    expect(r.applied).toEqual([V2_V3]);
+    expect(r.doc).toEqual(ProjectDocSchema.parse({ ...v2(), schemaVersion: 3 }));
   });
 
-  it('v1 → v2 (ADR-0024) only bumps schemaVersion: a v1 document is a valid v2 document', () => {
+  it('keeps a support material and a nozzle whose size is not given (v3)', () => {
+    const r = migrate(v3());
+    if (!r.ok) throw new Error('fixture must migrate');
+    const drum = r.doc.equipment[0]!;
+    expect(drum.supports[0]!.part.materialSpecId).toBe('sa-516-70');
+    expect(drum.nozzles.at(-1)).toMatchObject({ mark: 'N99', nps: 0, cls: 0 });
+  });
+
+  it('v1 → v3 only bumps schemaVersion: a v1 document is a valid v3 document', () => {
     const r = migrate(v1());
     expect(r.ok).toBe(true);
     if (!r.ok) return;
     expect(r.fromVersion).toBe(1);
-    expect(r.applied).toEqual(['v1→v2: part primitive qty may be an expression (no data change)']);
-    expect(r.doc).toEqual(ProjectDocSchema.parse({ ...v1(), schemaVersion: 2 }));
+    expect(r.applied).toEqual([V1_V2, V2_V3]);
+    expect(r.doc).toEqual(ProjectDocSchema.parse({ ...v1(), schemaVersion: 3 }));
   });
 
   it('keeps an expression qty on a part primitive (v2)', () => {

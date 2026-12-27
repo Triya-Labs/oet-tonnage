@@ -14,7 +14,8 @@ import {
   withKind,
   type PipingColumnsOptions,
 } from './piping';
-import { formatNps, parseNps } from './sectionTable';
+import { parseNps } from './pipeSize';
+import { formatNps } from './sectionTable';
 
 const shell: Element = {
   id: 'sh',

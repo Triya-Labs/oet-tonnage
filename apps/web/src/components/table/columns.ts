@@ -67,6 +67,21 @@ export interface Column<R> {
   format?: (value: CellValue, row: R) => string;
   /** Typed or pasted text → value. Defaults to the text itself (empty → null). */
   parse?: (text: string, row: R) => ParseResult;
+  /**
+   * How a pasted block's cells of this column are read, from all of them and the pasted header (e.g. a size column
+   * in DN). Absent → `parse`, cell by cell.
+   */
+  readPasted?: (
+    texts: readonly string[],
+    header: string | undefined,
+  ) => (text: string, row: R) => ParseResult;
+  /**
+   * The row with this column's value open, for a pasted cell that could not be read. Absent → the row keeps its
+   * previous (or default) value. Used where a wrong value would give a wrong weight (ADR-0118).
+   */
+  unread?: (row: R) => R;
+  /** A pasted new row whose block has no such column starts with the value open (`unread`), not with the default. */
+  openOnPaste?: boolean;
   /** Message to show when the stored value is not acceptable; `undefined` when it is. */
   validate?: (value: CellValue, row: R, rows: readonly R[]) => string | undefined;
   /** Select options; the editor is a type-ahead list. */

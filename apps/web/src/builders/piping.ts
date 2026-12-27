@@ -33,10 +33,10 @@ import {
   type SelectOption,
 } from '../components/table';
 import { tf } from '../components/table/text';
+import { npsCell, npsPaste } from './pipeSize';
 import {
   decimalColumn,
   formatNps,
-  parseNps,
   refuseEmpty,
   sectionDiagnostics,
   setOptionalNumber,
@@ -402,12 +402,8 @@ export function pipingColumns(o: PipingColumnsOptions): Column<PipingItem>[] {
       get: (row) => row.nps,
       set: (row, value) => (typeof value === 'number' && value > 0 ? { ...row, nps: value } : row),
       format: (v) => (typeof v === 'number' ? formatNps(v) : '—'),
-      parse: (text) => {
-        const n = parseNps(text);
-        return n === undefined || !(n > 0)
-          ? { ok: false, message: tf('table.error.above', { min: 0, unit: '' }).trim() }
-          : { ok: true, value: n };
-      },
+      parse: npsCell(),
+      readPasted: npsPaste,
       validate: (_v, row) => kernel(row, 'nps'),
     }),
     {

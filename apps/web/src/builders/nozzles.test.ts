@@ -11,7 +11,6 @@ import {
   nozzleDiagnostics,
   nozzleLines,
   nozzleWeight,
-  parseNps,
   tankHostText,
   type NozzleColumnsOptions,
 } from './nozzles';
@@ -51,21 +50,7 @@ function columns(over: Partial<NozzleColumnsOptions> = {}) {
   return (id: string) => cols.find((c) => c.id === id) as Column<NozzleRow>;
 }
 
-describe('parseNps', () => {
-  it('reads datasheet spellings', () => {
-    expect(parseNps('6')).toBe(6);
-    expect(parseNps('6"')).toBe(6);
-    expect(parseNps('6 in')).toBe(6);
-    expect(parseNps('NPS 24')).toBe(24);
-    expect(parseNps('0.75')).toBe(0.75);
-    expect(parseNps('3/4')).toBe(0.75);
-    expect(parseNps('1-1/2')).toBe(1.5);
-    expect(parseNps('1 1/2"')).toBe(1.5);
-    expect(parseNps('2,5')).toBe(2.5);
-  });
-  it('refuses anything else, zero included', () => {
-    for (const bad of ['', 'abc', '0', '1/0', '-6', '6x']) expect(parseNps(bad)).toBeUndefined();
-  });
+describe('formatNps', () => {
   it('prints the stored number', () => {
     expect(formatNps(1.5)).toBe('1.5');
     expect(formatNps(0.75)).toBe('0.75');

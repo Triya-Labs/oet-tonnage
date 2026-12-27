@@ -360,10 +360,10 @@ export const NozzleRowSchema = z.object({
   id: IdSchema,
   mark: LabelSchema,
   qty: PositiveCountSchema,
-  /** Nominal pipe size label as a number (0.75, 6, 24); never converted. */
-  nps: PositiveSchema,
-  /** Pressure class (150, 300 …); never converted. */
-  cls: PositiveCountSchema,
+  /** Nominal pipe size label as a number (0.75, 6, 24); never converted. 0 = not given: an error, not weighed. */
+  nps: NonNegSchema,
+  /** Pressure class (150, 300 …); never converted. 0 = not given. */
+  cls: CountSchema,
   flangeType: z.enum(['WN', 'SO', 'LWN', 'LJ', 'none']),
   /** Pipe schedule label: "40", "80S", "STD", "XS". */
   schedule: LabelSchema,

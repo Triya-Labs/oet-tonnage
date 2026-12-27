@@ -25,6 +25,8 @@ import {
   type QuickStartInput,
   type QuickStartSupport,
 } from './quickstart';
+import { specChoices } from '../library/available';
+import { withMainMaterial } from './mainMaterial';
 import { vesselPresetInput, type VesselPreset } from './vesselPresets';
 import styles from './QuickStartDialog.module.css';
 
@@ -161,7 +163,7 @@ export function VesselQuickStart({
       partVersion: envDefaults.partVersion,
       insulation: envDefaults.insulation,
     });
-    insert(eq);
+    insert(withMainMaterial(eq, specChoices(env, doc.scoped.specs), doc.settings.formDefaults));
     close();
   };
 
@@ -299,7 +301,7 @@ export function VesselQuickStart({
             )}
           </Field>
           {lengthInput('headThickness', 'quickstart.headThickness', 'quickstart.thicknessTitle')}
-          <Field label={t('quickstart.material')} error={undefined}>
+          <Field label={t('quickstart.material')} title={t('quickstart.materialTitle')} error={undefined}>
             {({ inputId }) => (
               <select
                 id={inputId}

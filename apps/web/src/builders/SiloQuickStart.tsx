@@ -12,6 +12,8 @@ import { nextTag } from '../store/defaults';
 import { useEvaluationStore } from '../store/evaluation';
 import { newId, selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
+import { specChoices } from '../library/available';
+import { withMainMaterial } from './mainMaterial';
 import { quickStartDefaultsFromEnv } from './quickstart';
 import {
   SILO_BOTTOMS,
@@ -153,14 +155,13 @@ export function SiloQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
   const create = () => {
     setSubmitted(true);
     if (hasErrors || !ready) return;
-    insert(
-      siloQuickStartEquipment(input, {
-        newId,
-        subCategoryId,
-        projectPlateSpecId: doc.settings.formDefaults.plate,
-        partVersion: envDefaults.partVersion,
-      }),
-    );
+    const eq = siloQuickStartEquipment(input, {
+      newId,
+      subCategoryId,
+      projectPlateSpecId: doc.settings.formDefaults.plate,
+      partVersion: envDefaults.partVersion,
+    });
+    insert(withMainMaterial(eq, specChoices(env, doc.scoped.specs), doc.settings.formDefaults));
     close();
   };
 
@@ -311,7 +312,12 @@ export function SiloQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
               />
             )}
           </Field>
-          <Field label={t('quickstart.material')} error={undefined} span2>
+          <Field
+            label={t('quickstart.material')}
+            title={t('quickstart.materialTitle')}
+            error={undefined}
+            span2
+          >
             {({ inputId }) => (
               <select
                 id={inputId}

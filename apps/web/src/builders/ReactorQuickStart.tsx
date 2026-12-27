@@ -24,6 +24,8 @@ import {
   type ReactorQuickStartInput,
   type ReactorSupport,
 } from './reactorQuickstart';
+import { specChoices } from '../library/available';
+import { withMainMaterial } from './mainMaterial';
 import { QuickStartField } from './QuickStartField';
 import { useQuickStartDialogKeys } from './useQuickStartDialogKeys';
 import styles from './QuickStartDialog.module.css';
@@ -119,15 +121,14 @@ export function ReactorQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
   const create = () => {
     setSubmitted(true);
     if (hasErrors || !ready) return;
-    insert(
-      reactorQuickStartEquipment(input, {
-        newId,
-        subCategoryId,
-        projectPlateSpecId: doc.settings.formDefaults.plate,
-        partVersion: envDefaults.partVersion,
-        insulation: undefined,
-      }),
-    );
+    const eq = reactorQuickStartEquipment(input, {
+      newId,
+      subCategoryId,
+      projectPlateSpecId: doc.settings.formDefaults.plate,
+      partVersion: envDefaults.partVersion,
+      insulation: undefined,
+    });
+    insert(withMainMaterial(eq, specChoices(env, doc.scoped.specs), doc.settings.formDefaults));
     close();
   };
 
@@ -204,7 +205,11 @@ export function ReactorQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
               />
             )}
           </QuickStartField>
-          <QuickStartField label={t('quickstart.material')} error={undefined}>
+          <QuickStartField
+            label={t('quickstart.material')}
+            title={t('quickstart.materialTitle')}
+            error={undefined}
+          >
             {({ inputId }) => (
               <select
                 id={inputId}
