@@ -25,6 +25,7 @@ import {
   type CellValue,
   type Column,
   type SelectOption,
+  layOut,
 } from '../components/table';
 import { tf } from '../components/table/text';
 
@@ -417,5 +418,13 @@ export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
     }),
   ];
   // Dimensions in datasheet order, computed values next, material last.
-  return COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!);
+  return layOut(
+    COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!),
+    {
+      pinned: ['weight', 'material'],
+      used: Object.fromEntries(
+        (Object.keys(FIELD_USE) as OptionalField[]).map((f) => [f, (row: Element) => uses(row.type, f)]),
+      ),
+    },
+  );
 }

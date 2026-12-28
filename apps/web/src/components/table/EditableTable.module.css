@@ -162,6 +162,33 @@
   text-align: end;
 }
 
+/* The weight and the material stay at the right edge while a wide table scrolls under them (ADR-0147). */
+.th[data-pinned] {
+  z-index: 4;
+}
+
+.td[data-pinned] {
+  position: sticky;
+  z-index: 1;
+  background: var(--surface);
+}
+
+.tr:hover > .td[data-pinned],
+.tr[data-highlighted] > .td[data-pinned] {
+  background: linear-gradient(var(--surface-hover), var(--surface-hover)) var(--surface);
+}
+
+.tr[data-active] > .td[data-pinned] {
+  background: linear-gradient(var(--accent-soft), var(--accent-soft)) var(--surface);
+}
+
+/* Its message lies over the pinned cells of the rows below. */
+.td[data-pinned]:hover,
+.td[data-pinned]:focus,
+.td[data-pinned][data-editing] {
+  z-index: 5;
+}
+
 /* A sentence, not a figure. */
 .td[data-kind='computed'][data-align='start'] {
   font-family: inherit;

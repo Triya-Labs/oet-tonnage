@@ -23,6 +23,7 @@ import {
   textColumn,
   type CellValue,
   type Column,
+  layOut,
 } from '../components/table';
 import { sectionDiagnostics } from './sectionTable';
 
@@ -145,6 +146,7 @@ export function jacketColumns(o: JacketColumnsOptions): Column<VesselJacket>[] {
         (field === 'bottom' ? undefined : negative(value)) ??
         kernel(row, field),
     }),
+    used,
     set: (row, value) => {
       const { [field]: _drop, ...rest } = row;
       return typeof value === 'number' ? { ...rest, [field]: value } : rest;
@@ -316,7 +318,10 @@ export function jacketColumns(o: JacketColumnsOptions): Column<VesselJacket>[] {
       basis: (row) => o.lines.get(row.id)?.test?.basis,
     }),
   ];
-  return JACKET_COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!);
+  return layOut(
+    JACKET_COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!),
+    { pinned: ['weight'] },
+  );
 }
 
 /** Whether the Elements tab shows the jackets panel for this equipment. */

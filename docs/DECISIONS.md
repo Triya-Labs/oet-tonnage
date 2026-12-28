@@ -1888,3 +1888,22 @@ Consequences: no stored shape, weight or check number changes. The wording of ne
 Rejected: changing the basis text in the kernel (every issued revision would show as changed); renaming the fields in the code and in files (a migration without use to anyone); a glossary page (words that need one should not be there).
 
 Product defaults (Review issue): the words themselves.
+
+## ADR-0147 — Empty columns are left out, Weight and Material stay in view (M9 step 7) (2026-12-28, accepted)
+
+Context: the nozzle table had 23 columns, the internals table 22, the piping table 31. Most cells were a dash, and on a 1366 px laptop the weight and the material, the two columns an engineer reads, were off the screen.
+
+Decision:
+
+- **A column that says nothing is left out.** Either no row uses it (`Column.used`: a tray spacing where there is only packing), or it is optional and empty in every row (`Column.optional`: facing, inside projection, own pad sizes, orientation, the materials of flange, bolting and pad while they are the usual ones). What an engineer may forget keeps its column, empty or not: blind, davit, support grid, hold-down, fittings. A column with a value or a message always shows.
+- **"More columns (n)"** under the table brings them all back, for that table, until it is pressed again. The choice is not stored.
+- **A column does not go while it is worked in**: an optional column that was in use stays while the table is open, though its last cell is emptied.
+- **The weight and the material are pinned at the right edge** (`Column.pinned`) and a wide table scrolls under them, because a list with everything filled in is wider than a small screen whatever is left out.
+- **Paste reads every column**, shown or not, and what it fills appears.
+- **Each tab shows how many rows it holds**, so an empty one need not be opened.
+
+Consequences: the order of the columns, the keyboard and the stored data do not change. A cell keeps its place number (`data-cell`) among all columns.
+
+Rejected: a dialog to choose columns (one more thing to learn); hiding by screen width (the same table would differ between two desks); dropping rarely used columns for good (exotic items need them).
+
+Product defaults (Review issue): which columns are optional.

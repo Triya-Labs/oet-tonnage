@@ -45,6 +45,25 @@ export const tabsFor = (equipment: Equipment | null | undefined): readonly Edito
   return ['elements', ...(kind === 'exchanger' ? (['exchanger'] as const) : []), ...rest];
 };
 
+/** How many rows a tab holds, shown on the tab (ADR-0147); undefined where a count says nothing. */
+export function tabRows(equipment: Equipment, tab: EditorTab): number | undefined {
+  switch (tab) {
+    case 'elements':
+      return 'elements' in equipment.body ? equipment.body.elements.length : undefined;
+    case 'nozzles':
+    case 'supports':
+    case 'internals':
+    case 'piping':
+    case 'platforms':
+    case 'attachments':
+      return equipment[tab].length;
+    case 'insulation':
+      return equipment.insulation.length + equipment.lining.length;
+    default:
+      return undefined;
+  }
+}
+
 /** List sections of an equipment that the section tabs edit as whole row arrays. */
 export type SectionKey = 'internals' | 'platforms' | 'piping' | 'insulation' | 'lining' | 'attachments';
 

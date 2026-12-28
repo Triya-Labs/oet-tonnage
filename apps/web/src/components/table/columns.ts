@@ -111,6 +111,14 @@ export interface Column<R> {
    * built-in value is shown beside it as a button that puts it back; emptying the cell does the same (`set(row, null)`).
    */
   own?: (row: R) => { was?: string } | undefined;
+  /** Whether the column says anything about this kind of row. A column no row uses is left out (ADR-0147). */
+  used?: (row: R) => boolean;
+  /** Left out while it is empty in every row, even where a row could use it. */
+  optional?: boolean;
+  /** For `optional`: what counts as empty when that is not a blank or an unticked box (a usual material). */
+  empty?: (row: R) => boolean;
+  /** Stays at the right edge while a wide table scrolls under it: the weight and the material. */
+  pinned?: boolean;
 }
 
 export const EMPTY_TEXT = '—';
@@ -153,6 +161,26 @@ export function parseCell<R>(column: Column<R>, text: string, row: R): ParseResu
 export function validateCell<R>(column: Column<R>, row: R, rows: readonly R[]): string | undefined {
   if (!isEditable(column, row)) return undefined;
   return column.validate?.(column.get(row), row, rows);
+}
+
+/** Says how the columns of a table share its width, by column id: `used`, `optional`, `pinned`. */
+export function layOut<R>(
+  columns: readonly Column<R>[],
+  rule: {
+    used?: Readonly<Record<string, (row: R) => boolean>>;
+    optional?: readonly string[];
+    pinned?: readonly string[];
+  },
+): Column<R>[] {
+  return columns.map((c) => {
+    const used = rule.used?.[c.id];
+    return {
+      ...c,
+      ...(used && { used }),
+      ...(rule.optional?.includes(c.id) && { optional: true }),
+      ...(rule.pinned?.includes(c.id) && { pinned: true }),
+    };
+  });
 }
 
 // ── parsing helpers ────────────────────────────────────────────────────────────────────────────

@@ -153,6 +153,7 @@ export const helpStrings = {
     '- Typing over a cell replaces it. Space toggles a checkbox. Delete clears a cell.\n' +
     '- Ctrl+Enter adds a row, Ctrl+D duplicates the row, Alt+Up and Alt+Down move it, Ctrl+Delete removes it.\n' +
     '- Ctrl+C copies the focused cell. Ctrl+V pastes from Excel, one cell or a block of rows.\n' +
+    '- Empty columns that are rarely needed are left out. "More columns" under the table shows them all, and pasted values bring their columns with them.\n' +
     '- Ctrl+Z undoes and Ctrl+Shift+Z redoes, across the whole project.\n\n' +
     'Pick lists accept type-ahead. A cell with a problem is outlined and the message is shown when it has focus. Hover a column header for what the column means, and a computed cell for its basis.',
   'help.units.title': 'Units and rounding',

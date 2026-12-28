@@ -49,8 +49,8 @@ test('piping-coil-and-run-by-keyboard', async ({ page }) => {
   await expect(cell(0, C.weight)).not.toHaveText(String(runWeight));
   expect(await weightOf(cell(0, C.weight))).toBeGreaterThan(runWeight * 10);
 
-  // Coil fluid adds a separate operating-only weight.
-  await expect(cell(0, C.fluidWeight)).toHaveText('—');
+  // Coil fluid adds a separate operating-only weight; its column comes with it (ADR-0147).
+  await expect(cell(0, C.fluidWeight)).toHaveCount(0);
   await cell(0, C.fluid).click();
   await page.keyboard.type('800');
   await page.keyboard.press('Enter');

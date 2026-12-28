@@ -34,6 +34,7 @@ test('add-trays-to-a-column', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(weight).not.toHaveText(one!);
   // A bed height on a tray row is refused on its cell.
+  await page.getByRole('button', { name: /^More columns/ }).click();
   await internals.locator('[data-cell="0:9"]').click();
   await page.keyboard.type('3000');
   await page.keyboard.press('Enter');

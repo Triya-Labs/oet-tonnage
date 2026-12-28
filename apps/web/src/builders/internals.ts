@@ -29,6 +29,7 @@ import {
   type CellValue,
   type Column,
   type SelectOption,
+  layOut,
 } from '../components/table';
 import { tf } from '../components/table/text';
 import { itemDiagnostics } from './itemDiagnostics';
@@ -681,5 +682,15 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
       },
     },
   ];
-  return COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!);
+  return layOut(
+    COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!),
+    {
+      pinned: ['weight', 'materialSpecId'],
+      used: Object.fromEntries(
+        (Object.keys(FIELD_USE) as InternalField[]).map((f) => [f, (row: Row) => uses(row.kind, f)]),
+      ),
+      // Values typed over those of the data book, and a tick few items have.
+      optional: ['area', 'kgPerM3', 'kgPerM2', 'installedDuringTest'],
+    },
+  );
 }

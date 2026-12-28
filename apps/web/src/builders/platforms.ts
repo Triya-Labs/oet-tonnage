@@ -19,6 +19,7 @@ import {
   selectColumn,
   type CellValue,
   type Column,
+  layOut,
 } from '../components/table';
 import { itemDiagnostics } from './itemDiagnostics';
 
@@ -275,5 +276,8 @@ export function platformColumns(o: PlatformColumnsOptions): Column<Row>[] {
       basis: (r) => o.lines.get(r.id)?.labels.join('; '),
     }),
   ];
-  return COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!);
+  return layOut(
+    COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!),
+    { pinned: ['weight'], optional: ['ladderRate', 'clips'] },
+  );
 }

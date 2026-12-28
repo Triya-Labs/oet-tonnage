@@ -405,6 +405,22 @@
   transition: color var(--dur-fast) var(--ease-out);
 }
 
+/* Rows the tab holds; a tab without any shows no number. */
+.tab[data-rows]::after {
+  content: attr(data-rows);
+  align-self: center;
+  min-width: 16px;
+  padding: 0 4px;
+  background: var(--surface-sunken);
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: var(--fs-label);
+  font-weight: var(--fw-medium);
+  letter-spacing: 0;
+  line-height: 16px;
+  text-align: center;
+}
+
 /* Workshop ticket: tabs are condensed capitals with a 3 px accent underline on the active one. */
 :global(:root[data-style='workshop']) .tab {
   /* Ten tabs (exchangers) must fit the 1220 px column at 1920 px, so the caps are a size down and tracked less. */
