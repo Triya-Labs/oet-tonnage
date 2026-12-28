@@ -72,7 +72,7 @@ export const dataBookStrings = {
   'dataBook.parts.open': 'Open',
   'dataBook.parts.openOf': 'Open {name}',
   'dataBook.parts.useAll': 'Use in all my projects',
-  'dataBook.parts.useAllOf': 'Use {name} in all my projects',
+  'dataBook.parts.useAllOf': 'Use in all my projects: {name}',
   'dataBook.parts.sharedDone': '{name} can now be used in all your projects.',
   'dataBook.parts.delete': 'Delete',
   'dataBook.parts.deleteOf': 'Delete {name}',

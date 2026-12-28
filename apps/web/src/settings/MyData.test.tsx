@@ -119,7 +119,7 @@ describe('company standards', () => {
     expect(screen.queryByText('Company standards')).toBeNull();
     await pick(json(testPack()));
     await notice('ACME supports is read, and this project uses it.');
-    const tick = () => screen.getByRole('checkbox', { name: 'Use ACME supports in this project' });
+    const tick = () => screen.getByRole('checkbox', { name: 'Use in this project: ACME supports' });
     expect(tick()).toHaveProperty('checked', true);
     fireEvent.click(tick());
     expect(used()).toEqual([]);
@@ -156,7 +156,7 @@ describe('company standards', () => {
     await db.delete('projects', (await db.getAll('projects')).find((p) => p['name'] === 'Other job')!.id);
     await act(async () => fireEvent.click(button('Remove ACME supports')));
     await notice('ACME supports is removed.');
-    fireEvent.click(screen.getByRole('checkbox', { name: 'Use Gone standard in this project' }));
+    fireEvent.click(screen.getByRole('checkbox', { name: 'Use in this project: Gone standard' }));
     expect(used()).toEqual([]);
   });
 });

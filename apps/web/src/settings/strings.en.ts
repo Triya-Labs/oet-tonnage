@@ -26,7 +26,7 @@ export const settingsStrings = {
   'myData.unread': '{count} of your saved items could not be read and are not used.',
   'myData.standards': 'Company standards',
   'myData.standard.use': 'Use in this project',
-  'myData.standard.useOf': 'Use {name} in this project',
+  'myData.standard.useOf': 'Use in this project: {name}',
   'myData.standard.missing': 'Its file has not been read in this browser, so its sizes are not used.',
   'myData.standard.remove': 'Remove',
   'myData.standard.removeOf': 'Remove {name}',

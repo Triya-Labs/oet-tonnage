@@ -75,9 +75,9 @@ describe('my parts', () => {
     const lug = parts().getByRole('row', { name: /ACME lug/ });
     expect(within(lug).getByText('Welded outside')).toBeTruthy();
     expect(within(lug).getByText('V-101')).toBeTruthy();
-    await press('Use ACME lug in all my projects');
+    await press('Use in all my projects: ACME lug');
     await waitFor(() => expect(useLibraryStore.getState().parts.map((p) => p.id)).toEqual(['acme.lug']));
-    expect(parts().queryByRole('button', { name: 'Use ACME lug in all my projects' })).toBeNull();
+    expect(parts().queryByRole('button', { name: 'Use in all my projects: ACME lug' })).toBeNull();
     scope('all');
     expect(rows()).toEqual(['ACME lug']);
   });
@@ -139,7 +139,7 @@ describe('my parts', () => {
       scoped: { ...d.scoped, specs: [testSpec(), testSpec({ id: 'acme.other', name: 'ACME other' })] },
     }));
     open();
-    await press('Use ACME other in all my projects');
+    await press('Use in all my projects: ACME other');
     await waitFor(() => expect(useLibraryStore.getState().specs.map((s) => s.id)).toEqual(['acme.other']));
     await press('Delete ACME CS plate');
     await press('Yes, delete');

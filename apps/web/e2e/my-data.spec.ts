@@ -39,7 +39,7 @@ test('a-part-for-all-projects-and-for-a-colleague', async ({ page, browser }) =>
   await book(page).getByRole('button', { name: 'My parts' }).click();
   const parts = book(page).getByTestId('my-parts');
   await expect(parts.getByRole('row', { name: /Our lug/ })).toContainText('V-101');
-  await parts.getByRole('button', { name: 'Use Our lug in all my projects' }).click();
+  await parts.getByRole('button', { name: 'Use in all my projects: Our lug' }).click();
   await expect(parts.getByRole('status')).toContainText('Our lug');
   // A part that is in use stays.
   await parts.getByRole('button', { name: 'Delete Our lug' }).click();
@@ -104,7 +104,7 @@ test('files-of-release-1-0-open-with-the-same-weights', async ({ page }) => {
     .getByRole('button', { name: /\bR-101\b/ })
     .click();
   await openSettings(page);
-  const use = settings(page).getByRole('checkbox', { name: 'Use ACME standard in this project' });
+  const use = settings(page).getByRole('checkbox', { name: 'Use in this project: ACME standard' });
   await expect(use).toBeChecked();
   await use.uncheck();
   await page.keyboard.press('Escape');
@@ -128,7 +128,7 @@ for (const theme of ['light', 'dark'] as const)
       ).violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`);
     await page.getByTestId('data-book-open').click();
     await book(page).getByRole('button', { name: 'My parts' }).click();
-    await book(page).getByRole('button', { name: 'Use Our lug in all my projects' }).click();
+    await book(page).getByRole('button', { name: 'Use in all my projects: Our lug' }).click();
     await book(page).getByRole('button', { name: 'Delete Our lug' }).click();
     expect(await axe('[data-testid="data-book"]')).toEqual([]);
     await page.keyboard.press('Escape');
