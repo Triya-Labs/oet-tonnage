@@ -142,6 +142,19 @@ describe('leg sections', () => {
     expect(angle.section).toMatch(/^ISA (\d+)X\1X/);
   });
 
+  it('offers hollow sections, square ones first', () => {
+    expect(sections.find((s) => s.name === 'SHS 100X100X5')).toMatchObject({ region: 'is', kind: 'hollow' });
+    const w8 = now(instance({ sections: { section: 'W8X24' } })); // 35.72 kg/m
+    const kg = (region: 'is' | 'us') => {
+      const s = likeForLike('hollow', w8, sections, pipes, region) as { section: string };
+      expect(s.section).toMatch(/^SHS /);
+      return sections.find((x) => x.name === s.section)!.kgPerM;
+    };
+    expect(kg('is')).toBeGreaterThanOrEqual(35.7);
+    // No American hollow sections in the tables: the same one.
+    expect(kg('us')).toBe(kg('is'));
+  });
+
   it('a pick replaces the earlier one, and Undo leaves nothing behind', () => {
     const start = instance({ inputValues: { L_leg: 1800, NPS_leg: 6, kg_m: 12 } });
     const channel = withLeg(start, { section: 'ISMC 150' });

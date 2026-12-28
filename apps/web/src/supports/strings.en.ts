@@ -56,6 +56,7 @@ export const supportSheetStrings = {
   'supportSheet.leg.angle': 'Angle',
   'supportSheet.leg.channel': 'Channel',
   'supportSheet.leg.beam': 'I-beam',
+  'supportSheet.leg.hollow': 'Hollow section',
   'supportSheet.leg.pipe': 'Pipe',
   'supportSheet.leg.section': 'Steel section',
   'supportSheet.leg.pipeSize': 'Pipe size, Sch 40',

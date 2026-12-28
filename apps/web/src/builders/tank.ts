@@ -213,7 +213,10 @@ function plainColumn<R extends { id: string }>(spec: {
 
 /** A section designation typed as text; checked against the loaded `section.*` datasets. */
 function sectionColumn<R extends { id: string }>(
-  o: { sectionKnown: (designation: string) => boolean | undefined },
+  o: {
+    sectionKnown: (designation: string) => boolean | undefined;
+    sections?: readonly SelectOption[] | undefined;
+  },
   spec: {
     id: string;
     header: StringKey;
@@ -234,6 +237,7 @@ function sectionColumn<R extends { id: string }>(
     kind: 'text',
     width: spec.width,
     aliases: ['section', 'angle', 'designation'],
+    ...(o.sections && { suggestions: o.sections }),
     ...(spec.description && { description: t(spec.description) }),
     get: (row) => spec.get(row) ?? null,
     set: (row, v) => spec.set(row, typeof v === 'string' && v.trim() !== '' ? v.trim() : undefined),
@@ -650,6 +654,8 @@ export interface BottomColumnsOptions extends Common {
   lines: readonly EvaluatedLine[];
   kernel: ReadonlyMap<string, string>;
   sectionKnown: (designation: string) => boolean | undefined;
+  /** Steel sections to pick from. */
+  sections?: readonly SelectOption[] | undefined;
 }
 
 export function bottomColumns(o: BottomColumnsOptions): Column<BottomRow>[] {
@@ -851,6 +857,8 @@ export interface RoofColumnsOptions extends Common {
   lines: readonly EvaluatedLine[];
   kernel: ReadonlyMap<string, string>;
   sectionKnown: (designation: string) => boolean | undefined;
+  /** Steel sections to pick from. */
+  sections?: readonly SelectOption[] | undefined;
 }
 
 export function roofColumns(o: RoofColumnsOptions): Column<RoofRow>[] {
@@ -1063,6 +1071,8 @@ export interface RoofPartColumnsOptions extends Common {
   lines: readonly EvaluatedLine[];
   kernel: ReadonlyMap<string, string>;
   sectionKnown: (designation: string) => boolean | undefined;
+  /** Steel sections to pick from. */
+  sections?: readonly SelectOption[] | undefined;
   body: TankBody;
 }
 
@@ -1151,6 +1161,8 @@ export interface CurbColumnsOptions extends Common {
   lines: readonly EvaluatedLine[];
   kernel: ReadonlyMap<string, string>;
   sectionKnown: (designation: string) => boolean | undefined;
+  /** Steel sections to pick from. */
+  sections?: readonly SelectOption[] | undefined;
   /** The IS 803 minimum for the diameter, from the kernel helper; undefined while datasets load or none. */
   suggested: { designation: string; sectionFound: boolean } | undefined;
 }
@@ -1213,6 +1225,8 @@ export interface GirderColumnsOptions extends Common {
   lines: readonly EvaluatedLine[];
   kernel: ReadonlyMap<string, string>;
   sectionKnown: (designation: string) => boolean | undefined;
+  /** Steel sections to pick from. */
+  sections?: readonly SelectOption[] | undefined;
   /** IS 803 default per girder elevation, or undefined while datasets load / none qualifies. */
   defaultFor: (elevationMm: number) => { label: string; kgPerM: number } | undefined;
 }
@@ -1344,6 +1358,8 @@ export interface StairsColumnsOptions extends Common {
   lines: readonly EvaluatedLine[];
   kernel: ReadonlyMap<string, string>;
   sectionKnown: (designation: string) => boolean | undefined;
+  /** Steel sections to pick from. */
+  sections?: readonly SelectOption[] | undefined;
 }
 
 const STAIR_OPTIONS: readonly SelectOption[] = (['spiral', 'ladder'] as const).map((v) => ({

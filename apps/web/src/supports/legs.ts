@@ -10,10 +10,15 @@ import {
 } from '@oet/tonnage-core';
 import { withInput } from './sheet';
 
-export type LegKind = 'angle' | 'channel' | 'beam' | 'pipe';
-export const LEG_KINDS: readonly LegKind[] = ['angle', 'channel', 'beam', 'pipe'];
+export type LegKind = 'angle' | 'channel' | 'beam' | 'hollow' | 'pipe';
+export const LEG_KINDS: readonly LegKind[] = ['angle', 'channel', 'beam', 'hollow', 'pipe'];
 export type SectionRegion = 'is' | 'eu' | 'us';
-const REGIONS: readonly SectionRegion[] = ['is', 'eu', 'us'];
+const TABLES: readonly { dataset: string; region: SectionRegion }[] = [
+  { dataset: 'section.is', region: 'is' },
+  { dataset: 'section.is-hollow', region: 'is' },
+  { dataset: 'section.eu', region: 'eu' },
+  { dataset: 'section.us', region: 'us' },
+];
 
 export interface SectionChoice {
   name: string;
@@ -31,20 +36,32 @@ export interface PipeChoice {
 }
 
 const kindOf = (series: string): SectionChoice['kind'] =>
-  /^(ISA|L)\b/.test(series) ? 'angle' : /^(ISJC|ISLC|ISMCP?|UPN|C|MC)$/.test(series) ? 'channel' : 'beam';
+  /hollow$/i.test(series)
+    ? 'hollow'
+    : /^(ISA|L)\b/.test(series)
+      ? 'angle'
+      : /^(ISJC|ISLC|ISMCP?|UPN|C|MC)$/.test(series)
+        ? 'channel'
+        : 'beam';
 
-/** Every section of the Indian, European and US tables, in dataset order. */
+/** `ISA 50X50X6` before `ISA 100X100X6`. */
+export const bySize = new Intl.Collator('en', { numeric: true });
+
+/** Every section of the Indian, European and US tables, series by series, small sizes first. */
 export function sectionChoices(index: DatasetIndex | undefined): SectionChoice[] {
   if (!index) return [];
   const resolver = createDatasetResolver(index);
-  return REGIONS.flatMap((region) =>
-    resolver.rows(`section.${region}`).flatMap((r) => {
+  return TABLES.flatMap(({ dataset, region }) => {
+    const series = new Map<string, SectionChoice[]>();
+    for (const r of resolver.rows(dataset)) {
       const kgPerM = r.values['kgPerM'];
-      return typeof kgPerM === 'number'
-        ? [{ name: r.key, region, kind: kindOf(String(r.values['series'])), kgPerM }]
-        : [];
-    }),
-  );
+      if (typeof kgPerM !== 'number') continue;
+      const name = String(r.values['series']);
+      if (!series.has(name)) series.set(name, []);
+      series.get(name)!.push({ name: r.key, region, kind: kindOf(name), kgPerM });
+    }
+    return [...series.values()].flatMap((list) => list.sort((x, y) => bySize.compare(x.name, y.name)));
+  });
 }
 
 const npsNumber = (label: string): number =>
@@ -119,7 +136,7 @@ export const withLeg = (
 
 /**
  * First pick when the engineer changes what the legs are made from: the lightest of that kind that weighs at least as
- * much per metre as the leg now, else the heaviest. Equal angles before unequal ones. Indian sections in metric
+ * much per metre as the leg now, else the heaviest. Equal angles before unequal ones, square before other hollow ones. Indian sections in metric
  * projects, US sections in imperial ones.
  */
 export function likeForLike(
@@ -143,6 +160,9 @@ export function likeForLike(
     const m = /^(?:ISA|L) ?([\d./-]+)X([\d./-]+)X/.exec(s.name);
     return !m || m[1] === m[2];
   };
-  const s = best(sections.filter((x) => x.kind === kind && x.region === region && equal(x)));
+  const square = (s: SectionChoice) => s.kind !== 'hollow' || s.name.startsWith('SHS');
+  const ofKind = sections.filter((x) => x.kind === kind && equal(x) && square(x));
+  const near = ofKind.filter((x) => x.region === region);
+  const s = best(near.length > 0 ? near : ofKind);
   return s && { section: s.name };
 }

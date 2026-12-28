@@ -1608,3 +1608,17 @@ Decision:
 Deferred: the rule for reinforcing pads, scrap, plate thicknesses and test water, which also live only in the project's settings; the item and project rate editor on the Settings tab stays until step 7.
 
 Rejected: resolving these rules through layers at calculation time (a change for all projects would alter weights already issued).
+
+## ADR-0128 — One pick list of steel sections (M9 step 3) (2026-12-28, accepted)
+
+Context: tank stiffeners, rafters, girders, curb angles and sphere columns took a section by its exact name, typed from memory. Only the legs had a list.
+
+Decision:
+
+- **One list, `library/sections.ts`**, from every `section.*` table with the user's own rows in it: the name, and beside it the weight per length in the user's units. Indian sections come first in a metric project, American ones in an imperial one.
+- **In a grid it opens under the cell while typing** (`Column.suggestions`). Opening a filled cell lists the others of its kind. Nothing is picked until an arrow key or the mouse picks it, so a name that is not on the list can still be typed; the cell then says it is not in the tables. In plain fields (sphere, part editor) the browser's own list does the same.
+- **The open list lies over the page**, beside its cell and turned upward near the bottom of the window, so a table of one row does not cut it off. Sections run series by series, small sizes first, here and in the data book.
+- **Hollow sections are a leg kind.** Changing a leg to a hollow section starts with a square one no lighter than the leg now.
+- At most 200 lines are drawn; typing narrows the rest.
+
+Rejected: a closed list (saved projects may name sections of a pack that is not loaded); a separate search window.

@@ -46,6 +46,8 @@ export interface ListSpec {
   /** Fills in or rewrites typed cells before a new row is kept. */
   complete?: (cells: Readonly<Record<string, BookValue>>) => Record<string, BookValue>;
   fixedRows?: boolean;
+  /** Order of the rows by name; default: as in the file, then the user's own. */
+  order?: (a: string, b: string) => number;
 }
 
 /** One dataset row per table row. The key columns are the dataset's own. */
@@ -76,6 +78,7 @@ export function listTable(spec: ListSpec): BookTable {
       const base = builtinRows(data, dataset);
       return scopeRows(data, scope, dataset)
         .filter((r) => spec.where?.(r) ?? true)
+        .sort((a, b) => spec.order?.(a.key, b.key) ?? 0)
         .map((r) => toRow(data, scope, r, base.get(r.key)));
     },
     set: (data, scope, row, column, value, newId) => {

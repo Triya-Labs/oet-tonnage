@@ -15,7 +15,8 @@ import {
 import { useMemo, type ReactNode } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
-import { specChoices } from '../library/available';
+import { specChoices, tablesInUse } from '../library/available';
+import { sectionOptions } from '../library/sections';
 import { useEvaluationStore } from '../store/evaluation';
 import { useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
@@ -129,6 +130,8 @@ export function TankTab({
     () => (designation: string) => (resolver ? resolver.section(designation).ok : undefined),
     [resolver],
   );
+  const tables = tablesInUse(env, doc.scoped.datasetOverrides);
+  const sections = useMemo(() => sectionOptions(tables, doc.unitSystem), [tables, doc.unitSystem]);
   const suggestedCurb = useMemo(() => {
     if (!resolver || !body) return undefined;
     const c = tankDefaultCurbAngle(body.diameter, resolver);
@@ -185,26 +188,53 @@ export function TankTab({
   const bottomCols = useMemo(
     () =>
       body
-        ? bottomColumns({ ...common, body, lapPct: lapBottom, lines, kernel: diag.byPath, sectionKnown })
+        ? bottomColumns({
+            ...common,
+            body,
+            lapPct: lapBottom,
+            lines,
+            kernel: diag.byPath,
+            sectionKnown,
+            sections,
+          })
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [doc.unitSystem, doc.settings.rounding, body, lapBottom, lines, diag, sectionKnown],
+    [doc.unitSystem, doc.settings.rounding, body, lapBottom, lines, diag, sectionKnown, sections],
   );
   const roofCols = useMemo(
     () =>
-      body ? roofColumns({ ...common, body, lapPct: lapRoof, lines, kernel: diag.byPath, sectionKnown }) : [],
+      body
+        ? roofColumns({
+            ...common,
+            body,
+            lapPct: lapRoof,
+            lines,
+            kernel: diag.byPath,
+            sectionKnown,
+            sections,
+          })
+        : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [doc.unitSystem, doc.settings.rounding, body, lapRoof, lines, diag, sectionKnown],
+    [doc.unitSystem, doc.settings.rounding, body, lapRoof, lines, diag, sectionKnown, sections],
   );
   const roofPartCols = useMemo(
-    () => (body ? roofPartColumns({ ...common, body, lines, kernel: diag.byPath, sectionKnown }) : []),
+    () =>
+      body ? roofPartColumns({ ...common, body, lines, kernel: diag.byPath, sectionKnown, sections }) : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [doc.unitSystem, doc.settings.rounding, body, lines, diag, sectionKnown],
+    [doc.unitSystem, doc.settings.rounding, body, lines, diag, sectionKnown, sections],
   );
   const curbCols = useMemo(
-    () => curbColumns({ ...common, lines, kernel: diag.byPath, sectionKnown, suggested: suggestedCurb }),
+    () =>
+      curbColumns({
+        ...common,
+        lines,
+        kernel: diag.byPath,
+        sectionKnown,
+        sections,
+        suggested: suggestedCurb,
+      }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [doc.unitSystem, doc.settings.rounding, lines, diag, sectionKnown, suggestedCurb],
+    [doc.unitSystem, doc.settings.rounding, lines, diag, sectionKnown, sections, suggestedCurb],
   );
   const girderCols = useMemo(
     () =>
@@ -215,16 +245,17 @@ export function TankTab({
             lines,
             kernel: diag.byPath,
             sectionKnown,
+            sections,
             defaultFor: (z) => girderDefaults.get(z),
           })
         : [],
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [doc.unitSystem, doc.settings.rounding, body, lines, diag, sectionKnown, girderDefaults],
+    [doc.unitSystem, doc.settings.rounding, body, lines, diag, sectionKnown, sections, girderDefaults],
   );
   const stairsCols = useMemo(
-    () => stairsColumns({ ...common, lines, kernel: diag.byPath, sectionKnown }),
+    () => stairsColumns({ ...common, lines, kernel: diag.byPath, sectionKnown, sections }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [doc.unitSystem, doc.settings.rounding, lines, diag, sectionKnown],
+    [doc.unitSystem, doc.settings.rounding, lines, diag, sectionKnown, sections],
   );
   const handrailCols = useMemo(
     () => handrailColumns({ ...common, lines, kernel: diag.byPath }),

@@ -8,7 +8,7 @@ import {
   type Part,
 } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
-import { sectionChoices } from '../supports/legs';
+import { bySize, sectionChoices } from '../supports/legs';
 import { inputStates, sheetOf, sizeRows, type SizeUnit } from '../supports/sheet';
 import { gridTable, listTable } from './datasetTables';
 import { readPipeSize, readTubeSize, sizeNumber } from './pipeSizeText';
@@ -211,6 +211,7 @@ const sections = (index: DatasetIndex): BookTable[] =>
         dataset,
         where: (r) => String(r.values['series'] ?? '') === s,
         fixed: { series: s },
+        order: bySize.compare,
         columns: [
           text('designation', 'dataBook.col.section', { key: true, width: 200 }),
           value('kgPerM', 'dataBook.col.perMetre', 'linearMass', { required: true }),

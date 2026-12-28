@@ -7,6 +7,7 @@ import { useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../app/i18n';
 import { unitVars } from '../app/unitText';
+import { SectionList } from '../components/SectionList';
 import { nextTag } from '../store/defaults';
 import { newId, selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
@@ -150,6 +151,7 @@ export function SphereQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
           id={inputId}
           name={f}
           className={styles.input}
+          list="sphere-quick-sections"
           value={input[f]}
           placeholder={placeholder}
           aria-invalid={shown(f) ? true : undefined}
@@ -227,6 +229,7 @@ export function SphereQuickStart({ kindSwitch }: { kindSwitch: ReactNode }) {
               />
             )}
           </QuickStartField>
+          <SectionList id="sphere-quick-sections" />
           {textInput('columnSection', 'template.sphere.columnSection')}
           {lengthInput('equatorHeight', 'template.sphere.equatorHeight', 'template.sphere.equatorHeightHint')}
           {textInput(

@@ -39,6 +39,6 @@ test('sphere-template-to-five-weights-and-editable-columns', async ({ page }) =>
   await panel.getByRole('textbox', { name: 'Columns' }).fill('6');
   await expect(panel.getByTestId('sphere-weight-columnsWeight')).toContainText('4468');
   // A blank bracing section removes the bracing.
-  await panel.getByRole('textbox', { name: 'Bracing section' }).fill('');
+  await panel.getByRole('combobox', { name: 'Bracing section' }).fill('');
   await expect(panel.getByTestId('sphere-weight-bracingWeight')).toContainText('—');
 });

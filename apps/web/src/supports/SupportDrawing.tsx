@@ -16,7 +16,11 @@ export interface DrawingProps {
   active?: string | undefined;
   /** Legs: the section or pipe now. */
   leg?:
-    | { shape: 'angle' | 'channel' | 'beam' | 'pipe' | 'own'; name: string; odMm?: number | undefined }
+    | {
+        shape: 'angle' | 'channel' | 'beam' | 'hollow' | 'pipe' | 'own';
+        name: string;
+        odMm?: number | undefined;
+      }
     | undefined;
   label: string;
 }
@@ -504,6 +508,20 @@ function LegShape({ shape }: { shape: NonNullable<DrawingProps['leg']>['shape'] 
       <>
         <circle className={styles.steel} cx={cx} cy={cy} r={d} />
         <circle className={styles.hole} cx={cx} cy={cy} r={d - 9} />
+      </>
+    );
+  if (shape === 'hollow')
+    return (
+      <>
+        <rect className={styles.steel} x={cx - d} y={cy - d} width={2 * d} height={2 * d} rx={14} />
+        <rect
+          className={styles.hole}
+          x={cx - d + 9}
+          y={cy - d + 9}
+          width={2 * d - 18}
+          height={2 * d - 18}
+          rx={7}
+        />
       </>
     );
   const outline: Record<'angle' | 'channel' | 'beam' | 'own', [number, number][]> = {

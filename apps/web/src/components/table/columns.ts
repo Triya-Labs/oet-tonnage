@@ -42,6 +42,8 @@ export interface SelectOption {
   label: string;
   /** Extra words that match on type-ahead and on paste (e.g. `6"` and `150 mm` for NPS 6). */
   aliases?: readonly string[];
+  /** Shown beside the label in the list (a weight per metre); not part of the value. */
+  detail?: string;
 }
 
 export type ColumnKind = 'text' | 'number' | 'select' | 'checkbox' | 'computed';
@@ -86,6 +88,8 @@ export interface Column<R> {
   validate?: (value: CellValue, row: R, rows: readonly R[]) => string | undefined;
   /** Select options; the editor is a type-ahead list. */
   options?: readonly SelectOption[];
+  /** Text columns: values to pick from while typing. Other text stays allowed. */
+  suggestions?: readonly SelectOption[];
   /** Basis tooltip on computed cells: how the number was obtained (PRD §4 principle 4). */
   basis?: (row: R) => string | undefined;
   /** Other header spellings recognised when a pasted block has a header row. */

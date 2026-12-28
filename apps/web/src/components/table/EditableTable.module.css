@@ -409,12 +409,11 @@
 }
 
 .listbox {
-  position: absolute;
-  top: calc(100% + 2px);
-  inset-inline-start: 0;
-  z-index: 6;
-  min-width: 100%;
-  max-height: 240px;
+  /* Placed by CellEditor in the top layer, so a short table does not cut it off. */
+  position: fixed;
+  z-index: var(--z-banner);
+  color: var(--text);
+  font-size: var(--fs-13);
   overflow: auto;
   margin: 0;
   padding: var(--sp-4) 0;
@@ -434,6 +433,16 @@
 
 .option {
   cursor: pointer;
+}
+
+.option:has(.optionDetail) {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--sp-16);
+}
+
+.optionDetail {
+  color: var(--text-muted);
 }
 
 .option[aria-selected='true'] {

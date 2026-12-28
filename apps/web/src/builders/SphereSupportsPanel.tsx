@@ -12,6 +12,7 @@ import {
 } from '@oet/tonnage-core';
 import { useId, useState } from 'react';
 import { t, type StringKey } from '../app/i18n';
+import { SectionList } from '../components/SectionList';
 import { useProjectStore } from '../store/project';
 import {
   defaultSphereSupports,
@@ -32,6 +33,7 @@ function DraftInput({
   validate,
   commit,
   numeric,
+  list,
 }: {
   name: string;
   label: string;
@@ -41,6 +43,8 @@ function DraftInput({
   validate: (text: string) => string | undefined;
   commit: (text: string) => void;
   numeric?: boolean;
+  /** Id of a `SectionList`. */
+  list?: string;
 }) {
   const [draft, setDraft] = useState(value);
   // Follow the store (undo/redo, another equipment): adjust state during render, not in an effect.
@@ -63,6 +67,7 @@ function DraftInput({
         inputMode={numeric ? 'decimal' : 'text'}
         value={draft}
         placeholder={placeholder}
+        list={list}
         aria-invalid={error ? true : undefined}
         aria-describedby={error ? errorId : undefined}
         onChange={(e) => {
@@ -167,6 +172,7 @@ export function SphereSupportsPanel({
     <section className={styles.root} aria-label={t('template.sphere.panel.title')}>
       <h3 className={styles.title}>{t('template.sphere.panel.title')}</h3>
       <p className={styles.intro}>{t('template.sphere.panel.intro')}</p>
+      <SectionList id="sphere-sections" />
       <div className={styles.grid}>
         <DraftInput
           name="sphere-equatorHeight"
@@ -187,6 +193,7 @@ export function SphereSupportsPanel({
         />
         <DraftInput
           name="sphere-columnSection"
+          list="sphere-sections"
           label={t('template.sphere.panel.columnSection')}
           value={sphere.columns.sectionId}
           validate={(text) => (text.trim() === '' ? t('template.sphere.error.section') : undefined)}
@@ -207,6 +214,7 @@ export function SphereSupportsPanel({
       <div className={styles.grid}>
         <DraftInput
           name="sphere-bracingSection"
+          list="sphere-sections"
           label={t('template.sphere.panel.bracingSection')}
           placeholder={t('template.sphere.bracingPlaceholder')}
           value={bracing?.sectionId ?? ''}
