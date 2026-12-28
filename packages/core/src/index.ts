@@ -842,3 +842,20 @@ export {
   type ProjectCost,
   type ProjectCostEquipment,
 } from './outputs/index';
+
+// ── catalogue/: attachments and internals, and the missed-item check (KERNEL §21, ADR-0137) ─────
+export {
+  CATALOGUE,
+  CATALOGUE_GROUPS,
+  CATALOGUE_KINDS,
+  catalogueKind,
+  hasCatalogueItem,
+  usualItems,
+  type CatalogueEntry,
+  type CatalogueGroup,
+  type CatalogueItem,
+  type CatalogueKey,
+  type CatalogueKind,
+  type UsualItem,
+  type UsualState,
+} from './catalogue/items';

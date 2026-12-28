@@ -34,14 +34,18 @@ export const kindOf = (row: AttachmentItem): AttachmentKind => (row.part ? 'part
 
 /** Tag that marks a part as offered in this tab (the built-in lugs, trunnions and clips carry it). */
 export const ATTACHMENT_TAG = 'attachment';
+const INTERNAL_TAG = 'internal';
 
 /**
  * Parts offered in the Part column: built-in and library parts tagged `attachment`, and every project-scoped
  * part (a one-off part imported or authored in the project is most likely an attachment). Newest version of
- * each id last.
+ * each id last. A tank has no internals table of its own, so its attachments offer the internal parts too.
  */
-export function attachmentParts(parts: readonly Part[]): Part[] {
-  return parts.filter((p) => p.scope === 'project' || p.tags.includes(ATTACHMENT_TAG));
+export function attachmentParts(parts: readonly Part[], tank = false): Part[] {
+  return parts.filter(
+    (p) =>
+      p.scope === 'project' || p.tags.includes(ATTACHMENT_TAG) || (tank && p.tags.includes(INTERNAL_TAG)),
+  );
 }
 
 /** Part for a new row: the first lifting part, else the first attachment part. */
@@ -119,6 +123,8 @@ export interface AttachmentColumnsOptions {
   rounding?: RoundingTable | undefined;
   /** Every part that can be found (built-in, library, project). */
   parts: readonly Part[];
+  /** On a tank the internal parts are offered here. */
+  tank?: boolean | undefined;
   elements: readonly Element[];
   lines: ReadonlyMap<string, readonly EvaluatedLine[]>;
   kernel: ReadonlyMap<string, ReadonlyMap<string, string>>;
@@ -144,7 +150,7 @@ export function attachmentColumns(o: AttachmentColumnsOptions): Column<Attachmen
       kind: t(`attachments.kind.${kindOf(row)}`).toLowerCase(),
       field: t(header).toLowerCase(),
     });
-  const offered = attachmentParts(o.parts);
+  const offered = attachmentParts(o.parts, o.tank);
   const partOptions: SelectOption[] = offered.map((p) => ({
     value: p.id,
     label: p.name,

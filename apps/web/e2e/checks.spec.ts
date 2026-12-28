@@ -17,12 +17,12 @@ test('one-list-of-checks', async ({ page }) => {
   await newProject(page);
   await create(page, await openQuickStart(page, null, 'V-101'));
 
-  // A new vessel: nothing wrong, but no nozzles yet.
+  // A new vessel: nothing wrong, but no nozzles yet, and its usual items are not settled.
   const strip = page.getByRole('main').getByRole('button', { name: /errors? · / });
-  await expect(strip).toHaveText('0 errors · 0 warnings · 1 not entered');
+  await expect(strip).toHaveText('0 errors · 0 warnings · 2 not entered');
   await strip.click();
   const list = page.getByRole('region', { name: 'Checks' });
-  await expect(list.getByRole('listitem')).toHaveCount(1);
+  await expect(list.getByRole('listitem')).toHaveCount(2);
   await list.getByRole('button', { name: /No nozzles are entered/ }).click();
   await expect(list).toBeHidden();
   await expect(page.getByRole('tab', { name: 'Nozzles' })).toHaveAttribute('aria-selected', 'true');
@@ -36,18 +36,18 @@ test('one-list-of-checks', async ({ page }) => {
   );
   const mapping = page.getByRole('dialog').getByRole('button', { name: /^Paste/ });
   if (await mapping.isVisible()) await mapping.click();
-  await expect(strip).toHaveText('1 error · 1 warning');
+  await expect(strip).toHaveText('1 error · 1 warning · 1 not entered');
 
   // Counted from another tab too, and the line leads back.
   await page.getByRole('tab', { name: 'Supports' }).click();
-  await expect(strip).toHaveText('1 error · 1 warning');
+  await expect(strip).toHaveText('1 error · 1 warning · 1 not entered');
   await strip.click();
   await expect(list.getByRole('button', { name: /Error\s*Nozzles, row 1/ })).toBeVisible();
   const axe = await new AxeBuilder({ page }).include('main').analyze();
   expect(axe.violations).toEqual([]);
   // The user accepts the flange type the row kept.
   await list.getByRole('button', { name: 'Value is right' }).click();
-  await expect(strip).toHaveText('1 error · 0 warnings');
+  await expect(strip).toHaveText('1 error · 0 warnings · 1 not entered');
   await page.keyboard.press('Escape');
   await expect(list).toBeHidden();
 });

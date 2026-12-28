@@ -1734,3 +1734,17 @@ Decision:
 - The single sizes were looked up by a key in lower case while loaded keys are in capitals, so the table was never read and the part defaults (the same numbers) stood in. They are now matched by item and dimension.
 
 Rejected: a whole company table, as for supports (ADR-0123): there, a company has its own drawing with every size; here it corrects or adds a few rows.
+
+## ADR-0137 — One list to add from, and the missed-item check (M9 step 5) (2026-12-28, accepted)
+
+Context: items were found by name in a drop-down of one tab, so an engineer had to know that the app has an item before looking for it. What nobody thought of was missing from the weight without a word (his original brief: "engineer can miss many of them, can cause major cost blunder").
+
+Decision:
+
+- **The catalogue is data in the kernel** (`catalogue/items.ts`, KERNEL §21): 81 items in seven groups, each with the kinds of equipment it is found on, how it is entered (a part, a row of its own kind, a loose weight, or a table that already holds it) and a rule for when it is usual. The equipment list (M9 step 6) reads the same rules.
+- **A usual item is included, not needed or open.** Included is found from the equipment itself. The user's word is stored in `Equipment.itemMarks`; an item that is really there wins over a mark, and adding an item removes its mark. The mark never changes a weight.
+- **The rules are few and simple** (a skirt needs openings, two or more passes need partition plates, a supported cone roof needs rafters). A column is a vessel with trays or packing, or one at least six times as long as its diameter. These are our judgement (Review issue).
+- **One line in the list of checks**, not one per item: a new column has about a dozen open items, which would hide the errors.
+- `itemMarks` is an optional addition to schema v5, which is not released, so there is no migration.
+
+Rejected: blocking an issue of the report while items are open (it is a reminder, not a rule); adding the usual items automatically (a weight nobody asked for).

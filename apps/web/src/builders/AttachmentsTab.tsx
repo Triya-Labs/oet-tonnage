@@ -2,7 +2,7 @@
 // each in the shared EditableTable. Weights are the kernel's `<id>:part` / `<id>:loose` lines.
 import type { Element, Equipment, EquipmentResult, Part, ProjectDoc } from '@oet/tonnage-core';
 import type { AttachmentItem } from '@oet/tonnage-core';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
 import { PartsBar } from '../customparts/PartsBar';
@@ -10,6 +10,7 @@ import { ItemPanel, OutdatedItems, type ItemRow } from '../items/ItemPanel';
 import sheetStyles from '../supports/SupportSheet.module.css';
 import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
+import { useUiStore } from '../store/ui';
 import {
   attachmentColumns,
   attachmentDiagnostics,
@@ -39,7 +40,8 @@ export function AttachmentsTab({
   const body = equipment.body;
   const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : NO_ELEMENTS;
   const rows = equipment.attachments;
-  const [chosen, setChosen] = useState<string>();
+  const chosen = useUiStore((s) => s.chosenRowId);
+  const setChosen = useUiStore((s) => s.setChosenRowId);
 
   const parts = useMemo<readonly Part[]>(
     () => partChoices(env, doc.scoped.parts, doc.scoped.packs),
@@ -47,17 +49,19 @@ export function AttachmentsTab({
   );
   const lines = useMemo(() => attachmentLines(result?.lines ?? []), [result]);
   const kernel = useMemo(() => attachmentDiagnostics(result?.diagnostics ?? [], rows), [result, rows]);
+  const tank = equipment.body.kind === 'tank';
   const columns = useMemo(
     () =>
       attachmentColumns({
         unitSystem: doc.unitSystem,
         rounding: doc.settings.rounding,
         parts,
+        tank,
         elements,
         lines,
         kernel,
       }),
-    [doc.unitSystem, doc.settings.rounding, parts, elements, lines, kernel],
+    [doc.unitSystem, doc.settings.rounding, parts, tank, elements, lines, kernel],
   );
 
   const items = rows.flatMap((r): ItemRow[] =>

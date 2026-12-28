@@ -2,7 +2,7 @@
 // EditableTable, and under it the size sheet of the row the user is on. Sizes follow the vessel and the load; the sheet
 // types over single ones. The kernel expands the parts and supplies the weights.
 import type { Element, Equipment, EquipmentResult, Part, ProjectDoc, SupportItem } from '@oet/tonnage-core';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
 import { tf } from '../components/table/text';
@@ -66,7 +66,8 @@ export function SupportsTab({
   const plateId = effectivePlate(equipment, doc.settings.formDefaults);
   const formDefaultName = plateSpecs.find((s) => s.id === plateId)?.name ?? plateId;
   const materialSpecId = supportSpecOf(equipment, plateSpecs, doc.settings.formDefaults);
-  const [chosen, setChosen] = useState<string>();
+  const chosen = useUiStore((s) => s.chosenRowId);
+  const setChosen = useUiStore((s) => s.setChosenRowId);
   const inUse = useMemo(() => new Set(rows.map((r) => r.part.partId)), [rows]);
   const columns = useMemo(
     () =>

@@ -101,6 +101,7 @@ export const revisionStrings = {
   'rev.input.attachments': 'attachments',
   'rev.input.liquids': 'liquids',
   'rev.input.hydrotest': 'hydrotest',
+  'rev.input.itemMarks': 'usual items',
   'rev.field.label': 'label',
   'rev.field.category': 'category',
   'rev.field.finishedKg': 'finished mass',

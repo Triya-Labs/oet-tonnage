@@ -7,7 +7,7 @@ import {
   type Part,
   type ProjectDoc,
 } from '@oet/tonnage-core';
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
 import { useEvaluationStore } from '../store/evaluation';
@@ -41,7 +41,8 @@ export function InternalsTab({
   const body = equipment.body;
   const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : null;
   const items = equipment.internals;
-  const [chosen, setChosen] = useState<string>();
+  const chosen = useUiStore((s) => s.chosenRowId);
+  const setChosen = useUiStore((s) => s.setChosenRowId);
 
   const presets = useMemo<PresetLists>(
     () => ({

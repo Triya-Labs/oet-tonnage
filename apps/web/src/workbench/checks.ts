@@ -1,6 +1,6 @@
 // The one list of checks of an equipment (PRD Q31, ADR-0120): the kernel's errors and warnings from every tab,
 // what the tables refuse, pasted cells that were not understood, and what has not been entered yet.
-import type { Diagnostic, Equipment, EquipmentResult } from '@oet/tonnage-core';
+import { usualItems, type Diagnostic, type Equipment, type EquipmentResult } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
 import { tf } from '../components/table/text';
 import { sameData, tabData, type TableChecks } from '../store/checks';
@@ -17,6 +17,8 @@ export interface Check {
   row?: number;
   /** The row to highlight in the tab. */
   rowId?: string;
+  /** Opens the list of attachments and internals instead of a tab. */
+  catalogue?: true;
   /** A pasted cell the user can accept as it is. */
   accept?: { rowId: string; columnId: string };
 }
@@ -78,6 +80,9 @@ export function diagnosticPlace(
   return { tab: tabs[0]! };
 }
 
+/** Usual items named in the one line about them. */
+const NAMED = 3;
+
 /** Nozzles and supports every vessel, exchanger and tank has; the weight is short until they are entered. */
 function notEntered(e: Equipment): Check[] {
   const out: Check[] = [];
@@ -92,6 +97,16 @@ function notEntered(e: Equipment): Check[] {
       body.elements.some((x) => x.type === 'skirt') ||
       ('sphere' in body && body.sphere);
     if (!carried) add('supports', 'checks.noSupports');
+  }
+  // One line for all of them: a new column has fifteen, and a count of fifteen would drown the rest.
+  const open = usualItems(e).filter((u) => u.state === 'open');
+  if (open.length > 0) {
+    const names = open.slice(0, NAMED).map((u) => t(`catalogue.item.${u.item.key}`));
+    const list = names.join('; ');
+    const message = tf('checks.usualOpen', {
+      list: open.length > NAMED ? tf('checks.usualMore', { list, n: open.length - NAMED }) : list,
+    });
+    out.push({ key: 'open|usual', level: 'open', tab: 'attachments', message, catalogue: true });
   }
   return out;
 }
