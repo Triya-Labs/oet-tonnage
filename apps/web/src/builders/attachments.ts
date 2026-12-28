@@ -22,6 +22,7 @@ import {
   type CellValue,
   type Column,
   type SelectOption,
+  layOut,
 } from '../components/table';
 import { tf } from '../components/table/text';
 import { sectionDiagnostics } from './sectionTable';
@@ -361,5 +362,12 @@ export function attachmentColumns(o: AttachmentColumnsOptions): Column<Attachmen
           .join('\n'),
     }),
   ];
-  return ATTACHMENT_COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!);
+  const loose = (row: AttachmentItem) => row.loose !== undefined;
+  return layOut(
+    ATTACHMENT_COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!),
+    {
+      pinned: ['weight'],
+      used: { part: (row) => !loose(row), description: loose, kg: loose, bucket: loose },
+    },
+  );
 }

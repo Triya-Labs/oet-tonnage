@@ -32,6 +32,7 @@ import {
   type Column,
   type ParseResult,
   type SelectOption,
+  layOut,
 } from '../components/table';
 import { tf } from '../components/table/text';
 import { headerLength, readLength } from '../list/read';
@@ -722,7 +723,23 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
     ...MATERIAL_SLOTS.map(materialColumn),
   ];
   // Check the declared order is complete (a column added above but not listed would silently disappear).
-  return NOZZLE_COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!);
+  return layOut(
+    NOZZLE_COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!),
+    {
+      pinned: ['weight', 'neckMaterial'],
+      optional: [
+        'facing',
+        'insideProjection',
+        'padOd',
+        'padThickness',
+        'orientation',
+        // The usual material of the project, until one is picked. The neck stands for the nozzle.
+        'flangeMaterial',
+        'boltingMaterial',
+        'padMaterial',
+      ],
+    },
+  );
 }
 
 /** Projection (mm) a nozzle uses: its own, else the table row for its NPS. */

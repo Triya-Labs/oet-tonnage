@@ -57,7 +57,7 @@ pnpm check
 
 ## Contribute
 
-See `CONTRIBUTING.md`. Dataset corrections and standard packs go to `oet-datasets`. Real-world validation cases (anonymised datasheet + as-built weight) are the most valuable contribution — use the "Validation case" issue form (it asks for an anonymised datasheet or `.tonnage.zip`, the as-built weight and its source).
+See `CONTRIBUTING.md`. Dataset corrections go to `oet-datasets`. Real-world validation cases (anonymised datasheet + as-built weight) are the most valuable contribution — use the "Validation case" issue form (it asks for an anonymised datasheet or `.tonnage.zip`, the as-built weight and its source).
 
 ## License
 

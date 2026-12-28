@@ -49,6 +49,7 @@ import {
   type Column,
   type ParseResult,
 } from './columns';
+import { useShownColumns } from './shownColumns';
 import { moveCell, navKey, type CellPos } from './nav';
 import { ChecksContext, useChecksStore } from '../../store/checks';
 import { PasteBox } from './PasteBox';
@@ -146,6 +147,8 @@ interface Active {
   /** Last known index, used when the row is gone (deleted) to land on its neighbour. */
   row: number;
   col: number;
+  /** The column stays the active one when columns before it come or go. */
+  columnId: string | undefined;
 }
 
 interface Editing {
@@ -177,8 +180,15 @@ function sameErrors(a: readonly (string | undefined)[], b: readonly (string | un
 }
 
 export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
-  const { label, columns, rows, getRowId, createRow, duplicateRow } = props;
-  const pasteColumns = props.pasteColumns ?? columns;
+  const { label, rows, getRowId, createRow, duplicateRow } = props;
+  const checks = useContext(ChecksContext);
+  const { columns, places, hidden, all, toggle } = useShownColumns(
+    props.columns,
+    rows,
+    label,
+    checks?.equipment.id,
+  );
+  const pasteColumns = props.pasteColumns ?? props.columns;
   const readOnly = props.onChange === undefined;
   /** Rows keep their places. */
   const fixed = props.fixedRows === true || props.keepOrder === true || props.rowAction !== undefined;
@@ -224,7 +234,6 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   );
 
   // ── the equipment's list of checks (ADR-0120): errors on cells, while the table is mounted ──
-  const checks = useContext(ChecksContext);
   const reportCells = useChecksStore((s) => s.reportCells);
   const reportPaste = useChecksStore((s) => s.reportPaste);
   const settle = useChecksStore((s) => s.settle);
@@ -246,7 +255,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       ? -1
       : (indexById.get(active.rowId) ?? Math.min(active.row, modelRows.length - 1));
   const activePos: CellPos | null =
-    activeIndex < 0 ? null : { row: activeIndex, col: Math.min(active!.col, columns.length - 1) };
+    activeIndex < 0 ? null : { row: activeIndex, col: columnIndex(columns, active!) };
   const activeRow = activePos ? modelRows[activePos.row] : undefined;
   const activeColumn = activePos ? columns[activePos.col] : undefined;
 
@@ -256,9 +265,9 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       const row = modelRows[pos.row];
       if (!row) return;
       focusWanted.current = true;
-      setActive({ rowId: row.id, row: pos.row, col: pos.col });
+      setActive({ rowId: row.id, row: pos.row, col: pos.col, columnId: columns[pos.col]?.id });
     },
-    [modelRows],
+    [modelRows, columns],
   );
 
   // Move DOM focus to the active cell after renders that asked for it.
@@ -267,7 +276,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     focusWanted.current = false;
     if (!activePos) return;
     const cell = tableRef.current?.querySelector<HTMLElement>(
-      `[data-cell="${activePos.row}:${activePos.col}"]`,
+      `[data-cell="${activePos.row}:${places[activePos.col]}"]`,
     );
     cell?.focus({ preventScroll: true });
     cell?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
@@ -297,14 +306,11 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     const id = getRowId(row);
     onChange(next, { type: 'insert', rowId: id, index: at });
     focusWanted.current = true;
-    setActive({
-      rowId: id,
-      row: at,
-      col: Math.max(
-        0,
-        columns.findIndex((c) => isEditable(c, row)),
-      ),
-    });
+    const col = Math.max(
+      0,
+      columns.findIndex((c) => isEditable(c, row)),
+    );
+    setActive({ rowId: id, row: at, col, columnId: columns[col]?.id });
     setStatus(null);
   };
 
@@ -317,7 +323,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     const id = getRowId(copy);
     onChange(next, { type: 'duplicate', rowId: id, sourceId: source.id });
     focusWanted.current = true;
-    setActive({ rowId: id, row: index + 1, col: activePos?.col ?? 0 });
+    setActive({ rowId: id, row: index + 1, col: activePos?.col ?? 0, columnId: activeColumn?.id });
   };
 
   const deleteAt = (index: number) => {
@@ -330,14 +336,19 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     if (action === 'reset') {
       // The row stays (it is reset, not removed): keep the focus on it.
       focusWanted.current = true;
-      setActive({ rowId: row.id, row: index, col: activePos?.col ?? 0 });
+      setActive({ rowId: row.id, row: index, col: activePos?.col ?? 0, columnId: activeColumn?.id });
       setStatus({ text: t('table.rowReset') });
       return;
     }
     const land = next[Math.min(index, next.length - 1)];
     if (land) {
       focusWanted.current = true;
-      setActive({ rowId: getRowId(land), row: Math.min(index, next.length - 1), col: activePos?.col ?? 0 });
+      setActive({
+        rowId: getRowId(land),
+        row: Math.min(index, next.length - 1),
+        col: activePos?.col ?? 0,
+        columnId: activeColumn?.id,
+      });
     } else setActive(null);
     setStatus({ text: t('table.rowDeleted') });
   };
@@ -351,7 +362,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     next.splice(to, 0, moved!);
     onChange(next, { type: 'move', rowId: row.id, to });
     focusWanted.current = true;
-    setActive({ rowId: row.id, row: to, col: activePos?.col ?? 0 });
+    setActive({ rowId: row.id, row: to, col: activePos?.col ?? 0, columnId: activeColumn?.id });
   };
 
   // ── editing ─────────────────────────────────────────────────────────────────────────────────
@@ -526,9 +537,10 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     props.onPasted?.(result.rowIds, mapping, result.problems);
     const first = result.rowIds[0]!;
     const firstIndex = mode === 'append' ? rows.length : startRow;
-    const col = columns.findIndex((c) => c.id === mapping.targets.find((x) => x !== null));
+    const target = mapping.targets.find((x) => x !== null) ?? undefined;
+    const col = columns.findIndex((c) => c.id === target);
     focusWanted.current = true;
-    setActive({ rowId: first, row: firstIndex, col: Math.max(0, col) });
+    setActive({ rowId: first, row: firstIndex, col: Math.max(0, col), columnId: target });
     const columnHeader = (id: string) => pasteColumns.find((c) => c.id === id)?.header ?? id;
     if (checks) {
       // A column with an open value (`unread`) reports the missing size itself, through the kernel.
@@ -638,7 +650,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     const ref = el?.getAttribute('data-cell');
     if (!ref) return null;
     const [r, c] = ref.split(':').map(Number);
-    return { row: r!, col: c! };
+    return { row: r!, col: places.indexOf(c!) };
   };
 
   const onMouseDown = (e: MouseEvent<HTMLTableElement>) => {
@@ -670,7 +682,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     if (!pos) return;
     const row = modelRows[pos.row];
     if (row && (activePos?.row !== pos.row || activePos.col !== pos.col)) {
-      setActive({ rowId: row.id, row: pos.row, col: pos.col });
+      setActive({ rowId: row.id, row: pos.row, col: pos.col, columnId: columns[pos.col]?.id });
     }
     props.onRowHover?.(row?.id);
     if (row) props.onRowFocus?.(row.id);
@@ -720,6 +732,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       : ACTIONS_WIDTH;
   const totalWidth =
     columns.reduce((w, c) => w + (c.width ?? DEFAULT_WIDTH), 0) + (readOnly ? 0 : actionsWidth);
+  const pins = useMemo(() => pinnedAt(columns), [columns]);
   const tabbable: CellPos = activePos ?? { row: 0, col: 0 };
 
   return (
@@ -730,13 +743,17 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     >
       {/* An empty table has no focusable cell; if its box still scrolls, the box itself must be reachable (axe
           scrollable-region-focusable). With rows, the grid's own roving tab stop does that. */}
-      <div className={styles.scroller} tabIndex={rows.length === 0 ? 0 : undefined}>
+      <div
+        className={styles.scroller}
+        tabIndex={rows.length === 0 ? 0 : undefined}
+        style={pins.width === undefined ? undefined : { scrollPaddingInlineEnd: pins.width }}
+      >
         <table
           ref={tableRef}
           role="grid"
           aria-label={label}
           aria-rowcount={rows.length + 1}
-          aria-colcount={columns.length + (readOnly ? 0 : 1)}
+          aria-colcount={props.columns.length + (readOnly ? 0 : 1)}
           aria-readonly={readOnly || undefined}
           className={styles.grid}
           // Widths are set through the CSSOM (React's style prop), which the strict CSP allows.
@@ -762,8 +779,10 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
                 <th
                   key={c.id}
                   scope="col"
-                  aria-colindex={i + 1}
+                  aria-colindex={places[i]! + 1}
                   className={styles.th}
+                  data-pinned={pins.ends[i] !== undefined || undefined}
+                  style={pins.ends[i] === undefined ? undefined : { insetInlineEnd: pins.ends[i] }}
                   data-align={columnAlign(c)}
                   title={c.description}
                 >
@@ -772,7 +791,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
                 </th>
               ))}
               {!readOnly && (
-                <th scope="col" aria-colindex={columns.length + 1} className={styles.th}>
+                <th scope="col" aria-colindex={props.columns.length + 1} className={styles.th}>
                   <span className="visually-hidden">{t('table.rowActions')}</span>
                 </th>
               )}
@@ -791,6 +810,9 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
                   index={i}
                   last={i === modelRows.length - 1}
                   columns={columns}
+                  places={places}
+                  count={props.columns.length}
+                  ends={pins.ends}
                   errors={errors.get(r.id) ?? NO_ERRORS}
                   activeCol={isActiveRow ? activePos!.col : -1}
                   tabbableCol={tabbable.row === i ? tabbable.col : -1}
@@ -856,6 +878,20 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
             </span>
           )}
         </span>
+        {(hidden.length > 0 || all) && rows.length > 0 && (
+          <button
+            type="button"
+            className={styles.link}
+            title={
+              all
+                ? t('table.fewerColumnsTitle')
+                : tf('table.moreColumnsTitle', { columns: hidden.map((c) => c.header).join(', ') })
+            }
+            onClick={toggle}
+          >
+            {all ? t('table.fewerColumns') : tf('table.moreColumns', { n: hidden.length })}
+          </button>
+        )}
         <div className={styles.message} aria-live="polite" id={`${uid}-msg`}>
           {editing?.error ??
             activeError ??
@@ -973,6 +1009,30 @@ function colWidth(c: { width?: number; header: unknown }): string | number {
   if (longest === 0) return w;
   return `max(${w}px, calc(var(--label-char-w) * ${longest} + ${HEAD_PAD}px))`;
 }
+
+/** Where the pinned columns stop at the right edge: each leaves room for the pinned ones after it. */
+function pinnedAt<R>(columns: readonly Column<R>[]): {
+  ends: (string | undefined)[];
+  width: string | undefined;
+} {
+  let after: string[] = [];
+  const sum = () => (after.length === 0 ? '0px' : `calc(${after.join(' + ')})`);
+  const ends = [...columns].reverse().map((c) => {
+    if (!c.pinned) return undefined;
+    const end = sum();
+    const w = colWidth(c);
+    after = [...after, typeof w === 'number' ? `${w}px` : w];
+    return end;
+  });
+  return { ends: ends.reverse(), width: after.length === 0 ? undefined : sum() };
+}
+
+/** Where the active column is now; a column that has gone leaves its neighbour active. */
+function columnIndex<R>(columns: readonly Column<R>[], active: Active): number {
+  const i = columns.findIndex((c) => c.id === active.columnId);
+  return i >= 0 ? i : Math.max(0, Math.min(active.col, columns.length - 1));
+}
+
 const NO_ERRORS: (string | undefined)[] = [];
 
 // ── one row ──────────────────────────────────────────────────────────────────────────────────
@@ -992,6 +1052,12 @@ interface RowProps<R> {
   index: number;
   last: boolean;
   columns: readonly Column<R>[];
+  /** Place of each shown column among all columns of the table. */
+  places: readonly number[];
+  /** Number of all columns, shown or not. */
+  count: number;
+  /** Distance from the right edge of each pinned column. */
+  ends: readonly (string | undefined)[];
   errors: readonly (string | undefined)[];
   /** Column of the active cell when it is in this row, else -1. */
   activeCol: number;
@@ -1047,8 +1113,10 @@ function RowView<R>(p: RowProps<R>) {
             key={c.id}
             shown={editing ? undefined : cellText(c, row)}
             role="gridcell"
-            aria-colindex={col + 1}
-            data-cell={`${index}:${col}`}
+            aria-colindex={p.places[col]! + 1}
+            data-cell={`${index}:${p.places[col]}`}
+            data-pinned={p.ends[col] !== undefined || undefined}
+            style={p.ends[col] === undefined ? undefined : { insetInlineEnd: p.ends[col] }}
             data-align={columnAlign(c)}
             data-kind={c.kind}
             data-active={isActive || undefined}
@@ -1127,7 +1195,7 @@ function RowView<R>(p: RowProps<R>) {
         );
       })}
       {p.actions && (
-        <td role="gridcell" aria-colindex={columns.length + 1} className={styles.actions}>
+        <td role="gridcell" aria-colindex={p.count + 1} className={styles.actions}>
           <span className={styles.actionBar}>
             {p.actions.duplicate && (
               <button

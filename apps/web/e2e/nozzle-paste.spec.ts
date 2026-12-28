@@ -13,8 +13,13 @@ test('thirty-nozzles-by-paste-with-every-size-right', async ({ page }) => {
   await expect(dialog.getByRole('radio', { name: /centreline of the vessel/ })).toBeChecked();
   await dialog.getByRole('button', { name: 'Paste rows' }).click();
   await expect(grid.locator('tbody tr')).toHaveCount(30);
-  const heads = await grid.locator('thead th').allInnerTexts();
-  const col = (name: string) => heads.findIndex((h) => h.trim().toLowerCase().startsWith(name));
+  const heads = await grid.locator('thead th[aria-colindex]').evaluateAll((ths) =>
+    ths.map((th) => ({
+      name: (th.textContent ?? '').trim().toLowerCase(),
+      at: Number(th.getAttribute('aria-colindex')) - 1,
+    })),
+  );
+  const col = (name: string) => heads.find((h) => h.name.startsWith(name))?.at;
   const at = (row: number, name: string) => grid.locator(`[data-cell="${row}:${col(name)}"]`);
   for (const [i, [mark, qty, nps, cls, type, facing, projection]] of THIRTY_READ.entries()) {
     await expect(at(i, 'mark')).toHaveText(mark);

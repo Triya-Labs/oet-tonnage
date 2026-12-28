@@ -63,7 +63,7 @@ Adoption signals (GitHub stars, issues from EPC/vendor users, contributed packs)
 **Non-goals**
 
 - Air coolers (fin-fan) and plate exchangers: enter as custom equipment with a lump weight and maturity tag.
-- Floating roofs: v2 or parametric library part.
+- Floating roofs: v2, or a custom part.
 - Full design calculations (nozzle reinforcement, API 650 course design, wind/seismic): only the quick-thickness helper of §15.
 - Cloud sync, accounts, collaboration servers: file packages in a user-synced folder are the sharing mechanism.
 - 3D CAD or drawing production: the auto-sketch is schematic only.
@@ -183,7 +183,7 @@ A vessel is an ordered element stack along its axis; everything else (nozzles, s
 
 **8.9 Insulation and lining (Insulation/lining tab).** Insulation: type (hot/cold), thickness, density, cladding sheet kg/m², applied to selected elements; area computed from outer surface incl. heads with a "+ nozzles/attachments %" field; reported as its own BOM section (type, area m², thickness, density, cladding, kg). Lining/weld overlay/cladding: thickness × density or kg/m² on selected elements (fabrication by default).
 
-**8.10 Attachments and custom (Attachments/custom tab).** Lifting lugs, trunnions, tailing lugs, insulation and pipe-support clips, earthing bosses, nameplate brackets: count × library part. Custom parametric parts per §12. Loose/operating items (agitator, mounted pump, instruments) as fixed weights in the operating bucket.
+**8.10 Attachments and custom (Attachments/custom tab).** Lifting lugs, trunnions, tailing lugs, insulation and pipe-support clips, earthing bosses, nameplate brackets and the rest of the list of attachments: count × a built-in item that takes its sizes from the vessel. Custom parts per §12. Loose/operating items (agitator, mounted pump, instruments) as fixed weights in the operating bucket.
 
 **8.11 Settings tab.** Equipment-level overrides of the rule matrix, allowance cells, form-default materials, shop/site hydrotest segregation, and the quick-thickness helper.
 
@@ -223,7 +223,7 @@ One tank builder covers shop-built small tanks and API 650-style field-erected t
 
 Notes:
 
-- Floating roofs are out of scope for v1; model as a lump weight or a library part.
+- Floating roofs are out of scope for v1; model as a lump weight or a custom part.
 - Tank weights follow the same five buckets; "fabrication" for a field-erected tank means shop-fabricated plate and structure weight, with erection excluded.
 - Exotic-material small tanks are the case where every row matters; the maturity tag and allowance matrix apply as for vessels.
 

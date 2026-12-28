@@ -65,6 +65,9 @@ interface UiState {
   openCatalogue: (onlyOpen?: boolean) => void;
   closeCatalogue: () => void;
   setChosenRowId: (id: string | undefined) => void;
+  /** Tables that show every column, the empty ones too (ADR-0147). Not persisted. */
+  allColumns: readonly string[];
+  toggleAllColumns: (table: string) => void;
   toggleTheme: (systemPrefersDark: boolean) => void;
   setTheme: (theme: ThemePreference) => void;
   setStyle: (style: StylePreference) => void;
@@ -117,6 +120,13 @@ export const useUiStore = create<UiState>()(
       openCatalogue: (onlyOpen = false) => set({ catalogue: { onlyOpen } }),
       closeCatalogue: () => set({ catalogue: null }),
       setChosenRowId: (chosenRowId) => set({ chosenRowId }),
+      allColumns: [],
+      toggleAllColumns: (table) =>
+        set((s) => ({
+          allColumns: s.allColumns.includes(table)
+            ? s.allColumns.filter((x) => x !== table)
+            : [...s.allColumns, table],
+        })),
       openQuickStart: (subCategoryId) => set({ quickStart: { subCategoryId }, treeOpen: false }),
       closeQuickStart: () => set({ quickStart: null }),
       openThicknessHelper: (equipmentId, elementId) => set({ thicknessHelper: { equipmentId, elementId } }),

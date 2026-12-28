@@ -31,6 +31,7 @@ import {
   type CellValue,
   type Column,
   type SelectOption,
+  layOut,
 } from '../components/table';
 import { tf } from '../components/table/text';
 import { npsCell, npsPaste } from './pipeSize';
@@ -715,7 +716,28 @@ export function pipingColumns(o: PipingColumnsOptions): Column<PipingItem>[] {
           : without(row, 'materialSpecId'),
     },
   ];
-  return COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!);
+  const uses = (field: PipingField) => (row: PipingItem) => usesField(row.kind, field);
+  return layOut(
+    COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!),
+    {
+      pinned: ['weight', 'material'],
+      used: {
+        ...Object.fromEntries((Object.keys(FIELD_USE) as PipingField[]).map((f) => [f, uses(f)])),
+        description: uses('label'),
+        coilLength: uses('turns'),
+        ...Object.fromEntries(FITTING_KINDS.map((k) => [`fit.${k}`, uses('length')])),
+      },
+      optional: [
+        'flangeClass',
+        'flangeType',
+        'closures',
+        'closureThickness',
+        'side',
+        'annulusOf',
+        'fluidWeight',
+      ],
+    },
+  );
 }
 
 export type { CellValue };

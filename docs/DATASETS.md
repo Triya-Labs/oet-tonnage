@@ -100,6 +100,8 @@ Transcription work is done by Claude Code threads following `oet-datasets/CONTRI
 - `packages/core/test/datasets/*.test.ts`: schema validation of every file; uniqueness of keys; monotonic sanity (e.g. flange mass increases with class and NPS); computed formulas against fixtures; spot-check rows vs a second-source fixture file in `oet-datasets/verification/`.
 - CI fails if any transcribed row lacks `verifiedBy`, or if `datasets/VERSION` doesn't match a tagged `oet-datasets` release.
 
-## 5. Standard packs
+## 5. Standard packs (files of v1.0)
+
+New company standards are Excel files of the data book (ADR-0125, ADR-0144). The format below is still read, and nothing in the app writes it any more.
 
 A pack (`packs/<id>/pack.json` + CSV tables) carries lookup tables, parametric parts and projection/pad rules. Format in `docs/DATA-MODEL.md` §6. The app ships none; the first community pack (EIL-based) is maintained in `oet-datasets/packs/eil/` once contributed. In the app a pack is a "company standard": its file is read in Settings → My data (one version per pack id, ADR-0053, ADR-0144), a project uses it by the tick there (its `scoped.packs`), and packages carry the packs their project uses and install them on import. The app installs a pack `.json` whose tables hold their `rows`, or name CSV files (`tables[].csv`) picked together with it; those are read with the kernel's `lookupTableFromCsv` (KERNEL §15.7, ADR-0051/0053).

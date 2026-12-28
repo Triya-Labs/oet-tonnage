@@ -18,7 +18,15 @@ import { useUiStore } from '../store/ui';
 import { ExchangerTab } from '../builders/ExchangerTab';
 import { TankTab } from '../builders/TankTab';
 import { CustomTab } from '../builders/CustomTab';
-import { selectDoc, selectEquipment, tabsFor, useProjectStore, type EditorTab } from '../store/project';
+import {
+  selectDoc,
+  selectEquipment,
+  tabRows,
+  tabsFor,
+  useProjectStore,
+  type EditorTab,
+} from '../store/project';
+import { plural } from '../components/table/text';
 import { ChecksContext } from '../store/checks';
 import { ChecksStrip } from './ChecksStrip';
 import { formatSummaryMass } from './format';
@@ -166,10 +174,12 @@ function EquipmentHeader({ equipment }: { equipment: Equipment }) {
 }
 
 function Tabs({
+  equipment,
   tabs,
   active,
   onSelect,
 }: {
+  equipment: Equipment;
   tabs: readonly EditorTab[];
   active: EditorTab;
   onSelect: (tab: EditorTab) => void;
@@ -221,26 +231,31 @@ function Tabs({
       aria-label={t('tab.list')}
       onKeyDown={onKeyDown}
     >
-      {tabs.map((tab, i) => (
-        <button
-          key={tab}
-          ref={(el) => {
-            refs.current[tab] = el;
-          }}
-          type="button"
-          role="tab"
-          id={`tab-${tab}`}
-          aria-controls={`tabpanel-${tab}`}
-          aria-selected={tab === active}
-          aria-label={t(`tab.${tab}`)}
-          data-no={String(i + 1).padStart(2, '0')}
-          tabIndex={tab === active ? 0 : -1}
-          className={styles.tab}
-          onClick={() => onSelect(tab)}
-        >
-          {t(`tab.${tab}`)}
-        </button>
-      ))}
+      {tabs.map((tab, i) => {
+        const rows = tabRows(equipment, tab);
+        return (
+          <button
+            key={tab}
+            ref={(el) => {
+              refs.current[tab] = el;
+            }}
+            type="button"
+            role="tab"
+            id={`tab-${tab}`}
+            aria-controls={`tabpanel-${tab}`}
+            aria-selected={tab === active}
+            aria-label={t(`tab.${tab}`)}
+            data-no={String(i + 1).padStart(2, '0')}
+            data-rows={rows || undefined}
+            title={rows ? plural(rows, 'table.rowCount.one', 'table.rowCount.other') : undefined}
+            tabIndex={tab === active ? 0 : -1}
+            className={styles.tab}
+            onClick={() => onSelect(tab)}
+          >
+            {t(`tab.${tab}`)}
+          </button>
+        );
+      })}
     </div>
   );
 }
@@ -289,7 +304,7 @@ export function EquipmentEditor({ className }: { className?: string | undefined 
       {doc && equipment && (
         <>
           <EquipmentHeader key={equipment.id} equipment={equipment} />
-          <Tabs tabs={tabs} active={activeTab} onSelect={setActiveTab} />
+          <Tabs equipment={equipment} tabs={tabs} active={activeTab} onSelect={setActiveTab} />
           <div
             className={styles.panel}
             role="tabpanel"

@@ -4,6 +4,7 @@ export {
   checkboxColumn,
   computedColumn,
   integerColumn,
+  layOut,
   matchOption,
   quantityColumn,
   selectColumn,
