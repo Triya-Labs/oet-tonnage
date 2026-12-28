@@ -410,7 +410,7 @@ interface PartPiece { id: string; qty: number | string; note?: string; inputValu
 interface LookupTable { name: string; keyInput: string; mode: 'exact' | 'step'; rows: { key: number; values: Record<string, number>; sections?: Record<string, string> }[] }
 
 interface SizeTable { id: string; table: string; whole: boolean; rows: LookupTable['rows']; upTo?: number; note?: string }  // own support sizes over the table of that name; upTo = largest key a whole table is meant for (schema v5, ADR-0123, ADR-0124, KERNEL §15.8)
-interface PartInstance { partId: string; partVersion: string; inputValues?: Record<string, number>; inputFormulas?: Record<string, string>; sections?: Record<string, string>; qty: number; elementId?: string; elevation?: number; nozzleId?: string; repeat?: { to: number; every: number; around: number }; materialSpecId?: string }  // materialSpecId: the whole instance's material (KERNEL §14.6)
+interface PartInstance { partId: string; partVersion: string; inputValues?: Record<string, number>; inputFormulas?: Record<string, string>; inputFormulaUnit?: 'in'; sections?: Record<string, string>; qty: number; elementId?: string; elevation?: number; nozzleId?: string; repeat?: { to: number; every: number; around: number }; materialSpecId?: string }  // materialSpecId: the whole instance's material (KERNEL §14.6)
 interface Pack { id: string; name: string; version: string; parts: Part[]; tables: LookupTable[]; projectionTable?: ProjectionTable; padRule?: PadRule; attribution: string; license?: string }  // license: as the owner states it (ADR-0053)
 ```
 

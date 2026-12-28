@@ -450,6 +450,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     slot.diagnostics.push(...expansion.diagnostics);
     slot.outcome = evaluateLine(line, expansion.provenance);
     slot.use = partUse(line.id, entry, expansion, check);
+    if (selected && !check) slot.use.sizedBy = selected.why;
   }
 
   /** Sizes of a built-in attachment or internal from the size tables of the data book (KERNEL §5.1). */
@@ -597,7 +598,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
           path: `${ref.path}.nozzleId`,
         });
     }
-    const compiled = withTypedFormulas(found.compiled, inst.inputFormulas);
+    const compiled = withTypedFormulas(found.compiled, inst.inputFormulas, inst.inputFormulaUnit);
     const bindings: BindingValues = { ...shell, ...element, ...nozzle, ...(ref.bindings ?? {}) };
     // Built-in supports are sized for the load on them (KERNEL §4.2), known after the first pass.
     const sized =

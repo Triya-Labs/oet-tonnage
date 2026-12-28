@@ -1707,3 +1707,30 @@ Context: the plan lists helical and rod baffles among the exchanger items. Both 
 Decision: two more values of `baffles.type` (schema v5). Helical: four flat quarter plates a turn, weighed at their tilted area; `count` is the number of turns and `spacing` the pitch of a turn. Rod: a ring and the rods in every second lane, without holes. Formulas in KERNEL §6.4. The ring width (3 % of the shell ID, at least 25 mm) is an estimate (Review issue).
 
 Rejected: a continuous helical surface (rarely built; quarter plates are the common form); weighing rod baffles as a share of a plate baffle.
+
+## ADR-0135 — One size sheet for attachments and internals (M9 step 5) (2026-12-28, accepted)
+
+Context: the Inputs cell of the Internals and Attachments tabs took `n_lugs=4; w=250`. The colleagues who tried the app named this as the hardest thing in it (ADR-0115). Supports (ADR-0122) and custom parts (ADR-0132) already have a drawing with boxes.
+
+Decision:
+
+- **The sheet under the table replaces the Inputs cell** on both tabs: the pieces to scale, the sizes, and where the item goes. It is the same for all built-in items and the user's own parts, because it is made from the part itself; only the choice of arrangement has a list (`items/sheet.ts`).
+- **Each piece is drawn, not the assembly.** A part says which plates it has, not where they sit. A drawing of the assembly for 65 items would be 65 hand-made pictures that can disagree with the weight.
+- **A size box takes a formula** over the vessel's and the item's own sizes, by the names on the screen. It is kept as `inputFormulas`, in the unit it was typed in (`inputFormulaUnit: 'in'`), so it means the same after the project changes units.
+- **Another item in the same row drops the typed sizes.** Two items that both call a size "Plate thickness" do not mean the same plate.
+- **"Change its pieces" makes a copy.** Sizes a table gave become the starting sizes of the copy, because the copy no longer reads that table.
+- **Sizes the arrangement does not use are hidden**, except typed ones, so a typed size is never out of sight.
+
+Rejected: a dialog per item (one click more, and the table is out of sight); showing every input always (the vortex breaker has ten, of which five count).
+
+## ADR-0136 — Attachment sizes in the data book (M9 step 5) (2026-12-28, accepted)
+
+Context: the kernel reads the `attach.*-std` tables through the resolver (ADR-0133), but nobody could see or change them.
+
+Decision:
+
+- A chapter "Attachments and internals" with one table per kind, and one table for the single sizes that are the same on every vessel. **Only the columns and rows the kernel reads are listed**, so every number on the page changes a weight.
+- **A company adds a row for a size the table lacks**; its key is `own|…` and the kernel picks it by its values like any other row.
+- The single sizes were looked up by a key in lower case while loaded keys are in capitals, so the table was never read and the part defaults (the same numbers) stood in. They are now matched by item and dimension.
+
+Rejected: a whole company table, as for supports (ADR-0123): there, a company has its own drawing with every size; here it corrects or adds a few rows.

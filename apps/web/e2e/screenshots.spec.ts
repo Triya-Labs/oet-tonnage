@@ -288,15 +288,15 @@ for (const size of SIZES) {
       await cell(1, 2).click();
       await page.keyboard.type('Agitator');
       await page.keyboard.press('Enter');
-      await cell(1, 7).click();
+      await cell(1, 6).click();
       await page.keyboard.type('650');
       await page.keyboard.press('Enter');
       await page
         .getByRole('button', { name: 'Dismiss' })
         .click({ timeout: 2000 })
         .catch(() => undefined);
-      await expect(cell(0, 9)).not.toHaveText('—');
-      await expect(cell(1, 9)).not.toHaveText('—');
+      await expect(cell(0, 8)).not.toHaveText('—');
+      await expect(cell(1, 8)).not.toHaveText('—');
       await page.mouse.move(0, 0);
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: `screenshots/attachments-${size.width}x${size.height}-${theme}.png` });

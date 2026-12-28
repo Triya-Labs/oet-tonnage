@@ -110,7 +110,7 @@ export function withRow(doc: ProjectDoc, { equipmentId, section, rowId }: Spot, 
 type AnyRow = SupportItem | AttachmentItem | InternalItem;
 const rowsIn = (e: Equipment, section: Section): readonly AnyRow[] => e[section];
 
-/** The row at `spot`: its part instance, and for an internal whether it is fitted at site. */
+/** The row at `spot`: its part instance and, unless it is a support, whether it is fitted at site. */
 export function rowAt(
   doc: ProjectDoc,
   spot: Spot | undefined,
@@ -121,7 +121,8 @@ export function rowAt(
   if (!row || !('part' in row) || !row.part) return undefined;
   return {
     instance: row.part,
-    siteFitted: spot.section === 'internals' ? (row as InternalItem).shopFitted === false : undefined,
+    siteFitted:
+      spot.section === 'supports' ? undefined : (row as InternalItem | AttachmentItem).shopFitted === false,
   };
 }
 
@@ -137,7 +138,7 @@ export function spotsOn(e: Equipment, parts: readonly Part[]): { spot: Spot; par
   return out;
 }
 
-/** Changes the row at `spot`: its instance and, for an internal, whether it is fitted at site. */
+/** Changes the row at `spot`: its instance and, unless it is a support, whether it is fitted at site. */
 export function withUse(
   doc: ProjectDoc,
   spot: Spot,
@@ -148,9 +149,9 @@ export function withUse(
     [spot.section]: rowsIn(e, spot.section).map((row) => {
       if (row.id !== spot.rowId || !('part' in row) || !row.part) return row;
       let next: AnyRow = change.instance ? { ...row, part: change.instance(row.part) } : row;
-      if (change.siteFitted !== undefined && spot.section === 'internals') {
-        const { shopFitted: _drop, ...rest } = next as InternalItem;
-        next = (change.siteFitted ? { ...rest, shopFitted: false } : rest) as InternalItem;
+      if (change.siteFitted !== undefined && spot.section !== 'supports') {
+        const { shopFitted: _drop, ...rest } = next as InternalItem | AttachmentItem;
+        next = (change.siteFitted ? { ...rest, shopFitted: false } : rest) as InternalItem | AttachmentItem;
       }
       return next;
     }),

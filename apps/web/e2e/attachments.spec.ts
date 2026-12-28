@@ -26,7 +26,7 @@ async function weightOf(loc: Locator): Promise<number> {
 }
 
 // Column indexes of the Attachments grid (ATTACHMENT_COLUMN_ORDER in builders/attachments.ts).
-const C = { kind: 0, part: 1, description: 2, qty: 3, kg: 7, bucket: 8, weight: 9 };
+const C = { kind: 0, part: 1, description: 2, qty: 3, kg: 6, bucket: 7, weight: 8 };
 
 test('attachments-lug-and-loose-weight', async ({ page }) => {
   await drum(page);
@@ -37,7 +37,7 @@ test('attachments-lug-and-loose-weight', async ({ page }) => {
   await page.getByRole('button', { name: 'Add row' }).first().click();
   const cell = (r: number, c: number) => grid.locator(`[data-cell="${r}:${c}"]`);
   // A new row is a library lifting lug already weighed by the kernel and counted in the fabrication weight.
-  await expect(cell(0, C.kind)).toHaveText('Library part');
+  await expect(cell(0, C.kind)).toHaveText('Listed item');
   const lug = await weightOf(cell(0, C.weight));
   expect(lug).toBeGreaterThan(0);
   await expect(fab).not.toHaveText(fabBefore!);

@@ -135,6 +135,8 @@ export interface CompiledPart {
   readonly issues: readonly PartIssue[];
   /** Set by `withTypedFormulas`: the part without the typed formulas, for the values they replace. */
   readonly typedOver?: CompiledPart;
+  /** The inputs with a typed formula and the unit those formulas are in. */
+  readonly typed?: { inputs: ReadonlySet<string>; unit: Part['lengthUnit'] };
 }
 
 export interface CompiledFormula {

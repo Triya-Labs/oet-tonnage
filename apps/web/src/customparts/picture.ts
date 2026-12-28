@@ -442,3 +442,15 @@ export function placePicture(
     ...(pic.axis ? { axis: { x: X(0), y1: top - 6, y2: bottom + 6 } } : {}),
   };
 }
+
+/** Filled as one path so the inside of a ring stays empty. */
+export const pathOf = (shapes: readonly Shape[]): string | undefined => {
+  if (!shapes.every((s) => s.type === 'circle')) return undefined;
+  return shapes
+    .map((s) =>
+      s.type === 'circle'
+        ? `M${s.cx - s.r} ${s.cy}a${s.r} ${s.r} 0 1 0 ${2 * s.r} 0a${s.r} ${s.r} 0 1 0 ${-2 * s.r} 0Z`
+        : '',
+    )
+    .join('');
+};

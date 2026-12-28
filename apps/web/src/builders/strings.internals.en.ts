@@ -9,7 +9,7 @@ export const internalsStrings = {
   'internals.kind.trays': 'Trays',
   'internals.kind.packing': 'Packing',
   'internals.kind.demister': 'Demister',
-  'internals.kind.part': 'Library part',
+  'internals.kind.part': 'Listed item',
   'internals.col.kind': 'Internal',
   'internals.col.trayType': 'Tray type',
   'internals.col.trayTypeDescription':
@@ -38,12 +38,9 @@ export const internalsStrings = {
   'internals.col.elevation': 'EL',
   'internals.col.elevationDescription':
     'Elevation of the demister or part, for the sketch and the element position.',
-  'internals.col.part': 'Part',
+  'internals.col.part': 'Which item',
   'internals.col.partDescription':
-    "Part to place (Library part rows): built-in, library or pack parts tagged internal, and the project's own parts. Its dimensions come from the vessel through the part bindings.",
-  'internals.col.inputs': 'Inputs',
-  'internals.col.inputsDescription':
-    'Part inputs that differ from the part defaults, as name=value; separated by semicolons (R=8000; d_hole=2000).',
+    'Vortex breaker, baffle, support ring … (rows of the kind Listed item). Its sizes follow the vessel; see and change them under the table.',
   'internals.col.area': 'Area',
   'internals.col.areaDescription': 'Pad area; empty uses the cross-section of the element.',
   'internals.col.kgPerM3': 'Bed density',
@@ -104,8 +101,7 @@ export const internalsStrings = {
   'platforms.col.cageRate': 'Cage weight',
   'platforms.col.cageRateDescription': 'Ladder cage weight per metre of height; empty means no cage.',
   'platforms.col.clips': 'Clips',
-  'platforms.col.clipsDescription':
-    'Support clips of the platform (a library part). Edited with the part inputs, not here.',
+  'platforms.col.clipsDescription': 'Support clips of the platform. Not changed here.',
   'platforms.noClips': 'none',
   'platforms.col.weight': 'Weight',
   'platforms.col.weightDescription':

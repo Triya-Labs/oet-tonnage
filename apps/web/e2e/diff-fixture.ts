@@ -38,7 +38,7 @@ async function openExport(page: Page, sender: string) {
 }
 
 // Attachments grid columns: kind 0, part 1, description 2, qty 3, kg 7, bucket 8.
-const C = { kind: 0, description: 2, kg: 7, bucket: 8 };
+const C = { kind: 0, description: 2, kg: 6, bucket: 7 };
 
 /** The vendor's 2300 kg, the only seeded number of the scenario. */
 export const VENDOR_KG = 2300;

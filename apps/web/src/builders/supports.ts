@@ -10,7 +10,6 @@ import {
   type EvaluatedLine,
   type MaterialSpec,
   type Part,
-  type PartInput,
   type RoundingTable,
   type SupportItem,
   type UnitSystem,
@@ -84,92 +83,6 @@ function pinned(item: SupportItem, part: Part): SupportItem {
 export function asSkirtBase(item: SupportItem, skirtBase: Part): SupportItem {
   const { inputValues: _v, sections: _s, ...rest } = item.part;
   return { ...item, part: { ...rest, partId: skirtBase.id, partVersion: skirtBase.version } };
-}
-
-const fmtNumber = (v: number): string => String(Math.round(v * 1e6) / 1e6);
-
-/** `n_saddles=2; arc=150` — the overridden inputs, in the part's input order where known. */
-export function formatInputs(values: SupportItem['part']['inputValues'], part: Part | undefined): string {
-  if (!values) return '';
-  const order = part?.inputs.map((i) => i.name) ?? [];
-  const names = Object.keys(values).sort((a, b) => {
-    const ia = order.indexOf(a);
-    const ib = order.indexOf(b);
-    return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib) || a.localeCompare(b);
-  });
-  return names.map((n) => `${shownName(part, n)}=${fmtNumber(values[n]!)}`).join('; ');
-}
-
-/** The name an input is shown with: the one given on the custom part sheet, else its own. */
-const shownName = (part: Part | undefined, name: string): string =>
-  part?.inputs.find((i) => i.name === name)?.label ?? name;
-
-/** `Riser OD`, `riser_od` and `RISER OD` are one name. */
-const plainName = (s: string): string =>
-  s
-    .trim()
-    .toLowerCase()
-    .replace(/[\s_]+/g, ' ');
-
-export type InputsParse = { ok: true; values: Record<string, number> } | { ok: false; message: string };
-
-/**
- * Text → input values. Entries are separated by `;`, `,` or a newline; each is `name=value` (or `name:value`,
- * `name value`). Names are matched ignoring case against the part's inputs, so a pasted `N_SADDLES=3` lands on
- * `n_saddles`. Without a part, names are kept as typed (the part cell reports the missing part).
- */
-export function parseInputs(text: string, part: Part | undefined): InputsParse {
-  const values: Record<string, number> = {};
-  const entries = text
-    .split(/[;\n]|,(?=\s*[A-Za-z_])/)
-    .map((s) => s.trim())
-    .filter(Boolean);
-  for (const entry of entries) {
-    const m =
-      /^(\p{L}[\p{L}\p{N}_ ]*?|_\w*)\s*(?:=|:|\s)\s*([-+]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][-+]?\d+)?)\s*$/u.exec(
-        entry,
-      );
-    if (!m) return { ok: false, message: tf('supports.error.inputSyntax', { text: entry }) };
-    const typed = m[1]!;
-    const known = part?.inputs.find(
-      (i) =>
-        i.name.toLowerCase() === typed.toLowerCase() || plainName(i.label ?? i.name) === plainName(typed),
-    );
-    if (part && !known) {
-      return {
-        ok: false,
-        message: tf('supports.error.inputUnknown', {
-          name: typed,
-          part: part.name,
-          names: part.inputs.map((i) => i.label ?? i.name).join(', '),
-        }),
-      };
-    }
-    values[known?.name ?? typed] = Number(m[2]!.replace(',', '.'));
-  }
-  return { ok: true, values };
-}
-
-/** Input names that are not on the part (a part that changed under the row). */
-export function unknownInputs(item: SupportItem, part: Part | undefined): string[] {
-  if (!part) return [];
-  const names = new Set(part.inputs.map((i) => i.name));
-  return Object.keys(item.part.inputValues ?? {}).filter((n) => !names.has(n));
-}
-
-const unitText = (input: PartInput): string =>
-  input.unit === 'none' ? '' : input.unit === 'count' ? ' ×' : ` ${input.unit}`;
-
-/** Description of a part's inputs for the cell tooltip: `n_saddles = 2 ×`, `D = 2000 mm (shell.OD)`. */
-export function describeInputs(part: Part | undefined): string {
-  if (!part) return t('supports.partMissing');
-  return part.inputs
-    .filter((i) => i.formula === undefined)
-    .map(
-      (i) =>
-        `${i.label ?? i.name} = ${fmtNumber(i.default)}${unitText(i)}${i.binding ? ` (${i.binding})` : ''}`,
-    )
-    .join('\n');
 }
 
 /** Kernel diagnostics by support id and column. Expansion diagnostics carry the item's id (`sourceId`). */

@@ -3,7 +3,7 @@
 // cell error, and changing the kind drops fields the new kind does not have. Weights are the kernel's lines
 // (`<itemId>:trays`, `:rings`, `:packing`, …); nothing here computes a weight. `part` items (an internal dome,
 // a vortex breaker, a packing support: built-in, library or project parts) are created here too (ADR-0054):
-// Part and Inputs cells as on the Attachments tab, the count is the instance qty.
+// the sizes are on the size sheet under the table (ADR-0135), the count is the instance qty.
 import {
   display,
   unitLabel,
@@ -31,7 +31,8 @@ import {
 } from '../components/table';
 import { tf } from '../components/table/text';
 import { itemDiagnostics } from './itemDiagnostics';
-import { formatInputs, parseInputs, partOf, unknownInputs, withPart } from './supports';
+import { withItem } from '../items/sheet';
+import { partOf } from './supports';
 
 export type InternalKind = InternalItem['kind'];
 export const INTERNAL_KINDS = ['trays', 'packing', 'demister'] as const;
@@ -43,7 +44,6 @@ export const INTERNAL_FIELDS = [
   'trayType',
   'presetId',
   'part',
-  'inputs',
   'elementId',
   'bottomElevation',
   'topElevation',
@@ -66,7 +66,6 @@ export const FIELD_USE: Readonly<Record<InternalField, readonly InternalKind[]>>
   trayType: ['trays'],
   presetId: ['trays', 'packing', 'demister'],
   part: ['part'],
-  inputs: ['part'],
   elementId: ['trays', 'packing', 'demister', 'part'],
   bottomElevation: ['trays', 'packing'],
   topElevation: ['trays'],
@@ -233,7 +232,6 @@ export const COLUMN_ORDER = [
   'trayType',
   'presetId',
   'part',
-  'inputs',
   'elementId',
   'bottomElevation',
   'topElevation',
@@ -465,53 +463,7 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
       set: (row, value) => {
         if (row.kind !== 'part' || typeof value !== 'string' || value === '') return row;
         const part = (o.parts ?? []).filter((p) => p.id === value).at(-1);
-        return part ? { ...row, part: withPart(asItem(row)!, part).part } : row;
-      },
-    },
-    {
-      id: 'inputs',
-      kind: 'text',
-      header: t('internals.col.inputs'),
-      description: t('internals.col.inputsDescription'),
-      width: 170,
-      aliases: ['inputs', 'dimensions', 'parameters', 'params'],
-      get: (row) =>
-        row.kind === 'part'
-          ? formatInputs(row.part.inputValues, partOf(asItem(row)!, o.parts ?? [])) || null
-          : null,
-      format: (value) => (typeof value === 'string' ? value : ''),
-      parse: (text, row) => {
-        const part = row.kind === 'part' ? partOf(asItem(row)!, o.parts ?? []) : undefined;
-        const parsed = parseInputs(text, part);
-        if (!parsed.ok) return { ok: false, message: parsed.message };
-        return { ok: true, value: formatInputs(parsed.values, part) || null };
-      },
-      set: (row, value) => {
-        if (row.kind !== 'part') return row;
-        const parsed =
-          typeof value === 'string'
-            ? parseInputs(value, partOf(asItem(row)!, o.parts ?? []))
-            : { ok: true as const, values: {} };
-        if (!parsed.ok) return row;
-        const { inputValues: _drop, ...rest } = row.part;
-        return {
-          ...row,
-          part: Object.keys(parsed.values).length > 0 ? { ...rest, inputValues: parsed.values } : rest,
-        };
-      },
-      validate: (value, row) => {
-        if (row.kind !== 'part')
-          return value !== null && value !== '' ? notUsed(row, 'inputs', 'internals.col.inputs') : undefined;
-        const part = partOf(asItem(row)!, o.parts ?? []);
-        const extra = unknownInputs(asItem(row)!, part);
-        if (extra.length > 0) {
-          return tf('supports.error.inputUnknown', {
-            name: extra[0]!,
-            part: part?.name ?? '',
-            names: part?.inputs.map((i) => i.label ?? i.name).join(', ') ?? '',
-          });
-        }
-        return kernel(row, 'inputs');
+        return part ? { ...row, part: withItem(row.part, part) } : row;
       },
     },
     {

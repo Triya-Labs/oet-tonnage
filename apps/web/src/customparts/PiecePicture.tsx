@@ -3,35 +3,14 @@
 import type { Primitive } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
 import { tf } from '../components/table/text';
-import { layoutPreview, type Glyph, type Shape } from '../parts/preview';
+import { layoutPreview, type Glyph } from '../parts/preview';
 import { useSheet } from './context';
-import { pictureOf, placePicture } from './picture';
+import { Drawn, DrawnPicture } from './DrawnPicture';
+import { pathOf, pictureOf } from './picture';
 import { ShapeIcon } from './ShapeIcon';
 import { numberText, unitText, type Row } from './sheet';
 import { OUTLINE } from './shapes';
 import styles from './CustomPart.module.css';
-
-const W = 340;
-const H = 230;
-
-function Drawn({ s }: { s: Shape }) {
-  if (s.type === 'rect') return <rect x={s.x} y={s.y} width={s.w} height={s.h} />;
-  if (s.type === 'circle') return <circle cx={s.cx} cy={s.cy} r={s.r} />;
-  const d = s.points.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
-  return s.closed ? <polygon points={d} /> : <polyline points={d} fill="none" />;
-}
-
-/** Filled as one path so the inside of a ring stays empty. */
-const pathOf = (shapes: readonly Shape[]): string | undefined => {
-  if (!shapes.every((s) => s.type === 'circle')) return undefined;
-  return shapes
-    .map((s) =>
-      s.type === 'circle'
-        ? `M${s.cx - s.r} ${s.cy}a${s.r} ${s.r} 0 1 0 ${2 * s.r} 0a${s.r} ${s.r} 0 1 0 ${-2 * s.r} 0Z`
-        : '',
-    )
-    .join('');
-};
 
 const nameOf = (row: Row): string =>
   row.piece.note ??
@@ -50,52 +29,17 @@ export function PiecePicture({ row }: { row: Row | undefined }) {
   const name = nameOf(row);
   const weightOnly = drawn && ['fixed', 'area', 'volume'].includes(drawn.kind);
   const mm = (v: number) => numberText(Math.round(v * 10) / 10, 'length', sheet.units);
-  const placed = pic && placePicture(pic, W, H);
-  const round = placed && pathOf(placed.shapes);
   const hole = drawn !== undefined && drawn.qty < 0;
   return (
     <figure className={styles.picture} data-testid="piece-picture">
       <figcaption className={styles.pictureName}>{name}</figcaption>
-      {placed ? (
-        <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={tf('customPart.pictureOf', { name })}>
-          <g className={styles.solid} data-hole={hole || undefined}>
-            {round ? (
-              <path d={round} fillRule="evenodd" />
-            ) : (
-              placed.shapes.map((s, i) => <Drawn key={i} s={s} />)
-            )}
-          </g>
-          {placed.axis && (
-            <line
-              className={styles.axis}
-              x1={placed.axis.x}
-              x2={placed.axis.x}
-              y1={placed.axis.y1}
-              y2={placed.axis.y2}
-            />
-          )}
-          {placed.dims.map((d) => (
-            <g key={`${d.dim.label}:${d.dim.side}:${d.dim.level}`} className={styles.dim}>
-              <line x1={d.w1[0]} y1={d.w1[1]} x2={d.x1} y2={d.y1} className={styles.witness} />
-              <line x1={d.w2[0]} y1={d.w2[1]} x2={d.x2} y2={d.y2} className={styles.witness} />
-              <line x1={d.x1} y1={d.y1} x2={d.x2} y2={d.y2} />
-              {[
-                [d.x1, d.y1],
-                [d.x2, d.y2],
-              ].map(([x, y], i) => (
-                <line key={i} x1={x! - 3} y1={y! + 3} x2={x! + 3} y2={y! - 3} />
-              ))}
-              <text
-                x={d.tx}
-                y={d.ty}
-                textAnchor="middle"
-                {...(d.vertical ? { transform: `rotate(-90 ${d.tx} ${d.ty})` } : {})}
-              >
-                {`${t(d.dim.label)} ${mm(d.dim.mm)}`}
-              </text>
-            </g>
-          ))}
-        </svg>
+      {pic ? (
+        <DrawnPicture
+          picture={pic}
+          hole={hole}
+          label={tf('customPart.pictureOf', { name })}
+          text={(d) => `${t(d.label)} ${mm(d.mm)}`}
+        />
       ) : (
         <div className={styles.noPicture}>
           <ShapeIcon

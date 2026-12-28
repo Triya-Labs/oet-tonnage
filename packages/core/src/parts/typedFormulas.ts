@@ -1,7 +1,7 @@
 // Formulas an engineer types for the sizes of a part in use (docs/KERNEL.md §15.10, ADR-0133): the same language as the
 // formulas inside a part, over the part's inputs and the vessel's main sizes.
 import { parseExpression } from '../expr/parse';
-import type { Binding, PartInput } from '../model/parts';
+import type { Binding, Part, PartInput } from '../model/parts';
 import { compileFormulas, type CompiledPart, type PartIssue } from './compile';
 
 /** Sizes of the vessel a formula can use although the part has no such input. */
@@ -15,11 +15,12 @@ export const VESSEL_INPUTS: readonly { name: string; label: string; binding: Bin
 /**
  * The part with some inputs worked out by typed formulas instead of its own. A vessel size a formula names becomes an
  * extra bound input. Problems (`expr.*`, `part.formula-cycle`, `part.formula-key`) are added to the part's issues and
- * the input keeps its automatic value.
+ * the input keeps its automatic value. `unit` is the one the formulas were typed in, whatever the part's own is.
  */
 export function withTypedFormulas(
   compiled: CompiledPart,
   formulas: Readonly<Record<string, string>> | undefined,
+  unit?: Part['lengthUnit'],
 ): CompiledPart {
   const typed = Object.entries(formulas ?? {}).filter(([n]) =>
     compiled.part.inputs.some((i) => i.name === n),
@@ -49,5 +50,6 @@ export function withTypedFormulas(
     formulas: result,
     issues: [...compiled.issues, ...all.filter((i) => !known.has(`${i.code} ${i.path}`))],
     typedOver: compiled,
+    typed: { inputs: new Set(own.keys()), unit },
   };
 }

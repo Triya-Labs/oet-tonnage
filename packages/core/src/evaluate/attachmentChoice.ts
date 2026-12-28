@@ -53,6 +53,8 @@ export const ATTACHMENT_DETAILS: Readonly<Record<string, Readonly<Record<string,
   'builtin.ladder-rungs': { Rung_spacing: 'ladder-rung|pitch', Rung_width: 'ladder-rung|width' },
 };
 const DETAIL = 'attach.detail-std';
+/** `ladder-rung|pitch`, as written in `ATTACHMENT_DETAILS`; the key of a loaded row is in capitals. */
+const detailName = (r: ResolvedRow): string => `${r.values['item']}|${r.values['dimension']}`;
 
 /** 50 mm insulation is the 2 in row, a 300 mm arm the 12 in row. */
 const ROUNDING = 1.02;
@@ -238,7 +240,7 @@ const skirtOpenings: Rule = ({ base }, all) => {
       Vents: od <= 762 ? 2 : num(v, 'ventCount'),
       NPS_vent: sizeNumber(v['ventNps']),
     },
-    why: `skirt OD ${text(od)}`,
+    why: `skirt OD ${text(od)} mm`,
   };
 };
 
@@ -266,7 +268,7 @@ const insulationRing: Rule = ({ base, typed, horizontal }, all) => {
       Clip_spacing: num(v, 'clipPitchMm'),
     },
     ...(typeof v['clipSection'] === 'string' ? { sections: { section: v['clipSection'] } } : {}),
-    why: `for ${text(t)} mm of insulation`,
+    why: t > 0 ? `for ${text(t)} mm of insulation` : 'no insulation entered, so for the thinnest',
     ...(found.beyond && type === 1
       ? { beyond: `the table stops at ${text(num(v, 'insulationMm') ?? 0)} mm of insulation` }
       : {}),
@@ -324,7 +326,7 @@ export function chooseAttachment(input: AttachmentChoiceInput): AttachmentChoice
   const values: Record<string, number> = {};
   const details = ATTACHMENT_DETAILS[partId];
   if (details) {
-    const rows = new Map(datasets.rows(DETAIL).map((r) => [r.key, r]));
+    const rows = new Map(datasets.rows(DETAIL).map((r) => [detailName(r), r]));
     for (const [name, key] of Object.entries(details)) {
       const v = num(rows.get(key)?.values ?? {}, 'valueMm');
       if (v === undefined) continue;

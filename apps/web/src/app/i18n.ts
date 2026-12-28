@@ -22,6 +22,7 @@ import { partStrings } from '../parts/strings.en';
 import { helpStrings } from '../help/strings.en';
 import { dataBookStrings } from '../databook/strings.en';
 import { customPartStrings } from '../customparts/strings.en';
+import { itemStrings } from '../items/strings.en';
 import { en } from './strings.en';
 
 const strings = {
@@ -35,6 +36,7 @@ const strings = {
   ...supportSheetStrings,
   ...dataBookStrings,
   ...customPartStrings,
+  ...itemStrings,
   ...homeStrings,
   ...tourStrings,
   ...sampleStrings,

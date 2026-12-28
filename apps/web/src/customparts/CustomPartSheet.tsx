@@ -2,7 +2,7 @@
 // Shapes on the left, one line per piece in the middle, the picture and the place of the part on the right. The part is
 // in the project from the first piece; every weight is the kernel's (`evaluatePart`).
 import type { Part } from '@oet/tonnage-core';
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { t } from '../app/i18n';
 import { tf } from '../components/table/text';
 import { SectionList } from '../components/SectionList';
@@ -12,7 +12,7 @@ import { effectivePlate } from '../builders/mainMaterial';
 import { useEvaluationStore } from '../store/evaluation';
 import { useLibraryStore } from '../store/library';
 import { selectDoc, useProjectStore } from '../store/project';
-import { Sheet, type BoxHandle, type SheetContext } from './context';
+import { Sheet, type SheetContext } from './context';
 import styles from './CustomPart.module.css';
 import { EXAMPLES, withExample } from './examples';
 import { materialChange, oddSections, startSection } from './lists';
@@ -35,6 +35,7 @@ import {
 } from './sheet';
 import { SizesTable } from './SizesTable';
 import { useCustomPartStore, type OpenPart } from './store';
+import { useBoxes } from './useBoxes';
 import { useEvaluation } from './useEvaluation';
 import { UseSettings } from './UseSettings';
 
@@ -98,56 +99,7 @@ function Filled({ open, part }: { open: OpenPart; part: Part }) {
   const { bindings, evaluation, results } = useEvaluation(part, equipment, materialSpecId, doc, env);
   const names = namedSizes(part, bindings, equipment.body.kind === 'tank');
 
-  // ── boxes ──
-  const boxes = useRef(new Map<HTMLInputElement, BoxHandle>());
-  const active = useRef<HTMLInputElement>(null);
-  const register = useCallback((el: HTMLInputElement, handle: BoxHandle | undefined) => {
-    if (handle) boxes.current.set(el, handle);
-    else boxes.current.delete(el);
-  }, []);
-  /** Boxes in reading order, by the line they are on. */
-  const grid = () => {
-    const lines = new Map<Element, HTMLInputElement[]>();
-    for (const el of ref.current?.querySelectorAll<HTMLInputElement>('input[data-box]') ?? []) {
-      const line = el.closest('[data-row]');
-      if (!line) continue;
-      const list = lines.get(line) ?? [];
-      list.push(el);
-      lines.set(line, list);
-    }
-    return [...lines.values()];
-  };
-  const place = (lines: HTMLInputElement[][], el: HTMLInputElement) => {
-    const row = lines.findIndex((l) => l.includes(el));
-    return { row, col: row < 0 ? -1 : lines[row]!.indexOf(el) };
-  };
-  const go = (el: HTMLInputElement | undefined) => {
-    el?.focus();
-    el?.select();
-  };
-  const move = (el: HTMLInputElement, down: number) => {
-    const lines = grid();
-    const { row, col } = place(lines, el);
-    if (row < 0) return;
-    if (down === 0) return go(lines[row]![col + 1] ?? lines[row + 1]?.[0]);
-    const line = lines[row + down];
-    if (line) go(line[Math.min(col, line.length - 1)]);
-  };
-  const pasteBlock = (el: HTMLInputElement, text: string) => {
-    const lines = grid();
-    const { row, col } = place(lines, el);
-    text.split(/\r?\n/).forEach((line, i) =>
-      line.split('\t').forEach((cell, j) => {
-        const target = row < 0 ? undefined : lines[row + i]?.[col + j];
-        if (target && cell.trim() !== '') boxes.current.get(target)?.paste(cell);
-      }),
-    );
-  };
-  const insert = (label: string) => {
-    const el = active.current && boxes.current.has(active.current) ? active.current : undefined;
-    // A steel section or a quantity of the part on the vessel takes no formula; the text then says so itself.
-    if (el) boxes.current.get(el)!.insert(label);
-  };
+  const boxes = useBoxes(ref);
 
   const sheet: SheetContext = {
     part,
@@ -160,12 +112,10 @@ function Filled({ open, part }: { open: OpenPart; part: Part }) {
     specs,
     sectionListId: listId,
     edit,
-    register,
-    activate: (el) => {
-      active.current = el;
-    },
-    move,
-    pasteBlock,
+    register: boxes.register,
+    activate: boxes.activate,
+    move: boxes.move,
+    pasteBlock: boxes.pasteBlock,
     selected,
     select,
   };
@@ -184,7 +134,7 @@ function Filled({ open, part }: { open: OpenPart; part: Part }) {
     if (!line) return;
     fresh.current = undefined;
     line.scrollIntoView?.({ block: 'nearest' });
-    go(line.querySelector<HTMLInputElement>('input[data-box]') ?? undefined);
+    boxes.go(line.querySelector<HTMLInputElement>('input[data-box]') ?? undefined);
   });
 
   // Own parts that can go inside this one: not itself, nor one that already has it inside.
@@ -336,7 +286,7 @@ function Filled({ open, part }: { open: OpenPart; part: Part }) {
             }}
           />
           <main className={styles.main}>
-            <SizesTable onInsert={insert} />
+            <SizesTable onInsert={boxes.insert} />
             <section aria-label={t('customPart.pieces')}>
               <h3 className={styles.groupLabel}>{t('customPart.pieces')}</h3>
               {rows.length === 0 ? (

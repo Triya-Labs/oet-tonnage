@@ -72,7 +72,7 @@ export const helpStrings = {
     'Operating liquids and hydrotest are at the end of the tab: a level and a density for each liquid, and the items that displace test liquid.',
   'help.tab.custom.body':
     'For equipment with no body to model, such as air coolers, plate exchangers or packaged items. Enter a lump weight for each weight bucket, a description and notes. The maturity tag and allowance work as for any equipment.\n\n' +
-    'A lump weight is a number you bring from elsewhere (a vendor quote, a similar item), so label its source in the notes. The Attachments tab can add library parts and loose items to custom equipment too.',
+    'A lump weight is a number you bring from elsewhere (a vendor quote, a similar item), so label its source in the notes. The Attachments tab can add listed items and loose weights to custom equipment too.',
   'help.tab.exchanger.body':
     'Shown only for shell-and-tube exchangers. It carries what the Elements tab does not: the TEMA type, the tubes, tubesheets, baffles and bundle hardware.\n\n' +
     '- Choose the TEMA type, then "Apply TEMA defaults…" to seed the shell, channel and head elements. You can edit those afterwards on the Elements tab.\n' +
@@ -100,7 +100,7 @@ export const helpStrings = {
     '- Why this size says what load the support carries and which size was used. The ratings are estimates for a realistic weight, not a strength calculation.\n\n' +
     'A standard pack can replace these sizes with your company standard. Choose Standard packs in Settings or the Library, and tick Use for the project.',
   'help.tab.internals.body':
-    'Trays, packing, demisters and library parts such as an internal dome.\n\n' +
+    'Trays, packing, demisters and listed items such as a vortex breaker or an internal dome. Click a row to see its sizes under the table.\n\n' +
     '- Shop fitted: clear it for trays or internals fitted on site; they then leave the fabrication and shop hydrotest weights.\n' +
     '- In test: tick it for an item installed during the hydrotest, so that it displaces test water.\n' +
     '- For trays, give the lowest and highest tray elevation and the spacing; the count follows unless you enter it.',
