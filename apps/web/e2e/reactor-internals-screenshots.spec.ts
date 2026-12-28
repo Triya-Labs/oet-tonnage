@@ -15,10 +15,10 @@ for (const size of SIZES) {
       await page.goto('/');
       if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      await page.getByRole('main').getByRole('button', { name: 'Import package' }).click();
-      const dialog = page.getByRole('dialog', { name: 'Import package' });
-      await dialog.getByLabel('Package file (.tonnage.zip)').setInputFiles(await reactorPackage());
-      await dialog.getByRole('button', { name: 'Import' }).click();
+      await page.getByRole('main').getByRole('button', { name: 'Open a project file' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Open a project file' });
+      await dialog.getByLabel('Project file (.tonnage.zip)').setInputFiles(await reactorPackage());
+      await dialog.getByRole('button', { name: 'Open', exact: true }).click();
       await expect(dialog).toBeHidden();
       await page.getByRole('tab', { name: 'Internals' }).click();
       const grid = page.getByRole('grid', { name: 'Internals' });

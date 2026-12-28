@@ -105,7 +105,7 @@ test('imperial-settings-and-menus', async ({ page }) => {
   await page.getByRole('button', { name: 'Reports' }).click();
   found.push(...(await metricTexts(page)).map((s) => `Reports menu: ${s}`));
   await page.keyboard.press('Escape');
-  await page.getByRole('button', { name: 'Package' }).click();
+  await page.getByRole('button', { name: 'File' }).click();
   found.push(...(await metricTexts(page)).map((s) => `Package menu: ${s}`));
   await page.keyboard.press('Escape');
   await page.getByRole('button', { name: 'Settings', exact: true }).click();
@@ -146,7 +146,7 @@ test('flip-a-project-to-imperial', async ({ page }) => {
   await expect(units.getByRole('button', { name: 'Metric' })).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('figcaption').getByText('TL–TL 6000 mm', { exact: false })).toBeVisible();
   const metricWeight = (await fab.textContent())!;
-  expect(metricWeight).toMatch(/^[\d.,]+ ?(t|kg)(?=mod )/);
+  expect(metricWeight).toMatch(/^[\d.,]+ ?(t|kg)(?=modelled )/);
 
   // Flip: lengths in inches (shell 5900 mm = 232.28 in → 232 1/4 in at 1/8 step), weights in lb or short tons.
   await units.getByRole('button', { name: 'Imperial' }).click();
@@ -167,7 +167,7 @@ test('flip-a-project-to-imperial', async ({ page }) => {
   await page.getByRole('button', { name: 'Reports' }).click();
   const [dl] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('menuitem', { name: 'Flat BOM (CSV)', exact: true }).click(),
+    page.getByRole('menuitem', { name: 'BOM as one table (CSV)', exact: true }).click(),
   ]);
   const csv = (await readFile((await dl.path())!)).toString('utf8');
   const header = csv.replace('﻿', '').split('\r\n')[0]!;

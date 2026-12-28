@@ -96,7 +96,7 @@ export function runMigrations<T>(
   if (fromVersion > opts.target) {
     return fail(
       'newer-version',
-      `This document uses schema v${fromVersion}, newer than this app's v${opts.target}. Update the app to open it.`,
+      'It was saved with a newer Tonnage. Reload the app to get the new one, then open it again.',
     );
   }
 

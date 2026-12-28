@@ -60,7 +60,7 @@ describe('ReportsMenu strip cost data (ADR-0092)', () => {
 
   it('offers no checkbox without a rate card and never strips', async () => {
     const req = await runProjectPdf();
-    expect(screen.queryByRole('menuitemcheckbox', { name: 'Strip cost data' })).toBeNull();
+    expect(screen.queryByRole('menuitemcheckbox', { name: 'Leave out the costs' })).toBeNull();
     expect(req['stripCost']).toBe(false);
   });
 
@@ -68,7 +68,7 @@ describe('ReportsMenu strip cost data (ADR-0092)', () => {
     withCard();
     render(<ReportsMenu />);
     fireEvent.click(screen.getByRole('button', { name: 'Reports' }));
-    const box = screen.getByRole('menuitemcheckbox', { name: 'Strip cost data' });
+    const box = screen.getByRole('menuitemcheckbox', { name: 'Leave out the costs' });
     expect(box.getAttribute('aria-checked')).toBe('false');
     fireEvent.click(box);
     expect(box.getAttribute('aria-checked')).toBe('true');

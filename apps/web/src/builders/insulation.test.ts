@@ -85,7 +85,7 @@ describe('element sets', () => {
 
   it('parse: whole body, positions, ranges, labels and type names; unknown text is refused', () => {
     expect(parseElementSet('', refs)).toEqual({ ok: true, value: null });
-    expect(parseElementSet('Whole body', refs)).toEqual({ ok: true, value: null });
+    expect(parseElementSet('Whole vessel', refs)).toEqual({ ok: true, value: null });
     expect(parseElementSet('all', refs)).toEqual({ ok: true, value: null });
     expect(parseElementSet('3', refs)).toEqual({ ok: true, value: 's1' });
     expect(parseElementSet('2-4', refs)).toEqual({ ok: true, value: 'h1,s1,s2' });
@@ -98,17 +98,17 @@ describe('element sets', () => {
     }
   });
 
-  it('format: Whole body for none, labels in the order given, an unknown id says so', () => {
-    expect(formatElementSet(null, refs)).toBe('Whole body');
+  it('format: Whole vessel for none, labels in the order given, an unknown id says so', () => {
+    expect(formatElementSet(null, refs)).toBe('Whole vessel');
     expect(formatElementSet('s1,h1', refs)).toBe('Shell 3, 2:1 ellipsoidal head 2');
-    expect(formatElementSet('gone', refs)).toBe('Not in the body');
+    expect(formatElementSet('gone', refs)).toBe('No longer there');
   });
 
-  it('the column stores ids; Whole body stores an empty list', () => {
+  it('the column stores ids; Whole vessel stores an empty list', () => {
     const applies = ins()('applies');
     expect(applies.set!(layer, 's1,s2')).toMatchObject({ elementIds: ['s1', 's2'] });
     expect(applies.set!({ ...layer, elementIds: ['s1'] }, null)).toMatchObject({ elementIds: [] });
-    expect(formatCell(applies, layer)).toBe('Whole body');
+    expect(formatCell(applies, layer)).toBe('Whole vessel');
     expect(formatCell(applies, { ...layer, elementIds: ['s2'] })).toBe('Shell 4');
   });
 });
@@ -143,10 +143,10 @@ describe('presets', () => {
     expect(matchPreset(INSULATION, undefined)).toBeUndefined();
   });
 
-  it('pickers write the density / cladding and read Custom when nothing matches', () => {
+  it('pickers write the density / cladding and read Own values when nothing matches', () => {
     const material = ins()('material');
     expect(formatCell(material, layer)).toBe('MINERAL WOOL');
-    expect(formatCell(material, { ...layer, density: 123 })).toBe('Custom');
+    expect(formatCell(material, { ...layer, density: 123 })).toBe('Own values');
     expect(parseCell(material, 'calcium silicate', layer)).toEqual({ ok: true, value: 'CALCIUM SILICATE' });
     expect(material.set!(layer, 'CALCIUM SILICATE')).toMatchObject({ density: 240.3, thickness: 50 });
     expect(ins()('cladding').set!({ ...layer, claddingKgPerM2: 0 }, 'ALUMINIUM 0.032 IN')).toMatchObject({

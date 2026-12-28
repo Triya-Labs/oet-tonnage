@@ -78,20 +78,30 @@ export interface SaveOptions {
   forceBackup?: boolean | undefined;
 }
 
-/** Writes the project and, when due, a backup of it, in one transaction. */
+/**
+ * Writes a document in a transaction of its own, committed in this call. The browser finishes a committed transaction
+ * after the page is gone; one that still waits for a callback of the page is dropped, and the edit with it.
+ */
+async function putProject(db: TonnageDb, doc: ProjectDoc): Promise<void> {
+  const tx = db.transaction('projects', 'readwrite');
+  const put = tx.store.put(doc as unknown as TonnageSchema['projects']['value']);
+  tx.commit();
+  await Promise.all([put, tx.done]);
+}
+
+/** Writes the project, then, when due, a backup of it. */
 export async function saveProject(
   db: TonnageDb,
   doc: ProjectDoc,
   { now, forceBackup = false }: SaveOptions,
 ): Promise<{ backedUp: boolean }> {
-  const tx = db.transaction(['projects', 'backups'], 'readwrite');
-  const projects = tx.objectStore('projects');
-  const index = tx.objectStore('backups').index('by-project');
-  await projects.put(doc as unknown as TonnageSchema['projects']['value']);
+  await putProject(db, doc);
+  const tx = db.transaction('backups', 'readwrite');
+  const index = tx.store.index('by-project');
   const newest = await index.openCursor(projectRange(doc.id), 'prev');
   const due = forceBackup || newest === null || now - Date.parse(newest.value.savedAt) >= BACKUP_INTERVAL_MS;
   if (due) {
-    await tx.objectStore('backups').add({
+    await tx.store.add({
       schemaVersion: BACKUP_SCHEMA_VERSION,
       projectId: doc.id,
       savedAt: new Date(now).toISOString(),
@@ -107,6 +117,15 @@ export async function saveProject(
   }
   await tx.done;
   return { backedUp: due };
+}
+
+/**
+ * Writes a document while the page is being left (closed, reloaded, hidden). The document also becomes the last open
+ * project, so one that was never saved before opens again. No backup is kept: the next ordinary save looks after it.
+ */
+export async function saveProjectOnLeave(db: TonnageDb, doc: ProjectDoc): Promise<void> {
+  // Two transactions, both started in this call: neither may wait for the other's store.
+  await Promise.all([putProject(db, doc), setMeta(db, 'lastProjectId', doc.id)]);
 }
 
 /** Stores a document exactly as given (tests and importers of raw files; no validation). */
@@ -230,7 +249,11 @@ export async function getMeta<K extends MetaKey>(db: TonnageDb, key: K): Promise
 }
 
 export async function setMeta<K extends MetaKey>(db: TonnageDb, key: K, value: MetaValues[K]): Promise<void> {
-  await db.put('meta', { key, schemaVersion: META_SCHEMA_VERSION, value });
+  // Committed at once, for the same reason as `putProject`.
+  const tx = db.transaction('meta', 'readwrite');
+  const put = tx.store.put({ key, schemaVersion: META_SCHEMA_VERSION, value });
+  tx.commit();
+  await Promise.all([put, tx.done]);
 }
 
 /** Per-project file state (ADR-0031), kept in the `meta` store under `projectFile:<projectId>`. */

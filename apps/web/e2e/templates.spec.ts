@@ -40,7 +40,7 @@ test('custom-lump-to-five-weights', async ({ page }) => {
   await dialog.getByRole('textbox', { name: 'Tag' }).fill('AC-101');
   // Nothing weighed yet: Create reports it.
   await dialog.getByRole('button', { name: 'Create' }).click();
-  await expect(dialog.getByRole('alert')).toHaveText('Enter a weight for at least one bucket.');
+  await expect(dialog.getByRole('alert')).toHaveText('Enter at least one weight.');
   await dialog.getByRole('textbox', { name: /^Fabrication/ }).fill('14200');
   await dialog.getByRole('textbox', { name: /^Empty/ }).fill('14200');
   await dialog.getByRole('textbox', { name: /^Operating/ }).fill('15650');

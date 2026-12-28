@@ -135,7 +135,7 @@ function ruleValue(
   diagnostics.push({
     severity: 'error',
     code: 'dataset.value-missing',
-    message: `rules.tank row ${key} has no value.`,
+    message: `The tank rules have no usable value for ${key}.`,
     sourceId: where.sourceId,
     path: where.path,
   });
@@ -294,7 +294,7 @@ function stairItems(
           severity: 'warning',
           code: 'tank.stairs-tread-missing',
           message:
-            'Spiral stairway: no tread rate (kg/m² or a preset.platform row); the treads are left out.',
+            'Spiral stairway: no tread weight (kg/m², or a grating from the list); the treads are left out.',
           ...at('treadKgPerM2'),
         });
       if (treadRate && n > 0 && tread) {

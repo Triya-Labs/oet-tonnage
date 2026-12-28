@@ -1,7 +1,8 @@
 // Persistence session (PRD §21, ADR-0028): opens IndexedDB, reopens the last project, and autosaves every
 // change of the open project. Saves are serialised and coalesced: the first unsaved change starts a
 // `delayMs` timer, and when it fires the newest document is written, so a burst of keystrokes is one write
-// and no change waits longer than `delayMs`. `pagehide` and a hidden tab flush at once.
+// and no change waits longer than `delayMs`. Leaving the page (`pagehide`, a hidden tab) writes the newest document
+// at once and in one committed step, because the browser does not wait for a longer save.
 import { ProjectDocSchema, type ProjectDoc } from '@oet/tonnage-core';
 import { create } from 'zustand';
 import {
@@ -13,6 +14,7 @@ import {
   openTonnageDb,
   requestPersistence,
   saveProject,
+  saveProjectOnLeave,
   setMeta,
   type PersistApi,
   type ProjectSummary,
@@ -215,10 +217,22 @@ export function startSession({
     await chain;
   };
 
-  const onHide = () => {
-    if (document.visibilityState === 'hidden') void flush();
+  /** The document written by the last `leave`, so `pagehide` and the hidden tab after it write it once. */
+  let left: ProjectDoc | undefined;
+  // The timer stays: a page that comes back does its ordinary save (backup, status) as if it had not been away.
+  const leave = () => {
+    const doc = selectDoc(useProjectStore.getState());
+    if (!db || !doc || doc === saved || doc === left || !ProjectDocSchema.safeParse(doc).success) return;
+    left = doc;
+    saveProjectOnLeave(db, doc).catch((e: unknown) => {
+      left = undefined;
+      setState({ saveStatus: 'error', saveError: errorText(e) });
+    });
   };
-  const onPageHide = () => void flush();
+  const onHide = () => {
+    if (document.visibilityState === 'hidden') leave();
+  };
+  const onPageHide = () => leave();
 
   adoptStored = (doc) => {
     saved = doc;

@@ -55,7 +55,7 @@ export const liningBuilder: Builder = ({ equipment, settings }) => {
         diagnostics.push({
           severity: 'warning',
           code: 'lining.element-unknown',
-          message: `Lining layer ${i + 1}: element ${id} is not in the body; it is left out.`,
+          message: `Lining layer ${i + 1}: an element it covered is no longer there; it is left out.`,
           sourceId: layer.id,
           path: `${path}.elementIds.${k}`,
         });
@@ -66,7 +66,7 @@ export const liningBuilder: Builder = ({ equipment, settings }) => {
         diagnostics.push({
           severity: 'warning',
           code: 'lining.element-unsupported',
-          message: `Lining layer ${i + 1}: ${ELEMENT_TYPE_NAMES[e.type]} ${id} has no inside area (no rule or missing dimensions); it is left out.`,
+          message: `Lining layer ${i + 1}: the inside area of a ${ELEMENT_TYPE_NAMES[e.type].toLowerCase()} cannot be worked out (dimensions missing); it is left out.`,
           sourceId: layer.id,
           path: layer.elementIds.length > 0 ? `${path}.elementIds.${k}` : `${path}.elementIds`,
         });

@@ -232,7 +232,7 @@ function build(
       say(
         'warning',
         'material.family-unknown',
-        `${spec.name} names family "${spec.familyId}", which is not in the library; its density is the spec's own.`,
+        `The grade ${spec.name} belongs to a material that is not in the materials table; its own density is used.`,
       );
     }
   } else if (family?.density !== undefined) {
@@ -267,7 +267,7 @@ function resolveDefault(lib: MaterialLibrary, form: MaterialForm, defaults: Mate
     diagnostics.push({
       severity: 'warning',
       code: 'material.default-unknown',
-      message: `The equipment's ${form} default "${eqRef}" is not in the material library; using the project ${form} default.`,
+      message: `The usual ${form} material of this equipment is not in the materials table; that of the project is used.`,
       target: 'equipment',
     });
   }
@@ -277,11 +277,15 @@ function resolveDefault(lib: MaterialLibrary, form: MaterialForm, defaults: Mate
   diagnostics.push({
     severity: 'error',
     code: 'material.default-unknown',
-    message: `The project's ${form} default "${pRef}" is not in the material library; set it in Settings → form-defaults.`,
+    message: `The usual ${form} material of the project is not in the materials table; pick one under Usual materials on the Settings tab.`,
     target: 'project',
   });
   return { diagnostics };
 }
+
+/** `Material "SA-516 Gr.70"` for a name; an id is not shown (ADR-0146). */
+export const namedMaterial = (ref: string | undefined): string =>
+  ref !== undefined && /[A-Z ]/.test(ref) ? `Material "${ref}"` : 'The material picked here';
 
 /** Resolution without request-specific sourceId/path; cacheable by (form, ref). */
 function resolveCore(
@@ -299,7 +303,7 @@ function resolveCore(
         {
           severity: 'warning',
           code: 'material.unknown',
-          message: `Material "${ref}" is not in the material library.`,
+          message: `${namedMaterial(ref)} is not in the materials table.`,
           target: 'item',
         },
       ],
@@ -316,8 +320,8 @@ function resolveCore(
         severity: 'warning',
         code: 'material.unknown',
         message: def.found
-          ? `Material "${ref}" is not in the material library; using the ${form} default ${def.found.match.entry.spec.name}.`
-          : `Material "${ref}" is not in the material library, and no ${form} default resolves either.`,
+          ? `${namedMaterial(ref)} is not in the materials table; the usual ${form} material, ${def.found.match.entry.spec.name}, is used.`
+          : `${namedMaterial(ref)} is not in the materials table, and there is no usual ${form} material either.`,
         target: 'item',
       },
     ];

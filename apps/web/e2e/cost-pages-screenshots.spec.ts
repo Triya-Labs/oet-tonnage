@@ -38,7 +38,7 @@ for (const size of SIZES) {
       if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
       await page.getByRole('button', { name: 'Reports' }).click();
-      await page.getByRole('menuitemcheckbox', { name: 'Strip cost data' }).hover();
+      await page.getByRole('menuitemcheckbox', { name: 'Leave out the costs' }).hover();
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: `screenshots/m7-cost-menu-${size.width}x${size.height}-${theme}.png` });
     });

@@ -3,7 +3,7 @@
 export const strings = {
   'template.sphere.label': 'Storage sphere',
   'template.sphere.hint':
-    'A sphere shell on columns at the equator with X-bracing in every bay. Column count and equator height follow the shell size (a stated rule under review); every value can be changed later on the Elements and Supports tabs.',
+    'A sphere shell on columns at the equator with X-bracing in every bay. Column count and equator height follow the shell size; every value can be changed later on the Elements and Supports tabs.',
   'template.sphere.insideDiameter': 'Inside diameter',
   'template.sphere.thickness': 'Shell thickness',
   'template.sphere.columnCount': 'Columns',
@@ -32,9 +32,8 @@ export const strings = {
   'template.sphere.panel.allBays': 'every bay',
   'template.sphere.panel.columnsWeight': 'Columns',
   'template.sphere.panel.bracingWeight': 'Bracing',
-  'template.sphere.panel.defaults': 'Use defaults for this sphere',
+  'template.sphere.panel.defaults': 'Use the usual columns for this sphere',
   'template.sphere.panel.add': 'Add sphere columns',
-  'template.sphere.panel.none':
-    'This sphere has no columns yet. Add them to weigh columns and bracing from the section datasets.',
+  'template.sphere.panel.none': 'This sphere has no columns yet. Add them to weigh columns and bracing.',
   'template.sphere.panel.count': 'Whole number, 0 or more.',
 } as const;

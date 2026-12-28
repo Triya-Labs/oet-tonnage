@@ -256,7 +256,7 @@ export function buildPackage(
       diagnostics.push({
         severity: 'warning',
         code: 'package.pack-missing',
-        message: `Pack ${ref.name} (${ref.packId} v${ref.version}) is referenced but not installed, so it is not in the package.`,
+        message: `The company standard ${ref.name} has not been read in this browser, so it is not in the file.`,
         sourceId: ref.packId,
         path: 'scoped.packs',
       });
@@ -300,7 +300,7 @@ export function buildPackage(
       diagnostics.push({
         severity: 'warning',
         code: 'package.asset-missing',
-        message: `Reference image ${id} is referenced but its file was not supplied; the package opens without it.`,
+        message: 'A reference picture is missing; the file opens without it.',
         sourceId: id,
       });
       continue;

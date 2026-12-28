@@ -15,12 +15,12 @@ for (const size of SIZES) {
       await page.goto('/');
       if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      await page.getByRole('main').getByRole('button', { name: 'Import package' }).click();
-      const dialog = page.getByRole('dialog', { name: 'Import package' });
+      await page.getByRole('main').getByRole('button', { name: 'Open a project file' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Open a project file' });
       await dialog
-        .getByLabel('Package file (.tonnage.zip)')
+        .getByLabel('Project file (.tonnage.zip)')
         .setInputFiles(await tankPackage(TANK_ROOF_STRUCTURE));
-      await dialog.getByRole('button', { name: 'Import' }).click();
+      await dialog.getByRole('button', { name: 'Open', exact: true }).click();
       await expect(dialog).toBeHidden();
       // Below 1500 px the live panel is a drawer behind its button.
       const toggle = page.getByRole('button', { name: 'Show live panel' });

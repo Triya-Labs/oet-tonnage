@@ -24,19 +24,18 @@ for (const size of SIZES) {
       if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
-      await page.getByRole('button', { name: 'Package', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'Export package…' }).click();
-      const exportDialog = page.getByRole('dialog', { name: 'Export package' });
+      await page.getByRole('button', { name: 'File', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Save as a file…' }).click();
+      const exportDialog = page.getByRole('dialog', { name: 'Save as a file' });
       await exportDialog.getByRole('radio', { name: 'Selected equipment' }).check();
       await exportDialog.getByRole('textbox', { name: 'Prepared by' }).fill('A. Estimator');
       await exportDialog.getByRole('textbox', { name: 'Company' }).fill('EPC Ltd');
-      await exportDialog.getByRole('checkbox', { name: 'Strip cost data' }).check();
       await page.mouse.move(0, size.height - 1);
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: `screenshots/package-export-${size.width}x${size.height}-${theme}.png` });
       const [download] = await Promise.all([
         page.waitForEvent('download'),
-        exportDialog.getByRole('button', { name: 'Export' }).click(),
+        exportDialog.getByRole('button', { name: 'Save', exact: true }).click(),
       ]);
       const bytes = await readFile((await download.path())!);
 
@@ -45,10 +44,10 @@ for (const size of SIZES) {
       await second.goto('/');
       await expect(page.getByTestId('notice-other-tab')).toBeVisible();
 
-      await page.getByRole('button', { name: 'Package', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'Import package…' }).click();
-      const dialog = page.getByRole('dialog', { name: 'Import package' });
-      await dialog.getByLabel('Package file (.tonnage.zip)').setInputFiles({
+      await page.getByRole('button', { name: 'File', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Open a file…' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Open a project file' });
+      await dialog.getByLabel('Project file (.tonnage.zip)').setInputFiles({
         name: download.suggestedFilename(),
         mimeType: 'application/zip',
         buffer: bytes,

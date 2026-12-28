@@ -93,7 +93,7 @@ test('supports-typed-sizes-change-the-weight', async ({ page }) => {
 test('settings-overrides-change-totals-and-reset', async ({ page }) => {
   await quickStartDrum(page);
   await page.getByRole('tab', { name: 'Settings' }).click();
-  const allowance = page.getByRole('grid', { name: 'Allowance overrides' });
+  const allowance = page.getByRole('grid', { name: 'Allowances' });
   const total = fab(page);
   const before = await total.textContent();
   // Pressure parts, datasheet: 40 % allowance.
@@ -109,7 +109,7 @@ test('settings-overrides-change-totals-and-reset', async ({ page }) => {
   await expect(total).toHaveText(before!);
 
   // Rule matrix: dropping the pressure parts from the shop hydrotest changes that weight only.
-  const rules = page.getByRole('grid', { name: 'Weight-bucket rules' });
+  const rules = page.getByRole('grid', { name: 'What counts in which weight' });
   const shop = page.getByTestId('weight-shopHydro').locator('dd span').first();
   const shopBefore = await shop.textContent();
   await rules.locator('[data-cell="0:5"]').click();
@@ -119,11 +119,11 @@ test('settings-overrides-change-totals-and-reset', async ({ page }) => {
   await expect(total).toHaveText(before!);
 
   // Form default: a stainless plate for this drum only (type-ahead on the spec name).
-  const forms = page.getByRole('grid', { name: 'Material form-defaults' });
+  const forms = page.getByRole('grid', { name: 'Usual materials' });
   await forms.locator('[data-cell="0:2"]').click();
   await page.keyboard.type('316');
   await page.keyboard.press('Enter');
-  await expect(forms.locator('[data-cell="0:2"]')).not.toHaveText('Project default');
+  await expect(forms.locator('[data-cell="0:2"]')).not.toHaveText('As in the project');
   await expect(total).not.toHaveText(before!);
 });
 

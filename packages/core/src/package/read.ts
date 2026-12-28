@@ -97,17 +97,17 @@ function parseJson(bytes: Uint8Array): { ok: true; value: unknown } | { ok: fals
  */
 export function readPackage(bytes: Uint8Array, opts: ReadPackageOptions = {}): ReadPackageResult {
   const diagnostics: Diagnostic[] = [];
-  const fail = (code: ReadPackageErrorCode, message: string): ReadPackageResult => ({
-    ok: false,
-    error: { code, message },
-    diagnostics,
-  });
+  /** `detail` is for whoever looks into a damaged file; the message is what the user reads. */
+  const fail = (code: ReadPackageErrorCode, message: string, detail?: string): ReadPackageResult => {
+    if (detail !== undefined) diagnostics.push({ severity: 'error', code, message: detail });
+    return { ok: false, error: { code, message }, diagnostics };
+  };
 
   const zip = readZip(bytes, opts.maxBytes);
   if (!zip.ok) {
     return zip.reason === 'too-large'
       ? fail('package.too-large', zip.message)
-      : fail('package.not-a-zip', `Not a Tonnage package (${zip.message}).`);
+      : fail('package.not-a-zip', 'this is not a Tonnage project file.', zip.message);
   }
   for (const name of zip.skipped) {
     diagnostics.push({
@@ -120,13 +120,17 @@ export function readPackage(bytes: Uint8Array, opts: ReadPackageOptions = {}): R
   const files = zip.files;
 
   const manifestBytes = files[PACKAGE_PATHS.manifest];
-  if (!manifestBytes) return fail('package.manifest-missing', 'The package has no manifest.json.');
+  if (!manifestBytes) return fail('package.manifest-missing', 'this is not a Tonnage project file.');
   const rawManifest = parseJson(manifestBytes);
   if (!rawManifest.ok)
-    return fail('package.manifest-invalid', `manifest.json is not JSON: ${rawManifest.message}`);
+    return fail(
+      'package.manifest-invalid',
+      'the file is damaged.',
+      `manifest.json is not JSON: ${rawManifest.message}`,
+    );
   const head = rawManifest.value as { format?: unknown; formatVersion?: unknown } | null;
   if (head === null || typeof head !== 'object' || head.format !== PACKAGE_FORMAT) {
-    return fail('package.bad-format', `manifest.json does not describe a ${PACKAGE_FORMAT}.`);
+    return fail('package.bad-format', 'this is not a Tonnage project file.');
   }
   if (typeof head.formatVersion === 'number' && head.formatVersion > PACKAGE_FORMAT_VERSION) {
     return fail(
@@ -139,21 +143,27 @@ export function readPackage(bytes: Uint8Array, opts: ReadPackageOptions = {}): R
     const first = manifestParsed.error.issues[0];
     return fail(
       'package.manifest-invalid',
+      'the file is damaged.',
       `manifest.json: ${first?.path.join('.') ?? ''} ${first?.message ?? ''}`.trim(),
     );
   }
   const manifest = manifestParsed.data;
 
   const projectBytes = files[PACKAGE_PATHS.project];
-  if (!projectBytes) return fail('package.project-missing', 'The package has no project.json.');
+  if (!projectBytes) return fail('package.project-missing', 'there is no project in the file.');
   const rawProject = parseJson(projectBytes);
   if (!rawProject.ok)
-    return fail('package.project-invalid', `project.json is not JSON: ${rawProject.message}`);
+    return fail(
+      'package.project-invalid',
+      'the file is damaged.',
+      `project.json is not JSON: ${rawProject.message}`,
+    );
   const migrated = migrate(rawProject.value);
   if (!migrated.ok) {
     const issue = migrated.error.issues?.[0];
     return fail(
       'package.project-invalid',
+      migrated.error.code === 'newer-version' ? migrated.error.message : 'the project in it cannot be read.',
       `project.json: ${migrated.error.message}${issue ? ` (${issue.path}: ${issue.message})` : ''} [${migrated.error.code}]`,
     );
   }
@@ -187,7 +197,7 @@ export function readPackage(bytes: Uint8Array, opts: ReadPackageOptions = {}): R
     diagnostics.push({
       severity: 'error',
       code: 'package.hash-mismatch',
-      message: `The package content hash is ${actualHash}, the manifest says ${manifest.contentHash}: the files were changed after export or are damaged.`,
+      message: 'The file was changed after it was saved, or is damaged.',
       path: PACKAGE_PATHS.manifest,
     });
   }
@@ -197,7 +207,7 @@ export function readPackage(bytes: Uint8Array, opts: ReadPackageOptions = {}): R
       diagnostics.push({
         severity: 'error',
         code: 'snapshot.hash-mismatch',
-        message: `Revision ${s.rev} of equipment ${s.equipmentId} does not match its content hash (recorded ${v.recorded}, actual ${v.actual}).`,
+        message: `Revision ${s.rev} of ${s.inputs.tag} is not as it was when it was issued.`,
         sourceId: s.id,
         path: 'snapshots',
       });

@@ -277,6 +277,7 @@ export {
 } from './geometry/profile';
 export {
   BAR_SHAPES,
+  kindName,
   primitiveGeometry,
   sumLineMass,
   type GeometryContext,
@@ -386,6 +387,8 @@ export {
   indexDataset,
   normalizeKeyPart,
   parseDatasetFile,
+  rowName,
+  tableName,
   type DatasetCell,
   type DatasetFile,
   type DatasetGroup,

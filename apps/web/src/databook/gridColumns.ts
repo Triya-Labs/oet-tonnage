@@ -1,6 +1,14 @@
 // Data book columns as columns of the one grid (EditableTable): units, reading typed values, the built-in value beside a
 // changed one. Values stay SI; the user's units are only shown.
-import { QUANTITIES, parse, toDisplay, unitLabel, type Quantity, type UnitSystem } from '@oet/tonnage-core';
+import {
+  QUANTITIES,
+  parse,
+  rowName,
+  toDisplay,
+  unitLabel,
+  type Quantity,
+  type UnitSystem,
+} from '@oet/tonnage-core';
 import { t } from '../app/i18n';
 import { matchOption, type CellValue, type Column, type ParseResult } from '../components/table';
 import type { BookScope } from './layers';
@@ -80,7 +88,7 @@ export function gridColumns(
       get: value,
       format: (_v, row) => {
         const v = value(row);
-        return showValue(c, v as BookValue, units);
+        return showValue(c, c.key && typeof v === 'string' ? rowName(v) : (v as BookValue), units);
       },
       parse: (text) => readValue(c, text, units),
       validate: (_v, row) => draftError(row, c.id),

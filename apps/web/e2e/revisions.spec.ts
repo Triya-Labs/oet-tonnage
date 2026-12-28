@@ -48,13 +48,11 @@ test('issue-revision-print-and-compare', async ({ page, baseURL }) => {
   const list = dialog.getByRole('grid', { name: 'Issued revisions of V-101' });
   await expect(list.getByRole('row')).toHaveCount(2);
   await expect(list).toContainText('For enquiry');
-  await expect(list).toContainText('Verified');
-  // The full hash is the hash cell's basis tooltip.
-  const tip = await list.locator('[data-cell="0:7"] [role="tooltip"]').textContent();
-  const hash = /sha256-[0-9a-f]{64}/.exec(tip ?? '')?.[0] ?? '';
-  expect(hash).toMatch(/^sha256-[0-9a-f]{64}$/);
+  await expect(list).toContainText('Unchanged');
+  // The check number is in the reports, not on the screen (ADR-0146).
+  await expect(dialog).not.toContainText(/sha256/);
 
-  // The revision's PDF: rev A in the file name and its content hash as the PDF file id.
+  // The revision's PDF: rev A in the file name and its check number as the PDF file id.
   const [dl] = await Promise.all([
     page.waitForEvent('download'),
     dialog.getByRole('button', { name: 'Weight report (PDF)' }).click(),
@@ -62,8 +60,7 @@ test('issue-revision-print-and-compare', async ({ page, baseURL }) => {
   expect(dl.suggestedFilename()).toMatch(/V-101-WT-A\.pdf$/);
   const pdf = (await readFile((await dl.path())!)).toString('latin1');
   expect(pdf.startsWith('%PDF-')).toBe(true);
-  const hex = hash.slice(7, 39).toUpperCase();
-  expect(pdf).toContain(`/ID [ <${hex}> <${hex}> ]`);
+  expect(pdf).toMatch(/\/ID \[ <([0-9A-F]{32})> <\1> \]/);
 
   // Undo stops at the issue.
   await page.keyboard.press('Escape');
@@ -77,8 +74,8 @@ test('issue-revision-print-and-compare', async ({ page, baseURL }) => {
   await page.getByRole('textbox', { name: 'Qty' }).fill('2');
   dialog = await openRevisions(page);
   await expect(dialog.getByRole('combobox', { name: 'To', exact: true })).toHaveValue('working');
-  await expect(dialog.getByText(/^Inputs changed: qty\./)).toBeVisible();
-  await expect(dialog.getByRole('grid', { name: 'Weights per unit, Rev A → B (working)' })).toBeVisible();
+  await expect(dialog.getByText(/^Entries changed: qty\./)).toBeVisible();
+  await expect(dialog.getByRole('grid', { name: 'Weights per unit, Rev A → B (now)' })).toBeVisible();
 
   // Issue B, then reload: both revisions are stored and still verify.
   await dialog.getByRole('button', { name: 'Issue rev B' }).click();
@@ -90,7 +87,7 @@ test('issue-revision-print-and-compare', async ({ page, baseURL }) => {
   dialog = await openRevisions(page);
   const reloaded = dialog.getByRole('grid', { name: 'Issued revisions of V-101' });
   await expect(reloaded.getByRole('row')).toHaveCount(3);
-  await expect(reloaded.getByText('Verified')).toHaveCount(2);
+  await expect(reloaded.getByText('Unchanged')).toHaveCount(2);
   // The person is remembered for the next revision.
   await expect(dialog.getByRole('textbox', { name: 'Prepared by' })).toHaveValue('A. Engineer');
   expect(external).toEqual([]);

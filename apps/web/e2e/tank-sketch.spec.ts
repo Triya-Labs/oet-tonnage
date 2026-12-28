@@ -5,10 +5,10 @@ import { TANK_ROOF_STRUCTURE, tankPackage } from './tank-fixture';
 
 async function openTank(page: Page, over = {}) {
   await page.goto('/');
-  await page.getByRole('main').getByRole('button', { name: 'Import package' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Import package' });
-  await dialog.getByLabel('Package file (.tonnage.zip)').setInputFiles(await tankPackage(over));
-  await dialog.getByRole('button', { name: 'Import' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Open a project file' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Open a project file' });
+  await dialog.getByLabel('Project file (.tonnage.zip)').setInputFiles(await tankPackage(over));
+  await dialog.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(dialog).toBeHidden();
 }
 

@@ -15,18 +15,18 @@ for (const size of SIZES) {
       await page.setViewportSize(size);
       if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
-      await page.getByRole('button', { name: 'Package', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'Compare packages…' }).click();
-      const dialog = page.getByRole('dialog', { name: 'Compare packages' });
+      await page.getByRole('button', { name: 'File', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Compare two files…' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Compare two project files' });
       await dialog.getByRole('group', { name: 'To' }).getByLabel('Source').selectOption('file');
-      await dialog.getByRole('group', { name: 'From' }).getByLabel('Package file').setInputFiles(epc);
+      await dialog.getByRole('group', { name: 'From' }).getByLabel('Project file').setInputFiles(epc);
       await dialog
         .getByRole('group', { name: 'To' })
-        .getByLabel('Package file')
+        .getByLabel('Project file')
         .setInputFiles({ ...returned, name: 'Vendor B return.tonnage.zip' });
       await dialog.getByRole('button', { name: 'Compare' }).click();
       await expect(dialog.getByTestId('compare-result')).toBeVisible();
-      await dialog.getByRole('grid', { name: /^Line changes/ }).scrollIntoViewIfNeeded();
+      await dialog.getByRole('grid', { name: /^Changes by item/ }).scrollIntoViewIfNeeded();
       await dialog.evaluate((d) => {
         const body = d.querySelector<HTMLElement>('[class*="body"]');
         if (body) body.scrollTop = body.scrollHeight;

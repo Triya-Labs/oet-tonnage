@@ -203,10 +203,7 @@ export function supportColumns(o: SupportColumnsOptions): Column<SupportItem>[] 
         options: partOptions,
         required: true,
         aliases: ['support', 'type', 'part', 'support type'],
-        validate: (_v, row) =>
-          partOf(row, o.parts)
-            ? kernel(row, 'part')
-            : tf('supports.error.partMissing', { id: row.part.partId || '—' }),
+        validate: (_v, row) => (partOf(row, o.parts) ? kernel(row, 'part') : t('supports.error.partMissing')),
       }),
       get: (row) => row.part.partId || null,
       format: (value) => (typeof value === 'string' ? labelOf(value) : '—'),

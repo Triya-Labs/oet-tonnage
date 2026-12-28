@@ -21,7 +21,7 @@ async function newProject(page: Page, name: string, tag: string) {
 
 async function download(page: Page, item: string, stripCost = false) {
   await page.getByRole('button', { name: 'Reports' }).click();
-  const strip = page.getByRole('menuitemcheckbox', { name: 'Strip cost data' });
+  const strip = page.getByRole('menuitemcheckbox', { name: 'Leave out the costs' });
   if ((await strip.count()) > 0 && (await strip.getAttribute('aria-checked')) !== String(stripCost))
     await strip.click();
   const [dl] = await Promise.all([
@@ -50,64 +50,64 @@ test('cost-page-only-with-a-rate-card', async ({ page }) => {
   await newProject(page, 'Hydrocracker revamp', 'V-101');
 
   // No rate card: no cost sheet, no cost page, no strip option.
-  const xlsx0 = await download(page, 'Workbook (XLSX)');
+  const xlsx0 = await download(page, 'Workbook (Excel)');
   expect(sheetNames(xlsx0)).not.toContain('Cost (estimate)');
-  const roll0 = await download(page, 'Roll-up workbook (XLSX)');
+  const roll0 = await download(page, 'Project workbook (Excel)');
   expect(sheetNames(roll0)).not.toContain('Cost (estimate)');
   const pdf0 = await download(page, 'Weight report (PDF)');
   const summary0 = await download(page, 'Project summary (PDF)');
   await page.getByRole('button', { name: 'Reports' }).click();
-  await expect(page.getByRole('menuitemcheckbox', { name: 'Strip cost data' })).toHaveCount(0);
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Leave out the costs' })).toHaveCount(0);
   await page.keyboard.press('Escape');
 
   // With a rate card: a Cost (estimate) sheet and page in every cost-bearing report.
   await addRates(page);
-  const xlsx1 = await download(page, 'Workbook (XLSX)');
+  const xlsx1 = await download(page, 'Workbook (Excel)');
   expect(sheetNames(xlsx1)).toContain('Cost (estimate)');
-  const roll1 = await download(page, 'Roll-up workbook (XLSX)');
+  const roll1 = await download(page, 'Project workbook (Excel)');
   expect(sheetNames(roll1).slice(0, 2)).toEqual(['Summary', 'Cost (estimate)']);
   expect(pdfPages(await download(page, 'Weight report (PDF)'))).toBeGreaterThan(pdfPages(pdf0));
   expect(pdfPages(await download(page, 'Project summary (PDF)'))).toBeGreaterThan(pdfPages(summary0));
   // The material take-off and the flat BOM carry no cost.
-  expect(sheetNames(await download(page, 'Material take-off (XLSX)'))).toEqual([
-    'MTO by family',
-    'MTO by spec',
+  expect(sheetNames(await download(page, 'Material take-off (Excel)'))).toEqual([
+    'MTO by material',
+    'MTO by grade',
   ]);
 
   // Strip cost data: back to the no-card reports.
-  expect(sheetNames(await download(page, 'Workbook (XLSX)', true))).toEqual(sheetNames(xlsx0));
+  expect(sheetNames(await download(page, 'Workbook (Excel)', true))).toEqual(sheetNames(xlsx0));
   expect(pdfPages(await download(page, 'Weight report (PDF)', true))).toBe(pdfPages(pdf0));
-  expect(sheetNames(await download(page, 'Roll-up workbook (XLSX)', true))).toEqual(sheetNames(roll0));
+  expect(sheetNames(await download(page, 'Project workbook (Excel)', true))).toEqual(sheetNames(roll0));
 
   // Removing the card removes the cost pages again, and the strip option with it.
   await removeRates(page);
   await page.getByRole('button', { name: 'Reports' }).click();
-  await expect(page.getByRole('menuitemcheckbox', { name: 'Strip cost data' })).toHaveCount(0);
+  await expect(page.getByRole('menuitemcheckbox', { name: 'Leave out the costs' })).toHaveCount(0);
   await page.keyboard.press('Escape');
-  expect(sheetNames(await download(page, 'Workbook (XLSX)'))).not.toContain('Cost (estimate)');
+  expect(sheetNames(await download(page, 'Workbook (Excel)'))).not.toContain('Cost (estimate)');
 });
 
 test('strip-cost-data-on-package-export', async ({ page }) => {
   await newProject(page, 'Hydrocracker revamp', 'V-101');
   const open = async () => {
-    await page.getByRole('button', { name: 'Package', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Export package…' }).click();
-    const dialog = page.getByRole('dialog', { name: 'Export package' });
+    await page.getByRole('button', { name: 'File', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Save as a file…' }).click();
+    const dialog = page.getByRole('dialog', { name: 'Save as a file' });
     await dialog.getByRole('textbox', { name: 'Prepared by' }).fill('A. Estimator');
     return dialog;
   };
   const exportBytes = async (strip: boolean | undefined) => {
     const dialog = await open();
-    const box = dialog.getByRole('checkbox', { name: 'Strip cost data' });
+    const box = dialog.getByRole('checkbox', { name: 'Leave out the cost rates' });
     if (strip === undefined) {
       // Nothing to strip without a rate card: the box is off and says why.
       await expect(box).toBeDisabled();
-      await expect(dialog).toContainText('no rate card');
+      await expect(dialog).toContainText('no cost rates');
     } else if (strip) await box.check();
     else await expect(box).not.toBeChecked();
     const [dl] = await Promise.all([
       page.waitForEvent('download'),
-      dialog.getByRole('button', { name: 'Export' }).click(),
+      dialog.getByRole('button', { name: 'Save', exact: true }).click(),
     ]);
     await expect(dialog).toBeHidden();
     const read = readPackage(new Uint8Array(await readFile((await dl.path())!)));
@@ -124,13 +124,13 @@ test('strip-cost-data-on-package-export', async ({ page }) => {
 test('compare-cost-delta-with-rate-cards-on-both-sides', async ({ page }) => {
   await newProject(page, 'Hydrocracker revamp', 'V-101');
   await addRates(page);
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Export package…' }).click();
-  const exportDialog = page.getByRole('dialog', { name: 'Export package' });
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save as a file…' }).click();
+  const exportDialog = page.getByRole('dialog', { name: 'Save as a file' });
   await exportDialog.getByRole('textbox', { name: 'Prepared by' }).fill('A. Estimator');
   const [dl] = await Promise.all([
     page.waitForEvent('download'),
-    exportDialog.getByRole('button', { name: 'Export' }).click(),
+    exportDialog.getByRole('button', { name: 'Save', exact: true }).click(),
   ]);
   const rev0 = {
     name: dl.suggestedFilename(),
@@ -141,10 +141,10 @@ test('compare-cost-delta-with-rate-cards-on-both-sides', async ({ page }) => {
   // Two off: the cost of the compared equipment doubles, priced with each side's own card.
   await page.getByRole('textbox', { name: 'Qty' }).fill('2');
   await expect(page.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Compare packages…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Compare packages' });
-  await dialog.getByRole('group', { name: 'From' }).getByLabel('Package file').setInputFiles(rev0);
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Compare two files…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Compare two project files' });
+  await dialog.getByRole('group', { name: 'From' }).getByLabel('Project file').setInputFiles(rev0);
   await dialog.getByRole('button', { name: 'Compare' }).click();
   const result = dialog.getByTestId('compare-result');
   const cost = result.getByRole('grid', { name: /^Cost of the compared equipment/ });
@@ -156,9 +156,9 @@ test('compare-cost-delta-with-rate-cards-on-both-sides', async ({ page }) => {
   // The same file against a project without a card gives no cost grid, only the reason.
   await page.keyboard.press('Escape');
   await removeRates(page);
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Compare packages…' }).click();
-  await dialog.getByRole('group', { name: 'From' }).getByLabel('Package file').setInputFiles(rev0);
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Compare two files…' }).click();
+  await dialog.getByRole('group', { name: 'From' }).getByLabel('Project file').setInputFiles(rev0);
   await dialog.getByRole('button', { name: 'Compare' }).click();
   await expect(result.getByRole('grid', { name: /^Cost of the compared equipment/ })).toHaveCount(0);
 });
@@ -169,14 +169,14 @@ for (const theme of ['light', 'dark'] as const) {
     await addRates(page);
     if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
     await page.getByRole('button', { name: 'Reports' }).click();
-    await expect(page.getByRole('menuitemcheckbox', { name: 'Strip cost data' })).toBeVisible();
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Leave out the costs' })).toBeVisible();
     const results = await new AxeBuilder({ page }).include('[role="menu"]').analyze();
     expect(results.violations).toEqual([]);
     // Keyboard: the checkbox is reachable with End and toggles with Space.
     await page.keyboard.press('End');
-    await expect(page.getByRole('menuitemcheckbox', { name: 'Strip cost data' })).toBeFocused();
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Leave out the costs' })).toBeFocused();
     await page.keyboard.press('Space');
-    await expect(page.getByRole('menuitemcheckbox', { name: 'Strip cost data' })).toHaveAttribute(
+    await expect(page.getByRole('menuitemcheckbox', { name: 'Leave out the costs' })).toHaveAttribute(
       'aria-checked',
       'true',
     );

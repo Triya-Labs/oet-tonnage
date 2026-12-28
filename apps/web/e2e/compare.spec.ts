@@ -18,13 +18,13 @@ async function newProject(page: Page, name: string, tag: string) {
 }
 
 async function exportPackage(page: Page) {
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Export package…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Export package' });
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save as a file…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save as a file' });
   await dialog.getByRole('textbox', { name: 'Prepared by' }).fill('A. Estimator');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    dialog.getByRole('button', { name: 'Export' }).click(),
+    dialog.getByRole('button', { name: 'Save', exact: true }).click(),
   ]);
   await expect(dialog).toBeHidden();
   return {
@@ -35,9 +35,9 @@ async function exportPackage(page: Page) {
 }
 
 async function openCompare(page: Page) {
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Compare packages…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Compare packages' });
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Compare two files…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Compare two project files' });
   await expect(dialog).toBeVisible();
   return dialog;
 }
@@ -59,10 +59,10 @@ test('compare-package-against-open-project', async ({ page, baseURL }) => {
   const dialog = await openCompare(page);
   const run = dialog.getByRole('button', { name: 'Compare' });
   await expect(run).toBeDisabled();
-  await expect(dialog.getByText('Choose a package file for each side')).toBeVisible();
+  await expect(dialog.getByText('Choose a project file for each side')).toBeVisible();
   // To defaults to the open project; From takes the exported file.
   await expect(dialog.getByRole('group', { name: 'To' }).getByLabel('Source')).toHaveValue('open');
-  await dialog.getByRole('group', { name: 'From' }).getByLabel('Package file').setInputFiles(rev0);
+  await dialog.getByRole('group', { name: 'From' }).getByLabel('Project file').setInputFiles(rev0);
   await run.click();
 
   const result = dialog.getByTestId('compare-result');
@@ -94,17 +94,17 @@ test('compare-two-package-files', async ({ page }) => {
 
   const dialog = await openCompare(page);
   await dialog.getByRole('group', { name: 'To' }).getByLabel('Source').selectOption('file');
-  await dialog.getByRole('group', { name: 'From' }).getByLabel('Package file').setInputFiles(rev0);
+  await dialog.getByRole('group', { name: 'From' }).getByLabel('Project file').setInputFiles(rev0);
   await dialog
     .getByRole('group', { name: 'To' })
-    .getByLabel('Package file')
+    .getByLabel('Project file')
     .setInputFiles({
       ...rev1,
       name: 'Vendor return.tonnage.zip',
     });
   await dialog.getByRole('button', { name: 'Compare' }).click();
   const result = dialog.getByTestId('compare-result');
-  await expect(result.getByText(/^To: Vendor return · project package, 1 equipment/)).toBeVisible();
+  await expect(result.getByText(/^To: Vendor return · whole project, 1 equipment/)).toBeVisible();
   await expect(result.getByRole('grid', { name: /^Equipment, / })).toContainText('1 → 3');
   // Unchanged equipment stays hidden until asked for; nothing else is in this project.
   await expect(dialog.getByLabel('Show unchanged equipment')).not.toBeChecked();
@@ -112,14 +112,16 @@ test('compare-two-package-files', async ({ page }) => {
   // An unreadable file names its side.
   await dialog
     .getByRole('group', { name: 'From' })
-    .getByLabel('Package file')
+    .getByLabel('Project file')
     .setInputFiles({
       name: 'notes.zip',
       mimeType: 'application/zip',
       buffer: Buffer.from('not a zip'),
     });
   await dialog.getByRole('button', { name: 'Compare' }).click();
-  await expect(dialog.getByRole('alert')).toContainText('From: not a package Tonnage can read');
+  await expect(dialog.getByRole('alert')).toContainText(
+    'From: Tonnage cannot read this file: this is not a Tonnage project file',
+  );
 });
 
 for (const theme of ['light', 'dark'] as const) {
@@ -130,7 +132,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(page.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
     if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
     const dialog = await openCompare(page);
-    await dialog.getByRole('group', { name: 'From' }).getByLabel('Package file').setInputFiles(rev0);
+    await dialog.getByRole('group', { name: 'From' }).getByLabel('Project file').setInputFiles(rev0);
     await dialog.getByRole('button', { name: 'Compare' }).click();
     await expect(dialog.getByTestId('compare-result')).toBeVisible();
     const { violations } = await new AxeBuilder({ page })

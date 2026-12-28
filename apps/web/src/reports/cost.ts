@@ -72,14 +72,24 @@ const uncertaintyRow = (label: string, pct: number, n: number): Cell[] => [
   percent(pct),
 ];
 
+/** The kernel names material families and equipment types by id; the report prints their names. */
+const costMessage = (text: string, ctx: ReportContext): string =>
+  text.replace(/(for |× |\()([a-z][a-z-]*)/g, (_, before: string, id: string) => {
+    const name = klass(id);
+    return `${before}${ctx.familyNames?.[id] ?? (name === id ? id : name)}`;
+  });
+
 /** The cost-diagnostics table: missing rates, unassigned mass, repeated card rows (nothing when there are none). */
-function diagnosticsOf(items: readonly { severity: string; code: string; message: string }[]): ReportTable[] {
+function diagnosticsOf(
+  items: readonly { severity: string; message: string }[],
+  ctx: ReportContext,
+): ReportTable[] {
   if (items.length === 0) return [];
   return [
     {
       title: t('cost.diagnostics'),
-      columns: [t('report.col.severity'), t('report.col.code'), t('report.col.message')],
-      rows: items.map((d) => [d.severity, d.code, d.message]),
+      columns: [t('report.col.severity'), t('report.col.message')],
+      rows: items.map((d) => [t(`report.severity.${d.severity}` as StringKey), costMessage(d.message, ctx)]),
     },
   ];
 }
@@ -141,7 +151,7 @@ export function equipmentCostTables(cost: EquipmentCost, ctx: ReportContext): Re
       ]),
     });
   if (cost.extras.rows.length) tables.push(extrasTable(cost.extras.rows, c, t('cost.extrasPerUnit')));
-  tables.push(...diagnosticsOf(cost.diagnostics));
+  tables.push(...diagnosticsOf(cost.diagnostics, ctx));
   return tables;
 }
 
@@ -234,6 +244,6 @@ export function projectCostTables(cost: ProjectCost, ctx: ReportContext): Report
         ...triple(r.cost),
       ]),
     });
-  tables.push(...diagnosticsOf(cost.diagnostics));
+  tables.push(...diagnosticsOf(cost.diagnostics, ctx));
   return tables;
 }

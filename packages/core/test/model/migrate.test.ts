@@ -135,7 +135,7 @@ describe('migrate()', () => {
     expect(r.ok).toBe(false);
     if (!r.ok) {
       expect(r.error.code).toBe('newer-version');
-      expect(r.error.message).toContain(`${CURRENT_SCHEMA_VERSION + 1}`);
+      expect(r.error.message).toContain('newer Tonnage');
     }
   });
 

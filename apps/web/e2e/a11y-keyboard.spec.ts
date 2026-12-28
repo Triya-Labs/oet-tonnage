@@ -89,7 +89,7 @@ for (const d of DIALOGS) {
 
 test('menus-by-keyboard', async ({ page }) => {
   await openSample(page);
-  for (const name of ['Package', 'Reports']) {
+  for (const name of ['File', 'Reports']) {
     const trigger = page.getByRole('button', { name, exact: true });
     await trigger.focus();
     await page.keyboard.press('Enter');

@@ -36,9 +36,9 @@ for (const { style, size, theme } of CASES) {
     await page.screenshot({ path: shot('home') });
     await page.getByTestId('home-toggle').click();
 
-    await page.getByRole('button', { name: 'Package', exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Export package…' }).click();
-    const exportDialog = page.getByRole('dialog', { name: /Export package/ });
+    await page.getByRole('button', { name: 'File', exact: true }).click();
+    await page.getByRole('menuitem', { name: 'Save as a file…' }).click();
+    const exportDialog = page.getByRole('dialog', { name: /Save as a file/ });
     await expect(exportDialog).toBeVisible();
     await page.evaluate(() => document.fonts.ready);
     await page.screenshot({ path: shot('dialog-export') });

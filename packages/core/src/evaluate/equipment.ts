@@ -22,7 +22,7 @@ import { preliminaryThickness } from '../helper/preliminary';
 import { compareStated } from '../helper/stated';
 import { materialCatalogFromDataset, withMaterialOverrides } from '../materials/dataset';
 import { createMaterialLibrary, type MaterialCatalog, type MaterialLibrary } from '../materials/library';
-import { createMaterialResolver } from '../materials/resolve';
+import { createMaterialResolver, namedMaterial } from '../materials/resolve';
 import type { Equipment } from '../model/equipment';
 import type {
   Diagnostic,
@@ -38,6 +38,7 @@ import type {
 import type { Binding, Pack, Part, SizeTable } from '../model/parts';
 import type { ProjectDoc } from '../model/project';
 import type { Bucket, MaterialForm } from '../model/scalars';
+import { BUCKET_WORDS } from '../model/scalars';
 import type { DatasetOverride, ProjectSettings } from '../model/settings';
 import { bindingsRead, type CompiledPart } from '../parts/compile';
 import {
@@ -177,7 +178,7 @@ export function createEvaluationContext(
       diagnostics.push({
         severity: 'warning',
         code: 'evaluate.pack-missing',
-        message: `Pack ${ref.name} (${ref.packId} v${ref.version}) is referenced by the project but not installed; its parts and tables are not used.`,
+        message: `This project follows the company standard ${ref.name}, which has not been read in this browser; its sizes are not used.`,
         sourceId: ref.packId,
         path: 'scoped.packs',
       });
@@ -187,7 +188,7 @@ export function createEvaluationContext(
       diagnostics.push({
         severity: 'warning',
         code: 'evaluate.pack-version-mismatch',
-        message: `Pack ${ref.packId} v${ref.version} is referenced; v${pack.version} is installed and used.`,
+        message: `This project was made with another issue of the company standard ${pack.name}; the one in this browser is used, so weights can differ.`,
         sourceId: ref.packId,
         path: 'scoped.packs',
       });
@@ -448,7 +449,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       slot.diagnostics.push({
         severity: 'warning',
         code: 'material.unknown',
-        message: `Material "${own}" is not in the material library; the equipment's materials are used.`,
+        message: `${namedMaterial(own)} is not in the materials table; the materials of the equipment are used.`,
         sourceId: ref.sourceId,
         path: `${ref.path}.materialSpecId`,
       });
@@ -585,7 +586,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
         slot.diagnostics.push({
           severity: 'warning',
           code: 'evaluate.element-unknown',
-          message: `Element ${inst.elementId} is not in the body; element-bound inputs use their defaults.`,
+          message: `The part of the vessel this item was on is no longer there; it does not follow the vessel until you pick another.`,
           sourceId: ref.sourceId,
           path: `${ref.path}.elementId`,
         });
@@ -882,14 +883,6 @@ function sizeDiagnostics(e: Equipment): Diagnostic[] {
     return [missing('body.tubes.length', 'tube length')];
   return [];
 }
-
-const BUCKET_WORDS: Readonly<Record<Bucket, string>> = {
-  fabrication: 'fabricated',
-  empty: 'empty',
-  operating: 'operating',
-  shopHydro: 'shop hydrotest',
-  siteHydro: 'site hydrotest',
-};
 
 /** A datasheet or bid weight far from ours (KERNEL §20.5): one of the two has missed something. */
 function statedDiagnostics(e: Equipment, weights: EquipmentResult['weights']): Diagnostic[] {

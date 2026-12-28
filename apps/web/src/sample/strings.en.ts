@@ -7,24 +7,23 @@ export const sampleStrings = {
   'sample.note.V-101.elements':
     'Horizontal drum: two 2:1 heads and a shell, listed end to end. Change a thickness and watch the five weights move.',
   'sample.note.V-101.nozzles':
-    'Seven nozzle marks. Projection and reinforcing pad come from the project rules in Settings, not from typed values.',
+    'Seven nozzle marks. Projection and reinforcing pad follow the rules of the project; nobody typed them.',
   'sample.note.V-101.supports': 'Saddle supports sized from the vessel, from a part kept in this project.',
   'sample.note.V-101.insulation':
     'An insulation layer on the shell; see the Insulation/lining table for what it covers.',
   'sample.note.C-101.elements':
-    'Tray column in stainless steel: the material defaults are overridden for this equipment only, the rest of the project is carbon steel.',
+    'Tray column in stainless steel: only this equipment has it as its usual material, the rest of the project is carbon steel.',
   'sample.note.C-101.internals': 'Trays and a packed section, each weighed from its own inputs.',
-  'sample.note.C-101.platforms': 'Platforms with grating and handrail, weighed from the platform presets.',
+  'sample.note.C-101.platforms': 'Platforms with grating and handrail, weighed by area and length.',
   'sample.note.R-301.elements':
-    'Jacketed reactor: the jacket is an element of the stack, with its closure ring and fluid; the jacket fluid shows in the operating weight.',
-  'sample.note.R-301.attachments':
-    'Agitator and drive are loose weights: entered values, since there is no dataset for a vendor agitator.',
+    'Jacketed reactor: the jacket is one row of the list, with its closure ring and fluid; the jacket fluid shows in the operating weight.',
+  'sample.note.R-301.attachments': 'Agitator and drive are loose weights: typed values from the vendor.',
   'sample.note.E-201.elements':
     'Shell, channel and heads of a floating-head exchanger. Tubes, tubesheets and baffles are on the Exchanger tab.',
   'sample.note.E-201.exchanger':
     'TEMA AES with a datasheet tube count, baffles from the spacing and a floating head with backing ring. The bundle weight has its own line.',
   'sample.note.E-301.elements':
-    'Kettle reboiler: port shell, cone and enlarged kettle shell. Built by the Kettle quick-start from its default inputs.',
+    'Kettle reboiler: port shell, cone and enlarged kettle shell. Made with New equipment, Kettle reboiler, as it opens.',
   'sample.note.E-301.exchanger':
     'U-tube bundle inside the kettle. The shell-side liquid level is measured from the bottom of the kettle shell.',
   'sample.note.E-401.piping':
@@ -37,7 +36,7 @@ export const sampleStrings = {
     'Storage sphere on columns with X-bracing. The shell is one element; columns and bracing are part of the sphere body.',
   'sample.note.S-401.elements':
     'Silo: hopper cone first, then cylinder and flat roof. The stored solid is the operating contents.',
-  'sample.note.S-401.supports': 'A leg set with bracing, as a built-in part you can open and edit.',
+  'sample.note.S-401.supports': 'A leg set with bracing. Click the row to see its drawing and sizes.',
   'sample.note.AC-101.custom':
-    'Custom equipment: a lump weight per bucket from a vendor quote, with its maturity setting the allowance.',
+    'Custom equipment: the five weights typed from a vendor quote, with an allowance from its design stage.',
 } as const;

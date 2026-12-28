@@ -111,7 +111,21 @@ describe('cost tables', () => {
 
   it('what the card could not price is listed (the 50 kg of loose items), never hidden', () => {
     const notes = tables[4]!.rows.map((r) => r[1]);
-    expect(notes).toContain('cost.unassigned-mass');
+    expect(notes).toEqual([
+      '50 kg has no material (insulation, loose weights) and no material rate; price it with an extra.',
+    ]);
+  });
+
+  it('a missing rate is named in words, not by the ids of the material and the equipment type', () => {
+    const bare = { ...CARD, material: [], fabrication: [] };
+    const c = equipmentCost(project.equipment[0]!, result.equipment[0]!.result, bare)!;
+    const notes = equipmentCostTables(c, CTX)
+      .at(-1)!
+      .rows.map((r) => String(r[1]));
+    expect(notes.find((n) => n.startsWith('No material rate'))).toContain('for Carbon steel plate');
+    expect(notes.find((n) => n.startsWith('No fabrication rate'))).toContain(
+      'for Horizontal vessel × Carbon steel',
+    );
   });
 
   it('the project roll-up is each equipment × qty, then project extras and the total', () => {
@@ -136,7 +150,7 @@ describe('cost pages in the reports', () => {
     const withIt = sheets((await generateReport('equipment-xlsx', withCard(CARD).req, FONTS)).bytes);
     expect(withIt.names).toEqual(['Summary', 'BOM', 'MTO', 'Cost (estimate)', 'Notes']);
     const sheet = text(withIt.files['xl/worksheets/sheet4.xml']);
-    expect(sheet).toContain('Estimate: indicative cost from the project rate card in XC');
+    expect(sheet).toContain('Estimate: indicative cost from the cost rates of the project in XC');
     expect(sheet).toContain('<v>7860</v>');
   });
 

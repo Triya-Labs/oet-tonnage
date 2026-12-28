@@ -43,19 +43,19 @@ test('reports-download-pdf-xlsx-csv', async ({ page, baseURL }) => {
   expect(pdf.name).toMatch(/V-101-WT-.*\.pdf$/);
   expect(pdf.head.startsWith('%PDF-')).toBe(true);
 
-  const xlsx = await download(page, 'Workbook (XLSX)');
+  const xlsx = await download(page, 'Workbook (Excel)');
   expect(xlsx.name).toMatch(/V-101-WT-.*\.xlsx$/);
   expect(xlsx.head.startsWith('PK')).toBe(true);
 
-  const csv = await download(page, 'Flat BOM (CSV)');
+  const csv = await download(page, 'BOM as one table (CSV)');
   expect(csv.name).toMatch(/BOM\.csv$/);
   expect(csv.head.startsWith('ï»¿')).toBe(true); // UTF-8 BOM
 
   for (const item of [
     'Project summary (PDF)',
-    'Roll-up workbook (XLSX)',
+    'Project workbook (Excel)',
     'Material take-off (PDF)',
-    'Material take-off (XLSX)',
+    'Material take-off (Excel)',
   ]) {
     const f = await download(page, item);
     expect(f.head.startsWith(f.name.endsWith('.pdf') ? '%PDF-' : 'PK')).toBe(true);
@@ -71,9 +71,9 @@ test('reports-menu-keyboard', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(page.getByRole('menuitem', { name: 'Weight report (PDF)' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
-  await expect(page.getByRole('menuitem', { name: 'Workbook (XLSX)', exact: true })).toBeFocused();
+  await expect(page.getByRole('menuitem', { name: 'Workbook (Excel)', exact: true })).toBeFocused();
   await page.keyboard.press('End');
-  await expect(page.getByRole('menuitem', { name: 'Material take-off (XLSX)' })).toBeFocused();
+  await expect(page.getByRole('menuitem', { name: 'Material take-off (Excel)' })).toBeFocused();
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('menuitem', { name: 'Weight report (PDF)' })).toBeFocused();
   await page.keyboard.press('Escape');

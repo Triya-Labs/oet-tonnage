@@ -6,6 +6,7 @@
 // the sizes are on the size sheet under the table (ADR-0135), the count is the instance qty.
 import {
   display,
+  rowName,
   unitLabel,
   type Diagnostic,
   type Element,
@@ -327,7 +328,7 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
   });
 
   const presetOptions = (group: 'trays' | 'packing' | 'demister'): SelectOption[] =>
-    o.presets[group].map((k) => ({ value: k, label: k }));
+    o.presets[group].map((k) => ({ value: k, label: rowName(k), aliases: [k] }));
   const allPresets: SelectOption[] = [
     ...presetOptions('trays'),
     ...presetOptions('packing'),
@@ -430,7 +431,11 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
       }),
       get: (row) => (row.kind === 'part' ? null : (row.presetId ?? null)),
       format: (value, row) =>
-        typeof value === 'string' ? value : row.kind === 'trays' ? t('internals.presetDefault') : '—',
+        typeof value === 'string'
+          ? rowName(value)
+          : row.kind === 'trays'
+            ? t('internals.presetDefault')
+            : '—',
       set: (row, value) => {
         if (row.kind === 'part') return row;
         if (typeof value === 'string' && value !== '') return { ...row, presetId: value } as Row;
@@ -453,9 +458,7 @@ export function internalColumns(o: InternalColumnsOptions): Column<Row>[] {
         validate: (value, row) => {
           if (row.kind !== 'part')
             return value !== null ? notUsed(row, 'part', 'internals.col.part') : undefined;
-          return partOf(asItem(row)!, o.parts ?? [])
-            ? kernel(row, 'part')
-            : tf('internals.error.partMissing', { id: row.part.partId || '—' });
+          return partOf(asItem(row)!, o.parts ?? []) ? kernel(row, 'part') : t('internals.error.partMissing');
         },
       }),
       get: (row) => (row.kind === 'part' ? row.part.partId : null),

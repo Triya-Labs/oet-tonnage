@@ -51,7 +51,7 @@ describe('HomeScreen', () => {
     render(<HomeScreen />);
     expect(await screen.findByText(/No projects in this browser yet/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'New project' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Import package/ })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /Open a project file/ })).toBeTruthy();
   });
 
   it('lists recents first, then the rest, newest first, and searches by name', async () => {

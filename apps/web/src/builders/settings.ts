@@ -115,7 +115,7 @@ export function formDefaultColumns(o: FormDefaultColumnsOptions): Column<FormDef
         validate: (value, row) => {
           if (typeof value !== 'string') return undefined;
           const spec = o.specs.find((s) => s.id === value);
-          if (!spec) return tf('settings.error.specUnknown', { id: value });
+          if (!spec) return t('settings.error.specUnknown');
           return spec.form === row.id
             ? undefined
             : tf('settings.error.specForm', { name: spec.name, form: spec.form, want: row.id });

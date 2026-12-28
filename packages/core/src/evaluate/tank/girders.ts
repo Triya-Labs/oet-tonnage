@@ -100,7 +100,7 @@ export function girderItems(ctx: Pick<BuilderContext, 'equipment' | 'datasets'>)
             code: 'tank.girder-size-missing',
             message:
               `Wind girder ${i + 1} has no section and no built-up parts, and no IS 803 default is loaded` +
-              ' (rules.tank, preset.wind-girder); enter a section or built-up plates.',
+              '; enter a section or built-up plates.',
             sourceId: equipment.id,
             path,
           });

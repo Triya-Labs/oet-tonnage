@@ -88,6 +88,14 @@ export type RuleRow = z.infer<typeof RuleRowSchema>;
 export const BUCKETS = ['fabrication', 'empty', 'operating', 'shopHydro', 'siteHydro'] as const;
 export const BucketSchema = z.enum(BUCKETS);
 export type Bucket = z.infer<typeof BucketSchema>;
+/** The weights in words, for messages and item names. */
+export const BUCKET_WORDS: Readonly<Record<Bucket, string>> = {
+  fabrication: 'fabricated',
+  empty: 'empty',
+  operating: 'operating',
+  shopHydro: 'shop hydrotest',
+  siteHydro: 'site hydrotest',
+};
 
 export const MATURITIES = ['datasheet', 'preliminary', 'detailed', 'vendor-verified'] as const;
 export const MaturitySchema = z.enum(MATURITIES);

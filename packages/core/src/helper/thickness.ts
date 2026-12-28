@@ -9,7 +9,7 @@ import type { DatasetResolver } from '../datasets/resolve';
 import { fmtDim, fmtSig } from '../geometry/format';
 import type { Element, ThicknessHelperRecord } from '../model/equipment';
 import type { Diagnostic } from '../model/lines';
-import { STRESS_DATASET, allowableStress } from './stress';
+import { allowableStress } from './stress';
 
 /** Components the helper sizes (`ThicknessHelperRecord.component`). */
 export type HelperComponent = ThicknessHelperRecord['component'];
@@ -254,11 +254,7 @@ export function quickThickness(
       stressBasis = `S ${fmtDim(S)} MPa (typed)`;
     } else err('helper.input-invalid', 'stress', 'allowable stress must be greater than 0.');
   } else if (!options.datasets) {
-    err(
-      'helper.stress-table-missing',
-      'stress',
-      `no S table is loaded (${input.stress.dataset ?? STRESS_DATASET}); type S instead.`,
-    );
+    err('helper.stress-table-missing', 'stress', 'the allowable stress table is not loaded; type S instead.');
   } else if (Number.isFinite(T)) {
     const r = allowableStress(options.datasets, input.stress.spec, T, { dataset: input.stress.dataset });
     if (r.ok) {

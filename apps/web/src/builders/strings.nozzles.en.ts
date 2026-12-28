@@ -9,7 +9,7 @@ export const nozzleTabStrings = {
   'nozzles.flange.LWN': 'Long weld neck',
   'nozzles.flange.LJ': 'Lap joint',
   'nozzles.flange.none': 'No flange',
-  'nozzles.pad.rule': 'Rule',
+  'nozzles.pad.rule': 'By rule',
   'nozzles.pad.none': 'None',
   'nozzles.col.mark': 'Mark',
   'nozzles.col.markDescription':
@@ -35,7 +35,7 @@ export const nozzleTabStrings = {
   'nozzles.col.scheduleDescription': 'Pipe schedule of the neck: 40, 80S, STD, XS.',
   'nozzles.col.projection': 'Projection',
   'nozzles.col.projectionDescription':
-    'Length outside the shell or head, up to the flange face. Empty uses the project projection table for this NPS.',
+    'Length outside the shell or head, up to the flange face. Empty uses the usual projection for this size, from the data book.',
   'nozzles.col.insideProjection': 'Inside proj.',
   'nozzles.col.insideProjectionDescription': 'Neck length inside the vessel (set-in or internal extension).',
   'nozzles.col.blind': 'Blind',
@@ -43,14 +43,14 @@ export const nozzleTabStrings = {
     'A blind flange and its bolting are supplied with the vessel (manways, spare nozzles).',
   'nozzles.col.pad': 'Pad',
   'nozzles.col.padDescription':
-    'Reinforcing pad: "Rule" uses the project pad rule (edit its OD or thickness to override), "None" has no pad.',
+    'Reinforcing pad: "By rule" uses the pad rule of the project (type an OD or thickness to change it), "None" has no pad.',
   'nozzles.col.padOd': 'Pad OD',
   'nozzles.col.padOdDescription': 'Pad outside diameter. Empty uses the pad rule.',
   'nozzles.col.padThickness': 'Pad t',
   'nozzles.col.padThicknessDescription':
     'Pad thickness. Empty uses the pad rule (shell thickness or a fixed value).',
   'nozzles.col.davit': 'Davit',
-  'nozzles.col.davitDescription': 'A davit for the blind flange (manways), from the davit preset by NPS.',
+  'nozzles.col.davitDescription': 'A davit for the blind flange (manways); its weight follows the size.',
   'nozzles.col.element': 'On element',
   'nozzles.col.elementDescription': 'The element the nozzle sits on. Empty means the first shell.',
   'nozzles.col.elevation': 'Elevation',
@@ -70,20 +70,20 @@ export const nozzleTabStrings = {
     'Angle in degrees for the sketch: 0 is up (north), 90 to the right, clockwise. Empty alternates sides.',
   'nozzles.col.weight': 'Weight',
   'nozzles.col.weightDescription':
-    'Finished weight of the nozzle (neck, flange, pad, blind, davit, bolting, minus the shell cut-out) from the kernel; hover for the basis.',
+    'Finished weight of the nozzle: neck, flange, pad, blind, davit and bolting, minus the plate cut out. Hover the value to see how it is worked out.',
   'nozzles.col.neckMaterial': 'Neck material',
   'nozzles.col.flangeMaterial': 'Flange material',
   'nozzles.col.boltingMaterial': 'Bolting material',
   'nozzles.col.padMaterial': 'Pad material',
   'nozzles.col.materialDescription':
-    'A {form} spec for this part of the nozzle. Empty uses the form-default.',
-  'nozzles.materialDefault': 'Form default',
+    '{form} material for this part of the nozzle. Empty uses the usual material.',
+  'nozzles.materialDefault': 'Usual material',
   'nozzles.elementUnknown': 'Unknown element',
   'nozzles.elementFirstShell': 'First shell',
   'nozzles.error.negative': 'Must not be negative.',
   'nozzles.error.lwnProjection':
     'A long weld neck has its neck in the catalogue weight; clear the inside projection.',
-  'nozzles.error.padOff': 'This nozzle has no pad; set the pad to Rule or clear the cell.',
+  'nozzles.error.padOff': 'This nozzle has no pad; set the pad to By rule or clear the cell.',
   'nozzles.error.duplicateMark': 'Another nozzle has this mark.',
   'nozzles.error.nps': '"{text}" is not a pipe size. Use 6, 3/4, 1-1/2, 150 NB or DN 150.',
   'nozzles.error.sizeMissing': 'Enter the pipe size.',
@@ -131,19 +131,19 @@ export const nozzleTabStrings = {
   'supports.outdatedKeep': 'Use the current sizes',
   'supports.elementBody': 'First shell',
   'supports.elementUnknown': 'Unknown element',
-  'supports.error.partMissing': 'Part "{id}" is not available. Pick another support.',
+  'supports.error.partMissing': 'This support is not available. Pick another one.',
 
   // Settings
-  'settings.label.forms': 'Material form-defaults',
-  'settings.label.allowance': 'Allowance overrides',
-  'settings.label.rules': 'Weight-bucket rules',
+  'settings.label.forms': 'Usual materials',
+  'settings.label.allowance': 'Allowances',
+  'settings.label.rules': 'What counts in which weight',
   'settings.label.nozzles': 'Nozzle rules',
   'settings.intro':
-    'Overrides of the project settings for this equipment only. Empty cells use the project values; press Ctrl+Delete on a row to reset it.',
+    'Change a value here and it holds for this equipment only. Empty cells use the values of the project; press Ctrl+Delete on a row to go back to them.',
   'settings.hint.forms':
-    'The spec used when an element or part has no material of its own, per product form. Changing the plate also changes flanges, pipe and bolting to match.',
+    'The material used where an element or part has none of its own. Changing the plate also changes flanges, pipe and bolting to match.',
   'settings.hint.allowance':
-    'Allowance as a percentage of the modelled weight, per category and maturity. Empty cells use the project’s allowances.',
+    'Allowance in percent of the modelled weight, by group and design stage. Empty cells use the project’s allowances.',
   'settings.projectAllowance': 'Change the project’s allowances in the data book',
   'settings.label.project': 'For the whole project',
   'settings.hint.project': 'These are in the data book and hold for every equipment of the project.',
@@ -152,27 +152,28 @@ export const nozzleTabStrings = {
   'settings.project.cost': 'Cost rates',
   'settings.project.stress': 'Allowable stress',
   'settings.hint.rules':
-    'Which of the five weights each category counts in. Ticking Override, or changing a flag, gives this equipment its own row.',
+    'Which of the five weights each group counts in. Tick "Own row", or change a tick, to set it for this equipment.',
   'settings.hint.nozzles':
     'Whether a nozzle removes the shell plate it cuts out, and how the reinforcing pad is sized.',
-  'settings.inherit': 'Project default',
+  'settings.inherit': 'As in the project',
   'settings.inheritShort': '—',
-  'settings.col.form': 'Form',
-  'settings.col.projectDefault': 'Project default',
-  'settings.col.projectDefaultDescription': 'The form-default of the project settings.',
+  'settings.col.form': 'Made from',
+  'settings.col.projectDefault': 'Project',
+  'settings.col.projectDefaultDescription': 'The usual material of the project.',
   'settings.col.override': 'This equipment',
   'settings.col.formOverrideDescription':
-    'A spec of this form for this equipment. Empty uses the project default.',
-  'settings.basis.projectForm': 'Project form-default for {form}',
-  'settings.col.category': 'Category',
-  'settings.col.allowanceDescription': 'Allowance for {maturity} equipment. Empty uses the project matrix.',
+    'The usual material for this equipment. Empty uses that of the project.',
+  'settings.basis.projectForm': 'Usual material of the project for {form}',
+  'settings.col.category': 'Group',
+  'settings.col.allowanceDescription':
+    'Allowance at the stage {maturity}. Empty uses the project’s allowance.',
   'settings.col.projectValues': 'Project values',
   'settings.col.projectValuesDescription':
-    'The project allowance of the category by maturity, in the order of the columns.',
-  'settings.col.overridden': 'Override',
+    'The project’s allowances of the group, in the order of the columns.',
+  'settings.col.overridden': 'Own row',
   'settings.col.overriddenDescription':
-    'This equipment has its own flags for the category; untick to use the project row.',
-  'settings.col.flagDescription': 'Whether the category counts in the {bucket} weight.',
+    'This equipment has its own ticks for the group; untick to use those of the project.',
+  'settings.col.flagDescription': 'Whether the group counts in the {bucket} weight.',
   'settings.col.cutout': 'Shell cut-out',
   'settings.col.cutoutDescription': 'Deduct the shell plate removed for each nozzle opening.',
   'settings.col.padOverridden': 'Own pad rule',
@@ -189,8 +190,8 @@ export const nozzleTabStrings = {
   'settings.cutout.project': 'Project ({state})',
   'settings.cutout.deduct': 'Deduct',
   'settings.cutout.keep': 'Do not deduct',
-  'settings.error.specUnknown': 'Spec "{id}" is not in the material library.',
-  'settings.error.specForm': '{name} is a {form} spec; the {want} default needs a {want} spec.',
+  'settings.error.specUnknown': 'This material is not in the materials table.',
+  'settings.error.specForm': '{name} is for {form}; pick a material for {want}.',
   'settings.error.percent': '"{text}" is not a percentage.',
   'settings.error.percentRange': 'Use 0 to 100 %.',
   'settings.error.number': '"{text}" is not a number.',
@@ -226,8 +227,8 @@ export const nozzleTabStrings = {
 
   // EditableTable with a fixed set of rows
   'table.resetRow': 'Reset',
-  'table.resetRowTitle': 'Reset the row to the project value (Ctrl+Delete)',
-  'table.rowReset': 'Row reset to the project value.',
+  'table.resetRowTitle': 'Go back to the project values (Ctrl+Delete)',
+  'table.rowReset': 'The row uses the project values again.',
 
   // Sketch
   'sketch.nozzle': 'Nozzle {mark} {size}"',

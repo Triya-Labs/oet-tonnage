@@ -189,7 +189,7 @@ function exprIssue(
   return {
     severity: 'error',
     code: d.code,
-    message: `Part "${part.name}", ${label}: ${d.message}`,
+    message: `${part.name}, ${label}: ${d.message}`,
     path: `primitives.${index}.params.${param}`,
     primitiveId,
     param,
@@ -214,7 +214,7 @@ function compileQty(part: Part, issues: PartIssue[]): (CompiledParam | undefined
         ...parsed.diagnostics.map((d): PartIssue => ({
           severity: 'error',
           code: d.code,
-          message: `Part "${part.name}", ${label}: ${d.message}`,
+          message: `${part.name}, ${label}: ${d.message}`,
           path: `primitives.${index}.qty`,
           primitiveId: p.id,
           qty: true,
@@ -233,7 +233,7 @@ function compileParams(part: Part, issues: PartIssue[]): CompiledParam[][] {
       issues.push({
         severity: 'error',
         code: 'part.primitive-duplicate-id',
-        message: `Part "${part.name}": primitive id "${p.id}" is used twice.`,
+        message: `${part.name}: primitive id "${p.id}" is used twice.`,
         path: `primitives.${index}.id`,
       });
     }
@@ -317,14 +317,14 @@ export function compileFormulas(part: Part, issues: PartIssue[]): CompiledFormul
         issues.push({
           severity: 'error',
           code: d.code,
-          message: `Part "${part.name}", ${input.label ?? input.name}: ${d.message}`,
+          message: `${part.name}, ${input.label ?? input.name}: ${d.message}`,
           path,
         });
     if ((part.tables ?? []).some((t) => t.keyInput === input.name))
       issues.push({
         severity: 'error',
         code: 'part.formula-key',
-        message: `Part "${part.name}": a size table cannot be keyed on "${input.label ?? input.name}", which is a formula.`,
+        message: `${part.name}: a size table cannot go by "${input.label ?? input.name}", which is a formula.`,
         path,
       });
   });
@@ -343,7 +343,7 @@ export function compileFormulas(part: Part, issues: PartIssue[]): CompiledFormul
       issues.push({
         severity: 'error',
         code: 'part.formula-cycle',
-        message: `Part "${part.name}": the formula of "${input.label ?? input.name}" depends on itself.`,
+        message: `${part.name}: the formula of "${input.label ?? input.name}" depends on itself.`,
         path: `inputs.${f.index}.formula`,
       });
     }
@@ -369,7 +369,7 @@ function compilePieces(
       issues.push({
         severity: 'error',
         code: 'part.primitive-duplicate-id',
-        message: `Part "${part.name}": piece id "${piece.id}" is used twice.`,
+        message: `${part.name}: piece id "${piece.id}" is used twice.`,
         path: `${at}.id`,
       });
     seen.add(piece.id);
@@ -381,7 +381,7 @@ function compilePieces(
         issues.push({
           severity: 'error',
           code: d.code,
-          message: `Part "${part.name}", ${called}, ${param}: ${d.message}`,
+          message: `${part.name}, ${called}, ${param}: ${d.message}`,
           path,
         });
       return { param, label };
@@ -395,7 +395,7 @@ function compilePieces(
       issues.push({
         severity: 'error',
         code: 'part.nested-too-deep',
-        message: `Part "${part.name}": "${called}" is more than ${MAX_PART_DEPTH} parts deep and is left out.`,
+        message: `${part.name}: "${called}" is more than ${MAX_PART_DEPTH} parts deep and is left out.`,
         path: at,
       });
     else {
@@ -434,7 +434,7 @@ function activeTables(part: Part, options: CompileOptions | undefined, issues: P
       issues.push({
         severity: 'error',
         code: 'part.table-duplicate-name',
-        message: `Part "${part.name}": table "${own.name}" is defined twice.`,
+        message: `${part.name}: table "${own.name}" is defined twice.`,
         path: `tables.${index}.name`,
       });
       return;
@@ -452,8 +452,8 @@ function activeTables(part: Part, options: CompileOptions | undefined, issues: P
           severity: 'error',
           code: 'part.pack-table-incompatible',
           message:
-            `Part "${part.name}": pack ${replacement.packId} table "${own.name}" is keyed on ` +
-            `"${replacement.table.keyInput}", which is not an input of this part; the part's own table is used.`,
+            `${part.name}: the size table of the company standard goes by a size that this part does not have; ` +
+            "the part's own sizes are used.",
           path: `tables.${index}`,
         });
       }
@@ -468,7 +468,7 @@ function activeTables(part: Part, options: CompileOptions | undefined, issues: P
       issues.push({
         severity: 'error',
         code: 'part.table-key-unknown',
-        message: `Part "${part.name}": table "${table.name}" is keyed on "${table.keyInput}", which is not an input.`,
+        message: `${part.name}: its size table goes by "${table.keyInput}", which is not a size of the part.`,
         path: `tables.${index}.keyInput`,
       });
       return;
@@ -485,8 +485,8 @@ function activeTables(part: Part, options: CompileOptions | undefined, issues: P
             severity: pack || ownSizes ? 'warning' : 'error',
             code: 'part.table-value-unknown',
             message: pack
-              ? `Part "${part.name}": pack ${pack.id} table "${table.name}" value "${name}" is not an input of this part; ignored.`
-              : `Part "${part.name}": table "${table.name}" value "${name}" is not an input (a table drives inputs).`,
+              ? `${part.name}: the size table of the company standard has a size "${name}" that this part does not have; it is not used.`
+              : `${part.name}: its size table has "${name}", which is not a size of the part.`,
             path: `tables.${index}.rows.${r}.values.${name}`,
           });
         }
@@ -505,7 +505,7 @@ function activeTables(part: Part, options: CompileOptions | undefined, issues: P
           issues.push({
             severity: pack || ownSizes ? 'warning' : 'error',
             code: 'part.table-value-unknown',
-            message: `Part "${part.name}": table "${table.name}" section "${name}" is not a section of this part.`,
+            message: `${part.name}: its size table has "${name}", which is not a steel section of the part.`,
             path: `tables.${index}.rows.${r}.sections.${name}`,
           });
         }
@@ -533,7 +533,7 @@ function orderTables(part: Part, tables: ActiveTable[], issues: PartIssue[]): Ac
       issues.push({
         severity: 'error',
         code: 'part.table-conflict',
-        message: `Part "${part.name}": table "${t.table.name}" drives ${taken.join(', ')}, already driven by another table; ignored.`,
+        message: `${part.name}: two size tables give ${taken.join(', ')}; the first one is used.`,
         path: `tables.${t.index}`,
       });
       continue;
@@ -555,8 +555,8 @@ function orderTables(part: Part, tables: ActiveTable[], issues: PartIssue[]): Ac
         severity: 'error',
         code: 'part.table-cycle',
         message:
-          `Part "${part.name}": tables ${loop.map((m) => `"${m.table.name}"`).join(', ')} drive each other's key ` +
-          `inputs (${loop.map((m) => m.table.keyInput).join(' → ')} → ${t.table.keyInput}); ignored.`,
+          `${part.name}: its size tables need each other to be read ` +
+          `(${loop.map((m) => m.table.keyInput).join(' → ')} → ${t.table.keyInput}); they are not used.`,
         path: `tables.${t.index}`,
       });
       return false;
@@ -593,7 +593,7 @@ function compileAt(part: Part, options: CompileOptions | undefined, depth: numbe
       issues.push({
         severity: 'error',
         code: 'part.input-reserved',
-        message: `Part "${part.name}": input name "${input.name}" is reserved by the expression language.`,
+        message: `${part.name}: "${input.name}" has a meaning in formulas; give the size another name.`,
         path: `inputs.${i}.name`,
       });
     }
@@ -603,7 +603,7 @@ function compileAt(part: Part, options: CompileOptions | undefined, depth: numbe
       issues.push({
         severity: 'error',
         code: 'part.section-name',
-        message: `Part "${part.name}": "${section.name}" is both a number and a steel section.`,
+        message: `${part.name}: "${section.name}" is both a number and a steel section.`,
         path: `sections.${i}.name`,
       });
     }

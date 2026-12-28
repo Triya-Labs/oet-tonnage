@@ -95,6 +95,8 @@ export function cellText(cell: Cell, grouping = true): string {
 }
 
 export const maturityText = (m: Maturity): string => t(`report.maturity.${m}` as StringKey);
+const typeText = (type: string): string => t(`type.${type}` as StringKey);
+const categoryText = (c: string): string => t(`settings.category.${c}` as StringKey);
 export const formText = (f: MaterialForm): string => t(`report.form.${f}` as StringKey);
 export const sectionText = (id: BomSection['id']): string => t(`report.section.${id}` as StringKey);
 const yesNo = (b: boolean): string => t(b ? 'report.yes' : 'report.no');
@@ -113,7 +115,7 @@ export function equipmentHeaderTable(rep: EquipmentReport): ReportTable {
   add('report.field.tag', h.tag);
   add('report.field.service', h.service);
   add('report.field.qty', h.qty);
-  add('report.field.type', h.type);
+  add('report.field.type', h.type && typeText(h.type));
   add('report.field.maturity', maturityText(h.maturity));
   add('report.field.designCode', h.designCode);
   add('report.field.unitArea', h.unitArea);
@@ -175,7 +177,7 @@ export function equipmentTitleBlock(rep: EquipmentReport): TitleCell[] {
     { label: t('report.field.qty'), value: String(h.qty), width: 12, kind: 'mono' },
     { label: t('report.field.maturity'), value: maturityText(h.maturity), width: 30, kind: 'maturity' },
     { label: rev, value: h.rev, width: 20, kind: 'mono' },
-    { label: t('report.field.type'), value: h.type ?? '', width: 30 },
+    { label: t('report.field.type'), value: h.type ? typeText(h.type) : '', width: 30 },
     { label: t('report.field.docNo'), value: h.docNumber, width: 24, kind: 'mono' },
   ];
 }
@@ -456,10 +458,10 @@ function lengthM(m: number, ctx: ReportContext): NumberCell {
 export function diagnosticsTable(rep: Pick<EquipmentReport, 'diagnostics'>): ReportTable {
   return {
     title: t('report.diagnostics'),
-    columns: [t('report.col.severity'), t('report.col.code'), t('report.col.message')],
+    columns: [t('report.col.severity'), t('report.col.message')],
     rows: rep.diagnostics.length
-      ? rep.diagnostics.map((d) => [d.severity, d.code, d.message])
-      : [[null, null, t('report.noDiagnostics')]],
+      ? rep.diagnostics.map((d) => [t(`report.severity.${d.severity}`), d.message])
+      : [[null, t('report.noDiagnostics')]],
   };
 }
 
@@ -467,18 +469,22 @@ export function diagnosticsTable(rep: Pick<EquipmentReport, 'diagnostics'>): Rep
 export function appendixTables(rep: EquipmentReport): ReportTable[] {
   const a = rep.appendix;
   const out: ReportTable[] = [];
+  const lines = rep.sections.flatMap((s) => s.lines);
+  /** The item in the BOM a line id or an element id belongs to: ids are ours, the engineer knows the item. */
+  const item = (id: string): string =>
+    lines.find((l) => l.id === id || l.id.startsWith(`${id}:`))?.label ?? t('report.none');
   if (a.parts.length)
     out.push({
       title: t('report.appendixParts'),
-      columns: [t('report.col.line'), t('report.col.item'), t('report.col.basis')],
+      columns: [t('report.col.item'), t('report.col.partVersion'), t('report.col.basis')],
       rows: a.parts.map((p) => [
-        p.lineId,
-        `${p.partId} ${p.partVersion} (${p.layer})`,
+        item(p.lineId),
+        `${p.partVersion} (${t(`report.layer.${p.layer}`)})`,
         [
           p.inputs
             .map(
               (i) =>
-                `${i.name} = ${i.value}${i.unit === 'none' || i.unit === 'count' ? '' : ` ${i.unit}`} (${i.source})`,
+                `${i.label ?? i.name} = ${i.value}${i.unit === 'none' || i.unit === 'count' ? '' : ` ${i.unit}`} (${t(`report.source.${i.source}`)})`,
             )
             .join(', '),
           ...p.basis,
@@ -490,19 +496,19 @@ export function appendixTables(rep: EquipmentReport): ReportTable[] {
   if (a.helperLines.length)
     out.push({
       title: t('report.appendixHelper'),
-      columns: [t('report.col.line'), t('report.col.item'), t('report.col.basis')],
-      rows: a.helperLines.map((h) => [h.elementId, h.component, h.calcLine]),
+      columns: [t('report.col.item'), t('report.col.basis')],
+      rows: a.helperLines.map((h) => [item(h.elementId), h.calcLine]),
     });
   out.push({
     title: t('report.appendixRules'),
     columns: [t('report.col.category'), t('report.col.buckets')],
-    rows: a.ruleMatrix.map((r) => [r.row, bucketCode(r.buckets)]),
+    rows: a.ruleMatrix.map((r) => [categoryText(r.row), bucketCode(r.buckets)]),
   });
   out.push({
     title: t('report.appendixAllowance'),
     columns: [t('report.col.category'), t('report.col.allowancePct')],
     numeric: [1],
-    rows: a.allowance.map((x) => [x.category, pct(x.pct)]),
+    rows: a.allowance.map((x) => [categoryText(x.category), pct(x.pct)]),
   });
   return out;
 }

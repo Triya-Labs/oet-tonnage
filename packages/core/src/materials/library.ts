@@ -111,7 +111,7 @@ export function createMaterialLibrary(catalog: MaterialCatalog): MaterialLibrary
       diagnostics.push({
         severity: 'warning',
         code: 'material.duplicate-family',
-        message: `Material family "${f.id}" appears more than once; the first row is used.`,
+        message: `${f.name} is in the materials table more than once; the first row is used.`,
         sourceId: f.id,
       });
       continue;
@@ -129,7 +129,7 @@ export function createMaterialLibrary(catalog: MaterialCatalog): MaterialLibrary
         diagnostics.push({
           severity: 'warning',
           code: 'material.duplicate-spec',
-          message: `Material spec "${spec.id}" appears more than once in the ${layer} layer; the first is used.`,
+          message: `The grade ${spec.name} is there more than once; the first is used.`,
           sourceId: spec.id,
         });
         continue;
@@ -155,7 +155,7 @@ export function createMaterialLibrary(catalog: MaterialCatalog): MaterialLibrary
       diagnostics.push({
         severity: 'warning',
         code: 'material.family-unknown',
-        message: `Material spec "${e.spec.name}" names family "${e.spec.familyId}", which is not in the library.`,
+        message: `The grade ${e.spec.name} belongs to a material that is not in the materials table.`,
         sourceId: e.spec.id,
       });
     }

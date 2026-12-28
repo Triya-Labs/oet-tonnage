@@ -15,6 +15,7 @@ import {
 } from '@oet/tonnage-core';
 import { useId, useMemo, useState, type ReactNode } from 'react';
 import { t, type StringKey } from '../app/i18n';
+import { plainBasis } from '../app/plainBasis';
 import { tf } from '../components/table/text';
 import { Dialog } from '../package/Dialog';
 import dialog from '../package/Dialog.module.css';
@@ -413,12 +414,15 @@ function Body({
                 {fmt(record.selectedThickness)}
               </dd>
               <dt>{t('helper.result.stress')}</dt>
-              <dd data-testid="helper-stress">{result?.stressBasis ?? `${record.allowableStressMPa} MPa`}</dd>
+              <dd data-testid="helper-stress">
+                {(result?.stressBasis && plainBasis(result.stressBasis)) ??
+                  `${record.allowableStressMPa} MPa`}
+              </dd>
             </dl>
             {result && result.diagnostics.length > 0 && <Diagnostics items={result.diagnostics} />}
             <p className={dialog.hint}>{t('helper.calcLine')}</p>
             <pre className={styles.calc} data-testid="helper-calc-line">
-              {record.calcLine}
+              {plainBasis(record.calcLine)}
             </pre>
           </>
         )}

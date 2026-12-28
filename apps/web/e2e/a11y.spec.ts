@@ -119,7 +119,7 @@ for (const style of STYLES) {
       await page.getByTestId('home-toggle').click();
 
       // Menus.
-      for (const menu of ['Package', 'Reports']) {
+      for (const menu of ['File', 'Reports']) {
         await page.getByRole('button', { name: menu, exact: true }).click();
         await expect(page.getByRole('menu')).toBeVisible();
         // An open menu is a popover over the page: it covers parts of controls under it, which the target-size rule
@@ -161,11 +161,11 @@ for (const style of STYLES) {
 
       // Package dialogs, revisions, the thickness helper, the custom part sheet and the list of own parts.
       for (const [item, name] of [
-        ['Export package…', /Export package/],
-        ['Import package…', /Import package/],
-        ['Compare packages…', /Compare/],
+        ['Save as a file…', /Save as a file/],
+        ['Open a file…', /Open a project file/],
+        ['Compare two files…', /Compare/],
       ] as const) {
-        await page.getByRole('button', { name: 'Package', exact: true }).click();
+        await page.getByRole('button', { name: 'File', exact: true }).click();
         await page.getByRole('menuitem', { name: item }).click();
         const dialog = page.getByRole('dialog', { name });
         await expect(dialog).toBeVisible();

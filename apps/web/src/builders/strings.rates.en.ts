@@ -1,6 +1,6 @@
 // Strings of the cost pages (ADR-0091). Merged in app/i18n.ts.
 export const rateStrings = {
-  'rates.col.spec': 'Spec (optional)',
+  'rates.col.spec': 'Material grade (optional)',
   'rates.col.rate': 'Rate',
   'rates.col.class': 'Equipment class',
   'rates.col.label': 'Label',

@@ -34,7 +34,7 @@ test('insulation-and-lining-by-keyboard', async ({ page }) => {
   const cell = (g: Locator, r: number, c: number) => g.locator(`[data-cell="${r}:${c}"]`);
 
   // The quick-start layer: whole body, hot, preset material, 50 mm, weighed by the kernel.
-  await expect(cell(ins, 0, 0)).toHaveText('Whole body');
+  await expect(cell(ins, 0, 0)).toHaveText('Whole vessel');
   await expect(cell(ins, 0, 1)).toHaveText('Hot');
   await expect(cell(ins, 0, 2)).toHaveText('MINERAL WOOL WIRED MAT');
   await expect(cell(ins, 0, 3)).toHaveText('50.0');

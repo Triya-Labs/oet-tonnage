@@ -74,10 +74,10 @@ test('vertical-vessel-sketch-dimensions-follow-the-orientation', async ({ page }
 
 test('tank-sketch-has-height-and-diameter-dimensions', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('main').getByRole('button', { name: 'Import package' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Import package' });
-  await dialog.getByLabel('Package file (.tonnage.zip)').setInputFiles(await tankPackage());
-  await dialog.getByRole('button', { name: 'Import' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Open a project file' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Open a project file' });
+  await dialog.getByLabel('Project file (.tonnage.zip)').setInputFiles(await tankPackage());
+  await dialog.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(dialog).toBeHidden();
   const toggle = page.getByRole('button', { name: 'Show live panel' });
   if (await toggle.isVisible()) await toggle.click();

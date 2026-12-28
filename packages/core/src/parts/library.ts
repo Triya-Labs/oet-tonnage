@@ -111,7 +111,7 @@ export function createPartLibrary(input: PartLibraryInput): PartLibrary {
         diagnostics.push({
           severity: 'warning',
           code: 'part.duplicate',
-          message: `Part ${part.id} v${part.version} appears twice in the ${layer} layer; the later one is used.`,
+          message: `${part.name} is there twice; the later one is used.`,
           sourceId: part.id,
         });
       }
@@ -137,7 +137,7 @@ export function createPartLibrary(input: PartLibraryInput): PartLibrary {
         diagnostics.push({
           severity: 'warning',
           code: 'pack.duplicate-table',
-          message: `Table "${table.name}" is in packs ${prev.packId} and ${pack.id}; ${pack.id} is used.`,
+          message: `Two company standards have a table for the same sizes; that of ${pack.name} is used.`,
           sourceId: pack.id,
         });
       }
@@ -185,7 +185,8 @@ export function findPart(
         {
           severity: 'error',
           code: 'part.not-found',
-          message: `Part ${partId} is not in the library.`,
+          message:
+            'This part is not available here. Pick another one, or ask for the project file it came with.',
           ...src,
         },
       ],
@@ -204,7 +205,7 @@ export function findPart(
       diagnostics.push({
         severity: 'warning',
         code: 'part.version-substituted',
-        message: `Part ${partId} v${partVersion} is no longer available; v${entry.part.version} is used instead, so its weight may have changed.`,
+        message: `${entry.part.name} was improved since this project was saved; the present one is used, so its weight may have changed.`,
         ...src,
       });
   }

@@ -11,6 +11,10 @@ import { withTypedFormulas } from './typedFormulas';
 import { inputFactor, paramFactor } from './lengthUnit';
 import { lookupTableRow } from './lookup';
 
+/** A size as a message names it: its label, or `size D` when the part gives only a letter. */
+const sizeLabel = (part: Part, name: string): string =>
+  part.inputs.find((i) => i.name === name)?.label ?? `size ${name}`;
+
 /** Values of the equipment properties inputs bind to (mm, kg, NPS), supplied by the caller (builders). */
 export type BindingValues = Partial<Record<Binding, number>>;
 
@@ -113,7 +117,7 @@ export function resolvePartInputs(
       at({
         severity: 'warning',
         code: 'part.input-unknown',
-        message: `Part "${part.name}" has no input "${name}"; the entered value is ignored.`,
+        message: `${part.name} has no size "${name}"; the entered value is not used.`,
         path: `inputValues.${name}`,
       });
     }
@@ -145,7 +149,7 @@ export function resolvePartInputs(
       at({
         severity: 'warning',
         code: 'part.section-unknown',
-        message: `Part "${part.name}" has no steel section "${name}"; the picked section is ignored.`,
+        message: `${part.name} has no steel section "${name}"; the picked section is not used.`,
         path: `sections.${name}`,
       });
     }
@@ -168,14 +172,14 @@ export function resolvePartInputs(
     const key = byName.get(table.keyInput)?.value;
     if (key === undefined) continue;
     const found = lookupTableRow(table, key);
-    const from = active.pack ? ` (pack ${active.pack.id} v${active.pack.version})` : '';
+    const from = active.pack ? ' of the company standard' : '';
     if (!found.ok) {
       at({
         severity: 'error',
         code: 'part.table-no-match',
         message:
-          `Part "${part.name}": table "${table.name}"${from} has no row for ${table.keyInput} = ` +
-          `${formatExprNumber(key)}; ${active.drives.join(', ')} keep their other values.`,
+          `${part.name}: the size table${from} has no row for ${sizeLabel(part, table.keyInput)} ` +
+          `${formatExprNumber(key)}; its sizes keep their other values.`,
         path: `tables.${active.index}`,
       });
       continue;
@@ -185,8 +189,8 @@ export function resolvePartInputs(
         severity: 'warning',
         code: 'part.table-below-range',
         message:
-          `Part "${part.name}": ${table.keyInput} = ${formatExprNumber(key)} is below the first row of table ` +
-          `"${table.name}"${from}; the first row (${formatExprNumber(found.row.key)}) is used.`,
+          `${part.name}: ${sizeLabel(part, table.keyInput)} ${formatExprNumber(key)} is below the first row of the ` +
+          `size table${from}; the first row (${formatExprNumber(found.row.key)}) is used.`,
         path: `tables.${active.index}`,
       });
     }
@@ -196,7 +200,7 @@ export function resolvePartInputs(
         severity: 'warning',
         code: 'part.table-above-range',
         message:
-          `Part "${part.name}": ${byName.get(table.keyInput)!.label ?? table.keyInput} ${formatExprNumber(key)} is ` +
+          `${part.name}: ${byName.get(table.keyInput)!.label ?? table.keyInput} ${formatExprNumber(key)} is ` +
           `above the largest size in its table of sizes (${formatExprNumber(upTo)}). The last row is used.`,
         path: `tables.${active.index}`,
       });
@@ -234,8 +238,8 @@ export function resolvePartInputs(
           severity: 'warning',
           code: 'part.table-value-missing',
           message:
-            `Part "${part.name}": table "${table.name}"${from} row ${formatExprNumber(found.row.key)} has no ` +
-            `value for ${name}; its ${r.source} value is used.`,
+            `${part.name}: the size table${from} has no ` +
+            `value for ${sizeLabel(part, name)} at ${formatExprNumber(found.row.key)}; its usual value is used.`,
           path: `inputs.${name}`,
         });
         continue;
@@ -276,7 +280,7 @@ export function resolvePartInputs(
       at({
         severity: d.severity,
         code: d.code,
-        message: `Part "${part.name}", ${r.label ?? r.name}: ${d.message}`,
+        message: `${part.name}, ${r.label ?? r.name}: ${d.message}`,
         path: `inputs.${input}`,
       });
     if (ev.diagnostics.length) continue;
@@ -310,7 +314,7 @@ export function resolvePartInputs(
       at({
         severity: 'warning',
         code: 'part.binding-missing',
-        message: `Part "${part.name}": no value for ${r.binding}; input ${r.name} uses its default ${formatExprNumber(r.value)}.`,
+        message: `${part.name}: ${sizeLabel(part, r.name)} cannot follow this vessel; ${formatExprNumber(r.value)} is used. Type the size if it is different.`,
         path: `inputs.${r.name}`,
       });
     }
@@ -439,7 +443,7 @@ export function expandPart(
       diagnostics.push({
         severity: d.severity,
         code: d.code,
-        message: `Part "${p.name}", ${label}: ${d.message}${at.after ?? ''}`,
+        message: `${p.name}, ${label}: ${d.message}${at.after ?? ''}`,
         sourceId: at.sourceId,
         path: at.path,
       });

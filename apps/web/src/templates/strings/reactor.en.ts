@@ -6,7 +6,7 @@ export const strings = {
   'template.reactor.service': 'Jacketed reactor',
   'template.reactor.jacket': 'Jacket',
   'template.reactor.jacketTitle':
-    'Conventional: a jacket shell and head round the vessel. Dimple: covered area × sheet thickness (14 gauge from the dimple dataset unless you enter a mass per area). Limpet: weighed by mass per area. A geometric half-pipe coil goes on the Piping/coils tab instead.',
+    'Conventional: a jacket shell and head round the vessel. Dimple: covered area × sheet thickness (14 gauge unless you enter a mass per area). Limpet: weighed by mass per area. A half-pipe coil by its geometry goes on the Piping/coils tab instead.',
   'template.reactor.jacketHeight': 'Jacket top',
   'template.reactor.jacketHeightTitle':
     'Top of the jacket above the bottom tangent line; the jacket covers the bottom head and the shell up to here.',
@@ -18,14 +18,14 @@ export const strings = {
   'template.reactor.jacketThickness': 'Jacket thickness',
   'template.reactor.jacketKgPerM2': 'Jacket mass',
   'template.reactor.jacketKgPerM2Title':
-    'Mass per covered area from the jacket supplier. Limpet: required. Dimple: blank weighs the 14 gauge jacket sheet (dimple dataset) × covered area.',
+    'Mass per covered area from the jacket supplier. Limpet: required. Dimple: blank uses a 14 gauge jacket sheet.',
   'template.reactor.agitatorNps': 'Agitator nozzle',
   'template.reactor.agitatorNpsTitle':
     'Nozzle A1 on the top head for the agitator mount: Sch 40 neck, class 150 WN flange, no blind (the agitator flange closes it).',
   'template.reactor.agitatorKg': 'Agitator',
   'template.reactor.driveKg': 'Drive',
   'template.reactor.looseTitle':
-    'Loose weight in the operating bucket, from the agitator vendor. Blank adds a zero-weight row to fill in later.',
+    'Loose weight in the operating weight, from the agitator vendor. Blank adds a row of zero weight to fill in later.',
   'template.reactor.fromVendor': 'from vendor',
   'template.reactor.agitatorDescription': 'Agitator (shaft and impellers)',
   'template.reactor.driveDescription': 'Agitator drive (motor and gearbox)',
@@ -64,7 +64,7 @@ export const strings = {
     'Conventional: annular gap, vessel OD to jacket ID. Dimple/limpet: mean channel depth for the fluid volume.',
   'template.reactor.jacket.col.thickness': 'Wall',
   'template.reactor.jacket.col.thicknessHelp':
-    'Conventional: jacket shell and head thickness. Dimple: jacket sheet thickness; blank = 14 gauge from the dimple dataset.',
+    'Conventional: jacket shell and head thickness. Dimple: jacket sheet thickness; blank uses 14 gauge.',
   'template.reactor.jacket.col.closure': 'Closure',
   'template.reactor.jacket.col.closureHelp': 'Closure ring thickness; blank = the jacket wall.',
   'template.reactor.jacket.col.kgPerM2': 'Mass/area',
@@ -77,9 +77,9 @@ export const strings = {
     'Full: the jacket holds test water in each hydrotest the vessel is tested in. Empty: tested on its own.',
   'template.reactor.jacket.col.weight': 'Steel',
   'template.reactor.jacket.col.weightHelp':
-    'The kernel’s jacket weight: shell, head and closure rings, or area × rate.',
+    'Jacket steel: shell, head and closure rings, or area × weight per area.',
   'template.reactor.jacket.col.fluidWeight': 'Fluid',
   'template.reactor.jacket.col.fluidWeightHelp': 'Jacket fluid, operating only.',
   'template.reactor.jacket.col.testWeight': 'Test water',
-  'template.reactor.jacket.col.testWeightHelp': 'Jacket test water in each hydrotest bucket.',
+  'template.reactor.jacket.col.testWeightHelp': 'Jacket test water in each hydrotest weight.',
 } as const;

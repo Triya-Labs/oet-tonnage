@@ -137,7 +137,7 @@ describe('builtin rows', () => {
       diagnostic: {
         severity: 'error',
         code: 'dataset.row-missing',
-        message: 'No section "CC 1" in section.aa, section.bb.',
+        message: 'No section "CC 1" in the section tables.',
       },
     });
   });
@@ -158,13 +158,13 @@ describe('builtin rows', () => {
 describe('misses are diagnostics, never exceptions', () => {
   const r = createDatasetResolver(index);
 
-  it('reports a missing row with the dataset version', () => {
+  it('reports a missing row in words, without the name or version of the dataset', () => {
     expect(r.pipe(6, '45')).toEqual({
       ok: false,
       diagnostic: {
         severity: 'error',
         code: 'dataset.row-missing',
-        message: 'pipe.b36 1.0.0 has no row nps|schedule = 6|45.',
+        message: 'The pipe table has no row for 6 / 45.',
       },
     });
   });
@@ -175,7 +175,7 @@ describe('misses are diagnostics, never exceptions', () => {
       diagnostic: {
         severity: 'error',
         code: 'dataset.bad-key',
-        message: 'pipe.b36: nps "0.3" is not a valid fraction label.',
+        message: 'The pipe table cannot be read: "0.3" is not a size.',
       },
     });
   });
@@ -186,7 +186,7 @@ describe('misses are diagnostics, never exceptions', () => {
       diagnostic: {
         severity: 'error',
         code: 'dataset.not-loaded',
-        message: 'Dataset flange.othercat is not loaded.',
+        message: 'The flange table is not loaded.',
       },
     });
     expect(r.row('widgets.acme', 'x')).toMatchObject({ ok: false, diagnostic: { code: 'dataset.unknown' } });
@@ -202,7 +202,7 @@ describe('misses are diagnostics, never exceptions', () => {
       diagnostic: {
         severity: 'error',
         code: 'dataset.value-missing',
-        message: 'pipe.b36 row 10|40 has no numeric wallMm.',
+        message: 'The pipe table has no usable value for 10 / 40.',
       },
     });
   });
@@ -288,7 +288,7 @@ describe('override layering', () => {
       diagnostic: {
         severity: 'error',
         code: 'dataset.row-missing',
-        message: 'flange.mycat (overrides only) has no row nps|cls|type = 6|300|WN.',
+        message: 'The flange table has no row for 6 / 300 / WN.',
       },
     });
   });

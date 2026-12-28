@@ -258,7 +258,7 @@ describe('tank columns', () => {
     expect(formatCell(plates, rows[0]!)).toBe('7');
     // Course 3: t = 6 → Dm 20006 → 6.2851 → 7 plates too.
     expect(formatCell(plates, rows[2]!)).toBe('7');
-    expect(plates.basis?.(rows[0]!)).toContain('ceil(π × 20014 ÷ 10000) = 7');
+    expect(plates.basis?.(rows[0]!)).toContain('π × 20014 ÷ 10000, rounded up = 7 plates');
   });
 
   it('elevations stack from the bottom plate and the weights read the course line', () => {
@@ -278,9 +278,9 @@ describe('tank columns', () => {
     expect(parseCell(h, '2.4 m', rows[0]!)).toEqual({ ok: true, value: 2400 });
   });
 
-  it('the material cell shows the form-default until a spec is chosen, and clearing removes the key', () => {
+  it('the material cell shows the usual material until a spec is chosen, and clearing removes the key', () => {
     const m = find(courseCols, 'material');
-    expect(formatCell(m, rows[0]!)).toBe('SA-516 70 (default)');
+    expect(formatCell(m, rows[0]!)).toBe('SA-516 70 (usual)');
     expect(m.set!(rows[1]!, null)).not.toHaveProperty('materialSpecId');
   });
 
@@ -327,7 +327,7 @@ describe('tank columns', () => {
     const row = bottomRow(EQ, BODY);
     const unknown = { ...row, stiffenerSection: 'NOPE', stiffenerSpacing: 1500 };
     expect(validateCell(find(cols, 'stiffenerSection'), unknown, [])).toBe(
-      'No section “NOPE” in the section datasets.',
+      'No section “NOPE” in the section tables.',
     );
     const half = { ...row, stiffenerSection: 'ISA 50X50X6' };
     expect(validateCell(find(cols, 'stiffenerSpacing'), half, [])).toBe(
@@ -337,7 +337,7 @@ describe('tank columns', () => {
     // Db = 20000 + 2 × 14 + 2 × 50 = 20128 mm.
     expect(formatCell(find(cols, 'diameter'), row)).toBe('20128');
     // Lap empty → the project's 5 %.
-    expect(formatCell(find(cols, 'lapPct'), row)).toBe('5 (project)');
+    expect(formatCell(find(cols, 'lapPct'), row)).toBe('5 (usual)');
   });
 
   it('a wind girder with no section shows the IS 803 default, a built-up one says so', () => {
@@ -352,9 +352,7 @@ describe('tank columns', () => {
     const [g] = girderRows(EQ, BODY);
     expect(formatCell(find(cols, 'sectionId'), g!)).toBe('IS 803: 2 × ISA 100X75X8');
     expect(formatCell(find(cols, 'sectionId'), { ...g!, elevation: 100 })).toBe('IS 803 default');
-    expect(formatCell(find(cols, 'sectionId'), { ...g!, builtUp: [{} as never] })).toBe(
-      'Built-up (see Library)',
-    );
+    expect(formatCell(find(cols, 'sectionId'), { ...g!, builtUp: [{} as never] })).toBe('Built-up');
     expect(formatCell(find(cols, 'builtUp'), { ...g!, builtUp: [{} as never, {} as never] })).toBe('2 parts');
   });
 

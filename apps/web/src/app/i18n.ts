@@ -24,7 +24,7 @@ import { itemStrings } from '../items/strings.en';
 import { listStrings } from '../list/strings.en';
 import { en } from './strings.en';
 
-const strings = {
+export const strings = {
   ...en,
   ...reportStrings,
   ...packageStrings,
@@ -56,7 +56,7 @@ const templateStringModules = import.meta.glob<Record<string, string>>('../templ
   eager: true,
   import: 'strings',
 });
-const templateStrings: Readonly<Record<string, string>> = Object.assign(
+export const templateStrings: Readonly<Record<string, string>> = Object.assign(
   {},
   ...Object.values(templateStringModules),
 );

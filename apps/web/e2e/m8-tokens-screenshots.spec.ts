@@ -35,7 +35,7 @@ for (const size of SIZES) {
       });
       await dialog.getByRole('button', { name: 'Create' }).click();
       await page.getByRole('textbox', { name: 'Service' }).fill('Debutaniser');
-      await page.getByRole('combobox', { name: 'Maturity' }).selectOption('preliminary');
+      await page.getByRole('combobox', { name: 'Design stage' }).selectOption('preliminary');
       await expect(page.getByTestId('totals-strip').locator('dd[data-live="true"]')).toHaveCount(5);
       await page.getByRole('grid', { name: 'Elements' }).locator('[data-cell="2:2"]').hover();
       await page.evaluate(() => document.fonts.ready);

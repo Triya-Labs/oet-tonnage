@@ -55,15 +55,15 @@ describe('equipment workbook', () => {
       ['Tag', 'V-101'],
       ['Service', 'Flash drum, "HP"'],
       ['Qty', '1'],
-      ['Maturity', 'Preliminary'],
-      ['Rev (working)', 'A'],
-      ['Type', 'vessel-horizontal'],
+      ['Design stage', 'Preliminary'],
+      ['Rev (not issued)', 'A'],
+      ['Type', 'Horizontal vessel'],
       ['Doc. no.', 'J-100-V-101-WT-A'],
     ]);
     const summary = text(f['xl/worksheets/sheet1.xml']);
     // Label row then value row; the tag is the large mono `tag` style, labels are capitals.
     expect(summary).toContain('<t>TAG</t>');
-    expect(summary).toContain('<t>MATURITY</t>');
+    expect(summary).toContain('<t>DESIGN STAGE</t>');
     expect(summary).toMatch(/<t>V-101<\/t>/);
     // The head rows of the tables below are the ruled head style, not plain bold.
     expect(summary).toMatch(/s="1[34]"><is><t>Weight<\/t>/);
@@ -74,7 +74,7 @@ describe('equipment workbook', () => {
     expect(rest).not.toContain('Tag');
     expect(rest).not.toContain('Doc. no.');
     expect(rest).toContain('Project');
-    expect(rest).toContain('Content hash');
+    expect(rest).toContain('Check number');
   });
 
   it('BOM sheet lists the shell at 3573 kg and the loose item at 50 kg', () => {
@@ -102,16 +102,16 @@ describe('project workbooks', () => {
 
   it('roll-up: Summary, one sheet per equipment, MTO by family and by spec', () => {
     const f = files(projectWorkbook(project_, equipment, CTX));
-    expect(sheetNamesOf(f)).toEqual(['Summary', 'V-101', 'V-102', 'MTO by family', 'MTO by spec']);
+    expect(sheetNamesOf(f)).toEqual(['Summary', 'V-101', 'V-102', 'MTO by material', 'MTO by grade']);
     const s = text(f['xl/worksheets/sheet1.xml']);
     // V-102 qty 2: fabrication total × 2 is listed in t; soft items list V-101 (preliminary) only
-    expect(s).toContain('Soft items');
+    expect(s).toContain('Early-stage items');
     expect(s).toContain('Drums');
   });
 
   it('project MTO = (1 + 2) shells: 3 × 3572.56 = 10717.7 → 10718 kg; scrap 10 % → 1071.8 → 1072; procurement 11789', () => {
     const f = files(projectMtoWorkbook(project_, CTX));
-    expect(sheetNamesOf(f)).toEqual(['MTO by family', 'MTO by spec']);
+    expect(sheetNamesOf(f)).toEqual(['MTO by material', 'MTO by grade']);
     const fam = text(f['xl/worksheets/sheet1.xml']);
     expect(fam).toContain('Carbon steel');
     expect(fam).toContain('<v>10718</v>');
@@ -133,7 +133,7 @@ describe('bomCsv', () => {
   it('starts with a UTF-8 BOM and a header with units', () => {
     expect(csv.startsWith('﻿')).toBe(true);
     expect(lines[0]).toBe(
-      'Tag,Section,Line,Item,Category,Buckets,Finished (kg),Ordered (kg),Allowance %,Area (m²),Volume (m³),Basis',
+      'Tag,Section,Line,Item,Category,Counts in,Finished (kg),Ordered (kg),Allowance %,Area (m²),Volume (m³),Basis',
     );
   });
 

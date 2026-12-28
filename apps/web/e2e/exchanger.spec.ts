@@ -35,7 +35,7 @@ test('quick-start-exchanger-to-layout-preview', async ({ page }) => {
   await page.keyboard.type('32');
   await page.keyboard.press('Enter');
   await expect.poll(count).toBeLessThan(before);
-  await expect(page.getByText(/tubes · .* holes · OTL/)).toBeVisible();
+  await expect(page.getByText(/tubes · .* holes · tube limit/)).toBeVisible();
 });
 
 test('hardware-tick-seeds-and-count-wins', async ({ page }) => {

@@ -107,14 +107,15 @@ describe('findPart — pinned versions', () => {
     expect(partVersions(lib, 'none')).toEqual([]);
   });
 
-  it('a missing pinned version substitutes the highest available, with a warning naming both', () => {
+  it('a missing pinned version substitutes the highest available, with a warning in words', () => {
     const f = findPart(lib, 'test-saddle', '1.5.0', { sourceId: 'row-1' });
     expect(f.ok && f.entry.part.version).toBe('2.0.0');
     expect(f.diagnostics.map((d) => [d.severity, d.code, d.sourceId])).toEqual([
       ['warning', 'part.version-substituted', 'row-1'],
     ]);
-    expect(f.diagnostics[0]!.message).toContain('1.5.0');
-    expect(f.diagnostics[0]!.message).toContain('2.0.0');
+    expect(f.diagnostics[0]!.message).toBe(
+      'Test saddle was improved since this project was saved; the present one is used, so its weight may have changed.',
+    );
   });
 
   it('says nothing when a built-in part only got new names or extra sizes (same first number)', () => {

@@ -23,10 +23,10 @@ for (const [width, height] of [
       await page.getByTestId('my-data-input').setInputFiles(`${V1}/my-library.json`);
       await expect(page.getByTestId('my-data-notice')).toBeVisible();
       await page.keyboard.press('Escape');
-      await page.getByRole('main').getByRole('button', { name: 'Import package' }).click();
-      const dialog = page.getByRole('dialog', { name: 'Import package' });
-      await dialog.getByLabel('Package file (.tonnage.zip)').setInputFiles(`${V1}/project.tonnage.zip`);
-      await dialog.getByRole('button', { name: 'Import' }).click();
+      await page.getByRole('main').getByRole('button', { name: 'Open a project file' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Open a project file' });
+      await dialog.getByLabel('Project file (.tonnage.zip)').setInputFiles(`${V1}/project.tonnage.zip`);
+      await dialog.getByRole('button', { name: 'Open', exact: true }).click();
       await expect(dialog).toBeHidden();
       await page.getByRole('tab', { name: 'Internals' }).click();
       await page.getByRole('combobox', { name: 'Open my parts…' }).selectOption({

@@ -2,6 +2,7 @@
 // (bed, support grid, hold-down, distributors), demister pads, and internals that are part instances. Decks,
 // beds, grids and pads are rate primitives (kg/m², kg/m³) from the item or a preset row, which travels with
 // its provenance; support rings are annuli of the shell material. Lengths mm, areas m², volumes m³, masses kg.
+import { tableName } from '../datasets/names';
 import type { DatasetResolver } from '../datasets/resolve';
 import { fmtDim, fmtSig } from '../geometry/format';
 import type { Element, Equipment, InternalItem } from '../model/equipment';
@@ -47,7 +48,7 @@ export function hostElement(
     diagnostics.push({
       severity: 'warning',
       code: 'evaluate.element-unknown',
-      message: `${where.what}: element ${elementId} is not in the body; the first shell is used.`,
+      message: `${where.what}: the part of the vessel it was on is no longer there; the first shell is used.`,
       sourceId: where.sourceId,
       path: `${where.path}.elementId`,
     });
@@ -88,7 +89,7 @@ export function presetNumber(
     diagnostic: {
       severity: 'error',
       code: 'dataset.value-missing',
-      message: `preset.${group} row ${key} has no ${column}.`,
+      message: `The ${tableName(`preset.${group}`)} have no usable value for ${key}.`,
     },
   };
 }
@@ -221,7 +222,7 @@ function gridRate(
     diagnostics.push({
       severity: 'warning',
       code: 'internals.rate-missing',
-      message: `${where.what}: give a kg/m² rate or a preset; it is left out.`,
+      message: `${where.what}: enter its weight in kg/m² or pick one from the list; it is left out.`,
       sourceId: where.sourceId,
       path: where.path,
     });

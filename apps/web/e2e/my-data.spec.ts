@@ -78,10 +78,10 @@ test('files-of-release-1-0-open-with-the-same-weights', async ({ page }) => {
     'The file is read: 3 new, 0 changed, 0 you already had.',
   );
   await page.keyboard.press('Escape');
-  await page.getByRole('main').getByRole('button', { name: 'Import package' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Import package' });
-  await dialog.getByLabel('Package file (.tonnage.zip)').setInputFiles(`${V1}/project.tonnage.zip`);
-  await dialog.getByRole('button', { name: 'Import' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Open a project file' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Open a project file' });
+  await dialog.getByLabel('Project file (.tonnage.zip)').setInputFiles(`${V1}/project.tonnage.zip`);
+  await dialog.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(dialog).toBeHidden();
   for (const [tag, { weights }] of Object.entries(WEIGHTS.equipment)) {
     if (!(await page.getByRole('textbox', { name: 'Tag' }).isVisible()))

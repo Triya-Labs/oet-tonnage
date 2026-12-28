@@ -138,12 +138,12 @@ describe('internal columns', () => {
   it('presets must belong to the row kind', () => {
     const p = cols()('presetId');
     expect(validateCell(p, { ...packing, presetId: 'METAL MESH 80' } as InternalItem, [])).toBe(
-      'Not a packing preset.',
+      'Not in the list of usual weights for packing.',
     );
     expect(validateCell(p, packing, [])).toBeUndefined();
     // Trays may leave it empty (kernel default GENERIC).
     expect(validateCell(p, trays, [])).toBeUndefined();
-    expect(formatCell(p, trays)).toBe('GENERIC (default)');
+    expect(formatCell(p, trays)).toBe('General tray');
   });
 
   it('flags: absent shopFitted reads as shop-fitted; unchecking stores false', () => {
@@ -239,7 +239,7 @@ describe('part rows (ADR-0054)', () => {
     });
   });
 
-  it('Part picks the newest version, drops the sizes typed for the old item, and names a missing part', () => {
+  it('Part picks the newest version, drops the sizes typed for the old item, and says when an item is not available', () => {
     const c = cols()('part');
     const withInputs: InternalItem = {
       ...breaker,
@@ -252,7 +252,7 @@ describe('part rows (ADR-0054)', () => {
     expect(formatCell(c, breaker)).toBe('Vortex breaker');
     expect(validateCell(c, breaker, [])).toBeUndefined();
     const gone: InternalItem = { ...breaker, part: { ...breaker.part, partId: 'acme.gone' } };
-    expect(validateCell(c, gone, [])).toBe('Part acme.gone is not in the library or the project.');
+    expect(validateCell(c, gone, [])).toBe('This item is not available. Pick another one.');
     expect(validateCell(c, trays, [])).toBeUndefined();
   });
 

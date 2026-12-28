@@ -112,7 +112,7 @@ describe('import', () => {
       localProjectIds: new Set(),
     });
     expect(p.ok).toBe(false);
-    if (!p.ok) expect(p.message).toMatch(/zip/i);
+    if (!p.ok) expect(p.message).toBe('this is not a Tonnage project file.');
   });
 
   it('previews what the package holds and which equipment the open project already has', async () => {

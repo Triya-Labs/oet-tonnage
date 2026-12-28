@@ -109,7 +109,7 @@ class Params {
     this.diagnostics.push({
       severity: 'error',
       code,
-      message: `${this.p.kind}: ${message}`,
+      message: `${kindName(this.p.kind)}: ${message}`,
       sourceId: this.p.id,
       ...(name === undefined ? {} : { path: name === 'qty' ? 'qty' : `params.${name}` }),
     });
@@ -239,7 +239,7 @@ function lookupPipe(
     row = undefined;
   }
   if (!row) {
-    r.fail('geometry.dataset-missing', 'nps', `no pipe dataset row for NPS ${nps} SCH ${sch}.`);
+    r.fail('geometry.dataset-missing', 'nps', `the pipe table has no NPS ${nps} SCH ${sch}.`);
     return undefined;
   }
   if (!(row.od > 0) || !(row.wall > 0) || row.wall > row.od / 2) {
@@ -261,6 +261,21 @@ const HEAD_PARAM: Record<string, string> = {
   crownRadius: 'Rc',
   knuckleRadius: 'rk',
 };
+
+/** The kinds whose name is not a word a reader knows, as shown on a screen (ADR-0146). */
+const KIND_NAMES: Partial<Record<PrimitiveKind, string>> = {
+  'plate-rect': 'plate',
+  'plate-circle': 'round plate',
+  'plate-polygon': 'plate',
+  annulus: 'ring',
+  'sphere-zone': 'dished plate',
+  helicoid: 'spiral plate',
+  area: 'weight by area',
+  volume: 'weight by volume',
+  fixed: 'weight',
+};
+/** The name of a kind in words: `plate-rect` → `plate`. */
+export const kindName = (kind: string): string => KIND_NAMES[kind as PrimitiveKind] ?? kind;
 
 const KINDS: Record<PrimitiveKind, KindFn> = {
   'plate-rect': (r, _ctx, rho) => {
@@ -527,11 +542,15 @@ const KINDS: Record<PrimitiveKind, KindFn> = {
       row = undefined;
     }
     if (!row) {
-      r.fail('geometry.dataset-missing', 'designation', `no section dataset row for "${des}".`);
+      r.fail('geometry.dataset-missing', 'designation', `the section tables have no "${des}".`);
       return undefined;
     }
     if (!Number.isFinite(row.kgPerM) || row.kgPerM < 0) {
-      r.fail('geometry.invalid', 'designation', `section row "${des}" has an invalid kg/m ${row.kgPerM}.`);
+      r.fail(
+        'geometry.invalid',
+        'designation',
+        `section "${des}" has a weight per metre that cannot be used: ${row.kgPerM}.`,
+      );
       return undefined;
     }
     if (L === undefined) return undefined;
@@ -846,8 +865,8 @@ export function primitiveGeometry(primitive: Primitive, ctx: GeometryContext): P
       ...base,
       unitKg: 0,
       finishedKg: 0,
-      // Diagnostic messages start with `<kind>: `; the basis already names the kind.
-      basis: `${primitive.kind} not evaluated: ${(r.diagnostics[0]?.message ?? 'invalid parameters.').replace(`${primitive.kind}: `, '')}`,
+      // Diagnostic messages start with the name of the kind; the basis already names the kind.
+      basis: `${primitive.kind} not evaluated: ${(r.diagnostics[0]?.message ?? 'invalid parameters.').replace(`${kindName(primitive.kind)}: `, '')}`,
       provenance: [],
       diagnostics: r.diagnostics,
     };

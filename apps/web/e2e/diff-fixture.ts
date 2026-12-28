@@ -30,9 +30,9 @@ async function download(page: Page, trigger: () => Promise<void>): Promise<Packa
 }
 
 async function openExport(page: Page, sender: string) {
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Export package…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Export package' });
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save as a file…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save as a file' });
   await dialog.getByRole('textbox', { name: 'Prepared by' }).fill(sender);
   return dialog;
 }
@@ -62,7 +62,9 @@ export async function epcAndVendor(
   await createEquipment(page, 'V-102', page.getByRole('button', { name: /^Add an equipment to/ }).first());
   await expect(page.getByTestId('weight-fabrication').locator('dd')).toHaveAttribute('data-live', 'true');
   const exportDialog = await openExport(page, 'A. Estimator');
-  const epc = await download(page, () => exportDialog.getByRole('button', { name: 'Export' }).click());
+  const epc = await download(page, () =>
+    exportDialog.getByRole('button', { name: 'Save', exact: true }).click(),
+  );
   await expect(exportDialog).toBeHidden();
   expect(epc.name).toBe('Hydrocracker revamp.tonnage.zip');
 
@@ -71,10 +73,10 @@ export async function epcAndVendor(
   const vendor = await other.newPage();
   watch(vendor);
   await vendor.goto('/');
-  await vendor.getByRole('main').getByRole('button', { name: 'Import package' }).click();
-  const importDialog = vendor.getByRole('dialog', { name: 'Import package' });
-  await importDialog.getByLabel('Package file (.tonnage.zip)').setInputFiles(epc);
-  await importDialog.getByRole('button', { name: 'Import' }).click();
+  await vendor.getByRole('main').getByRole('button', { name: 'Open a project file' }).click();
+  const importDialog = vendor.getByRole('dialog', { name: 'Open a project file' });
+  await importDialog.getByLabel('Project file (.tonnage.zip)').setInputFiles(epc);
+  await importDialog.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(importDialog).toBeHidden();
   await vendor.getByRole('navigation', { name: 'Project tree' }).getByText('V-101').click();
   await expect(vendor.getByRole('textbox', { name: 'Tag' })).toHaveValue('V-101');
@@ -100,14 +102,16 @@ export async function epcAndVendor(
   await expect(cell(0, C.bucket)).toHaveText('Empty + operating');
   await expect(vendor.getByTestId('weight-empty').locator('dd')).toHaveAttribute('data-live', 'true');
 
-  await vendor.getByRole('button', { name: 'Package', exact: true }).click();
-  await vendor.getByRole('menuitem', { name: 'Export package…' }).click();
-  const returnDialog = vendor.getByRole('dialog', { name: 'Export package' });
+  await vendor.getByRole('button', { name: 'File', exact: true }).click();
+  await vendor.getByRole('menuitem', { name: 'Save as a file…' }).click();
+  const returnDialog = vendor.getByRole('dialog', { name: 'Save as a file' });
   await returnDialog.getByRole('radio', { name: 'Selected equipment' }).check();
   await returnDialog.getByRole('checkbox', { name: /V-102/ }).uncheck();
   await expect(returnDialog.getByRole('checkbox', { name: /V-101/ })).toBeChecked();
   await returnDialog.getByRole('textbox', { name: 'Prepared by' }).fill('B. Vendor');
-  const returned = await download(vendor, () => returnDialog.getByRole('button', { name: 'Export' }).click());
+  const returned = await download(vendor, () =>
+    returnDialog.getByRole('button', { name: 'Save', exact: true }).click(),
+  );
   returned.name = 'Vendor B return.tonnage.zip';
   await other.close();
   return { epc, returned };

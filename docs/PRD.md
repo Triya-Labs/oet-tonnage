@@ -143,7 +143,7 @@ Hydrotest water is computed from the modelled internal volume (shell, heads, con
 
 ## 7. Maturity and allowance
 
-Allowance is a function of how much was modelled, not a gut percentage: each equipment carries a manual maturity tag, and the project's allowance matrix maps category × maturity to a default %.
+Allowance is a function of how much was modelled, not a gut percentage: each equipment carries a manual maturity tag (shown as "Design stage", ADR-0146), and the project's allowance matrix maps category × maturity to a default %.
 
 | Maturity | Meaning | Typical default allowance (project-editable) |
 | --- | --- | --- |

@@ -127,7 +127,7 @@ row('report generator + PDF fonts (on demand)', reports);
 row('Instrument panel faces (when chosen)', faces.instrument);
 row('Workshop ticket faces (when chosen)', faces.workshop);
 row('Professional faces (when chosen)', faces.professional);
-row('other (part editor, icons, worker)', rest);
+row('other (custom parts, icons, worker)', rest);
 if (failures.length) {
   for (const m of failures) console.log(`size-budget: FAIL ${m}`);
   process.exit(1);
