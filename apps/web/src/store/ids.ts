@@ -20,3 +20,28 @@ export function remapIds<T>(value: T, newId: () => string, map = new Map<string,
   };
   return walk(value) as T;
 }
+
+/**
+ * `value` with a fresh id for each item in it, and the references between those items following. An id that belongs to
+ * something outside (a part or material of the project) stays.
+ */
+export function renewIds<T>(value: T, newId: () => string): T {
+  const own = new Map<string, string>();
+  const collect = (v: unknown): void => {
+    if (Array.isArray(v)) v.forEach(collect);
+    else if (v && typeof v === 'object')
+      for (const [k, x] of Object.entries(v)) {
+        if (k === 'id' && typeof x === 'string' && UUID.test(x) && !own.has(x)) own.set(x, newId());
+        else collect(x);
+      }
+  };
+  const walk = (v: unknown): unknown => {
+    if (typeof v === 'string') return own.get(v) ?? v;
+    if (Array.isArray(v)) return v.map(walk);
+    if (v && typeof v === 'object')
+      return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, walk(x)]));
+    return v;
+  };
+  collect(value);
+  return walk(value) as T;
+}

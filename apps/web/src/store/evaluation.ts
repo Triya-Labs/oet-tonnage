@@ -19,7 +19,8 @@ import { create } from 'zustand';
 import { loadBaseEnvironment, withLibrary, type LoadedEnvironment } from '../datasets/environment';
 import { libraryReady, useLibraryStore } from './library';
 import { packsReady, usePacksStore } from './packs';
-import { selectDoc, useProjectStore } from './project';
+import { settleProject } from './preliminary';
+import { selectDoc, setProjectSettler, useProjectStore } from './project';
 
 export const EVALUATE_DELAY_MS = 50;
 
@@ -111,6 +112,7 @@ export function startEvaluation({
     const next = withLibrary(base, useLibraryStore.getState(), usePacksStore.getState().packs);
     if (next === loaded) return;
     loaded = next;
+    setProjectSettler((before, after) => settleProject(before, after, next.env));
     set({ envStatus: 'ready', envDiagnostics: next.diagnostics, env: next.env });
     run();
   };
@@ -145,6 +147,7 @@ export function startEvaluation({
 
   return () => {
     stopped = true;
+    setProjectSettler(undefined);
     unsubscribe();
     unsubscribeLibrary();
     unsubscribePacks();

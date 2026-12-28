@@ -111,6 +111,7 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
   const saveStatus = useSessionStore((s) => s.saveStatus);
   const boot = useSessionStore((s) => s.boot);
   const setHomeOpen = useUiStore((s) => s.setHomeOpen);
+  const setListOpen = useUiStore((s) => s.setListOpen);
   const openHelp = useHelpStore((s) => s.openHelp);
   const [projects, setProjects] = useState<ProjectSummary[] | null>(null);
   const [loadedAt, setLoadedAt] = useState(0);
@@ -133,7 +134,7 @@ export function HomeScreen({ className }: { className?: string | undefined }) {
       return;
     }
     const r = await openStoredProjectById(p.id);
-    if (r.ok) setHomeOpen(false);
+    if (r.ok) setListOpen(true);
     else setOpenError(r.message);
   };
 

@@ -1,0 +1,232 @@
+/* The equipment list (ADR-0140): title and total, two views of one table that scrolls inside its own box, totals by
+   group. Tokens only. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  min-width: 0;
+  min-height: 0;
+  padding: var(--sp-16) var(--sp-12);
+  overflow: auto;
+  background: var(--bg);
+}
+
+.header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8) var(--sp-32);
+  flex: none;
+}
+
+.titles {
+  min-width: 0;
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-22);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+}
+
+.project {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-13);
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+}
+
+.total strong {
+  font-size: var(--fs-22);
+  font-weight: var(--fw-semibold);
+  line-height: var(--lh-tight);
+}
+
+.total span {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.actions {
+  display: flex;
+  gap: var(--sp-8);
+  margin-left: auto;
+}
+
+.primary,
+.secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  height: 32px;
+  padding: 0 var(--sp-16);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+
+.secondary:hover {
+  background: var(--surface-hover);
+}
+
+.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.primary:hover {
+  background: var(--accent-strong);
+}
+
+.primary:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.primary svg,
+.secondary svg {
+  width: 16px;
+  height: 16px;
+  stroke-width: var(--icon-stroke);
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-8);
+  flex: none;
+}
+
+.views {
+  display: inline-flex;
+}
+
+.views button {
+  height: 28px;
+  padding: 0 var(--sp-12);
+  border: var(--hairline) solid var(--border-strong);
+  background: var(--surface);
+  color: var(--text-muted);
+  font: inherit;
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+
+.views button + button {
+  border-left: 0;
+}
+
+.views button:hover {
+  background: var(--surface-hover);
+}
+
+.views button[aria-pressed='true'] {
+  background: var(--surface-sunken);
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+  box-shadow: inset 0 -2px 0 var(--accent);
+}
+
+.unit {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-8);
+  color: var(--text-muted);
+  font-size: var(--fs-13);
+}
+
+.unit select {
+  height: 28px;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+/* The table takes the room that is left and scrolls inside; on a short screen the page scrolls instead. */
+.table {
+  flex: 1 1 auto;
+  min-height: 260px;
+  min-width: 0;
+}
+
+.legend {
+  flex: none;
+  margin: 0;
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.totals {
+  flex: none;
+  overflow-x: auto;
+}
+
+.totals table {
+  border-collapse: collapse;
+  min-width: 720px;
+  background: var(--surface);
+  font-size: var(--fs-13);
+}
+
+.totals th,
+.totals td {
+  padding: var(--sp-4) var(--sp-16);
+  border: var(--hairline) solid var(--border);
+  text-align: left;
+  font-weight: var(--fw-regular);
+}
+
+.totals td,
+.totals th[data-num] {
+  text-align: right;
+}
+
+.totals td {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.totals thead th {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.totals tfoot th,
+.totals tfoot td {
+  border-top-color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+
+.pasteBox {
+  width: 100%;
+  min-height: 220px;
+  padding: var(--sp-8);
+  border: var(--hairline) solid var(--text-faint);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  resize: vertical;
+}
+
+.pasteBox:focus-visible {
+  outline: var(--focus-outline) solid var(--focus-ring);
+  outline-offset: 1px;
+}

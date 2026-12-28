@@ -13,6 +13,15 @@
   min-width: 0;
 }
 
+/* The equipment list takes the live panel's room. */
+.workbench[data-list] {
+  grid-template-columns: var(--tree-w) minmax(0, 1fr);
+  grid-template-areas:
+    'top top'
+    'tree notices'
+    'tree editor';
+}
+
 .topbar {
   grid-area: top;
 }
@@ -39,7 +48,8 @@
 }
 
 @media (max-width: 1366px) {
-  .workbench {
+  .workbench,
+  .workbench[data-list] {
     grid-template-columns: var(--rail-w) minmax(0, 1fr);
     grid-template-areas:
       'top top'

@@ -21,7 +21,18 @@ import {
   type TdHTMLAttributes,
 } from 'react';
 import { tableFeatures, useTable, type ColumnDef, type RowData } from '@tanstack/react-table';
-import { ArrowDown, ArrowUp, Calculator, Check, Copy, Keyboard, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import {
+  ArrowDown,
+  ArrowUp,
+  Calculator,
+  Check,
+  Copy,
+  ExternalLink,
+  Keyboard,
+  Plus,
+  RotateCcw,
+  Trash2,
+} from 'lucide-react';
 import { t } from '../../app/i18n';
 import { useChangeWash } from '../../motion/useChangeWash';
 import { CellEditor, type EditMode, type EditorExit } from './CellEditor';
@@ -39,7 +50,14 @@ import {
 import { moveCell, navKey, type CellPos } from './nav';
 import { ChecksContext, useChecksStore } from '../../store/checks';
 import { PasteDialog } from './PasteDialog';
-import { applyPaste, guessMapping, mappingKey, type PasteMapping, type PasteMode } from './paste';
+import {
+  applyPaste,
+  guessMapping,
+  mappingKey,
+  type PasteMapping,
+  type PasteMode,
+  type PasteProblem,
+} from './paste';
 import { plural, tf } from './text';
 import { parseTsv } from './tsv';
 import styles from './EditableTable.module.css';
@@ -70,6 +88,17 @@ export interface EditableTableProps<R extends RowData> {
   createRow?: () => R;
   /** A copy of the row with a fresh id. Absent → no duplicate action. */
   duplicateRow?: (row: R) => R;
+  /**
+   * Columns a pasted block can fill, when that is more than the table shows (the equipment list has two views and
+   * reads both). Absent → `columns`.
+   */
+  pasteColumns?: readonly Column<R>[];
+  /** Puts a pasted block in order before its columns are matched (a second heading row with the units). */
+  preparePaste?: (grid: string[][]) => string[][];
+  /** Pasted cells that were not understood, with the rows written; for a table outside an equipment tab. */
+  onPasted?: (rowIds: readonly string[], mapping: PasteMapping, problems: readonly PasteProblem[]) => void;
+  /** Hands out a function that takes text as if it was pasted below the last row (a paste button); null on leaving. */
+  registerPaste?: (paste: ((text: string) => void) | null) => void;
   /** Row height: dense 28 px, default 30 px (ruled schedule, ADR-0100) or comfortable 34 px. */
   density?: 'dense' | 'default' | 'comfortable';
   /** One-line hint for the empty state. */
@@ -91,6 +120,8 @@ export interface EditableTableProps<R extends RowData> {
    * row, and the delete action reads "Reset" (the caller turns it into "back to the project value").
    */
   fixedRows?: boolean;
+  /** Rows cannot be moved up or down; they are still copied and deleted (the equipment list). */
+  keepOrder?: boolean;
   /**
    * What the row's own button does (the data book): `delete`, `reset` (the caller puts the row back) or none. Rows
    * cannot be moved then.
@@ -135,9 +166,10 @@ function sameErrors(a: readonly (string | undefined)[], b: readonly (string | un
 
 export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   const { label, columns, rows, getRowId, createRow, duplicateRow } = props;
+  const pasteColumns = props.pasteColumns ?? columns;
   const readOnly = props.onChange === undefined;
   /** Rows keep their places. */
-  const fixed = props.fixedRows === true || props.rowAction !== undefined;
+  const fixed = props.fixedRows === true || props.keepOrder === true || props.rowAction !== undefined;
   const onChange = props.onChange ?? noChange;
   const uid = useId();
   const tableRef = useRef<HTMLTableElement>(null);
@@ -462,7 +494,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     if (!createRow && mode === 'append') return;
     const grid = createRow ? fullGrid : fullGrid.slice(0, Math.max(0, rows.length - startRow));
     const result = applyPaste({
-      columns,
+      columns: pasteColumns,
       rows,
       getRowId,
       createRow:
@@ -477,15 +509,16 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     });
     if (result.rowIds.length === 0) return;
     onChange(result.rows, { type: 'paste', rowIds: result.rowIds });
+    props.onPasted?.(result.rowIds, mapping, result.problems);
     const first = result.rowIds[0]!;
     const firstIndex = mode === 'append' ? rows.length : startRow;
     const col = columns.findIndex((c) => c.id === mapping.targets.find((x) => x !== null));
     focusWanted.current = true;
     setActive({ rowId: first, row: firstIndex, col: Math.max(0, col) });
-    const columnHeader = (id: string) => columns.find((c) => c.id === id)?.header ?? id;
+    const columnHeader = (id: string) => pasteColumns.find((c) => c.id === id)?.header ?? id;
     if (checks) {
       // A column with an open value (`unread`) reports the missing size itself, through the kernel.
-      const kept = result.problems.filter((p) => !columns.find((c) => c.id === p.columnId)?.unread);
+      const kept = result.problems.filter((p) => !pasteColumns.find((c) => c.id === p.columnId)?.unread);
       reportPaste(
         checks,
         label,
@@ -526,20 +559,24 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       exitingRef.current = true;
       setEditing(null);
     }
-    const grid = parseTsv(text);
-    if (grid.length === 0) return;
+    const cells = parseTsv(text);
+    if (cells.length === 0) return;
 
     if (!isBlock) {
       if (!activePos || !activeRow || !activeColumn) return;
       if (isEditable(activeColumn, activeRow.original)) {
-        setCell(activePos.row, activeColumn, parseCell(activeColumn, grid[0]![0]!, activeRow.original));
+        setCell(activePos.row, activeColumn, parseCell(activeColumn, cells[0]![0]!, activeRow.original));
       }
       return;
     }
+    pasteBlock(cells, activePos !== null && rows.length > 0);
+  };
 
+  /** A block of cells: a mapping used before is applied at once, else the user is asked. */
+  const pasteBlock = (cells: string[][], canOverwrite: boolean) => {
+    const grid = props.preparePaste?.(cells) ?? cells;
     const startColumnId = activeColumn && isEditable(activeColumn) ? activeColumn.id : undefined;
-    const guess = guessMapping(columns, grid, startColumnId);
-    const canOverwrite = activePos !== null && rows.length > 0;
+    const guess = guessMapping(pasteColumns, grid, startColumnId);
     const saved = mappings.get(mappingKey(grid, guess.hasHeader));
     if (saved && createRow) {
       const key = mappingKey(grid, guess.hasHeader);
@@ -555,6 +592,16 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       container: tableRef.current?.closest('dialog') ?? null,
     });
   };
+
+  const { registerPaste } = props;
+  useLayoutEffect(() => {
+    if (!registerPaste) return;
+    registerPaste((text) => {
+      const cells = parseTsv(text);
+      if (cells.length > 0) pasteBlock(cells, false);
+    });
+    return () => registerPaste(null);
+  });
 
   const onPasteApply = (mapping: PasteMapping, mode: PasteMode) => {
     if (!pending) return;
@@ -616,8 +663,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
 
   // ── render ─────────────────────────────────────────────────────────────────────────────────
   const activeError = activeRow ? errors.get(activeRow.id)?.[activePos!.col] : undefined;
-  const activeBasis =
-    activeRow && activeColumn?.kind === 'computed' ? activeColumn.basis?.(activeRow.original) : undefined;
+  const activeBasis = activeRow && activeColumn ? shownBasis(activeColumn, activeRow.original) : undefined;
   const canDuplicate = duplicateRow !== undefined;
   const rowActions = useMemo(
     () => (readOnly ? null : { duplicate: canDuplicate, fixed }),
@@ -652,7 +698,11 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     [],
   );
 
-  const actionsWidth = props.rowAction ? ROW_ACTION_WIDTH : ACTIONS_WIDTH;
+  const actionsWidth = props.rowAction
+    ? ROW_ACTION_WIDTH
+    : props.keepOrder
+      ? COPY_DELETE_WIDTH
+      : ACTIONS_WIDTH;
   const totalWidth =
     columns.reduce((w, c) => w + (c.width ?? DEFAULT_WIDTH), 0) + (readOnly ? 0 : actionsWidth);
   const tabbable: CellPos = activePos ?? { row: 0, col: 0 };
@@ -839,7 +889,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       {pending && (
         <PasteDialog
           tableLabel={label}
-          columns={columns}
+          columns={pasteColumns}
           grid={pending.grid}
           initial={pending.mapping}
           startColumnId={pending.startColumnId}
@@ -854,9 +904,15 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   );
 }
 
+/** The basis shown on a cell: of a computed one, and of a typed one while its value is marked as worked out. */
+const shownBasis = <R,>(column: Column<R>, row: R): string | undefined =>
+  column.kind === 'computed' || column.mark?.(row) ? column.basis?.(row) : undefined;
+
 const ACTIONS_WIDTH = 168;
 /** One labelled button (`rowAction`). */
 const ROW_ACTION_WIDTH = 92;
+/** Copy and delete (`keepOrder`). */
+const COPY_DELETE_WIDTH = 108;
 const noChange = (): void => {};
 const DEFAULT_WIDTH = 96;
 
@@ -938,7 +994,8 @@ function RowView<R>(p: RowProps<R>) {
         const isActive = col === activeCol;
         const editing = isActive && p.editor !== null;
         const computed = c.kind === 'computed';
-        const basis = computed ? c.basis?.(row) : undefined;
+        const basis = shownBasis(c, row);
+        const mark = c.mark?.(row);
         const tipId = `${p.uid}-tip-${index}-${col}`;
         const tip = error ?? basis;
         const own = c.own?.(row);
@@ -990,11 +1047,18 @@ function RowView<R>(p: RowProps<R>) {
                 {formatCell(c, row)}
               </span>
             )}
+            {mark && !editing && (
+              <span className={styles.mark}>
+                <span aria-hidden="true">{mark.sign}</span>
+                <span className="visually-hidden"> {mark.label}</span>
+              </span>
+            )}
             {c.action && !editing && (c.action.available?.(row) ?? true) && (
               <button
                 type="button"
                 tabIndex={-1}
                 className={styles.cellAction}
+                data-icon={c.action.icon}
                 data-active={c.action.active?.(row) || undefined}
                 aria-label={(c.action.active?.(row) && c.action.activeLabel) || c.action.label}
                 title={(c.action.active?.(row) && c.action.activeLabel) || c.action.label}
@@ -1004,7 +1068,11 @@ function RowView<R>(p: RowProps<R>) {
                   c.action!.run(row);
                 }}
               >
-                <Calculator aria-hidden="true" />
+                {c.action.icon === 'open' ? (
+                  <ExternalLink aria-hidden="true" />
+                ) : (
+                  <Calculator aria-hidden="true" />
+                )}
               </button>
             )}
             {tip && !editing && (

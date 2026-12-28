@@ -4,6 +4,8 @@
 import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 
+/** Units the equipment list offers for design pressures (`list/read.ts`). */
+export type PressureUnit = 'bar' | 'kgcm2' | 'mpa' | 'psi';
 export type DefaultUnitSystem = 'metric' | 'imperial';
 export type ThemePreference = 'light' | 'dark' | 'system';
 export type ResolvedTheme = 'light' | 'dark';
@@ -38,6 +40,10 @@ interface UiState {
   defaultUnitSystem: DefaultUnitSystem;
   /** The Home screen is shown over the open project (with no project open it is always shown). Not persisted. */
   homeOpen: boolean;
+  /** The equipment list stands in the centre instead of the chosen equipment (ADR-0140). Not persisted. */
+  listOpen: boolean;
+  /** Unit the list shows and reads design pressures in; undefined → bar g, or psi g in an imperial project. */
+  pressureUnit: PressureUnit | undefined;
   /** The guided tour has been finished or dismissed; it is offered again only on request. */
   tourDone: boolean;
   /** Step of the running tour, or null. Not persisted. */
@@ -68,6 +74,8 @@ interface UiState {
   setStyle: (style: StylePreference) => void;
   setDefaultUnitSystem: (system: DefaultUnitSystem) => void;
   setHomeOpen: (open: boolean) => void;
+  setListOpen: (open: boolean) => void;
+  setPressureUnit: (unit: PressureUnit) => void;
   setSettingsOpen: (open: boolean) => void;
   setLibraryOpen: (open: boolean) => void;
   setPacksOpen: (open: boolean) => void;
@@ -99,6 +107,8 @@ export const useUiStore = create<UiState>()(
       style: DEFAULT_STYLE,
       defaultUnitSystem: 'metric',
       homeOpen: false,
+      listOpen: false,
+      pressureUnit: undefined,
       settingsOpen: false,
       libraryOpen: false,
       packsOpen: false,
@@ -125,6 +135,9 @@ export const useUiStore = create<UiState>()(
       setDefaultUnitSystem: (defaultUnitSystem) => set({ defaultUnitSystem }),
       setHomeOpen: (homeOpen) =>
         set(homeOpen ? { homeOpen, treeOpen: false, livePanelOpen: false } : { homeOpen }),
+      setListOpen: (listOpen) =>
+        set(listOpen ? { listOpen, homeOpen: false, treeOpen: false, livePanelOpen: false } : { listOpen }),
+      setPressureUnit: (pressureUnit) => set({ pressureUnit }),
       setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
       // The library opens over the workbench; opening it from Settings closes Settings.
       setLibraryOpen: (libraryOpen) =>
@@ -135,7 +148,8 @@ export const useUiStore = create<UiState>()(
       openDataBook: (tableId) =>
         set({ dataBook: { tableId }, settingsOpen: false, libraryOpen: false, packsOpen: false }),
       closeDataBook: () => set({ dataBook: null }),
-      startTour: () => set({ tourStep: 0, homeOpen: false, treeOpen: false, livePanelOpen: false }),
+      startTour: () =>
+        set({ tourStep: 0, homeOpen: false, listOpen: false, treeOpen: false, livePanelOpen: false }),
       goToTourStep: (step, stepCount) =>
         set(step >= stepCount ? { tourStep: null, tourDone: true } : { tourStep: Math.max(0, step) }),
       endTour: () => set({ tourStep: null, tourDone: true }),
@@ -160,6 +174,7 @@ export const useUiStore = create<UiState>()(
         style: s.style,
         defaultUnitSystem: s.defaultUnitSystem,
         tourDone: s.tourDone,
+        pressureUnit: s.pressureUnit,
       }),
     },
   ),

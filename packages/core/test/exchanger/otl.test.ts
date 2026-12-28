@@ -116,7 +116,9 @@ describe('exchangerOtl', () => {
       code: 'dataset.row-missing',
       path: 'body.tema.rear',
     });
-    expect(r.diagnostic.message).toContain('SPLIT-RING');
+    expect(r.diagnostic.message).toBe(
+      'The gap between the shell and the tubes is not known for a rear head S. Enter the number of tubes.',
+    );
   });
 
   it('a project override row supplies the split-ring rule', () => {

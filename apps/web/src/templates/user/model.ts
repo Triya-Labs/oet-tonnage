@@ -33,11 +33,11 @@ export interface UserTemplate {
 /**
  * What a template remembers of an equipment: the model (body, rows, liquids, hydrotest, maturity, qty, overrides,
  * design code, notes) but not what identifies one installed item: service, unit/area, PDS and P&ID references,
- * document number, and the working revision (a new equipment starts at "A"). Ids stay as they were; they are
+ * document number, the weights in its datasheet and bid, and the working revision (a new equipment starts at "A"). Ids stay as they were; they are
  * replaced when a template is used.
  */
 export function templateEquipment(e: Equipment): Equipment {
-  const { service: _s, unitArea: _u, pdsRef: _p, pidRef: _i, docNumber: _d, ...rest } = e;
+  const { service: _s, unitArea: _u, pdsRef: _p, pidRef: _i, docNumber: _d, statedWeights: _w, ...rest } = e;
   return { ...rest, workingRev: 'A' };
 }
 

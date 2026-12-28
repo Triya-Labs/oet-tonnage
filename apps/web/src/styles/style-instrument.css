@@ -25,7 +25,7 @@
 }
 
 /* The open equipment is a raised key: panel, soft shadow, accent LED instead of the ruled tick. */
-:root[data-style='instrument'] [data-ui='tree'] button[aria-current='true'] {
+:root[data-style='instrument'] [data-ui='tree'] button[aria-current] {
   width: calc(100% - 16px);
   margin: 0 8px;
   padding-left: 14px;
@@ -37,13 +37,13 @@
     inset 0 1px 0 var(--hi);
 }
 
-:root[data-style='instrument'] [data-ui='tree'] button[aria-current='true']::before {
+:root[data-style='instrument'] [data-ui='tree'] button[aria-current]::before {
   inset: 8px auto 8px 0;
   width: var(--accent-tick);
   border-radius: 0 2px 2px 0;
 }
 
-:root[data-style='instrument'] [data-ui='tree'] button:not([aria-current='true']) {
+:root[data-style='instrument'] [data-ui='tree'] button:not([aria-current]) {
   width: calc(100% - 16px);
   margin: 0 8px;
   padding-left: 14px;

@@ -43,11 +43,21 @@ function headerNames<R>(column: Column<R>): string[] {
   return [column.header, column.id, ...(column.aliases ?? [])].map(normaliseHeader);
 }
 
+/** Units as they stand at the end of a heading without brackets: `Design pressure kg/cm2 g`, `ID, mm`. */
+const HEADER_UNITS =
+  /\s+(in\s+)?(mm|cm|m|mtrs?|in|inch(es)?|ft|kgs?|mt|t|tons?|tonnes?|lbs?|(kg\s+cm\s?[2²]|ksc|bar|mpa|kpa|psi)\s?(a|g)?|(deg\s+)?[cf])$/;
+
 /** The table column a pasted header names, if any. */
 export function matchHeader<R>(columns: readonly Column<R>[], text: string): Column<R> | undefined {
   const key = normaliseHeader(text);
   if (key === '') return undefined;
-  return columns.find((c) => isEditable(c) && headerNames(c).includes(key));
+  const find = (k: string) => columns.find((c) => isEditable(c) && headerNames(c).includes(k));
+  const short = key.replace(HEADER_UNITS, '').trim();
+  return (
+    find(key) ??
+    (short === '' ? undefined : find(short)) ??
+    columns.find((c) => isEditable(c) && c.headerPattern?.test(short))
+  );
 }
 
 /** A first row is a header when at least half of its non-empty cells name a table column. */

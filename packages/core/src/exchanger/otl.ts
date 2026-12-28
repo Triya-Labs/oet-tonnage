@@ -68,7 +68,15 @@ export function exchangerOtl(
 
   const key = OTL_PRESET_KEY[rear];
   const r = datasets.preset('otl-clearance', key);
-  if (!r.ok) return { ok: false, diagnostic: { ...r.diagnostic, path: 'body.tema.rear' } };
+  if (!r.ok) {
+    const { diagnostic } = r;
+    // Said as the engineer meets it: which head, and what to type instead.
+    const message =
+      diagnostic.code === 'dataset.row-missing'
+        ? `The gap between the shell and the tubes is not known for a rear head ${rear}. Enter the number of tubes.`
+        : diagnostic.message;
+    return { ok: false, diagnostic: { ...diagnostic, message, path: 'body.tema.rear' } };
+  }
   const v = r.value.values;
   const nums: number[] = [];
   for (const c of COLUMNS) {

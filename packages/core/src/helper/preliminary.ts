@@ -117,6 +117,26 @@ export interface PreliminaryThickness {
   diagnostics: Diagnostic[];
 }
 
+/**
+ * The corrosion allowance (mm) and joint efficiency an equipment is worked out with: its own, else the defaults for its
+ * plate (KERNEL §20.4).
+ */
+export function designInUse(
+  ctx: EvaluationContext,
+  equipment: Equipment,
+): { corrosionAllowance: number; jointEfficiency: number } {
+  const family = createMaterialResolver(ctx.materials, {
+    project: ctx.project.settings.formDefaults,
+    equipment: equipment.formDefaultsOverride,
+  })({ form: 'plate' }).material?.familyId;
+  return {
+    corrosionAllowance:
+      equipment.design?.corrosionAllowance ??
+      (family === undefined || LOW_ALLOY.has(family) ? CORROSION_MM : 0),
+    jointEfficiency: equipment.design?.jointEfficiency ?? JOINT_EFFICIENCY,
+  };
+}
+
 /** The app fills this thickness: it did before, or the equipment has design conditions and none was typed. */
 const isOpen = (e: { thickness: number; autoThickness?: string | undefined }, design: boolean): boolean =>
   e.autoThickness !== undefined || (design && e.thickness === 0);

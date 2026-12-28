@@ -1,7 +1,7 @@
 // Left pane (PRD §22): project → sub-category → equipment, each equipment with its fabrication total and a
 // maturity badge. Totals come from the kernel's ProjectResult; until it is evaluated they show "—".
 import type { Maturity } from '@oet/tonnage-core';
-import { FolderTree, Plus } from 'lucide-react';
+import { FolderTree, List, Plus } from 'lucide-react';
 import { t } from '../app/i18n';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
 import { selectDoc, useProjectStore } from '../store/project';
@@ -29,6 +29,8 @@ export function ProjectTree({ className }: { className?: string | undefined }) {
   const selectedId = useProjectStore((s) => s.selectedEquipmentId);
   const select = useProjectStore((s) => s.selectEquipment);
   const openQuickStart = useUiStore((s) => s.openQuickStart);
+  const listOpen = useUiStore((s) => s.listOpen);
+  const setListOpen = useUiStore((s) => s.setListOpen);
   const result = useEvaluationStore((s) => (s.evaluated === doc ? s.result : null));
   const setTreeOpen = useUiStore((s) => s.setTreeOpen);
 
@@ -55,6 +57,15 @@ export function ProjectTree({ className }: { className?: string | undefined }) {
       )}
       {doc && (
         <div className={styles.content}>
+          <button
+            type="button"
+            className={`${styles.item} ${styles.list}`}
+            aria-current={listOpen ? 'page' : undefined}
+            onClick={() => setListOpen(true)}
+          >
+            <List aria-hidden="true" />
+            {t('list.open')}
+          </button>
           {groups.map((g) => {
             const items = doc.equipment.filter((e) => e.subCategoryId === g.id);
             const headingId = `tree-group-${g.id}`;
@@ -94,9 +105,10 @@ export function ProjectTree({ className }: { className?: string | undefined }) {
                           <button
                             type="button"
                             className={styles.item}
-                            aria-current={e.id === selectedId ? 'true' : undefined}
+                            aria-current={e.id === selectedId && !listOpen ? 'true' : undefined}
                             onClick={() => {
                               select(e.id);
+                              setListOpen(false);
                               setTreeOpen(false);
                             }}
                           >
