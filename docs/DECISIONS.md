@@ -1748,3 +1748,28 @@ Decision:
 - `itemMarks` is an optional addition to schema v5, which is not released, so there is no migration.
 
 Rejected: blocking an issue of the report while items are open (it is a reminder, not a rule); adding the usual items automatically (a weight nobody asked for).
+
+## ADR-0138 — Preliminary thickness from the datasheet conditions (M9 step 6) (2026-12-28, accepted)
+
+Context: at the bid stage many process datasheets arrive at once, with pressure, temperature and size but no thickness. The thickness window (ADR-0089) works out one element at a time.
+
+Decision:
+
+- **Conditions are stored on the equipment** (`Equipment.design`), and every open thickness is filled from them: KERNEL §20.4. `Element.autoThickness` and the same field on a tank course mark a filled one and say in words how it was found.
+- **A practical minimum beside the code formula.** At low pressure the formula gives 2 mm for a vessel nobody builds from less than 8. The rule is from a public engineering design basis (KERNEL §20.4).
+- **Open rather than guessed.** Without pressure, temperature or an allowable stress the thickness stays empty and the message names what is missing.
+- **Typed wins.** Typing over a filled thickness makes it the user's; clearing it hands it back.
+- **Tanks** use one fixed stress (145 MPa) for every plate material, which is on the safe side for the usual carbon steels.
+- Optional additions to schema v5, which is not released, so there is no migration.
+
+Rejected: working out the thickness during the evaluation only (it would change in an issued project when a table is updated); assuming a stress for a material that is not in the table; a silent internal-pressure thickness for a vessel with full vacuum (it gets a warning).
+
+Product defaults (Review issue): joint efficiency 0.85, corrosion allowance 3 mm and 0, the practical minimum, a flat cover of 3 × its barrel, the skirt as the shell.
+
+## ADR-0139 — Datasheet and bid weights beside ours (M9 step 6) (2026-12-28, accepted)
+
+Context: vendors under load quote the weight printed in the client's datasheet, so a wrong one becomes everybody's risk.
+
+Decision: `Equipment.statedWeights` holds the datasheet weight and the vendor's bid, and which of our five weights they are compared with (fabricated unless said otherwise; datasheets often give the empty weight). The difference is shown in percent of ours, and beyond 10 % the equipment has a warning in its list of checks. A stated weight never changes ours. Optional addition to schema v5.
+
+Rejected: a table of several vendors per item (bid evaluation is another job; one figure answers "is it about right?").

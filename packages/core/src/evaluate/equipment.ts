@@ -18,6 +18,8 @@ import { buildDatasetIndex, type DatasetIndex } from '../datasets/file';
 import { createDatasetResolver, type OverrideLayer } from '../datasets/resolve';
 import { fmtSig } from '../geometry/format';
 import { sumLineMass } from '../geometry/primitives';
+import { preliminaryThickness } from '../helper/preliminary';
+import { compareStated } from '../helper/stated';
 import { materialCatalogFromDataset, withMaterialOverrides } from '../materials/dataset';
 import { createMaterialLibrary, type MaterialCatalog, type MaterialLibrary } from '../materials/library';
 import { createMaterialResolver } from '../materials/resolve';
@@ -303,6 +305,8 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     }
   }
   head.push(...maturityDiagnostics(equipment));
+  // Why a thickness is still open, and what a filled one leaves out (§20.4). The thicknesses used are the stored ones.
+  head.push(...preliminaryThickness(ctx, equipment).diagnostics);
 
   // 5–7. one line: materials → primitives → line mass → buckets → allowance
   function evaluateLine(
@@ -717,6 +721,8 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
   }
   const outcomes = [...slots.flatMap((s) => (s.outcome ? [s.outcome] : [])), ...tail];
   const lines = outcomes.map((o) => o.line);
+  const weights = weightTriples(lines);
+  head.push(...statedDiagnostics(equipment, weights));
   const diagnostics: Diagnostic[] = [
     ...head,
     ...slots.flatMap((s) => [...s.diagnostics, ...(s.outcome?.diagnostics ?? [])]),
@@ -726,7 +732,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
   const result: EquipmentResult = {
     equipmentId: eqId,
     lines,
-    weights: weightTriples(lines),
+    weights,
     diagnostics,
     primitives: outcomes.flatMap((o) => o.primitives),
     parts: slots.flatMap((s) => (s.use ? [s.use] : [])),
@@ -851,6 +857,40 @@ function maturityDiagnostics(e: Equipment): Diagnostic[] {
   // A hairpin's connections are the flanges on its piping runs (ADR-0087), not nozzle rows.
   if (e.nozzles.length === 0 && e.type !== 'hairpin') warn('nozzles', 'nozzles');
   if (e.body.kind !== 'tank' && e.supports.length === 0) warn('supports', 'supports');
+  return out;
+}
+
+const BUCKET_WORDS: Readonly<Record<Bucket, string>> = {
+  fabrication: 'fabricated',
+  empty: 'empty',
+  operating: 'operating',
+  shopHydro: 'shop hydrotest',
+  siteHydro: 'site hydrotest',
+};
+
+/** A datasheet or bid weight far from ours (KERNEL §20.5): one of the two has missed something. */
+function statedDiagnostics(e: Equipment, weights: EquipmentResult['weights']): Diagnostic[] {
+  const stated = e.statedWeights;
+  if (!stated) return [];
+  const basis = stated.basis ?? 'fabrication';
+  const ours = weights[basis].total;
+  const out: Diagnostic[] = [];
+  for (const [key, who] of [
+    ['datasheetKg', 'datasheet'],
+    ['bidKg', "vendor's bid"],
+  ] as const) {
+    const kg = stated[key];
+    const c = kg === undefined ? undefined : compareStated(kg, ours);
+    if (!c?.large) continue;
+    const pct = Math.round(Math.abs(c.difference) * 100);
+    out.push({
+      severity: 'warning',
+      code: 'stated.difference',
+      message: `The ${BUCKET_WORDS[basis]} weight in the ${who} is ${pct} % ${c.difference < 0 ? 'below' : 'above'} ours. Check what one of them leaves out.`,
+      sourceId: e.id,
+      path: `statedWeights.${key}`,
+    });
+  }
   return out;
 }
 

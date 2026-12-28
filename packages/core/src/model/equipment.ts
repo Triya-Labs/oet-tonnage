@@ -113,6 +113,11 @@ export const ElementSchema = z.object({
   knuckleRadius: NonNegSchema.optional(),
   materialSpecId: RefSchema.optional(),
   thicknessFromHelper: ThicknessHelperRecordSchema.optional(),
+  /**
+   * Set when the app filled the thickness from the design conditions (KERNEL §20.4, ADR-0138): how it was found, in
+   * words. It is worked out again when a condition or a size changes; a typed thickness removes it.
+   */
+  autoThickness: z.string().optional(),
   liquidOverride: LiquidSpecSchema.optional(),
 });
 export type Element = z.infer<typeof ElementSchema>;
@@ -277,7 +282,13 @@ export const TankBodySchema = z.object({
   /** Bottom course first. */
   courses: z
     .array(
-      z.object({ height: PositiveSchema, thickness: PositiveSchema, materialSpecId: RefSchema.optional() }),
+      z.object({
+        height: PositiveSchema,
+        thickness: PositiveSchema,
+        materialSpecId: RefSchema.optional(),
+        /** Filled from the tank's size, as `Element.autoThickness` (KERNEL §20.4). */
+        autoThickness: z.string().optional(),
+      }),
     )
     .min(1),
   /** Standard plate length, mm (6000/8000/10000). */
@@ -640,6 +651,37 @@ export const LEGACY_BODY_KINDS: Readonly<Partial<Record<EquipmentType, readonly 
   hairpin: ['exchanger'],
 };
 
+/**
+ * Design conditions from the process datasheet (KERNEL §20.4, ADR-0138). Pressure MPa gauge, temperature °C, corrosion
+ * allowance mm. Every value may still be missing: a list is filled in cell by cell.
+ */
+export const DesignConditionsSchema = z.object({
+  /** Internal design pressure (the shell side of an exchanger). 0 = atmospheric. */
+  pressureMPa: NonNegSchema.optional(),
+  tempC: FiniteSchema.optional(),
+  /** Also designed for full vacuum. */
+  vacuum: z.boolean().optional(),
+  /** Tube side of an exchanger; omitted → as the shell side. */
+  tubePressureMPa: NonNegSchema.optional(),
+  tubeTempC: FiniteSchema.optional(),
+  /** Fraction; omitted → 0.85. */
+  jointEfficiency: PositiveSchema.max(1).optional(),
+  /** Omitted → 3 mm for carbon and low-alloy steel, 0 for the rest. */
+  corrosionAllowance: NonNegSchema.optional(),
+});
+export type DesignConditions = z.infer<typeof DesignConditionsSchema>;
+
+/** Weights others state for this equipment, kg per unit, and which of ours they are compared with (ADR-0139). */
+export const StatedWeightsSchema = z.object({
+  /** Omitted → fabrication. */
+  basis: BucketSchema.optional(),
+  /** From the client's datasheet. */
+  datasheetKg: PositiveSchema.optional(),
+  /** From the vendor's bid. */
+  bidKg: PositiveSchema.optional(),
+});
+export type StatedWeights = z.infer<typeof StatedWeightsSchema>;
+
 export const EquipmentSchema = z
   .object({
     /** Stable across revisions and packages. */
@@ -677,6 +719,10 @@ export const EquipmentSchema = z
      * included in a way the app cannot see (in a loose weight, in a part of their own). Additive since schema v5.
      */
     itemMarks: z.record(z.string(), z.enum(['not-needed', 'included'])).optional(),
+    /** Datasheet conditions the preliminary thicknesses come from (KERNEL §20.4). Additive since schema v5. */
+    design: DesignConditionsSchema.optional(),
+    /** Weights to compare ours with; they never change a weight (KERNEL §20.5). Additive since schema v5. */
+    statedWeights: StatedWeightsSchema.optional(),
   })
   .superRefine((e, ctx) => {
     const kind = BODY_KIND_BY_TYPE[e.type];

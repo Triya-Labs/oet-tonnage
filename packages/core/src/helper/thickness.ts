@@ -57,6 +57,11 @@ export interface ThicknessHelperInput {
   millTolerance?: number | undefined;
   /** Ordered plate thicknesses, mm ascending (`settings.plateSeriesMm`). Empty → rounded up to 0.1 mm. */
   plateSeriesMm: readonly number[];
+  /**
+   * A practical minimum of the ordered plate, mm, corrosion allowance and mill tolerance included (KERNEL §20.4). With
+   * one, a design pressure of 0 (atmospheric) is accepted.
+   */
+  minimumMm?: number | undefined;
 }
 
 export interface ThicknessHelperOptions {
@@ -200,7 +205,8 @@ export function quickThickness(
   const CA = input.corrosionAllowance;
   const m = input.millTolerance ?? 0;
 
-  if (!(Number.isFinite(P) && P > 0))
+  const practical = input.minimumMm ?? 0;
+  if (!(Number.isFinite(P) && (P > 0 || (P === 0 && practical > 0))))
     err(
       'helper.input-invalid',
       'designPressureMPa',
@@ -274,7 +280,9 @@ export function quickThickness(
   const minGoverns = tFormula < HELPER_MIN_THICKNESS_MM;
   const tP = minGoverns ? HELPER_MIN_THICKNESS_MM : tFormula;
   const tCA = tP + CA;
-  const tReq = tCA / (1 - m);
+  const tPressure = tCA / (1 - m);
+  const practicalGoverns = practical > tPressure;
+  const tReq = practicalGoverns ? practical : tPressure;
   let selected = roundUpToSeries(tReq, input.plateSeriesMm);
   let rounding: string;
   if (selected !== undefined) rounding = 'plate series';
@@ -300,7 +308,8 @@ export function quickThickness(
   ];
   if (minGoverns) parts.push(`UG-16(b) minimum ${fmtDim(HELPER_MIN_THICKNESS_MM)} mm governs`);
   parts.push(`+ CA ${fmtDim(CA)} = ${f5(tCA)} mm`);
-  if (m > 0) parts.push(`÷ (1 − ${fmtDim(m)}) mill tolerance = ${f5(tReq)} mm`);
+  if (m > 0) parts.push(`÷ (1 − ${fmtDim(m)}) mill tolerance = ${f5(tPressure)} mm`);
+  if (practicalGoverns) parts.push(`practical minimum ${f5(practical)} mm governs`);
   parts.push(`→ ${fmtDim(selected)} mm (${rounding})`);
   if (g.component === 'cone') parts.push('cone-to-cylinder junctions (Appendix 1-5) not checked');
   const calcLine = `${parts.join('; ')}. Preliminary (PRD §15), not a design calculation.`;

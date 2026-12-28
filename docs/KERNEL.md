@@ -971,7 +971,7 @@ A preliminary ASME VIII-1 internal-pressure thickness for one element, written i
 
 ### 20.1 Formulas (`quickThickness`, `thicknessHelperGeometry`)
 
-P design pressure MPa (gauge, > 0), S allowable stress MPa, E joint efficiency (0 < E ≤ 1), CA corrosion allowance mm. Dimensions are in the corroded condition: on an ID basis the inside radius grows by CA (R = D/2 + CA, D + 2·CA, L + CA, r + CA); on an OD basis the outside dimension does not corrode and the outside forms apply (each equals the inside form with inside = outside − 2·t, which the tests check).
+P design pressure MPa (gauge, > 0; 0 only with a practical minimum, §20.4), S allowable stress MPa, E joint efficiency (0 < E ≤ 1), CA corrosion allowance mm. Dimensions are in the corroded condition: on an ID basis the inside radius grows by CA (R = D/2 + CA, D + 2·CA, L + CA, r + CA); on an OD basis the outside dimension does not corrode and the outside forms apply (each equals the inside form with inside = outside − 2·t, which the tests check).
 
 | Component (element) | ID basis | OD basis | Range check (warning `helper.out-of-range`) |
 | --- | --- | --- | --- |
@@ -993,6 +993,24 @@ S is typed (`{ mpa }`) or looked up (`{ spec, dataset? }`, default `stress.sec2d
 ### 20.3 In the app (ADR-0089)
 
 The Elements thickness cell has a calculator button (Alt+Enter on the cell) for the element types `thicknessHelperGeometry` accepts. The dialog gathers P, T, S (table spec or typed), E, CA and the wall tolerance (plate 0, pipe 12.5 %, typed), calls `quickThickness` with the project's `plateSeriesMm` and the dataset resolver the evaluation uses (built-in ← pack ← library ← project overrides), and on Apply writes `applyThicknessHelper` as one undo step. The record stays the only persisted trace; a changed thickness or formula dimension drops it (ADR-0089). The S table editor in the Settings tab writes the project layer (`scoped.datasetOverrides`) for `stress.sec2d-small`.
+
+### 20.4 Preliminary thickness of a whole equipment (`preliminaryThickness`, ADR-0138)
+
+`Equipment.design` holds the datasheet conditions: pressure MPa gauge (0 = atmospheric), temperature °C, full vacuum yes or no, the tube side's own pressure and temperature, joint efficiency (omitted: 0.85) and corrosion allowance (omitted: 3 mm for carbon and low-alloy steel, 0 for the rest). A thickness is **open** when it carries `autoThickness`, or when it is 0 on an equipment that has `design`. `preliminaryThickness(ctx, equipment)` fills the open ones and returns the equipment and the reasons for what stays open; a typed thickness is never touched.
+
+- **Shells, channel barrels, dished heads, cones, spheres**: `quickThickness` (§20.1) with S of the plate at the design temperature, and `minimumMm` below. An exchanger's channel, and its rear head when that is on the tube side (§6.6), take the tube-side conditions.
+- **Practical minimum** (`practicalMinimumMm`), CA included: carbon and low-alloy steel max(6, D/1000 + 1.5 + CA), with 2.5 instead of 1.5 from D 2400 mm; other materials 3 mm, and above D 1500 max(3, D/1000 + 2.5 + CA). An upright vessel longer than 5 × its diameter: 8 mm instead of 6 or 3. The 6 and 8 mm include up to 3 mm of CA and grow with more. Source: a public engineering design basis for static equipment (Indian refinery tender, 2020, section 3.2).
+- **S of a plate** (`preliminaryStressSpec`): the same name in the stress table; a dual grade (304/304L) takes the lower of its two grades at that temperature; Gr.70N takes Gr.70. No row, or a temperature above the last one: the thickness stays open and the message names the material. At pressure 0 S is not needed: the practical minimum decides.
+- **High-alloy plate** may also be 3, 4 or 5 mm when the project's plate series starts above that.
+- **Flat cover of an exchanger**: 3 × the thickness of the barrel it closes (the seed of §6.1), next plate. A flat head of a vessel stays open. **Skirt**: as the first shell, at least 6 mm; a skirt flush with the shell OD stays flush.
+- **Tank courses** (`tankCourseThicknessMm`, API 650 one-foot method with the fixed stress of Appendix A): t = 4.9·D·(H − 0.3)·G/(E·145) + CA, D and H in m, H from the bottom of the course to the top of the shell, G = max(1, liquid density/1000), E 0.85; when a course then needs plate above 13 mm all courses are done with E 1.0. Minimum 6 mm below D 36 m, 8 mm to 60 m, 10 mm above. Bottom and roof are not worked out.
+- **Not included**, each with a warning where it applies: full vacuum, jacket pressure, stored bulk material; tanks above D 61 m, 18 kPa or 93 °C. Never included: liquid head, wind, earthquake, nozzle loads.
+
+`settlePreliminaryThickness(ctx, before, after)` runs after every edit: a filled thickness that was typed over, or set in the thickness window, loses `autoThickness`; the rest is filled again. The evaluation uses the stored thicknesses and only adds the messages of `preliminaryThickness`.
+
+### 20.5 Weights stated by others (`compareStated`, ADR-0139)
+
+`Equipment.statedWeights`: the weight in the client's datasheet and in the vendor's bid, kg per unit, and the weight of ours they are compared with (`basis`, omitted: fabrication, allowance included). `difference` = (stated − ours) ÷ ours. Beyond ±10 % the equipment gets the warning `stated.difference`. They never change a weight.
 
 ## 21. Catalogue and missed-item check (`catalogue/`, ADR-0137)
 

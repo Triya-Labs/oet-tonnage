@@ -12,3 +12,12 @@ export {
   type ThicknessHelperStress,
 } from './thickness';
 export { STRESS_DATASET, allowableStress, stressSpecs, type AllowableStress } from './stress';
+export {
+  practicalMinimumMm,
+  preliminaryStressSpec,
+  preliminaryThickness,
+  settlePreliminaryThickness,
+  tankCourseThicknessMm,
+  type PreliminaryThickness,
+} from './preliminary';
+export { STATED_DIFFERENCE_LIMIT, compareStated, type StatedComparison } from './stated';
