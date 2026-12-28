@@ -48,6 +48,18 @@ interface CustomPartState {
 const project = () => useProjectStore.getState();
 const kept = () => useLibraryStore.getState().parts;
 
+/** Copies a part of the project to all projects, and says under which version. Rejects when it cannot be stored. */
+export async function keepForAll(part: Part): Promise<string> {
+  const doc = selectDoc(project());
+  const lib = library();
+  if (!doc || !lib) throw new Error('');
+  const version = versionForAll(doc, part, kept());
+  // Stored first: the project only moves to the new version once every project can have it.
+  await lib.savePart({ ...part, version, scope: 'library' });
+  if (version !== part.version) project().edit((now) => withVersion(now, part, version));
+  return version;
+}
+
 export const useCustomPartStore = create<CustomPartState>()((set, get) => {
   const current = (): Part | undefined => {
     const { open } = get();
@@ -91,16 +103,9 @@ export const useCustomPartStore = create<CustomPartState>()((set, get) => {
     },
     saveForAll: async () => {
       const { open } = get();
-      const doc = selectDoc(project());
       const part = current();
-      const lib = library();
-      if (!open || !doc || !part || !lib) throw new Error('');
-      const version = versionForAll(doc, part, kept());
-      // Stored first: the project only moves to the new version once every project can have it.
-      await lib.savePart({ ...part, version, scope: 'library' });
-      if (version === part.version) return;
-      project().edit((now) => withVersion(now, part, version));
-      set({ open: { ...open, version } });
+      if (!open || !part) throw new Error('');
+      set({ open: { ...open, version: await keepForAll(part) } });
     },
   };
 });

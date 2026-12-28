@@ -3,7 +3,7 @@
 // computes a weight. Members much longer than they are wide are drawn as their cross-section.
 import type { Primitive } from '@oet/tonnage-core';
 import type { StringKey } from '../app/i18n';
-import type { Shape } from '../parts/preview';
+import type { Shape } from './layout';
 
 export interface Dim {
   /** Ends of the measured length, mm. Drawn outside the drawing on `side`, `level` rows out. */

@@ -8,7 +8,7 @@ import {
   type ThicknessHelperRecord,
 } from '@oet/tonnage-core';
 import { describe, expect, it } from 'vitest';
-import { datasetResolverFor } from './stressTable';
+import { datasetResolverFor } from '../library/available';
 import {
   HELPER_DEFAULT_CORROSION_MM,
   HELPER_DEFAULT_JOINT_EFFICIENCY,

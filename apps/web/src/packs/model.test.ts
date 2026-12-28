@@ -3,12 +3,13 @@ import { describe, expect, it } from 'vitest';
 import { testPack } from './fixtures';
 import {
   installPlan,
+  isLibraryFile,
   packRef,
-  packRows,
   readPackFiles,
   repinPack,
   samePack,
   setPackUse,
+  standardRows,
   usedPackParts,
   type InstalledPack,
 } from './model';
@@ -32,22 +33,20 @@ describe('readPackFiles', () => {
   it('refuses no or two .json files, bad JSON, and a CSV table whose file was not picked', () => {
     expect(readPackFiles([file('t.csv', 'a,b')])).toMatchObject({
       ok: false,
-      message: 'Pick one pack .json file.',
+      message: 'pick one company standard at a time',
     });
     expect(readPackFiles([file('a.json', testPack()), file('b.json', testPack())])).toMatchObject({
       ok: false,
     });
     const bad = readPackFiles([file('a.json', '{nope')]);
-    expect(bad.ok === false && bad.message).toMatch(/^a\.json is not JSON/);
+    expect(bad.ok === false && bad.message).toBe('it is damaged');
     const bundle = readPackFiles([
       file('pack.json', {
         ...testPack(),
         tables: [{ name: 'x', keyInput: 'D', mode: 'step', csv: 'x.csv' }],
       }),
     ]);
-    expect(bundle.ok === false && bundle.message).toBe(
-      'pack.json names CSV file(s) that were not picked: x.csv. Pick them with the .json file.',
-    );
+    expect(bundle.ok === false && bundle.message).toBe('it goes with x.csv; pick these files together');
   });
 
   it('reads tables kept as CSV files (oet-datasets layout) with the kernel CSV reader (#84, ADR-0051)', () => {
@@ -82,14 +81,14 @@ describe('readPackFiles', () => {
       }),
       file('x.csv', 'D,n\nabc,1\n'),
     ]);
-    expect(r.ok === false && r.message).toMatch(/^pack\.json: x\.csv: Table "x": the CSV has no row/);
+    expect(r.ok === false && r.message).toMatch(/^x\.csv: Table "x": the CSV has no row/);
     expect(r.diagnostics.map((d) => d.code)).toEqual(['table.csv-key', 'table.csv-no-rows']);
   });
 
   it('a pack the kernel refuses lists its first problems with paths', () => {
     const r = readPackFiles([file('a.json', { ...testPack(), version: '1' })]);
     expect(r.ok).toBe(false);
-    expect(r.ok === false && r.message).toMatch(/^a\.json is not a valid pack \(1 problem\(s\)\): version: /);
+    expect(r.ok === false && r.message).toMatch(/^it has 1 mistake: version: /);
     expect(r.diagnostics.map((d) => d.code)).toEqual(['pack.invalid']);
   });
 });
@@ -135,31 +134,24 @@ describe('project use', () => {
     expect(repinPack([], testPack())).toBeNull();
   });
 
-  it('lists installed packs by id with their status, then referenced packs that are not installed', () => {
-    const rows = packRows(
-      [installed({ id: 'zeta', version: '1.0.0' }), installed(), installed({ id: 'beta', version: '3.0.0' })],
-      [
-        { packId: 'zeta', name: 'Zeta', version: '1.0.0' },
-        { packId: 'beta', name: 'Beta', version: '2.0.0' },
-        { packId: 'gone', name: 'Gone', version: '1.0.0' },
-      ],
-    );
-    expect(rows.map((r) => [r.id, r.status, r.version, r.pinned ?? null])).toEqual([
-      ['acme-supports', 'installed', '1.0.0', null],
-      ['beta', 'used-other-version', '3.0.0', '2.0.0'],
-      ['zeta', 'used', '1.0.0', '1.0.0'],
-      ['gone', 'missing', '1.0.0', '1.0.0'],
+  it('lists the standards of this browser by name, and those the project names that are not here', () => {
+    const here = [installed({ id: 'zeta', name: 'Zeta' }), installed()];
+    const rows = standardRows(here, [
+      { packId: 'zeta', name: 'Zeta', version: '0.9.0' },
+      { packId: 'gone', name: 'Gone', version: '1.0.0' },
     ]);
-    expect(rows[0]).toMatchObject({
-      parts: 1,
-      tables: 1,
-      license: 'MIT',
-      installed: true,
-      source: 'acme.json',
-    });
-    expect(rows[3]).toMatchObject({ installed: false, parts: 0 });
-    // No project open: installed packs only.
-    expect(packRows([installed()], null).map((r) => r.status)).toEqual(['installed']);
+    expect(rows.map((r) => [r.name, r.used, r.pack !== undefined])).toEqual([
+      ['ACME supports', false, true],
+      ['Gone', true, false],
+      ['Zeta', true, true],
+    ]);
+    expect(standardRows([installed()], undefined).map((r) => r.used)).toEqual([false]);
+  });
+
+  it('tells the file of my data from a company standard', () => {
+    expect(isLibraryFile('{"format":"tonnage-library"}')).toBe(true);
+    expect(isLibraryFile(JSON.stringify(testPack()))).toBe(false);
+    expect(isLibraryFile('D,n')).toBe(false);
   });
 
   it('pickers offer the parts of the installed packs the project uses only', () => {

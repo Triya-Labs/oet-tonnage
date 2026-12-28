@@ -53,6 +53,34 @@ export const dataBookStrings = {
   'dataBook.company.yes': 'Yes, drop it',
   'dataBook.andLarger': 'and larger',
 
+  'dataBook.company.standard':
+    'These sizes come from {name}, your company standard. Change single values here, or make your own table instead.',
+
+  'dataBook.parts.title': 'My parts',
+  'dataBook.parts.intro.project': 'Parts you built or received in this project.',
+  'dataBook.parts.intro.all': 'Parts you can use in every project of this browser.',
+  'dataBook.parts.none.project':
+    'No parts of your own in this project yet. Build one on the Internals, Attachments or Supports tab.',
+  'dataBook.parts.none.all':
+    'Nothing here yet. Build a part in a project, then choose “Use in all my projects”.',
+  'dataBook.parts.count': '{count} parts',
+  'dataBook.parts.name': 'Part',
+  'dataBook.parts.counts': 'Counts as',
+  'dataBook.parts.usedOn': 'Used on',
+  'dataBook.parts.notUsed': 'Not used',
+  'dataBook.parts.actions': 'What you can do',
+  'dataBook.parts.open': 'Open',
+  'dataBook.parts.openOf': 'Open {name}',
+  'dataBook.parts.useAll': 'Use in all my projects',
+  'dataBook.parts.useAllOf': 'Use {name} in all my projects',
+  'dataBook.parts.sharedDone': '{name} can now be used in all your projects.',
+  'dataBook.parts.delete': 'Delete',
+  'dataBook.parts.deleteOf': 'Delete {name}',
+  'dataBook.parts.deleteYes': 'Yes, delete',
+  'dataBook.parts.deleted': '{name} is deleted.',
+  'dataBook.parts.stillUsed': 'It is still used in {list}. Take it out there first.',
+  'dataBook.parts.grades': 'Material grades that came with a file',
+
   'dataBook.excel.save': 'Save to Excel',
   'dataBook.excel.read': 'Read from Excel',
   'dataBook.excel.what': 'Which tables?',
@@ -63,7 +91,6 @@ export const dataBookStrings = {
   'dataBook.excel.noPrices': 'Cost rates are left out unless you save that table itself.',
   'dataBook.excel.cancel': 'Cancel',
   'dataBook.excel.file': 'Tonnage data book',
-  'dataBook.excel.reading': 'Reading the file…',
   'dataBook.excel.howTo':
     'Change the values and read this file back in the Data book. Blue values are your own. A blank cell leaves the value as it is.',
   'dataBook.excel.ownTable':

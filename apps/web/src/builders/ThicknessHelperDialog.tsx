@@ -21,8 +21,7 @@ import dialog from '../package/Dialog.module.css';
 import { useEvaluationStore } from '../store/evaluation';
 import { selectDoc, selectEquipment, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
-import { specChoices } from '../library/available';
-import { datasetResolverFor } from './stressTable';
+import { datasetResolverFor, specChoices } from '../library/available';
 import {
   helperInput,
   initialForm,

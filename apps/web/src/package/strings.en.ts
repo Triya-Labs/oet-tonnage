@@ -61,6 +61,9 @@ export const packageStrings = {
   'import.merge': 'Merge: the package becomes the working state, its revisions are added',
   'import.copy': 'Add as copies with new ids',
   'import.copyName': '{name} (imported)',
+  'import.packsInstall': 'It comes with a company standard, which is kept in this browser too: {list}.',
+  'import.packsKept':
+    'It was made with another issue of {name} than the one in this browser. The one here is used, so weights can differ.',
   'import.submit': 'Import',
   'import.done': 'Imported {count} equipment.',
   'import.notes': 'Notes',

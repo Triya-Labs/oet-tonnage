@@ -75,7 +75,16 @@ export interface SizeSpec {
 
 export function sizeTable(spec: SizeSpec): BookTable {
   const name = spec.table;
-  const general: LookupTable = spec.part.tables!.find((x) => x.name === name)!;
+  const builtin: LookupTable = spec.part.tables!.find((x) => x.name === name)!;
+  /** The standard file of the project that has this table; the last one read wins, as in the kernel (KERNEL §15.6). */
+  const standardOf = (data: BookData, scope: BookScope) =>
+    scope === 'all'
+      ? undefined
+      : data.standards
+          ?.filter((p) => p.tables.some((x) => x.name === name && x.keyInput === builtin.keyInput))
+          .at(-1);
+  const generalOf = (data: BookData, scope: BookScope): LookupTable =>
+    standardOf(data, scope)?.tables.find((x) => x.name === name) ?? builtin;
   const sectionNames = new Set((spec.part.sections ?? []).map((s) => s.name));
 
   const get = (r: LimitRow | Row, column: string): BookValue =>
@@ -102,7 +111,8 @@ export function sizeTable(spec: SizeSpec): BookTable {
     const all = scope === 'project' ? ownOf(data.all, name) : undefined;
     if (mine?.whole) return { state: 'own' as const, mine, rows: mine.rows, upTo: mine.upTo };
     if (all?.whole) return { state: 'all' as const, mine, rows: all.rows, upTo: all.upTo };
-    return { state: 'general' as const, mine, rows: over(general.rows, all), upTo: undefined };
+    const general = generalOf(data, scope);
+    return { state: 'general' as const, mine, rows: over(general.rows, all), upTo: general.upTo };
   };
 
   const table: BookTable = {
@@ -115,6 +125,7 @@ export function sizeTable(spec: SizeSpec): BookTable {
       const { state, mine, rows, upTo } = seen(data, scope);
       const now = state === 'own' ? rows : over(rows, mine);
       const at = limits(now, upTo);
+      const general = generalOf(data, scope);
       return now.map((r, i): BookRow => {
         const limit = at[i]!.upTo;
         const cells = (from: Row) =>
@@ -150,7 +161,7 @@ export function sizeTable(spec: SizeSpec): BookTable {
       const key = Number(row.id);
       const under = rows.find((r) => r.key === key);
       if (!under) return { ok: true, data };
-      const base = state === 'all' ? under : general.rows.find((r) => r.key === key)!;
+      const base = state === 'all' ? under : generalOf(data, scope).rows.find((r) => r.key === key)!;
       let changes: Row = mine?.rows.find((r) => r.key === key) ?? { key, values: {} };
       for (const [c, v] of Object.entries({ ...extra, [column]: value })) {
         const wanted = v ?? get(base, c);
@@ -203,6 +214,7 @@ export function sizeTable(spec: SizeSpec): BookTable {
     reset: (data, scope) => withSizes(data, scope, name, undefined),
     company: {
       state: (data, scope) => seen(data, scope).state,
+      standard: (data, scope) => standardOf(data, scope)?.name,
       share: (data, newId) => {
         const mine = ownOf(layerOf(data, 'project'), name);
         if (!mine) return data;

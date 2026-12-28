@@ -86,26 +86,6 @@ describe('SettingsDialog', () => {
     expect(await getMeta(db, 'profile')).toEqual({ name: 'A. Estimator', company: 'EPC Ltd' });
   });
 
-  it('lists the loaded datasets with their versions', () => {
-    const ds = {
-      name: 'pipe.b36',
-      group: 'pipe',
-      version: '1.0.0',
-      kind: 'computed' as const,
-      source: 'ASME B36.10M',
-      columns: [],
-      rows: new Map([['a', { key: 'a', index: 0, values: {}, meta: {} }]]),
-    };
-    useEvaluationStore.setState({
-      env: { datasets: { datasets: new Map([['pipe.b36', ds]]) } },
-    });
-    render(<SettingsDialog />);
-    const table = screen.getByTestId('settings-datasets');
-    const row = within(table).getByRole('row', { name: /pipe\.b36/ });
-    expect(within(row).getByText('1.0.0')).toBeTruthy();
-    expect(within(row).getByText('computed')).toBeTruthy();
-  });
-
   it('wipes only after the export tick and the typed phrase, then reloads', async () => {
     const reload = vi.spyOn(appReloader, 'reload').mockImplementation(() => {});
     act(() => {

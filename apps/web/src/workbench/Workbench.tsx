@@ -4,8 +4,6 @@ import { QuickStartDialog } from '../builders/QuickStartDialog';
 import { ThicknessHelperDialog } from '../builders/ThicknessHelperDialog';
 import { HomeScreen } from '../home/HomeScreen';
 import { TourCard } from '../tour/TourCard';
-import { LibraryDialog } from '../library/LibraryDialog';
-import { PacksDialog } from '../packs/PacksDialog';
 import { SettingsDialog } from '../settings/SettingsDialog';
 import { HelpDialog } from '../help/HelpDialog';
 import { selectDoc, useProjectStore } from '../store/project';
@@ -13,7 +11,6 @@ import { useUiStore } from '../store/ui';
 import { Notices } from '../package/Notices';
 import { PackageDialogs } from '../package/PackageDialogs';
 import { useCustomPartStore } from '../customparts/store';
-import { usePartEditorStore } from '../parts/editorStore';
 import { EquipmentEditor } from './EquipmentEditor';
 import { LivePanel } from './LivePanel';
 import { ProjectTree } from './ProjectTree';
@@ -22,8 +19,6 @@ import styles from './Workbench.module.css';
 
 export const LIVE_PANEL_ID = 'live-panel';
 
-/** The part editor is code-split: it loads the first time a part is opened (size budget, web rules). */
-const PartEditor = lazy(() => import('../parts/PartEditor'));
 /** The data book loads the first time it is opened. */
 const CatalogueDialog = lazy(() => import('../catalogue/CatalogueDialog'));
 const EquipmentList = lazy(() => import('../list/EquipmentList'));
@@ -66,15 +61,12 @@ export function Workbench() {
   const setTreeOpen = useUiStore((s) => s.setTreeOpen);
   const quickStart = useUiStore((s) => s.quickStart);
   const settingsOpen = useUiStore((s) => s.settingsOpen);
-  const libraryOpen = useUiStore((s) => s.libraryOpen);
-  const packsOpen = useUiStore((s) => s.packsOpen);
   const dataBookOpen = useUiStore((s) => s.dataBook !== null);
   const catalogueOpen = useUiStore((s) => s.catalogue !== null);
   const homeOpen = useUiStore((s) => s.homeOpen);
   const listOpen = useUiStore((s) => s.listOpen);
   const touring = useUiStore((s) => s.tourStep !== null);
   const hasProject = useProjectStore((s) => selectDoc(s) !== null);
-  const partEditorOpen = usePartEditorStore((s) => s.session !== null);
   const customPartOpen = useCustomPartStore((s) => s.open !== null);
   const showList = hasProject && !homeOpen && listOpen;
   useUndoShortcuts();
@@ -113,8 +105,6 @@ export function Workbench() {
       {!showList && <LivePanel id={LIVE_PANEL_ID} className={styles.live} />}
       {settingsOpen && <SettingsDialog />}
       <HelpDialog />
-      {libraryOpen && <LibraryDialog />}
-      {packsOpen && <PacksDialog />}
       {touring && hasProject && !homeOpen && <TourCard />}
       {quickStart && <QuickStartDialog key={quickStart.subCategoryId ?? ''} />}
       <ThicknessHelperDialog />
@@ -142,11 +132,6 @@ export function Workbench() {
       {customPartOpen && (
         <Suspense fallback={null}>
           <CustomPartSheet />
-        </Suspense>
-      )}
-      {partEditorOpen && (
-        <Suspense fallback={null}>
-          <PartEditor />
         </Suspense>
       )}
     </div>

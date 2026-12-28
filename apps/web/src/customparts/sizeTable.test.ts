@@ -4,15 +4,7 @@ import { createEvaluationContext, evaluatePart, type BindingValues, type Part } 
 import { describe, expect, it } from 'vitest';
 import { loadBaseEnvironment } from '../datasets/environment';
 import { createProject } from '../store/defaults';
-import {
-  addPiece,
-  addSize,
-  emptyPart,
-  problemOf,
-  removeSize,
-  setSize,
-  usersOf,
-} from './sheet';
+import { addPiece, addSize, emptyPart, problemOf, removeSize, setSize, usersOf } from './sheet';
 import {
   addTable,
   columnsOf,

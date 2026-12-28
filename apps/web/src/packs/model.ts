@@ -10,6 +10,7 @@ import {
   type PackRef,
   type Part,
 } from '@oet/tonnage-core';
+import { LIBRARY_FILE_FORMAT } from '../library/model';
 
 /** An installed pack as the pack store holds it. */
 export interface InstalledPack {
@@ -49,7 +50,6 @@ const baseName = (path: string) => lower(path.split(/[\\/]/).pop() ?? path);
 function inlineCsvTables(
   raw: Record<string, unknown>,
   files: readonly PickedFile[],
-  packName: string,
 ): { ok: true; raw: Record<string, unknown>; diagnostics: Diagnostic[] } | ReadPackResult {
   const tables = raw.tables;
   if (!Array.isArray(tables)) return { ok: true, raw, diagnostics: [] };
@@ -82,11 +82,8 @@ function inlineCsvTables(
     const { csv: _csv, ...rest } = t;
     return { ...rest, keyInput: read.table.keyInput, mode: read.table.mode, rows: read.table.rows };
   });
-  if (missing.length)
-    return fail(
-      `${packName} names CSV file(s) that were not picked: ${missing.join(', ')}. Pick them with the .json file.`,
-    );
-  if (problems.length) return fail(`${packName}: ${problems.join('; ')}`, diagnostics);
+  if (missing.length) return fail(`it goes with ${missing.join(', ')}; pick these files together`);
+  if (problems.length) return fail(problems.join('; '), diagnostics);
   return { ok: true, raw: { ...raw, tables: out }, diagnostics };
 }
 
@@ -97,17 +94,17 @@ function inlineCsvTables(
  */
 export function readPackFiles(files: readonly PickedFile[]): ReadPackResult {
   const json = files.filter((f) => lower(f.name).endsWith('.json'));
-  if (json.length !== 1) return fail('Pick one pack .json file.');
+  if (json.length !== 1) return fail('pick one company standard at a time');
   const file = json[0]!;
   let raw: unknown;
   try {
     raw = JSON.parse(file.text.replace(/^\uFEFF/, ''));
-  } catch (e) {
-    return fail(`${file.name} is not JSON: ${e instanceof Error ? e.message : String(e)}`);
+  } catch {
+    return fail('it is damaged');
   }
   let csvDiagnostics: Diagnostic[] = [];
   if (isRecord(raw)) {
-    const inlined = inlineCsvTables(raw, files, file.name);
+    const inlined = inlineCsvTables(raw, files);
     if (!inlined.ok) return inlined;
     if ('raw' in inlined) {
       raw = inlined.raw;
@@ -121,7 +118,7 @@ export function readPackFiles(files: readonly PickedFile[]): ReadPackResult {
       .slice(0, 3)
       .map((d) => (d.path ? `${d.path}: ${d.message}` : d.message))
       .join('; ');
-    return fail(`${file.name} is not a valid pack (${errors.length} problem(s)): ${list}`, [
+    return fail(`it has ${errors.length} ${errors.length === 1 ? 'mistake' : 'mistakes'}: ${list}`, [
       ...csvDiagnostics,
       ...loaded.diagnostics,
     ]);
@@ -131,6 +128,16 @@ export function readPackFiles(files: readonly PickedFile[]): ReadPackResult {
 
 function isRecord(x: unknown): x is Record<string, unknown> {
   return typeof x === 'object' && x !== null && !Array.isArray(x);
+}
+
+/** Whether a text is the file "my data" is saved to, as against a company standard. */
+export function isLibraryFile(text: string): boolean {
+  try {
+    const x: unknown = JSON.parse(text.replace(/^\uFEFF/, ''));
+    return isRecord(x) && x['format'] === LIBRARY_FILE_FORMAT;
+  } catch {
+    return false;
+  }
 }
 
 /** Key-order-independent JSON, to tell a re-install of the same pack from a changed one. */
@@ -188,74 +195,34 @@ export function repinPack(refs: readonly PackRef[], pack: Pack): PackRef[] | nul
   return setPackUse(refs, pack, true);
 }
 
-export type PackStatus = 'used' | 'used-other-version' | 'installed' | 'missing';
-
-/** One row of the packs table: an installed pack, or a pack the project references that is not installed. */
-export interface PackRow {
-  rowId: string;
+/** A company standard as Settings lists it: one read in this browser, or one the project names that is not here. */
+export interface StandardRow {
   id: string;
   name: string;
-  /** Installed version; for a missing pack, the referenced one. */
-  version: string;
-  /** Version the project pins, when it uses the pack. */
-  pinned: string | undefined;
-  parts: number;
-  tables: number;
-  attribution: string;
-  license: string;
-  source: string;
-  status: PackStatus;
-  installed: boolean;
+  used: boolean;
+  /** Absent: the project names it, but its file was not read in this browser. */
+  pack?: Pack;
 }
 
-/** Installed packs (by id), then the project's references to packs that are not installed. */
-export function packRows(installed: readonly InstalledPack[], refs: readonly PackRef[] | null): PackRow[] {
-  const byRef = new Map((refs ?? []).map((r) => [r.packId, r]));
-  const rows: PackRow[] = [...installed]
-    .sort((a, b) => (a.pack.id < b.pack.id ? -1 : a.pack.id > b.pack.id ? 1 : 0))
-    .map(({ pack, source }) => {
-      const ref = byRef.get(pack.id);
-      return {
-        rowId: pack.id,
-        id: pack.id,
-        name: pack.name,
-        version: pack.version,
-        pinned: ref?.version,
-        parts: pack.parts.length,
-        tables: pack.tables.length,
-        attribution: pack.attribution,
-        license: pack.license ?? '',
-        source,
-        status: !ref ? 'installed' : ref.version === pack.version ? 'used' : 'used-other-version',
-        installed: true,
-      };
-    });
-  const have = new Set(installed.map((i) => i.pack.id));
-  for (const ref of refs ?? []) {
-    if (have.has(ref.packId)) continue;
-    rows.push({
-      rowId: ref.packId,
-      id: ref.packId,
-      name: ref.name,
-      version: ref.version,
-      pinned: ref.version,
-      parts: 0,
-      tables: 0,
-      attribution: '',
-      license: '',
-      source: '',
-      status: 'missing',
-      installed: false,
-    });
-  }
-  return rows;
+export function standardRows(
+  installed: readonly InstalledPack[],
+  refs: readonly PackRef[] | undefined,
+): StandardRow[] {
+  const here = installed.map(({ pack }): StandardRow => {
+    return { id: pack.id, name: pack.name, used: (refs ?? []).some((r) => r.packId === pack.id), pack };
+  });
+  const missing = (refs ?? [])
+    .filter((r) => !installed.some((i) => i.pack.id === r.packId))
+    .map((r): StandardRow => ({ id: r.packId, name: r.name, used: true }));
+  return [...here, ...missing].sort((a, b) => a.name.localeCompare(b.name));
 }
 
-/** Parts of the installed packs the project uses (the `pack` layer the pickers offer). */
-export function usedPackParts(
+/** The packs of this browser that the project uses, in the project's order. */
+export const usedPacks = (packs: readonly Pack[] | undefined, refs: readonly PackRef[] | undefined): Pack[] =>
+  (refs ?? []).flatMap((r) => (packs ?? []).filter((p) => p.id === r.packId));
+
+/** Their parts (the `pack` layer the pickers offer). */
+export const usedPackParts = (
   packs: readonly Pack[] | undefined,
   refs: readonly PackRef[] | undefined,
-): Part[] {
-  const ids = new Set((refs ?? []).map((r) => r.packId));
-  return (packs ?? []).filter((p) => ids.has(p.id)).flatMap((p) => p.parts);
-}
+): Part[] => usedPacks(packs, refs).flatMap((p) => p.parts);

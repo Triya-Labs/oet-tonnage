@@ -13,12 +13,9 @@ import { reportStrings } from '../reports/strings.en';
 import { compareStrings } from '../compare/strings.en';
 import { revisionStrings } from '../revisions/strings.en';
 import { homeStrings } from '../home/strings.en';
-import { libraryStrings } from '../library/strings.en';
-import { tableEditorStrings } from '../tables/strings.en';
-import { packStrings } from '../packs/strings.en';
+import { settingsStrings } from '../settings/strings.en';
 import { tourStrings } from '../tour/strings.en';
 import { sampleStrings } from '../sample/strings.en';
-import { partStrings } from '../parts/strings.en';
 import { helpStrings } from '../help/strings.en';
 import { dataBookStrings } from '../databook/strings.en';
 import { customPartStrings } from '../customparts/strings.en';
@@ -45,10 +42,7 @@ const strings = {
   ...tourStrings,
   ...sampleStrings,
   ...internalsStrings,
-  ...libraryStrings,
-  ...partStrings,
-  ...tableEditorStrings,
-  ...packStrings,
+  ...settingsStrings,
   ...exchangerStrings,
   ...tankStrings,
   ...helperStrings,

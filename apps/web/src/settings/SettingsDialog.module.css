@@ -30,7 +30,37 @@
   font: inherit;
 }
 
+.amount {
+  margin: 0;
+}
+
+.subheading {
+  margin: var(--sp-8) 0 0;
+  font-size: var(--fs-13);
+  font-weight: var(--fw-medium);
+}
+
+.standards {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.standards li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8) var(--sp-16);
+  padding: var(--sp-8) 0;
+  border-top: var(--hairline) solid var(--border);
+}
+
+.standards li > :first-child {
+  flex: 1 1 200px;
+}
+
 .inline {
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: var(--sp-12);

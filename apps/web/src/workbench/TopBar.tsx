@@ -2,7 +2,6 @@ import {
   CircleHelp,
   FolderOpen,
   BookOpen,
-  Library,
   Moon,
   PanelLeft,
   PanelRight,
@@ -24,7 +23,7 @@ import { IconButton } from './IconButton';
 import styles from './TopBar.module.css';
 
 const HOME_URL = 'https://openengtools.com';
-const ISSUES_URL = 'https://github.com/shubhs650/oet-tonnage/issues/new/choose';
+const ISSUES_URL = 'https://github.com/Triya-Labs/oet-tonnage/issues/new/choose';
 
 /** Project name, edited in place; an empty name is not committed (names are labels). */
 function ProjectName() {
@@ -103,7 +102,6 @@ export function TopBar({ className }: { className?: string | undefined }) {
   const homeOpen = useUiStore((s) => s.homeOpen);
   const setHomeOpen = useUiStore((s) => s.setHomeOpen);
   const setSettingsOpen = useUiStore((s) => s.setSettingsOpen);
-  const setLibraryOpen = useUiStore((s) => s.setLibraryOpen);
   const openDataBook = useUiStore((s) => s.openDataBook);
   const canUndo = useProjectStore((s) => s.canUndo);
   const canRedo = useProjectStore((s) => s.canRedo);
@@ -171,9 +169,6 @@ export function TopBar({ className }: { className?: string | undefined }) {
         <BookOpen aria-hidden="true" />
         {t('dataBook.open')}
       </button>
-      <IconButton label={t('topbar.library')} onClick={() => setLibraryOpen(true)} data-testid="library-open">
-        <Library />
-      </IconButton>
       <IconButton label={t('topbar.settings')} onClick={() => setSettingsOpen(true)} data-tour="settings">
         <Settings />
       </IconButton>

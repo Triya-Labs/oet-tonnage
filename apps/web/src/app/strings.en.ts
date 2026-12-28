@@ -2,7 +2,6 @@
 // Copy rules: plain engineering language, no exclamation marks (docs/UI-DESIGN.md §5).
 export const en = {
   'app.name': 'Tonnage',
-  'app.tagline': 'Weights, BOM and MTO for static equipment',
   'topbar.noProject': 'No project open',
   'topbar.links': 'Open Engineering Tools links',
   'topbar.home': 'Home',
@@ -29,7 +28,6 @@ export const en = {
   'project.newTitle': 'Create an empty project in this browser',
   'project.defaultName': 'Untitled project',
   'project.name': 'Project name',
-  'project.loadError': 'Opened the most recent readable project instead.',
   'history.undo': 'Undo (Ctrl+Z)',
   'history.redo': 'Redo (Ctrl+Shift+Z)',
   'save.idle': 'Stored in this browser',
@@ -254,9 +252,7 @@ export const en = {
   'sketch.dim.shell': 'Shell {v} {unit}',
   'sketch.dim.diameter': '⌀ {v} {unit} ID',
   'sketch.cg': 'Centre of gravity',
-  'sketch.nozzleBalloon': 'Nozzle {mark}',
   'sketch.empty': 'Add elements to see the elevation sketch.',
-  'sketch.tl': 'TL',
   'sketch.overall': 'TL–TL {tl} {unit} · overall {overall} {unit}',
   'sketch.overallNoTl': 'Overall {overall} {unit}',
   'sketch.element': '{type} {n}',
@@ -299,12 +295,7 @@ export const en = {
   'checks.noSupports': 'No support is entered: add a skirt, saddles, legs or brackets.',
   'live.loadingDatasets': 'Loading datasets…',
   'live.datasetsFailed': 'Datasets could not be loaded: {reason}',
-  'live.modelled': 'modelled',
-  'live.allowance': 'allowance',
   'editor.title': 'Equipment editor',
-  'editor.emptyTitle': 'Nothing to edit yet',
-  'editor.emptyHint':
-    'Open an equipment from the project tree to edit its elements, nozzles, supports, internals, piping, platforms and insulation.',
   'editor.status': 'No equipment open',
   'editor.sheet': 'Sheet {n} / {total}',
   'live.title': 'Live panel',
@@ -360,7 +351,6 @@ export const en = {
   'table.moveDown': 'Move row down (Alt+Down)',
   'table.deleteRow': 'Delete',
   'table.deleteRowTitle': 'Delete row (Ctrl+Delete)',
-  'table.computed': 'Computed',
   'table.basis': 'Basis',
   'table.noOptions': 'No matching option',
   'table.shortcuts':

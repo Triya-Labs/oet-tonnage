@@ -1,5 +1,5 @@
 // The tables of the data book over the real datasets: what is shown, how a typed value is kept, put back and shared.
-import { createDatasetResolver, pipeKgPerM, type EvaluationEnvironment } from '@oet/tonnage-core';
+import { createDatasetResolver, pipeKgPerM, type EvaluationEnvironment, type Pack } from '@oet/tonnage-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadBaseEnvironment } from '../datasets/environment';
 import { defaultSettings } from '../store/defaults';
@@ -307,6 +307,45 @@ describe('support sizes', () => {
       section: 'ISMB 200',
       NPS_leg: 0,
     });
+  });
+});
+
+describe('a company standard file of the project', () => {
+  const standard = (table: string, rows: Pack['tables'][number]['rows'], upTo?: number): Pack => ({
+    id: 'acme',
+    name: 'ACME standard',
+    version: '1.0.0',
+    parts: [],
+    tables: [{ name: table, keyInput: 'D', mode: 'step', rows, ...(upTo && { upTo }) }],
+    attribution: 'Made for this test.',
+  });
+  it('its sizes stand where the general ones do, in this project only', () => {
+    const t = tables.get('support:saddle')!;
+    const d: BookData = {
+      ...fresh,
+      standards: [
+        standard('saddle_sizes', [
+          { key: 0, values: { t_p: 9 } },
+          { key: 1500, values: { t_p: 14 } },
+        ]),
+      ],
+    };
+    expect(t.company!.standard(d, 'project')).toBe('ACME standard');
+    expect(t.rows(d, 'project').map((r) => [r.cells['upTo'], r.cells['t_p']])).toEqual([
+      [1499.999, 9],
+      [null, 14],
+    ]);
+    expect(t.company!.standard(d, 'all')).toBeUndefined();
+    expect(t.rows(d, 'all')).toEqual(t.rows(fresh, 'all'));
+    // A single changed size is laid over it; an own table starts from it and takes its place.
+    const changed = set('support:saddle', d, 'project', '1500', 't_p', 16);
+    expect(row('support:saddle', changed, 'project', '1500')).toMatchObject({
+      cells: { t_p: 16 },
+      builtin: { t_p: 14 },
+    });
+    const own = t.company!.start(changed, 'project', 'copy', newId);
+    expect(t.company!.state(own, 'project')).toBe('own');
+    expect(t.rows(own, 'project').map((r) => r.cells['t_p'])).toEqual([9, 16]);
   });
 });
 

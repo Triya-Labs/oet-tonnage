@@ -85,7 +85,6 @@ export const listStrings = {
   'list.check.liquid': 'No liquid level yet, so operating is without liquid',
   'list.difference.basis': '{stated} against our {ours} ({kind})',
   'list.difference.none': 'We have no weight to compare with yet.',
-  'list.kindNotGiven': 'not given',
   'list.error.tagTwice': 'This tag is used twice',
   'list.error.kind': '"{text}" is not a type of equipment this app knows',
   'list.error.standing': '"{text}": say whether it is vertical or horizontal',

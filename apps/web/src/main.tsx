@@ -12,8 +12,7 @@ import './styles/style-professional.css';
 import { App } from './app/App';
 import { UpdateBanner } from './app/UpdateBanner';
 import { startEvaluation } from './store/evaluation';
-import { registerLibraryPartSink } from './parts/save';
-import { library, startLibrary } from './store/library';
+import { startLibrary } from './store/library';
 import { startUserTemplates } from './store/userTemplates';
 import { startPacks } from './store/packs';
 import { startProjectFiles } from './store/projectFiles';
@@ -25,11 +24,6 @@ import { startTabPresence } from './store/tabs';
 startSession();
 // The user library (ADR-0049) before evaluation, which waits for it and layers it on the vendored datasets.
 startLibrary();
-// The part editor saves to the library through this sink (ADR-0050).
-registerLibraryPartSink({
-  save: (p) => library()!.savePart(p),
-  versions: (id) => library()?.partVersions(id) ?? [],
-});
 // Installed standard packs (ADR-0053), before evaluation, which layers them on as env.packs.
 startPacks();
 startEvaluation();
