@@ -60,7 +60,7 @@ describe('sizes worked out by a formula', () => {
       ['Deck', 2340, 'formula'],
     ]);
     expect(x.primitives[0]!.params).toEqual({ d: 234, t: 6 });
-    expect(x.basis).toContain('Deck = 2340 mm (Shell_ID - 60 = 2400 - 60)');
+    expect(x.basis).toContain('Deck = 2340 mm (Shell ID - 60 = 2400 - 60)');
     expect(x.inputs[0]!.label).toBe('Shell ID');
   });
 
@@ -122,6 +122,13 @@ describe('parts inside parts', () => {
       { source: 'part user.test', datasetVersion: '1.0.0' },
       { source: 'part user.riser', datasetVersion: '1.2.0' },
     ]);
+  });
+
+  it('names the pieces of the sheet as the engineer named them', () => {
+    const named: Part = { ...TRAY, primitives: [{ ...TRAY.primitives[0]!, note: 'Deck plate' }] };
+    const x = expandPart(named, { qty: 1 }, { idPrefix: 'l', bindings: { 'shell.ID': 2400 } });
+    expect(x.basis).toContain('Shell ID = 2400 mm (shell.ID)');
+    expect(x.basis).toContain('Deck plate: d = Shell ID - 60 = 2400 - 60 = 2340');
   });
 
   it('weighs the hand calculation', () => {
@@ -216,7 +223,7 @@ describe('a part made in inches', () => {
     expect(x.inputs[1]!.value).toBeCloseTo(50.8, 9); // 96/48 = 2 in
     // 96/4 = 24 in = 609.6 mm into a part made in mm: 609.6 − 100 = 509.6.
     expect(inner!.params['d']).toBeCloseTo(509.6, 9);
-    expect(x.basis).toContain('deck.d = Shell_ID - 2 = 96 - 2 = 94 = 2387.6');
+    expect(x.basis).toContain('deck.d = Shell ID - 2 = 96 - 2 = 94 = 2387.6');
   });
 });
 

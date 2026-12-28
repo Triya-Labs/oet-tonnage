@@ -67,6 +67,8 @@ export interface ResolvedInputs {
   inputs: ResolvedPartInput[];
   /** In the part's section order; empty for a part without section inputs. */
   sections: ResolvedPartSection[];
+  /** Input name → shown name, for the inputs that have one. */
+  labels: Record<string, string>;
   /** Input name → value (SI). */
   scope: Record<string, number>;
   /** Input name → value in the units the part's formulas use: `scope`, or inches and pounds (KERNEL §15.9). */
@@ -243,6 +245,9 @@ export function resolvePartInputs(
     }
   }
 
+  const labels = Object.fromEntries(
+    part.inputs.flatMap((i) => (i.label === undefined ? [] : [[i.name, i.label]])),
+  );
   // Sizes worked out from the others, each after the ones it uses (KERNEL §15.9).
   const inFormula = (r: ResolvedPartInput): number => r.value / inputFactor(r.unit, part.lengthUnit);
   const formulaScope: Record<string, number> = {};
@@ -265,7 +270,7 @@ export function resolvePartInputs(
     }
     r.value = value;
     r.source = 'formula';
-    const steps = [printExpression(expr), printExpression(expr, { values: formulaScope })];
+    const steps = [printExpression(expr, { labels }), printExpression(expr, { values: formulaScope })];
     r.formula = steps[0] === steps[1] ? steps[0]! : steps.join(' = ');
     formulaScope[input] = inFormula(r);
   }
@@ -283,7 +288,7 @@ export function resolvePartInputs(
 
   const scope: Record<string, number> = {};
   for (const r of inputs) scope[r.name] = r.value;
-  return { inputs, sections, scope, formulaScope, diagnostics };
+  return { inputs, sections, labels, scope, formulaScope, diagnostics };
 }
 
 const UNIT_SUFFIX: Record<PartInput['unit'], string> = {
@@ -314,7 +319,7 @@ function inputBasis(r: ResolvedPartInput, why: string | undefined): string {
   } else {
     src = r.source;
   }
-  return `${r.name} = ${formatExprNumber(r.value)}${UNIT_SUFFIX[r.unit]} (${src})`;
+  return `${r.label ?? r.name} = ${formatExprNumber(r.value)}${UNIT_SUFFIX[r.unit]} (${src})`;
 }
 
 export interface ExpandOptions {
@@ -382,7 +387,7 @@ export function expandPart(
     selected: options.selected,
   });
   diagnostics.push(...resolved.diagnostics);
-  const { formulaScope } = resolved;
+  const { formulaScope, labels } = resolved;
   const basis = [
     ...resolved.inputs.map((r) => inputBasis(r, options.selected?.why)),
     ...resolved.sections.map((s) => `${s.name} = ${s.value} (${s.source})`),
@@ -407,7 +412,7 @@ export function expandPart(
       });
     const value = ev.value * factor;
     const steps = [
-      printExpression(expr),
+      printExpression(expr, { labels }),
       printExpression(expr, { values: formulaScope }),
       formatExprNumber(ev.value),
       formatExprNumber(value),

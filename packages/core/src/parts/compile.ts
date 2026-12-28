@@ -192,12 +192,16 @@ function exprIssue(
   };
 }
 
+/** How basis lines and messages name a piece: a piece of the custom part sheet by its name, others by their id. */
+const calledBy = (p: Part['primitives'][number], param: string): string =>
+  p.shape !== undefined && p.note !== undefined ? `${p.note}: ${param}` : `${p.id}.${param}`;
+
 /** A primitive's `qty` expression (ADR-0024), or undefined for a numeric qty. */
 function compileQty(part: Part, issues: PartIssue[]): (CompiledParam | undefined)[] {
   const names = part.inputs.map((i) => i.name);
   return part.primitives.map((p, index) => {
     if (typeof p.qty !== 'string') return undefined;
-    const label = `${p.id}.qty`;
+    const label = calledBy(p, 'qty');
     const parsed = parseExpression(p.qty, { names });
     const entry: CompiledParam = { param: 'qty', label };
     if (parsed.ok) entry.expr = parsed.expr;
@@ -244,10 +248,10 @@ function compileParams(part: Part, issues: PartIssue[]): CompiledParam[][] {
     for (const [param, value] of Object.entries(p.params)) {
       if (Array.isArray(value)) {
         value.forEach((pt, i) =>
-          pt.forEach((c, axis) => scalar(c, param, `${p.id}.${param}[${i}][${axis}]`, [i, axis])),
+          pt.forEach((c, axis) => scalar(c, param, `${calledBy(p, param)}[${i}][${axis}]`, [i, axis])),
         );
       } else {
-        scalar(value, param, `${p.id}.${param}`);
+        scalar(value, param, calledBy(p, param));
       }
     }
     return out;
@@ -364,7 +368,7 @@ function compilePieces(
       });
     seen.add(piece.id);
     const compileText = (text: string, param: string, path: string): CompiledParam => {
-      const label = `${piece.id}.${param}`;
+      const label = piece.note === undefined ? `${piece.id}.${param}` : `${piece.note}: ${param}`;
       const parsed = parseExpression(text, { names });
       if (parsed.ok) return { param, label, expr: parsed.expr };
       for (const d of parsed.diagnostics)

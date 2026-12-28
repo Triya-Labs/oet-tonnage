@@ -19,14 +19,8 @@ import { createDatasetResolver, type OverrideLayer } from '../datasets/resolve';
 import { fmtSig } from '../geometry/format';
 import { sumLineMass } from '../geometry/primitives';
 import { materialCatalogFromDataset, withMaterialOverrides } from '../materials/dataset';
-import {
-  createMaterialLibrary,
-  specById,
-  type MaterialCatalog,
-  type MaterialLibrary,
-} from '../materials/library';
-import { matchingSpec } from '../materials/matching';
-import { createMaterialResolver, defaultFormForKind } from '../materials/resolve';
+import { createMaterialLibrary, type MaterialCatalog, type MaterialLibrary } from '../materials/library';
+import { createMaterialResolver } from '../materials/resolve';
 import type { Equipment } from '../model/equipment';
 import type {
   Diagnostic,
@@ -54,6 +48,7 @@ import {
 } from '../parts/expand';
 import { createPartLibrary, findPart, type LibraryPart, type PartLibrary } from '../parts/library';
 import { bodyBindings, elementBindings } from './bindings';
+import { withInstanceMaterial } from './instanceMaterial';
 import { evaluatePrimitive, localPrimitiveId, type PrimitiveDeps } from './primitive';
 import {
   BUILDER_SECTIONS,
@@ -267,7 +262,6 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
   const plateFamily = equipment.formDefaultsOverride?.plate
     ? resolveMaterial({ form: 'plate' }).material
     : undefined;
-  const allSpecs = ctx.materials.specs.map((s) => s.spec);
   const leftBehind = new Map<MaterialForm, string>();
   const rules = { project: project.settings.ruleMatrix, equipment: equipment.settingsOverride?.ruleMatrix };
 
@@ -442,8 +436,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     });
     // The instance's own material (KERNEL §14.6): each primitive without one gets the spec matching its form.
     const own = ref.instance.materialSpecId;
-    const ownSpec = own === undefined ? undefined : specById(ctx.materials, own)?.spec;
-    if (own !== undefined && !ownSpec)
+    if (!withInstanceMaterial(ctx.materials, line.primitives, own))
       slot.diagnostics.push({
         severity: 'warning',
         code: 'material.unknown',
@@ -451,13 +444,6 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
         sourceId: ref.sourceId,
         path: `${ref.path}.materialSpecId`,
       });
-    if (ownSpec)
-      for (const p of line.primitives) {
-        if (p.materialSpecId !== undefined) continue;
-        const form = p.form ?? defaultFormForKind(p.kind, p.params);
-        const match = form && matchingSpec(allSpecs, ownSpec, form);
-        if (match) p.materialSpecId = match.id;
-      }
     slot.diagnostics.push(...expansion.diagnostics);
     slot.outcome = evaluateLine(line, expansion.provenance);
     slot.use = partUse(line.id, entry, expansion, check);

@@ -9,7 +9,9 @@ import type { Diagnostic, PrimitiveResult } from '../model/lines';
 import type { Part } from '../model/parts';
 import { compilePart, type CompiledPart } from '../parts/compile';
 import { expandPart, type BindingValues, type ExpandedPart, type PartUse } from '../parts/expand';
+import type { Equipment } from '../model/equipment';
 import type { EvaluationContext } from './equipment';
+import { withInstanceMaterial } from './instanceMaterial';
 import { evaluatePrimitive, localPrimitiveId } from './primitive';
 
 export interface PartEvaluationOptions {
@@ -17,6 +19,8 @@ export interface PartEvaluationOptions {
   bindings?: BindingValues | undefined;
   /** Line id and prefix of the derived primitive ids (`<id>:<primitive id>`). Default `preview`. */
   id?: string | undefined;
+  /** The equipment's own form-defaults, so the part weighs what it does on that equipment. */
+  formDefaults?: Equipment['formDefaultsOverride'];
 }
 
 export interface PartEvaluation {
@@ -47,8 +51,10 @@ export function evaluatePart(
   const id = options.id ?? 'preview';
   const compiled = 'issues' in part ? part : compilePart(part, { tables: ctx.parts.tables });
   const expansion = expandPart(compiled, use, { idPrefix: id, bindings: options.bindings });
+  withInstanceMaterial(ctx.materials, expansion.primitives, use.materialSpecId);
   const resolveMaterial = createMaterialResolver(ctx.materials, {
     project: ctx.project.settings.formDefaults,
+    equipment: options.formDefaults,
   });
   const resolvers = createDatasetResolver(ctx.datasetIndex, ctx.datasetLayers).geometryResolvers();
   const diagnostics: Diagnostic[] = [...expansion.diagnostics];
