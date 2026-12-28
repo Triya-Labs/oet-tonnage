@@ -43,7 +43,7 @@ import type { Binding, Pack, Part, SizeTable } from '../model/parts';
 import type { ProjectDoc } from '../model/project';
 import type { Bucket, MaterialForm } from '../model/scalars';
 import type { DatasetOverride, ProjectSettings } from '../model/settings';
-import type { CompiledPart } from '../parts/compile';
+import { bindingsRead, type CompiledPart } from '../parts/compile';
 import {
   partLineItem,
   resolvePartInputs,
@@ -406,8 +406,9 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       partId: expansion.partId,
       partVersion: expansion.partVersion,
       layer: entry.layer,
-      inputs: expansion.inputs.map(({ name, value, unit, source, auto, table }) => ({
+      inputs: expansion.inputs.map(({ name, label, value, unit, source, auto, table }) => ({
         name,
+        ...(label === undefined ? {} : { label }),
         value,
         unit,
         source,
@@ -570,12 +571,8 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       ref.source === 'supports' && found.entry.layer === 'builtin' && isLoadSizedPart(inst.partId);
     if (sized && inst.partId === 'builtin.skirt-base' && standing?.skirtOdMm !== undefined)
       bindings['shell.OD'] = standing.skirtOdMm;
-    const waits = found.compiled.part.inputs.some(
-      (i) =>
-        i.binding !== undefined &&
-        KG_BINDINGS.includes(i.binding) &&
-        inst.inputValues?.[i.name] === undefined,
-    );
+    const read = bindingsRead(found.compiled, inst.inputValues);
+    const waits = KG_BINDINGS.some((b) => read.has(b));
     if (waits || (sized && standing))
       slot.deferred = { ref, compiled: found.compiled, entry: found.entry, bindings };
     else expandInto(slot, ref, found.compiled, found.entry, bindings);

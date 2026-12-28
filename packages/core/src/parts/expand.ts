@@ -1,27 +1,34 @@
 // Part expansion (docs/KERNEL.md §15.3–15.4, ARCHITECTURE §3 step 4): bind inputs, apply lookup tables,
 // evaluate expression params, and emit numeric primitives for geometry/. Pure; problems are Diagnostics.
+import type { Expression } from '../expr/ast';
 import { evaluateExpression } from '../expr/evaluate';
 import { formatExprNumber, printExpression } from '../expr/print';
 import type { Diagnostic, LineItem, LineSource, ParamValue, Primitive, Provenance } from '../model/lines';
 import type { Binding, Part, PartInput, PartInstance } from '../model/parts';
 import type { BucketOverride } from '../model/scalars';
 import { compilePart, ownLayer, type CompiledPart, type PartIssue, type SizeLayer } from './compile';
+import { inputFactor, paramFactor } from './lengthUnit';
 import { lookupTableRow } from './lookup';
 
 /** Values of the equipment properties inputs bind to (mm, kg, NPS), supplied by the caller (builders). */
 export type BindingValues = Partial<Record<Binding, number>>;
 
 /**
- * Where an input's value came from, in precedence order: entered > selected > table > binding > default. `selected`: chosen
- * by the evaluation for the load on the support (KERNEL §4.2).
+ * Where an input's value came from, in precedence order: entered > formula > selected > table > binding > default.
+ * `selected`: chosen by the evaluation for the load on the support (KERNEL §4.2). `formula`: worked out from the other
+ * inputs (KERNEL §15.9).
  */
-export type InputSource = 'entered' | 'selected' | 'table' | 'binding' | 'default';
+export type InputSource = 'entered' | 'formula' | 'selected' | 'table' | 'binding' | 'default';
 
 export interface ResolvedPartInput {
   name: string;
+  /** The name shown for it, when the part gives one. */
+  label?: string;
   unit: PartInput['unit'];
   value: number;
   source: InputSource;
+  /** Set when `source` is `formula`: the basis steps, `Shell_ID - 60 = 2400 - 60`. */
+  formula?: string;
   /** For an entered value: what it would be if nothing were typed (the other inputs as they are). */
   auto?: number;
   binding?: Binding;
@@ -60,8 +67,10 @@ export interface ResolvedInputs {
   inputs: ResolvedPartInput[];
   /** In the part's section order; empty for a part without section inputs. */
   sections: ResolvedPartSection[];
-  /** Input name → value, for expressions. */
+  /** Input name → value (SI). */
   scope: Record<string, number>;
+  /** Input name → value in the units the part's formulas use: `scope`, or inches and pounds (KERNEL §15.9). */
+  formulaScope: Record<string, number>;
   diagnostics: Diagnostic[];
 }
 
@@ -120,6 +129,7 @@ export function resolvePartInputs(
       ? { name: input.name, unit: input.unit, value: entered, source: 'entered', auto: auto.value }
       : { name: input.name, unit: input.unit, ...auto };
     if (input.binding !== undefined) r.binding = input.binding;
+    if (input.label !== undefined) r.label = input.label;
     byName.set(input.name, r);
     return r;
   });
@@ -233,6 +243,33 @@ export function resolvePartInputs(
     }
   }
 
+  // Sizes worked out from the others, each after the ones it uses (KERNEL §15.9).
+  const inFormula = (r: ResolvedPartInput): number => r.value / inputFactor(r.unit, part.lengthUnit);
+  const formulaScope: Record<string, number> = {};
+  for (const r of inputs) formulaScope[r.name] = inFormula(r);
+  for (const { input, expr } of compiled.formulas) {
+    const r = byName.get(input)!;
+    const ev = evaluateExpression(expr, formulaScope);
+    for (const d of ev.diagnostics)
+      at({
+        severity: d.severity,
+        code: d.code,
+        message: `Part "${part.name}", ${r.label ?? r.name}: ${d.message}`,
+        path: `inputs.${input}`,
+      });
+    if (ev.diagnostics.length) continue;
+    const value = ev.value * inputFactor(r.unit, part.lengthUnit);
+    if (r.source === 'entered') {
+      r.auto = value;
+      continue;
+    }
+    r.value = value;
+    r.source = 'formula';
+    const steps = [printExpression(expr), printExpression(expr, { values: formulaScope })];
+    r.formula = steps[0] === steps[1] ? steps[0]! : steps.join(' = ');
+    formulaScope[input] = inFormula(r);
+  }
+
   for (const r of inputs) {
     if (r.source === 'default' && r.binding !== undefined) {
       at({
@@ -246,7 +283,7 @@ export function resolvePartInputs(
 
   const scope: Record<string, number> = {};
   for (const r of inputs) scope[r.name] = r.value;
-  return { inputs, sections, scope, diagnostics };
+  return { inputs, sections, scope, formulaScope, diagnostics };
 }
 
 const UNIT_SUFFIX: Record<PartInput['unit'], string> = {
@@ -272,6 +309,8 @@ function inputBasis(r: ResolvedPartInput, why: string | undefined): string {
     src = r.binding!;
   } else if (r.source === 'selected') {
     src = why ?? 'chosen for the load';
+  } else if (r.source === 'formula') {
+    src = r.formula!;
   } else {
     src = r.source;
   }
@@ -343,12 +382,39 @@ export function expandPart(
     selected: options.selected,
   });
   diagnostics.push(...resolved.diagnostics);
-  const { scope } = resolved;
+  const { formulaScope } = resolved;
   const basis = [
     ...resolved.inputs.map((r) => inputBasis(r, options.selected?.why)),
     ...resolved.sections.map((s) => `${s.name} = ${s.value} (${s.source})`),
   ];
   const sectionByName = new Map(resolved.sections.map((s) => [s.name, s.value]));
+
+  /** Value of an expression in SI, with its basis line; `undefined` when it failed (reported at `at`). */
+  const evaluate = (
+    expr: Expression,
+    label: string,
+    factor: number,
+    at: { sourceId: string; path: string; after?: string },
+  ): number | undefined => {
+    const ev = evaluateExpression(expr, formulaScope);
+    for (const d of ev.diagnostics)
+      diagnostics.push({
+        severity: d.severity,
+        code: d.code,
+        message: `Part "${p.name}", ${label}: ${d.message}${at.after ?? ''}`,
+        sourceId: at.sourceId,
+        path: at.path,
+      });
+    const value = ev.value * factor;
+    const steps = [
+      printExpression(expr),
+      printExpression(expr, { values: formulaScope }),
+      formatExprNumber(ev.value),
+      formatExprNumber(value),
+    ];
+    basis.push(`${label} = ${steps.filter((s, i) => i === 0 || s !== steps[i - 1]).join(' = ')}`);
+    return ev.diagnostics.length ? undefined : value;
+  };
 
   const primitives = p.primitives.map((prim, index) => {
     const id = `${idPrefix}:${prim.id}`;
@@ -359,53 +425,30 @@ export function expandPart(
       params['designation'] = sectionByName.get(designation) ?? designation;
     for (const cp of compiled.params[index] ?? []) {
       if (!cp.expr) continue;
-      const ev = evaluateExpression(cp.expr, scope);
       const path = cp.coord ? `${cp.param}.${cp.coord[0]}.${cp.coord[1]}` : cp.param;
-      for (const d of ev.diagnostics) {
-        diagnostics.push({
-          severity: d.severity,
-          code: d.code,
-          message: `Part "${p.name}", ${cp.label}: ${d.message}`,
-          sourceId: id,
-          path: `params.${path}`,
-        });
-      }
-      const steps = [
-        printExpression(cp.expr),
-        printExpression(cp.expr, { values: scope }),
-        formatExprNumber(ev.value),
-      ];
-      basis.push(`${cp.label} = ${steps.filter((s, i) => i === 0 || s !== steps[i - 1]).join(' = ')}`);
-      if (ev.diagnostics.length) continue;
+      const value = evaluate(cp.expr, cp.label, paramFactor(cp.param, p.lengthUnit), {
+        sourceId: id,
+        path: `params.${path}`,
+      });
+      if (value === undefined) continue;
       if (cp.coord) {
         const pts = params[cp.param] as [ParamValue, ParamValue][];
-        pts[cp.coord[0]]![cp.coord[1]] = ev.value;
+        pts[cp.coord[0]]![cp.coord[1]] = value;
       } else {
-        params[cp.param] = ev.value;
+        params[cp.param] = value;
       }
     }
     let qty = typeof prim.qty === 'number' ? prim.qty : 0;
     const cq = compiled.qty[index];
-    if (cq?.expr) {
-      const ev = evaluateExpression(cq.expr, scope);
-      for (const d of ev.diagnostics) {
-        diagnostics.push({
-          severity: d.severity,
-          code: d.code,
-          message: `Part "${p.name}", ${cq.label}: ${d.message}; the primitive is left out (qty 0).`,
+    if (cq?.expr)
+      qty =
+        evaluate(cq.expr, cq.label, 1, {
           sourceId: id,
           path: 'qty',
-        });
-      }
-      const steps = [
-        printExpression(cq.expr),
-        printExpression(cq.expr, { values: scope }),
-        formatExprNumber(ev.value),
-      ];
-      basis.push(`${cq.label} = ${steps.filter((s, i) => i === 0 || s !== steps[i - 1]).join(' = ')}`);
-      qty = ev.diagnostics.length ? 0 : ev.value;
-    }
-    const out: Primitive = { ...prim, id, params, qty: qty * instance.qty };
+          after: '; the primitive is left out (qty 0).',
+        }) ?? 0;
+    const out: Primitive & { shape?: string | undefined } = { ...prim, id, params, qty: qty * instance.qty };
+    delete out.shape;
     return out;
   });
 
@@ -424,6 +467,45 @@ export function expandPart(
     provenance.push({ source: `pack ${t.pack.id}`, datasetVersion: t.pack.version, layer: 'pack', rowId });
   }
 
+  // Parts inside this one (KERNEL §15.9): same vessel, own sizes, ids `<idPrefix>:<piece id>:<primitive id>`.
+  for (const { piece, compiled: inner, values, qty } of compiled.pieces) {
+    if (!inner) continue;
+    const pieceId = `${idPrefix}:${piece.id}`;
+    const inputValues: Record<string, number> = {};
+    for (const [name, v] of Object.entries(piece.inputValues ?? {}))
+      if (typeof v === 'number') inputValues[name] = v;
+    for (const v of values) {
+      const input = inner.part.inputs.find((i) => i.name === v.param);
+      const value =
+        v.expr &&
+        evaluate(v.expr, v.label, input ? inputFactor(input.unit, p.lengthUnit) : 1, {
+          sourceId: pieceId,
+          path: `inputValues.${v.param}`,
+        });
+      if (value !== undefined) inputValues[v.param] = value;
+    }
+    const n =
+      typeof piece.qty === 'number'
+        ? piece.qty
+        : ((qty?.expr &&
+            evaluate(qty.expr, qty.label, 1, {
+              sourceId: pieceId,
+              path: 'qty',
+              after: '; the part is left out (qty 0).',
+            })) ??
+          0);
+    const x = expandPart(
+      // Its issues are already reported with this part's.
+      { ...inner, issues: [] },
+      { qty: n * instance.qty, inputValues, sections: piece.sections },
+      { idPrefix: pieceId, bindings: options.bindings },
+    );
+    primitives.push(...x.primitives);
+    basis.push(...x.basis.map((b) => `${piece.note ?? inner.part.name}: ${b}`));
+    provenance.push(...x.provenance.filter((q) => !provenance.some((o) => sameSource(o, q))));
+    diagnostics.push(...x.diagnostics);
+  }
+
   return {
     partId: p.id,
     partVersion: p.version,
@@ -435,6 +517,9 @@ export function expandPart(
     diagnostics,
   };
 }
+
+const sameSource = (a: Provenance, b: Provenance): boolean =>
+  a.source === b.source && a.datasetVersion === b.datasetVersion && a.rowId === b.rowId;
 
 export interface PartLineOptions extends Omit<ExpandOptions, 'idPrefix'> {
   /** Line item id, also the prefix of the derived primitive ids. */

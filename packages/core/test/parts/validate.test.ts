@@ -20,7 +20,7 @@ describe('validatePart — clean parts', () => {
 
   it('label params are never parsed as expressions', () => {
     // NECK has schedule "40" / "XS", nps "1 1/2" and designation "ISMC 100": none is an input reference.
-    expect([...LABEL_PARAMS]).toEqual(['basis', 'schedule', 'designation']);
+    expect([...LABEL_PARAMS]).toEqual(['basis', 'schedule', 'designation', 'shape', 'type']);
     expect(validatePart(NECK)).toEqual([]);
   });
 

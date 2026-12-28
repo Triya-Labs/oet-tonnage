@@ -35,7 +35,12 @@ const SPECS: readonly KindSpec[] = [
     start: { w: 200, h: 100, t: 10 },
     drawn: true,
   },
-  { kind: 'plate-circle', params: [req('d', 'mm'), req('t', 'mm')], start: { d: 200, t: 10 }, drawn: true },
+  {
+    kind: 'plate-circle',
+    params: [req('d', 'mm'), req('t', 'mm'), opt('cut', 'mm')],
+    start: { d: 200, t: 10 },
+    drawn: true,
+  },
   {
     kind: 'plate-polygon',
     params: [req('points', 'points'), req('t', 'mm')],
@@ -51,13 +56,20 @@ const SPECS: readonly KindSpec[] = [
   },
   {
     kind: 'annulus',
-    params: [req('od', 'mm'), req('id', 'mm'), req('t', 'mm')],
+    params: [req('od', 'mm'), req('id', 'mm'), req('t', 'mm'), opt('sweepDeg', 'deg')],
     start: { od: 300, id: 200, t: 10 },
     drawn: true,
   },
   {
     kind: 'cylinder',
-    params: [req('d', 'mm'), opt('basis', 'label'), req('L', 'mm'), req('t', 'mm')],
+    params: [
+      opt('d', 'mm'),
+      opt('r', 'mm'),
+      opt('basis', 'label'),
+      req('L', 'mm'),
+      req('t', 'mm'),
+      opt('sweepDeg', 'deg'),
+    ],
     start: { d: 200, L: 300, t: 10 },
     drawn: true,
   },
@@ -90,8 +102,10 @@ const SPECS: readonly KindSpec[] = [
   {
     kind: 'torus',
     params: [
-      req('Dm', 'mm'),
-      req('pitch', 'mm'),
+      opt('Dm', 'mm'),
+      opt('pitch', 'mm'),
+      opt('bendR', 'mm'),
+      opt('angleDeg', 'deg'),
       opt('turns', 'count'),
       opt('H', 'mm'),
       opt('kgPerM', 'kg/m'),
@@ -145,7 +159,7 @@ const SPECS: readonly KindSpec[] = [
   },
   {
     kind: 'section',
-    params: [req('designation', 'label'), req('L', 'mm')],
+    params: [opt('designation', 'label'), opt('kgPerM', 'kg/m'), req('L', 'mm')],
     start: { designation: 'ISA 50x50x6', L: 500 },
     drawn: true,
   },
@@ -166,6 +180,40 @@ const SPECS: readonly KindSpec[] = [
     ],
     start: { volumeM3: 0.01, kgPerM3: 1000 },
     drawn: false,
+  },
+  {
+    kind: 'bar',
+    params: [
+      req('shape', 'label'),
+      opt('d', 'mm'),
+      opt('w', 'mm'),
+      opt('h', 'mm'),
+      opt('t', 'mm'),
+      opt('L', 'mm'),
+      opt('Dm', 'mm'),
+    ],
+    start: { shape: 'flat', w: 50, t: 10, L: 500 },
+    drawn: true,
+  },
+  {
+    kind: 'head',
+    params: [
+      req('type', 'label'),
+      req('d', 'mm'),
+      opt('basis', 'label'),
+      req('t', 'mm'),
+      opt('sf', 'mm'),
+      opt('Rc', 'mm'),
+      opt('rk', 'mm'),
+    ],
+    start: { type: 'head-ellip', d: 1000, t: 10, sf: 50 },
+    drawn: true,
+  },
+  {
+    kind: 'helicoid',
+    params: [req('od', 'mm'), req('id', 'mm'), req('pitch', 'mm'), req('turns', 'count'), req('t', 'mm')],
+    start: { od: 600, id: 200, pitch: 400, turns: 2, t: 6 },
+    drawn: true,
   },
 ];
 

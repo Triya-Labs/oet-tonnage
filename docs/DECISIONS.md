@@ -1622,3 +1622,43 @@ Decision:
 - At most 200 lines are drawn; typing narrows the rest.
 
 Rejected: a closed list (saved projects may name sections of a pack that is not loaded); a separate search window.
+
+## ADR-0129 — Formulas are typed as in a spreadsheet (M9 step 4) (2026-12-28, accepted)
+
+Context: the part editor wanted `0.3*D_shell` with names declared in another table. Colleagues called it a programming language. Every one of them writes `=B4-60` in Excel all day.
+
+Decision:
+
+- **What is typed is what a spreadsheet takes**: `=Shell ID - 60`, `=IF(Width>300, 4, 2)`, `=ROUNDUP(Width/150, 0)`. Names have spaces and any case. `formulaToExpression` and `expressionToFormula` convert to and from the stored expression, so the language of ADR-0006 and every stored part stay as they are.
+- **The functions an engineer expects** are added to the language with a spreadsheet's rounding: `CEILING`, `FLOOR` and `ROUND` with their second argument, `ROUNDUP`, `ROUNDDOWN`, `INT`, `MOD`, `POWER`, `SUM`, `AVERAGE`, the trigonometric ones (in radians, as in a spreadsheet, with `RADIANS` and `DEGREES`), and `AND`, `OR`, `NOT` inside `IF`.
+- **New function names are not reserved**, so a stored part with an input called `sum` is read as before.
+
+Rejected: cell references such as `B4` (they break when a row moves and say nothing to a checker); a formula library (size, and a second meaning for the same text).
+
+## ADR-0130 — Three more primitive kinds and part-circle plates (M9 step 4) (2026-12-28, accepted)
+
+Context: the 31 shapes of the custom part sheet include bars by size, dished ends and spiral blades, which had no formula, and part rings, half pipes, discs with a cut and pipe bends, which could only be drawn as an outline.
+
+Decision:
+
+- **New kinds**: `bar` (round, flat, square, tee, box; straight or bent to a ring), `head` (the head geometry of KERNEL §2.1, so a dished end in a part weighs what the same head on a vessel weighs, blank included) and `helicoid` (the exact area of a spiral blade).
+- **Optional params** on existing kinds: `sweepDeg` on `annulus` and `cylinder`, `cut` on `plate-circle`, `r` on `cylinder`, `bendR` with `angleDeg` on `torus`, `kgPerM` on `section`. Without them every kind weighs as before.
+- **Bars are steel sections** in the material take-off, listed by shape and size (`Flat 50 × 10`).
+- Additions to schema v5, which is not released, so there is no new migration.
+
+Rejected: building these from revolve and extrude outlines in the screen (an engineer checking the basis line would see points, not `Ø24`); corner radii of tees and boxes (a few per cent on a member that is a few per cent of a part; standard sections come from their tables).
+
+## ADR-0131 — Named sizes with formulas, parts inside parts, parts made in inches (M9 step 4) (2026-12-28, accepted)
+
+Context: a custom part is to be filled like a weight sheet. That needs sizes with readable names, sizes worked out from others, a finished part used again inside a bigger one, and formulas that mean what they say on a screen in inches.
+
+Decision:
+
+- **`PartInput.label` and `.formula`.** The label is what the engineer sees; the formula works the size out from the others.
+- **A part holds copies of the parts in it** (`Part.parts`). A part, a package and an issued revision are then complete on their own, a part can never contain itself, and changing the saved original later does not move a weight already used. The screen offers to take over the newer version.
+- **A part remembers the unit its formulas were written in** (`lengthUnit: 'in'`). Numbers are stored in SI as everywhere; `=Shell ID - 2` typed in a project in inches takes 2 in off. Without it the same text would silently take 2 mm off.
+- **`body.length`** is a new vessel size for parts: tangent line to tangent line, or the height of a tank's courses.
+- **`PartPrimitive.shape`** keeps the shape a piece was entered as.
+- Additions to schema v5, which is not released, so there is no new migration.
+
+Rejected: a reference to the inner part by id and version (three stores to keep in step, cycles, and a package that is incomplete when one is missed); converting typed numbers inside formulas to mm (`=Width*2` and `=Width-2` need different treatment and the text would no longer be what was typed); placing the pieces in space (the weight does not need it, and the centre of gravity already uses the part's own level).

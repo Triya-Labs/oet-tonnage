@@ -90,7 +90,8 @@ function shapesOf(p: Primitive, view: PreviewView): Shape[] | undefined {
       return [rect(-od / 2, 0, w, t), rect(id / 2, 0, w, t)];
     }
     case 'cylinder': {
-      const [d, L, t] = [num(p, 'd'), num(p, 'L'), num(p, 't')];
+      const r = num(p, 'r');
+      const [d, L, t] = [r === undefined ? num(p, 'd') : 2 * r, num(p, 'L'), num(p, 't')];
       if (d === undefined || L === undefined || t === undefined) return undefined;
       const di = p.params['basis'] === 'OD' ? d - 2 * t : d;
       const dout = di + 2 * t;
@@ -148,6 +149,18 @@ function shapesOf(p: Primitive, view: PreviewView): Shape[] | undefined {
       return [poly(arc(R, lo, hi, -1), false), poly(arc(R, lo, hi, 1), false)];
     }
     case 'torus': {
+      const bend = num(p, 'bendR');
+      const angle = num(p, 'angleDeg');
+      if (bend !== undefined && angle !== undefined)
+        return [
+          poly(
+            Array.from({ length: 25 }, (_, i) => {
+              const a = (angle * Math.PI * i) / 24 / 180;
+              return [bend * Math.cos(a), bend * Math.sin(a)];
+            }),
+            false,
+          ),
+        ];
       const [dm, pitch] = [num(p, 'Dm'), num(p, 'pitch')];
       if (dm === undefined || pitch === undefined) return undefined;
       const turns = num(p, 'turns') ?? (num(p, 'H') !== undefined ? num(p, 'H')! / pitch : undefined);
@@ -190,8 +203,33 @@ function shapesOf(p: Primitive, view: PreviewView): Shape[] | undefined {
       if (od === undefined || L === undefined) return undefined;
       return [rect(0, 0, L, od)];
     }
+    case 'head': {
+      const [d, t] = [num(p, 'd'), num(p, 't')];
+      if (d === undefined || t === undefined) return undefined;
+      if (plan) return [circle(d / 2)];
+      const depth = p.params['type'] === 'head-hemi' ? d / 2 : p.params['type'] === 'head-flat' ? 0 : d / 4;
+      return [
+        poly(
+          Array.from({ length: 25 }, (_, i) => {
+            const a = (Math.PI * i) / 24;
+            return [(-d / 2) * Math.cos(a), depth * Math.sin(a)];
+          }),
+          false,
+        ),
+      ];
+    }
+    case 'helicoid': {
+      const [od, id, pitch, turns] = [num(p, 'od'), num(p, 'id'), num(p, 'pitch'), num(p, 'turns')];
+      if (od === undefined || id === undefined || pitch === undefined || turns === undefined)
+        return undefined;
+      return plan ? [circle(od / 2), circle(id / 2)] : [rect(-od / 2, 0, od, pitch * turns)];
+    }
+    case 'bar':
     case 'pipe':
     case 'section': {
+      const ring = num(p, 'Dm');
+      if (p.kind === 'bar' && ring !== undefined)
+        return [plan ? circle(ring / 2) : rect(-ring / 2, 0, ring, num(p, 'h') ?? num(p, 't') ?? 1)];
       const L = num(p, 'L');
       if (L === undefined) return undefined;
       return [

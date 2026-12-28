@@ -9,18 +9,21 @@ All dimensions in mm; convert to m before multiplying by density (kg/m³). `ρ` 
 | Kind | Params | Area / length | Finished mass |
 | --- | --- | --- | --- |
 | `plate-rect` | w, h, t | A = w·h | A·t·ρ |
-| `plate-circle` | d, t | A = π/4·d² | A·t·ρ |
+| `plate-circle` | d, t, cut? | A = π/4·d²; with a segment of height `cut` taken off (s = R − cut): A = πR² − (R²·acos(s/R) − s·√(R² − s²)) | A·t·ρ |
 | `plate-polygon` | points[] (closed), t | A by shoelace | A·t·ρ |
-| `annulus` | od, id, t | A = π/4·(od²−id²) | A·t·ρ |
-| `cylinder` | d, basis(ID/OD, default ID), L, t | Dm = d ± t; A = π·Dm·L | A·t·ρ |
+| `annulus` | od, id, t, sweepDeg? (0–360, default 360) | A = π/4·(od²−id²)·sweep/360 | A·t·ρ |
+| `cylinder` | d (or r, the radius; d wins), basis(ID/OD, default ID), L, t, sweepDeg? | Dm = d ± t; A = π·Dm·L·sweep/360 | A·t·ρ |
 | `cone` | d1, d2, h (or halfAngle °, 0 < α < 90; h wins if both), t, basis (default ID) | slant s = √(h² + ((d1−d2)/2)²), h = \|d1−d2\|/2 / tan α; Dm = (d1+d2)/2 ± t; A = π·Dm·s | A·t·ρ |
 | `sphere-zone` | R (mean radius), d_top, d_bot (or z_top, z_bot), t | chords on one hemisphere: h = \|√(R²−(d_top/2)²) − √(R²−(d_bot/2)²)\|; across the equator give signed heights from the centre, h = \|z_top − z_bot\|; A = 2πRh (cap: d_top = 0) | A·t·ρ |
-| `torus` (coil) | Dm (mean coil dia), pitch p, turns n (or height H → n = H/p), then kgPerM, or od + wall, or nps + schedule (pipe row); halfPipe 0/1 | L = n·√((π·Dm)² + p²) | L·kgPerM (half-pipe: 0.5 × full pipe kg/m from od/wall or the row, welds ignored) |
+| `torus` (coil) | Dm (mean coil dia), pitch p, turns n (or height H → n = H/p), then kgPerM, or od + wall, or nps + schedule (pipe row); halfPipe 0/1 | L = n·√((π·Dm)² + p²); a bend: bendR (centreline radius) and angleDeg in place of Dm, p, n, L = π·bendR·angle/180 | L·kgPerM (half-pipe: 0.5 × full pipe kg/m from od/wall or the row, welds ignored) |
 | `revolve` | profile [(r,z)…] (r ≥ 0), sweepDeg (default 360), t? | Pappus: A = (sweep/360)·2π·Σ(r̄ᵢ·ℓᵢ) over the open polyline; without t the profile is a closed polygon and V = (sweep/360)·2π·\|Σ(rᵢ+rᵢ₊₁)(rᵢzᵢ₊₁−rᵢ₊₁zᵢ)\|/6 | A·t·ρ, or V·ρ (solid) |
 | `extrude` | profile points (closed), L, t? | A = shoelace area; if `t` given: perimeter·L·t (thin-wall) else solid A·L | ·ρ |
 | `pipe` | nps, schedule, L | OD, wall from dataset; kg/m computed | L·kgPerM |
 | `tube` | od, wall, L | kg/m computed | L·kgPerM |
-| `section` | designation, L | kg/m from dataset | L·kgPerM |
+| `section` | designation (or kgPerM), L | kg/m from dataset, or as given | L·kgPerM |
+| `bar` | shape round (d), flat (w, t), square (w), tee (w, h, t), box (w, h, t); L, or Dm for a ring of that centreline diameter | section area a: π/4·d²; w·t; w²; (w + h − t)·t; 2t·(w + h − 2t). Ring: L = π·Dm | a·L·ρ |
+| `head` | type (`head-ellip`, `head-hemi`, `head-tori`, `head-flat`), d, basis, t, sf?, Rc?, rk? | §2.1, dish and straight flange | V·ρ; ordered from the blank, §2.1 |
+| `helicoid` (spiral blade) | od, id, pitch p, turns n, t | c = p/2π, F(r) = r·√(r² + c²) + c²·asinh(r/c); A = n·π·(F(od/2) − F(id/2)) | A·t·ρ |
 | `fixed` | kg | — | kg |
 | `area` | areaM2, kgPerM2 | — | A·rate |
 | `volume` | volumeM3, kgPerM3 | — | V·rate |
@@ -34,7 +37,7 @@ Pipe/tube kg/m = π·ρ·(OD − t)·t·10⁻⁶ with OD, t in mm and ρ in kg/m
 
 ### 1.1 Evaluation contract (`geometry/`, ADR-0013)
 
-- `primitiveGeometry(primitive, ctx)` evaluates one primitive whose params are already numbers: expressions are resolved by `parts/` first, so a string left in a numeric param is an error (`geometry.param-unresolved`). Label params read verbatim: `basis`, `nps`, `schedule`, `designation`.
+- `primitiveGeometry(primitive, ctx)` evaluates one primitive whose params are already numbers: expressions are resolved by `parts/` first, so a string left in a numeric param is an error (`geometry.param-unresolved`). Label params read verbatim: `basis`, `nps`, `schedule`, `designation`, `shape`, `type`.
 - The context supplies what params cannot: `densityKgM3` (from `materials/`), `specLabel` for the basis, and resolver callbacks for pipe rows (`nps`, `schedule` → OD, wall, provenance) and section rows (`designation` → kg/m, provenance) from `datasets/`.
 - Output: `unitKg` (one) and `finishedKg = unitKg × qty` (signed), plus, where the kind defines them and also × qty, `areaM2` (the area the mass is computed from: plate area, mid-surface area, or the `area` param), `solidVolumeM3` (material volume, density kinds only), `lengthM` (pipe, tube, section, coil, extrusion), `kgPerM`, `provenance` and a basis string (§11).
 - Problems are `Diagnostic`s with severity `error`, `sourceId` = primitive id and `path` = `params.<name>` or `qty`: `geometry.param-missing`, `-unresolved`, `-negative`, `-invalid`, `geometry.invalid` (inconsistent values such as id > od, chord > 2R, wall > OD/2, fewer points than the kind needs), `geometry.density-missing`, `geometry.dataset-missing`. Every bad param is reported, not just the first; the primitive then weighs 0. Nothing throws.
@@ -373,8 +376,8 @@ factor   := unary ('^' unary)?
 unary    := '-' unary | primary
 primary  := NUMBER | IDENT | IDENT '(' args ')' | '(' expr ')'
 args     := expr (',' expr)*
-IDENT    := input names, PI, and functions: sqrt, min, max, round, abs, floor, ceil, if
-comparison inside if(): if(a > b, x, y) with operators > >= < <= == !=
+IDENT    := input names, PI, and functions: sqrt, min, max, round, abs, floor, ceil, if, and those of §10.1
+comparison inside if(): if(a > b, x, y) with operators > >= < <= == !=, joined by and(…), or(…), not(…)
 ```
 - Evaluation is pure, no side effects, max depth 32, division by zero → diagnostic + NaN → line flagged.
 - `printer` renders the expression with substituted values for the basis string: `w = D_shell/2 + 50 = 1550`.
@@ -383,6 +386,14 @@ comparison inside if(): if(a > b, x, y) with operators > >= < <= == !=
 - Errors are `Diagnostic`s, never exceptions: `expr.empty`, `expr.syntax`, `expr.depth`, `expr.unknown-function`, `expr.arity`, `expr.comparison-outside-if`, `expr.if-needs-comparison`, `expr.unknown-identifier` (parse-time when declared names are given, otherwise at evaluation, even in an untaken branch), `expr.non-finite-input`, `expr.division-by-zero`, `expr.domain`, `expr.overflow`. A diagnosed evaluation returns `NaN`; NaN propagates without repeat reports.
 - Basis line: `printBasis(name, expr, inputs)` → `w = D_shell/2 + 50 = 3000/2 + 50 = 1550` (expression, substituted, value at 10 significant figures; a step equal to the one before is dropped; negatives substituted in parentheses).
 - API (`packages/core/src/expr/`): `tokenize`, `parseExpression(src, { names? })`, `evaluateExpression(src | parsed, inputs)`, `printExpression(expr, { values? })`, `printBasis`, `formatExprNumber`, `EXPR_RESERVED_NAMES`.
+
+### 10.1 Formulas as typed in a spreadsheet (`expr/formula.ts`, ADR-0129)
+
+An engineer types `=Shell ID - 60`; the part stores the expression `Shell_ID - 60`. `formulaToExpression(text, names)` and `expressionToFormula(expression, names)` convert both ways, `names` pairing each input's identifier with the name shown for it.
+
+- Reading: the leading `=` is optional; names match in any case, the longest first, with any white space between their words; functions in any case; `PI()`, `<>`, `=` as a comparison, `;` between arguments and `10%` are understood. Words that name no size are `expr.unknown-identifier` with the words themselves.
+- Functions added for it, with a spreadsheet's meaning: `ceiling(x, step)`, `floor(x, step)` (the step is optional: 1), `round`, `roundup`, `rounddown(x, digits)` (digits optional: 0; `roundup` goes away from zero), `int`, `mod` (sign of the divisor), `power`, `sum`, `average`, `sin`, `cos`, `tan` (radians), `asin`, `acos`, `atan`, `radians`, `degrees`; `and`, `or`, `not` inside `if`.
+- The added names are not reserved: an input called `sum` is the input unless `(` follows it, so stored parts keep their meaning.
 
 ## 11. Basis strings
 
@@ -522,7 +533,7 @@ A part (DATA-MODEL §6) is a named list of primitives whose params are numbers, 
 - **Input names** must not be reserved by the expression language (`EXPR_RESERVED_NAMES`: functions, `if`, `PI`) → `part.input-reserved`.
 - **Expression params** are parsed with `parseExpression(src, { names: inputs })`, so a typo is an `expr.unknown-identifier` at save time, path `primitives.<i>.params.<name>` (point coordinates `…params.profile.<point>.<axis>`).
 - **Expression qty** (schema v2, ADR-0024): a part primitive's `qty` may be text, parsed the same way; a problem is at `primitives.<i>.qty`.
-- **Label params** `basis`, `schedule`, `designation` are always verbatim (`LABEL_PARAMS`); a `designation` that is the name of one of the part's section inputs is replaced by the section chosen for it (§15.3). `nps` is verbatim too unless its text parses as an expression that names at least one declared input (`NPS` bound to `nozzle.NPS`); `"1 1/2"`, `"6"` and a name that is not an input stay labels.
+- **Label params** `basis`, `schedule`, `designation`, `shape`, `type` are always verbatim (`LABEL_PARAMS`); a `designation` that is the name of one of the part's section inputs is replaced by the section chosen for it (§15.3). `nps` is verbatim too unless its text parses as an expression that names at least one declared input (`NPS` bound to `nozzle.NPS`); `"1 1/2"`, `"6"` and a name that is not an input stay labels.
 - **Primitive ids** are unique within the part (derived ids must be) → `part.primitive-duplicate-id`.
 - **Lookup tables drive inputs.** A table's `keyInput` and every value name must be declared inputs (`part.table-key-unknown`, `part.table-value-unknown`); table names are unique (`part.table-duplicate-name`); two tables may not drive the same input (`part.table-conflict`, the later is ignored); tables whose key inputs depend on each other (including a table driving its own key) are a `part.table-cycle` and ignored. Chains are fine and are ordered by dependency, not by list order.
 - **Pack tables** passed in `tables` (name → `{ table, packId, packVersion }`) replace the part's table of the same name. A replacement keyed on something that is not an input of the part is refused (`part.pack-table-incompatible`, the part's own table stays); its value names that are not inputs are dropped with a `part.table-value-unknown` warning.
@@ -536,8 +547,8 @@ A part (DATA-MODEL §6) is a named list of primitives whose params are numbers, 
 `resolvePartInputs(compiled, inputValues, bindings)` gives each input a value and a source, by precedence:
 
 ```
-entered (PartInstance.inputValues)  >  selected (built-in supports: chosen for the load, §4.2)  >  table (a table driving it, keyed on another input)
-  >  binding (caller-supplied value of shell.ID/OD/t, element.*, nozzle.NPS, equipment.emptyKg/operatingKg)
+entered (PartInstance.inputValues)  >  formula (§15.9)  >  selected (built-in supports: chosen for the load, §4.2)  >  table (a table driving it, keyed on another input)
+  >  binding (caller-supplied value of shell.ID/OD/t, body.length, element.*, nozzle.NPS, equipment.emptyKg/operatingKg)
   >  default
 ```
 
@@ -590,6 +601,14 @@ A `SizeTable` `{ id, table, whole, rows, note? }` holds the engineer's own sizes
 - Basis: `t_p = 16 mm (table saddle_sizes, D = 3232 → row 3048.001, own size, this project)`; the line's provenance gets `{ source: 'own sizes', layer, rowId: '<table>|<key>' }`.
 - Names a part does not have are ignored with `part.table-value-unknown` (warning).
 
+### 15.9 Named sizes, parts inside parts, inches (ADR-0131)
+
+- **Shown name.** `PartInput.label` is the name the engineer sees (`Shell ID` for `Shell_ID`); it is copied to `PartUseResult.inputs[].label`. Expressions use `name`.
+- **A size worked out from others.** `PartInput.formula` is an expression over the part's inputs. Formulas run after tables and bindings, each after the ones it uses; a value typed on the use still wins and `auto` then holds the formula's. A formula that needs itself is `part.formula-cycle`, a table keyed on a formula is `part.formula-key` (both errors at save time). Basis: `Deck = 2340 mm (Shell_ID - 60 = 2400 - 60)`.
+- **Parts inside parts.** `Part.parts[]` holds copies of whole parts: `{ id, qty, note?, inputValues?, sections?, part }`. `qty` and `inputValues` may be expressions over the outer part's inputs. The inner part expands with the same bindings, so it follows the same vessel; its primitives get ids `<idPrefix>:<piece id>:<primitive id>`, quantities multiply, basis lines start with the piece's note or part name, and its provenance and diagnostics join the outer part's. A compile problem inside is reported at `parts.<i>.part.…`. At most `MAX_PART_DEPTH` (6) levels, else `part.nested-too-deep`. `bindingsRead(compiled, inputValues?)` lists the vessel sizes a use reads, inside parts included; the second pass of §16.3 uses it.
+- **Inches.** Stored numbers are always SI. With `Part.lengthUnit: 'in'` every expression sees mm inputs in inches and kg inputs in pounds, and its result converts back by what it sets: lengths × 25.4, `kg` × 0.45359237, `kgPerM`, `kgPerM2`, `kgPerM3`, `areaM2`, `volumeM3` by the factors of §13.1; counts, angles and NPS stay. Basis: `deck.d = Shell_ID - 2 = 96 - 2 = 94 = 2387.6`.
+- **`PartPrimitive.shape`** says which shape of the sheet a piece was entered as. It never affects a weight and is left out of the expansion.
+
 ## 16. Evaluation pipeline (`evaluate/`, ARCHITECTURE §3, ADR-0018)
 
 `createEvaluationContext(project, env)` builds the per-project libraries once; `evaluateEquipment(ctx, equipment)` runs the pipeline for one equipment (the UI passes the edited copy of the open equipment); `evaluateProject(project, env)` does both for every equipment and rolls up. Pure, deterministic (two runs are deep-equal), never throws: every problem is a `Diagnostic` on the result.
@@ -622,7 +641,7 @@ Everything else waits for its builder (exchanger baffles M5, tank M6): rows of a
 
 ### 16.3 Part expansion and bindings
 
-Per `PartRef`: `findPart` (diagnostic paths `<path>.partId` / `.partVersion`); an unknown part gives no line. Bindings: `shell.ID/OD/t` from the first `shell` element of a vessel or exchanger (ID basis: OD = d + 2t; OD basis: ID = d − 2t) or, for tanks, the tank diameter and the first course thickness; `element.ID/OD/t` from the instance's `elementId` (unknown element → `evaluate.element-unknown`, defaults used); then the builder's own (`nozzle.NPS`). A part with an input bound to `equipment.emptyKg` / `equipment.operatingKg` and no entered value is expanded in a **second pass** with the first pass's totals (modelled + allowance) of the empty and operating buckets, all other lines and the liquids included; its line keeps its position in the list.
+Per `PartRef`: `findPart` (diagnostic paths `<path>.partId` / `.partVersion`); an unknown part gives no line. Bindings: `shell.ID/OD/t` from the first `shell` element of a vessel or exchanger (ID basis: OD = d + 2t; OD basis: ID = d − 2t) or, for tanks, the tank diameter and the first course thickness; `body.length`, from the first to the last head tangent line (`TL to TL`), without two heads the length of the stack less its skirts, for tanks the height of the courses; `element.ID/OD/t` from the instance's `elementId` (unknown element → `evaluate.element-unknown`, defaults used); then the builder's own (`nozzle.NPS`). A part with an input bound to `equipment.emptyKg` / `equipment.operatingKg` and no entered value, also in a part inside it (§15.9), is expanded in a **second pass** with the first pass's totals (modelled + allowance) of the empty and operating buckets, all other lines and the liquids included; its line keeps its position in the list.
 
 ### 16.4 Lines, buckets, liquids, allowance
 

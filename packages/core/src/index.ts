@@ -82,6 +82,7 @@ export {
   PadRuleSchema,
   PartInputSchema,
   PartInstanceSchema,
+  PartPieceSchema,
   PartPrimitiveSchema,
   PartSchema,
   ProjectionTableSchema,
@@ -94,6 +95,7 @@ export {
   type Part,
   type PartInput,
   type PartInstance,
+  type PartPiece,
   type PartPrimitive,
   type ProjectionRow,
   type SizeTable,
@@ -270,12 +272,14 @@ export {
   type ProfileIssue,
 } from './geometry/profile';
 export {
+  BAR_SHAPES,
   primitiveGeometry,
   sumLineMass,
   type GeometryContext,
   type PipeRow,
   type PrimitiveGeometry,
   type SectionRow,
+  type BarShape,
 } from './geometry/primitives';
 export {
   DEFAULT_HEAD_BLANK,
@@ -410,9 +414,11 @@ export {
 // ── parts/: parametric parts, lookup tables, library scopes, packs (docs/KERNEL.md §15, PRD §12) ───────
 export {
   LABEL_PARAMS,
+  MAX_PART_DEPTH,
   PART_DIAGNOSTIC_CODES,
   PART_LAYERS,
   compareSemver,
+  bindingsRead,
   compilePart,
   createPartLibrary,
   expandPart,
@@ -425,6 +431,8 @@ export {
   lookupTableValueNames,
   parseCsvNumber,
   parsePart,
+  inputFactor,
+  paramFactor,
   partLineItem,
   partVersions,
   promotePart,
@@ -435,8 +443,10 @@ export {
   type ActiveTable,
   type BindingValues,
   type CompileOptions,
+  type CompiledFormula,
   type CompiledParam,
   type CompiledPart,
+  type CompiledPiece,
   type CsvColumn,
   type CsvDelimiter,
   type CsvRecord,

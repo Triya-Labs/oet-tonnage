@@ -1,14 +1,18 @@
 // parts/: parametric parts, lookup tables, library scopes, packs (docs/KERNEL.md §15, PRD §12, ADR-0017).
 export {
   LABEL_PARAMS,
+  MAX_PART_DEPTH,
   PART_DIAGNOSTIC_CODES,
+  bindingsRead,
   compilePart,
   parsePart,
   validatePart,
   type ActiveTable,
   type CompileOptions,
+  type CompiledFormula,
   type CompiledParam,
   type CompiledPart,
+  type CompiledPiece,
   type OwnSizes,
   type PackTable,
   type ParsePartResult,
@@ -62,4 +66,5 @@ export {
   type PartLibrary,
   type PartLibraryInput,
 } from './library';
+export { inputFactor, paramFactor } from './lengthUnit';
 export { loadPack, type LoadPackResult } from './pack';

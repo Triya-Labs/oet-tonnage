@@ -384,6 +384,9 @@ describe('primitives', () => {
       fixed: undefined,
       area: undefined,
       volume: 'forging', // solid without kgPerM3 (ADR-0022)
+      bar: 'section',
+      head: 'plate',
+      helicoid: 'plate',
     } as const;
     for (const kind of PRIMITIVE_KINDS) expect(defaultFormForKind(kind, {}), kind).toBe(expected[kind]);
     expect(defaultFormForKind('revolve', { t: 6 })).toBe('plate');

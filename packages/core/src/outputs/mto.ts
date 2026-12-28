@@ -1,5 +1,6 @@
 // Material take-off groupings (docs/KERNEL.md §19.2, PRD §14 and §19.5, ADR-0029): family × form for managers,
 // spec × form × size for procurement. Sums of the kernel's per-primitive masses; nothing is re-weighed.
+import { fmtDim } from '../geometry/format';
 import type { Equipment } from '../model/equipment';
 import type { EquipmentResult, EvaluatedLine, Primitive } from '../model/lines';
 import { MATERIAL_FORMS, type Category, type MaterialForm } from '../model/scalars';
@@ -62,11 +63,19 @@ const num = (v: unknown): number | undefined => (typeof v === 'number' && Number
 const str = (v: unknown): string | undefined =>
   typeof v === 'string' && v.length > 0 ? v : typeof v === 'number' ? String(v) : undefined;
 
+/** `Round 24`, `Flat 50 × 10`, `Box 100 × 60 × 5`: what a bar is bought as. */
+function barSize(p: Primitive['params']): string | undefined {
+  const shape = str(p['shape']);
+  const dims = ['d', 'w', 'h', 't'].flatMap((k) => num(p[k]) ?? []);
+  if (shape === undefined || dims.length === 0) return undefined;
+  return `${shape[0]!.toUpperCase()}${shape.slice(1)} ${dims.map(fmtDim).join(' × ')}`;
+}
+
 /**
  * Stock size of one primitive for the procurement view (KERNEL §19.2), from its evaluated params (mm):
  * plate form → `t`, or for a solid `volume` (dished head) the nominal thickness of the source element; pipe
- * form → `nps` + `schedule` (pipe, coil); tube form → `od` + `wall`; section form → `designation`. Other forms
- * have no size. Non-numeric (unresolved) params are ignored.
+ * form → `nps` + `schedule` (pipe, coil); tube form → `od` + `wall`; section form → `designation`, for a bar its
+ * shape and sizes (`Round 24`, `Flat 50 × 10`). Other forms have no size. Non-numeric (unresolved) params are ignored.
  */
 export function stockSize(
   primitive: Pick<Primitive, 'kind' | 'params'>,
@@ -107,7 +116,7 @@ export function stockSize(
       return out;
     }
     case 'section': {
-      const d = str(p['designation']);
+      const d = primitive.kind === 'bar' ? barSize(p) : str(p['designation']);
       return d === undefined ? {} : { designation: d };
     }
     default:

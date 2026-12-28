@@ -228,9 +228,11 @@ export const PartUseResultSchema = z.object({
   inputs: z.array(
     z.object({
       name: z.string().min(1),
+      /** The name shown for it (schema v5, ADR-0131). */
+      label: z.string().min(1).optional(),
       value: z.number(),
       unit: z.enum(['mm', 'kg', 'count', 'deg', 'none']),
-      source: z.enum(['entered', 'selected', 'table', 'binding', 'default']),
+      source: z.enum(['entered', 'selected', 'table', 'binding', 'formula', 'default']),
       /** For an entered value: the automatic one it replaces. */
       auto: FiniteSchema.optional(),
       /** From the engineer's own size table, for this project or for all projects (KERNEL §15.8). */
