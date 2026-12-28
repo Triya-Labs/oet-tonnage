@@ -148,14 +148,20 @@ describe('resolveSettings (equipment overrides over project settings)', () => {
 
 describe('bodyBindings / elementBindings (values parts bind to)', () => {
   it('shell.* from the first shell element, ID basis: OD = 2000 + 2·12 = 2024', () => {
-    expect(bodyBindings(drumBody())).toEqual({ 'shell.ID': 2000, 'shell.OD': 2024, 'shell.t': 12 });
+    // No heads: the length is that of the one shell.
+    expect(bodyBindings(drumBody())).toEqual({
+      'shell.ID': 2000,
+      'shell.OD': 2024,
+      'shell.t': 12,
+      'body.length': 6000,
+    });
   });
 
   it('OD basis: ID = 2024 − 2·12 = 2000', () => {
     const body = drumBody();
     if (body.kind !== 'vessel') throw new Error('fixture');
     body.elements[0] = { ...body.elements[0]!, diameterBasis: 'OD', diameter: 2024 };
-    expect(bodyBindings(body)).toEqual({ 'shell.ID': 2000, 'shell.OD': 2024, 'shell.t': 12 });
+    expect(bodyBindings(body)).toMatchObject({ 'shell.ID': 2000, 'shell.OD': 2024, 'shell.t': 12 });
     expect(elementBindings(body, uid('e1'))).toEqual({
       'element.ID': 2000,
       'element.OD': 2024,
@@ -177,7 +183,7 @@ describe('bodyBindings / elementBindings (values parts bind to)', () => {
         roof: { type: 'cone-self', thickness: 6 },
         windGirders: [],
       }),
-    ).toEqual({ 'shell.ID': 20000, 'shell.OD': 20020, 'shell.t': 10 });
+    ).toEqual({ 'shell.ID': 20000, 'shell.OD': 20020, 'shell.t': 10, 'body.length': 4000 });
   });
 
   it('nothing for a custom body or a vessel without a shell; unknown element → undefined', () => {

@@ -314,7 +314,8 @@ type RuleMatrix = Record<RuleRow, BucketFlags>;   // RuleRow = Category | 'tray-
 type PrimitiveKind =
   | 'plate-rect' | 'plate-circle' | 'plate-polygon' | 'annulus' | 'cylinder' | 'cone'
   | 'sphere-zone' | 'torus' | 'revolve' | 'extrude' | 'pipe' | 'tube' | 'section'
-  | 'fixed' | 'area' | 'volume';
+  | 'fixed' | 'area' | 'volume'
+  | 'bar' | 'head' | 'helicoid';                     // schema v5 (ADR-0130)
 
 interface Primitive {
   id: string; kind: PrimitiveKind;
@@ -394,14 +395,18 @@ interface PartUseResult {                   // a part instance as expanded, for 
 interface Part {
   id: string; name: string; version: string;         // semver
   scope: 'builtin' | 'library' | 'project';
-  inputs: { name: string; unit: 'mm' | 'kg' | 'count' | 'deg' | 'none'; default: number; binding?: Binding }[];
+  inputs: { name: string; unit: 'mm' | 'kg' | 'count' | 'deg' | 'none'; default: number; binding?: Binding;
+            label?: string; formula?: string }[];   // shown name; worked out from other inputs (schema v5, ADR-0131)
   sections?: { name: string; default: string }[];    // steel sections by designation (schema v4, ADR-0121)
   tables?: LookupTable[];                            // keyed on an input; nearest-lower or exact
   primitives: PartPrimitive[];                       // params and qty may be expressions over inputs
+  parts?: PartPiece[];                               // whole parts used as pieces (schema v5, ADR-0131)
+  lengthUnit?: 'in';                                 // formulas work in inches and pounds; stored numbers stay SI
   category: Category; tags: string[]; note?: string; imageAssetId?: string;
 }
-type Binding = 'shell.ID' | 'shell.OD' | 'shell.t' | 'element.ID' | 'element.OD' | 'element.t' | 'nozzle.NPS' | 'equipment.emptyKg' | 'equipment.operatingKg';
-interface PartPrimitive extends Omit<Primitive, 'qty'> { qty: number | string }   // schema v2 (ADR-0024): qty may be an expression (`n_chairs`)
+type Binding = 'shell.ID' | 'shell.OD' | 'shell.t' | 'element.ID' | 'element.OD' | 'element.t' | 'nozzle.NPS' | 'equipment.emptyKg' | 'equipment.operatingKg' | 'body.length';
+interface PartPrimitive extends Omit<Primitive, 'qty'> { qty: number | string; shape?: string }   // schema v2 (ADR-0024): qty may be an expression (`n_chairs`); shape: how the sheet shows it (schema v5)
+interface PartPiece { id: string; qty: number | string; note?: string; inputValues?: Record<string, number | string>; sections?: Record<string, string>; part: Part }  // a copy of the inner part (KERNEL §15.9)
 interface LookupTable { name: string; keyInput: string; mode: 'exact' | 'step'; rows: { key: number; values: Record<string, number>; sections?: Record<string, string> }[] }
 
 interface SizeTable { id: string; table: string; whole: boolean; rows: LookupTable['rows']; upTo?: number; note?: string }  // own support sizes over the table of that name; upTo = largest key a whole table is meant for (schema v5, ADR-0123, ADR-0124, KERNEL §15.8)
@@ -432,7 +437,7 @@ The hash is computed by `snapshotContentHash` (KERNEL §17.1, ADR-0019): RFC 878
 ### 8. Versioning and migrations
 
 - `schemaVersion` on `ProjectDoc`, `Snapshot`, library records, user template records (ADR-0095: `meta['template:<id>']` holds `{ schemaVersion, template: { id, name, description?, savedAt, equipment, parts, specs } }`, a browser-local record that is not part of `ProjectDoc` or a package), settings, and the package manifest.
-- `core/model/migrations/index.ts` exports `migrate(input: unknown) → { ok: true; doc: ProjectDoc; fromVersion; applied } | { ok: false; error: { code, message, issues? } }`. It deep-copies the input, applies `v1→v2`, `v2→v3`… in order from the document's `schemaVersion` (registry `MIGRATIONS`, contiguous, append-only), then validates against the current `ProjectDocSchema`. It never throws on bad input; error codes: `not-an-object`, `bad-schema-version`, `newer-version` (written by a newer app: refused, never stripped), `no-migration-path`, `migration-failed`, `invalid` (with dotted issue paths). Each migration is a pure function with a test and an archived input fixture under `reference-cases/fixtures/schema/vN/`; a test migrates every archived fixture of every version on each run. Schema history: v1 is the first schema (`reference-cases/fixtures/schema/v1/project.json`); v2 lets a part primitive's `qty` be an expression (ADR-0024), with a no-op v1 → v2 migration (`…/v2/project.json`); v3 adds `PartInstance.materialSpecId` (ADR-0117) and lets a nozzle's `nps` and `cls` be 0, not given (ADR-0118), with a no-op v2 → v3 migration (`…/v3/project.json`); v4 lets a part, its table rows and its instances name steel sections (ADR-0121), with a no-op v3 → v4 migration (`…/v4/project.json`); v5 lets a project hold its own support sizes, `scoped.sizeTables` (ADR-0123), with a no-op v4 → v5 migration (`…/v5/project.json`).
+- `core/model/migrations/index.ts` exports `migrate(input: unknown) → { ok: true; doc: ProjectDoc; fromVersion; applied } | { ok: false; error: { code, message, issues? } }`. It deep-copies the input, applies `v1→v2`, `v2→v3`… in order from the document's `schemaVersion` (registry `MIGRATIONS`, contiguous, append-only), then validates against the current `ProjectDocSchema`. It never throws on bad input; error codes: `not-an-object`, `bad-schema-version`, `newer-version` (written by a newer app: refused, never stripped), `no-migration-path`, `migration-failed`, `invalid` (with dotted issue paths). Each migration is a pure function with a test and an archived input fixture under `reference-cases/fixtures/schema/vN/`; a test migrates every archived fixture of every version on each run. Schema history: v1 is the first schema (`reference-cases/fixtures/schema/v1/project.json`); v2 lets a part primitive's `qty` be an expression (ADR-0024), with a no-op v1 → v2 migration (`…/v2/project.json`); v3 adds `PartInstance.materialSpecId` (ADR-0117) and lets a nozzle's `nps` and `cls` be 0, not given (ADR-0118), with a no-op v2 → v3 migration (`…/v3/project.json`); v4 lets a part, its table rows and its instances name steel sections (ADR-0121), with a no-op v3 → v4 migration (`…/v4/project.json`); v5 lets a project hold its own support sizes, `scoped.sizeTables` (ADR-0123), and lets a part hold shown names, formulas, other parts and the kinds `bar`, `head`, `helicoid` (ADR-0130, ADR-0131), with a no-op v4 → v5 migration (`…/v5/project.json`).
 - Never change the meaning of an existing field; add a new one and migrate. Never remove a migration.
 - Package manifest:
 

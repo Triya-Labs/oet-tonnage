@@ -35,6 +35,9 @@ export const partStrings = {
   'parts.kind.fixed': 'Fixed weight',
   'parts.kind.area': 'Area × rate',
   'parts.kind.volume': 'Volume × rate',
+  'parts.kind.bar': 'Bar (by sizes)',
+  'parts.kind.head': 'Dished end',
+  'parts.kind.helicoid': 'Spiral blade',
 
   // Inputs table
   'parts.inputs.label': 'Inputs',
@@ -63,6 +66,7 @@ export const partStrings = {
   'parts.binding.shell.ID': 'shell inside diameter',
   'parts.binding.shell.OD': 'shell outside diameter',
   'parts.binding.shell.t': 'shell thickness',
+  'parts.binding.body.length': 'length between the tangent lines',
   'parts.binding.element.ID': 'element inside diameter',
   'parts.binding.element.OD': 'element outside diameter',
   'parts.binding.element.t': 'element thickness',

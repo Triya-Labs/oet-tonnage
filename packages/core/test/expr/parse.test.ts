@@ -118,7 +118,7 @@ describe('parseExpression: errors', () => {
     ['if(a > b, 1, 2, 3)', 'expr.arity', 0, '3 arguments'],
     ['if(a > b, c > d, 2)', 'expr.comparison-outside-if', 12, 'if('],
     ['sqrt(1, 2)', 'expr.arity', 0, '1 argument'],
-    ['round(1, 2)', 'expr.arity', 0, '1 argument'],
+    ['round(1, 2, 3)', 'expr.arity', 0, '1 or 2 arguments'],
     ['min(1)', 'expr.arity', 0, 'at least 2'],
     ['max(4)', 'expr.arity', 0, 'at least 2'],
     ['foo(1)', 'expr.unknown-function', 0, 'foo'],

@@ -19,4 +19,12 @@ export const annulus: PrimitiveFixture[] = [
     // same as plate-circle Ø1000 × 10: 19.625·π = 61.6538 kg
     expected: { finishedKg: 19.625 * Math.PI, areaM2: Math.PI / 4 },
   },
+  {
+    name: 'quarter of the base ring (90°)',
+    kind: 'annulus',
+    params: { od: 1200, id: 1000, sweepDeg: 90, t: 20 },
+    density: 7850,
+    // a quarter of 17.27·π = 4.3175·π = 13.5638 kg
+    expected: { finishedKg: 4.3175 * Math.PI, areaM2: 0.0275 * Math.PI },
+  },
 ];

@@ -29,4 +29,13 @@ export const torus: PrimitiveFixture[] = [
     // L = 5 × 6.28497555 = 31.4248777 m; m = 31.4248777 × 9.07543 = 285.194 kg
     expected: { finishedKg: 285.19436786559, lengthM: 31.424877726237, kgPerM: 2.8888 * Math.PI },
   },
+  {
+    name: '90° bend, centreline radius 229, OD 168.3 × 7.1',
+    kind: 'torus',
+    params: { bendR: 229, angleDeg: 90, od: 168.3, wall: 7.1 },
+    density: 7850,
+    // L = 0.229 × π/2 = 0.1145·π m; kg/m = π × 7850 × (168.3 − 7.1) × 7.1e-6 = 8.984482·π = 28.2256
+    // m = 0.1145 × 8.984482·π² = 10.1531 kg
+    expected: { finishedKg: 0.1145 * 8.984482 * Math.PI ** 2, lengthM: 0.1145 * Math.PI },
+  },
 ];

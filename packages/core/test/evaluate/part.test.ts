@@ -58,6 +58,21 @@ describe('evaluatePart (part authoring test harness, KERNEL §16.11)', () => {
     expect(ev.diagnostics).toEqual([]);
   });
 
+  it('takes the materials of the equipment and of the instance, as on the equipment itself', () => {
+    // The web alone is 0.00486 m³: SS 316L 8000 kg/m³ → 38.88 kg; on the project's carbon steel 38.151 kg.
+    const ss = BUILTIN_SPECS.find((s) => s.form === 'plate' && s.familyId.startsWith('ss'))!;
+    const rho = FAMILIES.find((f) => f.id === ss.familyId)!.density!;
+    const onSs = evaluatePart(
+      ctx(),
+      SADDLE,
+      { qty: 1 },
+      { bindings: BINDINGS, formDefaults: { plate: ss.id } },
+    );
+    close(onSs.primitives[0]!.finishedKg, 0.00486 * rho);
+    const chosen = evaluatePart(ctx(), SADDLE, { qty: 1, materialSpecId: ss.id }, { bindings: BINDINGS });
+    close(chosen.primitives[0]!.finishedKg, 0.00486 * rho);
+  });
+
   it('reports where each input came from and the basis lines', () => {
     const ev = evaluatePart(ctx(), SADDLE, { qty: 1 }, { bindings: BINDINGS });
     expect(ev.expansion.inputs.map(({ name, value, source }) => [name, value, source])).toEqual([

@@ -4,6 +4,8 @@ import {
   EXPR_FUNCTIONS,
   EXPR_MAX_DEPTH,
   REL_OPS,
+  isReservedExprName,
+  type ExprCond,
   type ExprConstant,
   type ExprDiagnostic,
   type ExprFunction,
@@ -29,6 +31,8 @@ class ParseFailure {
 
 const isRel = (t: Token): t is Token & { type: RelOp } => (REL_OPS as readonly string[]).includes(t.type);
 const isFunction = (name: string): name is ExprFunction => Object.hasOwn(EXPR_FUNCTIONS, name);
+const isJoin = (name: string): name is 'and' | 'or' | 'not' =>
+  name === 'and' || name === 'or' || name === 'not';
 const isConstant = (name: string): name is ExprConstant => Object.hasOwn(EXPR_CONSTANTS, name);
 
 function describe(t: Token): string {
@@ -173,6 +177,8 @@ class Parser {
     const name = t.name;
     if (this.peek().type === '(') {
       if (name === 'if') return this.parseIf(t);
+      if (isJoin(name))
+        this.error('expr.syntax', `${name}() at column ${column(t.start)}: use it inside if(…)`, t);
       if (!isFunction(name)) {
         const lower = name.toLowerCase();
         const hint = isConstant(name)
@@ -185,12 +191,17 @@ class Parser {
       const args = this.parseArgs(t);
       const [lo, hi] = EXPR_FUNCTIONS[name];
       if (args.length < lo || args.length > hi) {
-        const want = hi === Infinity ? `at least ${lo} arguments` : `${lo} argument${lo === 1 ? '' : 's'}`;
+        const want =
+          hi === Infinity
+            ? `at least ${lo} argument${lo === 1 ? '' : 's'}`
+            : hi > lo
+              ? `${lo} or ${hi} arguments`
+              : `${lo} argument${lo === 1 ? '' : 's'}`;
         this.error('expr.arity', `${name}() takes ${want}, got ${args.length}`, t);
       }
       return { kind: 'call', fn: name, args };
     }
-    if (isFunction(name) || name === 'if') {
+    if (isReservedExprName(name) && !isConstant(name)) {
       this.error('expr.syntax', `'${name}' is a function; call it as ${name}(…)`, t);
     }
     if (isConstant(name)) return { kind: 'const', name };
@@ -221,10 +232,29 @@ class Parser {
     return args;
   }
 
-  /** `if(` expr relop expr `,` expr `,` expr `)`. */
-  private parseIf(ifToken: Token): ExprNode {
-    this.next();
-    this.enter(ifToken);
+  /** expr relop expr, or `and(…)`, `or(…)`, `not(…)` of such conditions. */
+  private parseCond(): ExprCond {
+    const t = this.peek();
+    const after = this.tokens[this.pos + 1];
+    if (t.type === 'ident' && isJoin(t.name) && after?.type === '(') {
+      this.next();
+      this.next();
+      this.enter(t);
+      const of = [this.parseCond()];
+      while (this.peek().type === ',') {
+        this.next();
+        of.push(this.parseCond());
+      }
+      const close = this.peek();
+      if (close.type === 'eof')
+        this.error('expr.syntax', `missing ')' at column ${column(close.start)}`, close);
+      if (close.type !== ')') this.unexpected(close, "',' or ')'");
+      this.next();
+      this.leave();
+      if (t.name === 'not' && of.length !== 1)
+        this.error('expr.arity', `not() takes 1 argument, got ${of.length}`, t);
+      return { op: t.name, of };
+    }
     const left = this.parseSum();
     const op = this.peek();
     if (!isRel(op)) {
@@ -235,7 +265,14 @@ class Parser {
       );
     }
     this.next();
-    const right = this.parseSum();
+    return { op: op.type, left, right: this.parseSum() };
+  }
+
+  /** `if(` condition `,` expr `,` expr `)`. */
+  private parseIf(ifToken: Token): ExprNode {
+    this.next();
+    this.enter(ifToken);
+    const cond = this.parseCond();
     const branches: ExprNode[] = [];
     for (;;) {
       const t = this.peek();
@@ -263,7 +300,7 @@ class Parser {
         ifToken,
       );
     }
-    return { kind: 'if', cond: { op: op.type, left, right }, then: branches[0]!, else: branches[1]! };
+    return { kind: 'if', cond, then: branches[0]!, else: branches[1]! };
   }
 
   identStart(name: string): number {

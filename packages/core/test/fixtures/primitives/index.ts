@@ -1,9 +1,12 @@
 // All per-kind primitive fixtures (docs/TESTING.md §3), one array per KERNEL §1 kind.
 import type { PrimitiveKind } from '../../../src/index';
 import { annulus } from './annulus';
+import { bar } from './bar';
 import { cone } from './cone';
 import { cylinder } from './cylinder';
 import { extrude } from './extrude';
+import { head } from './head';
+import { helicoid } from './helicoid';
 import { pipe } from './pipe';
 import { plateCircle } from './plate-circle';
 import { platePolygon } from './plate-polygon';
@@ -35,4 +38,7 @@ export const PRIMITIVE_FIXTURES: Record<PrimitiveKind, PrimitiveFixture[]> = {
   fixed,
   area,
   volume,
+  bar,
+  head,
+  helicoid,
 };

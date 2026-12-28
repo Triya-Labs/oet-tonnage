@@ -3,8 +3,11 @@
 // `datasets/` (through the resolver callbacks) before this runs. Bad data becomes Diagnostics, never throws.
 import type { Diagnostic, ParamValue, Primitive, PrimitiveKind, Provenance } from '../model/lines';
 import { fmtDim, fmtSig } from './format';
+import { HEAD_TYPES, headGeometry, type HeadType } from './heads';
 import {
   coneSlantMm,
+  cutCircleAreaMm2,
+  helicoidTurnAreaMm2,
   helixLengthMm,
   pipeKgPerM,
   polygonAreaMm2,
@@ -206,6 +209,20 @@ function readBasis(r: Params): 'ID' | 'OD' | undefined {
   return undefined;
 }
 
+/** `sweepDeg`: the part of a full turn, degrees in (0, 360]; 360 when absent. */
+function readSweep(r: Params): number {
+  const sweep = r.num('sweepDeg', { optional: true });
+  if (sweep !== undefined && !(sweep > 0 && sweep <= 360))
+    r.fail('geometry.param-invalid', 'sweepDeg', `sweepDeg must be in (0, 360] (got ${sweep}).`);
+  return sweep ?? 360;
+}
+
+const sweepText = (sweep: number): string => (sweep === 360 ? '' : `, ${fmtDim(sweep)}°`);
+
+/** Cross-sections of a `bar` (KERNEL §1). */
+export const BAR_SHAPES = ['round', 'flat', 'square', 'tee', 'box'] as const;
+export type BarShape = (typeof BAR_SHAPES)[number];
+
 /** Pipe row lookup with validation; the diagnostic path is `params.nps`. */
 function lookupPipe(
   r: Params,
@@ -236,6 +253,15 @@ function lookupPipe(
   return { row, nps, sch };
 }
 
+/** Param of a `head` primitive behind a path of `headGeometry`'s diagnostics. */
+const HEAD_PARAM: Record<string, string> = {
+  thickness: 't',
+  diameter: 'd',
+  straightFlange: 'sf',
+  crownRadius: 'Rc',
+  knuckleRadius: 'rk',
+};
+
 const KINDS: Record<PrimitiveKind, KindFn> = {
   'plate-rect': (r, _ctx, rho) => {
     const w = r.num('w');
@@ -249,8 +275,18 @@ const KINDS: Record<PrimitiveKind, KindFn> = {
   'plate-circle': (r, _ctx, rho) => {
     const dia = r.num('d');
     const t = r.num('t');
+    const cut = r.num('cut', { optional: true });
+    if (cut !== undefined && dia !== undefined && cut > dia)
+      r.fail('geometry.invalid', 'cut', `the cut ${cut} is larger than the diameter ${dia}.`);
     const d = rho();
-    if (dia === undefined || t === undefined || d === undefined) return undefined;
+    if (!r.ok || dia === undefined || t === undefined || d === undefined) return undefined;
+    if (cut !== undefined && cut > 0)
+      return plate(
+        cutCircleAreaMm2(dia, cut),
+        t,
+        d,
+        `plate-circle Ø${fmtDim(dia)}, segment ${fmtDim(cut)} high cut off × t ${fmtDim(t)} mm`,
+      );
     return plate((Math.PI / 4) * dia * dia, t, d, `plate-circle Ø${fmtDim(dia)} × t ${fmtDim(t)} mm`);
   },
 
@@ -274,18 +310,21 @@ const KINDS: Record<PrimitiveKind, KindFn> = {
     const t = r.num('t');
     if (od !== undefined && id !== undefined && id > od)
       r.fail('geometry.invalid', 'id', `id ${id} is larger than od ${od}.`);
+    const sweep = readSweep(r);
     const d = rho();
     if (!r.ok || od === undefined || id === undefined || t === undefined || d === undefined) return undefined;
     return plate(
-      (Math.PI / 4) * (od * od - id * id),
+      ((Math.PI / 4) * (od * od - id * id) * sweep) / 360,
       t,
       d,
-      `annulus Ø${fmtDim(od)}/Ø${fmtDim(id)} × t ${fmtDim(t)} mm`,
+      `annulus Ø${fmtDim(od)}/Ø${fmtDim(id)}${sweepText(sweep)} × t ${fmtDim(t)} mm`,
     );
   },
 
   cylinder: (r, _ctx, rho) => {
-    const dia = r.num('d');
+    const radius = r.has('d') ? undefined : r.num('r', { optional: true });
+    const dia = radius === undefined ? r.num('d') : 2 * radius;
+    const sweep = readSweep(r);
     const basis = readBasis(r);
     const L = r.num('L');
     const t = r.num('t');
@@ -295,10 +334,10 @@ const KINDS: Record<PrimitiveKind, KindFn> = {
     if (dm <= 0) r.fail('geometry.invalid', 't', `thickness ${t} leaves no wall inside OD ${dia}.`);
     if (!r.ok || d === undefined) return undefined;
     return plate(
-      Math.PI * dm * L,
+      (Math.PI * dm * L * sweep) / 360,
       t,
       d,
-      `cylinder Ø${fmtDim(dia)} ${basis} × ${fmtDim(L)} L × t ${fmtDim(t)} mm (Dm ${fmtDim(dm)})`,
+      `cylinder Ø${fmtDim(dia)} ${basis}${sweepText(sweep)} × ${fmtDim(L)} L × t ${fmtDim(t)} mm (Dm ${fmtDim(dm)})`,
     );
   },
 
@@ -375,10 +414,15 @@ const KINDS: Record<PrimitiveKind, KindFn> = {
   },
 
   torus: (r, ctx, rho) => {
-    const dm = r.num('Dm');
-    const p = r.num('pitch');
+    // A bend is a part of one flat turn: centreline radius and angle in place of Dm, pitch and turns (ADR-0130).
+    const bend = r.has('bendR');
+    const bendR = bend ? r.num('bendR') : undefined;
+    const angle = bend ? r.num('angleDeg') : undefined;
+    const dm = bend ? (bendR === undefined ? undefined : 2 * bendR) : r.num('Dm');
+    const p = bend ? 0 : r.num('pitch');
     let n: number | undefined;
-    if (r.has('turns')) n = r.num('turns');
+    if (bend) n = angle === undefined ? undefined : angle / 360;
+    else if (r.has('turns')) n = r.num('turns');
     else if (r.has('H')) {
       const H = r.num('H');
       if (H !== undefined && p !== undefined) {
@@ -429,7 +473,9 @@ const KINDS: Record<PrimitiveKind, KindFn> = {
       kg: lengthM * kgPerM,
       lengthM,
       kgPerM,
-      desc: `torus Dm ${fmtDim(dm)}, p ${fmtDim(p)}, ${fmtDim(n)} turns (L ${fmtSig(lengthM)} m)${spec}`,
+      desc: bend
+        ? `torus bend R ${fmtDim(dm / 2)}, ${fmtDim(n * 360)}° (L ${fmtSig(lengthM)} m)${spec}`
+        : `torus Dm ${fmtDim(dm)}, p ${fmtDim(p)}, ${fmtDim(n)} turns (L ${fmtSig(lengthM)} m)${spec}`,
       usesDensity,
       tail: `${fmtSig(kgPerM)} kg/m`,
       provenance,
@@ -457,6 +503,20 @@ const KINDS: Record<PrimitiveKind, KindFn> = {
   },
 
   section: (r, ctx) => {
+    if (r.has('kgPerM') && !r.has('designation')) {
+      const kgPerM = r.num('kgPerM');
+      const L = r.num('L');
+      if (kgPerM === undefined || L === undefined) return undefined;
+      const lengthM = L / 1000;
+      return {
+        kg: kgPerM * lengthM,
+        kgPerM,
+        lengthM,
+        desc: `section ${fmtDim(L)} L`,
+        usesDensity: false,
+        tail: `${fmtSig(kgPerM)} kg/m`,
+      };
+    }
     const des = r.label('designation');
     const L = r.num('L');
     if (des === undefined) return undefined;
@@ -568,6 +628,137 @@ const KINDS: Record<PrimitiveKind, KindFn> = {
       usesDensity: true,
       tail: `${fmtSig(kgPerM)} kg/m`,
     };
+  },
+
+  bar: (r, _ctx, rho) => {
+    const shape = r.label('shape');
+    if (shape !== undefined && !(BAR_SHAPES as readonly (string | number)[]).includes(shape)) {
+      r.fail('geometry.param-invalid', 'shape', `shape must be ${BAR_SHAPES.join(', ')} (got "${shape}").`);
+      return undefined;
+    }
+    let area: number | undefined;
+    let size = '';
+    switch (shape as BarShape | undefined) {
+      case 'round': {
+        const dia = r.num('d');
+        if (dia !== undefined) area = (Math.PI / 4) * dia * dia;
+        size = `Ø${fmtDim(dia ?? 0)}`;
+        break;
+      }
+      case 'square': {
+        const w = r.num('w');
+        if (w !== undefined) area = w * w;
+        size = `${fmtDim(w ?? 0)} × ${fmtDim(w ?? 0)}`;
+        break;
+      }
+      case 'flat': {
+        const w = r.num('w');
+        const t = r.num('t');
+        if (w !== undefined && t !== undefined) area = w * t;
+        size = `${fmtDim(w ?? 0)} × ${fmtDim(t ?? 0)}`;
+        break;
+      }
+      case 'tee':
+      case 'box': {
+        const w = r.num('w');
+        const h = r.num('h');
+        const t = r.num('t');
+        if (w === undefined || h === undefined || t === undefined) break;
+        const walls = shape === 'box' ? 2 : 1;
+        if (walls * t > Math.min(w, h))
+          r.fail('geometry.invalid', 't', `thickness ${t} does not fit in ${w} × ${h}.`);
+        // Tee: flange w·t + web (h − t)·t. Box: two walls w·t + two walls (h − 2t)·t.
+        area = shape === 'box' ? 2 * t * (w + h - 2 * t) : (w + h - t) * t;
+        size = `${fmtDim(w)} × ${fmtDim(h)} × t ${fmtDim(t)}`;
+      }
+    }
+    // Straight (L), or bent to a ring of centreline diameter Dm.
+    const ring = r.has('Dm') ? r.num('Dm') : undefined;
+    const L = r.has('Dm') ? (ring === undefined ? undefined : Math.PI * ring) : r.num('L');
+    const d = rho();
+    if (!r.ok || area === undefined || L === undefined || d === undefined) return undefined;
+    const lengthM = L / 1000;
+    const solidVolumeM3 = area * MM2_TO_M2 * lengthM;
+    const kgPerM = area * MM2_TO_M2 * d;
+    return {
+      kg: solidVolumeM3 * d,
+      solidVolumeM3,
+      lengthM,
+      kgPerM,
+      desc:
+        `bar ${shape} ${size} mm` +
+        (ring === undefined
+          ? ` × ${fmtDim(L)} L`
+          : `, ring of centre Ø${fmtDim(ring)} (L ${fmtSig(lengthM)} m)`),
+      usesDensity: true,
+      tail: `${fmtSig(kgPerM)} kg/m`,
+    };
+  },
+
+  head: (r, _ctx, rho) => {
+    const type = r.label('type');
+    if (type !== undefined && !(HEAD_TYPES as readonly (string | number)[]).includes(type))
+      r.fail('geometry.param-invalid', 'type', `type must be ${HEAD_TYPES.join(', ')} (got "${type}").`);
+    const dia = r.num('d');
+    const basis = readBasis(r);
+    const t = r.num('t');
+    const sf = r.num('sf', { optional: true });
+    const rc = r.num('Rc', { optional: true });
+    const rk = r.num('rk', { optional: true });
+    const d = rho();
+    if (!r.ok || dia === undefined || t === undefined || basis === undefined || d === undefined)
+      return undefined;
+    const g = headGeometry({
+      type: type as HeadType,
+      diameter: dia,
+      basis,
+      thickness: t,
+      ...(sf === undefined ? {} : { straightFlange: sf }),
+      ...(rc === undefined ? {} : { crownRadius: rc }),
+      ...(rk === undefined ? {} : { knuckleRadius: rk }),
+    });
+    const bad = g.diagnostics.find((x) => x.severity === 'error');
+    if (bad) {
+      r.fail(bad.code, HEAD_PARAM[bad.path ?? ''] ?? 'd', bad.message);
+      return undefined;
+    }
+    return {
+      kg: g.solidVolumeM3 * d,
+      areaM2: g.dish.areaMidM2 + g.straightFlange.areaMidM2,
+      solidVolumeM3: g.solidVolumeM3,
+      orderedVolumeM3: g.blankSolidVolumeM3,
+      desc: `head ${g.basis.split(': ')[0]!}, solid ${fmtSig(g.solidVolumeM3)} m³`,
+      usesDensity: true,
+    };
+  },
+
+  helicoid: (r, _ctx, rho) => {
+    const od = r.num('od');
+    const id = r.num('id');
+    const pitch = r.num('pitch');
+    const turns = r.num('turns');
+    const t = r.num('t');
+    if (od !== undefined && id !== undefined && id > od)
+      r.fail('geometry.invalid', 'id', `id ${id} is larger than od ${od}.`);
+    const d = rho();
+    if (
+      !r.ok ||
+      od === undefined ||
+      id === undefined ||
+      pitch === undefined ||
+      turns === undefined ||
+      t === undefined ||
+      d === undefined
+    )
+      return undefined;
+    const a = turns * helicoidTurnAreaMm2(od, id, pitch);
+    return plate(
+      a,
+      t,
+      d,
+      `helicoid Ø${fmtDim(od)}/Ø${fmtDim(id)}, pitch ${fmtDim(pitch)}, ${fmtDim(turns)} turns ` +
+        `(A ${fmtSig(a * MM2_TO_M2)} m²) × t ${fmtDim(t)} mm`,
+    );
   },
 
   fixed: (r) => {

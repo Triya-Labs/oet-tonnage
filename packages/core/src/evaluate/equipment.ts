@@ -19,14 +19,8 @@ import { createDatasetResolver, type OverrideLayer } from '../datasets/resolve';
 import { fmtSig } from '../geometry/format';
 import { sumLineMass } from '../geometry/primitives';
 import { materialCatalogFromDataset, withMaterialOverrides } from '../materials/dataset';
-import {
-  createMaterialLibrary,
-  specById,
-  type MaterialCatalog,
-  type MaterialLibrary,
-} from '../materials/library';
-import { matchingSpec } from '../materials/matching';
-import { createMaterialResolver, defaultFormForKind } from '../materials/resolve';
+import { createMaterialLibrary, type MaterialCatalog, type MaterialLibrary } from '../materials/library';
+import { createMaterialResolver } from '../materials/resolve';
 import type { Equipment } from '../model/equipment';
 import type {
   Diagnostic,
@@ -43,7 +37,7 @@ import type { Binding, Pack, Part, SizeTable } from '../model/parts';
 import type { ProjectDoc } from '../model/project';
 import type { Bucket, MaterialForm } from '../model/scalars';
 import type { DatasetOverride, ProjectSettings } from '../model/settings';
-import type { CompiledPart } from '../parts/compile';
+import { bindingsRead, type CompiledPart } from '../parts/compile';
 import {
   partLineItem,
   resolvePartInputs,
@@ -54,6 +48,7 @@ import {
 } from '../parts/expand';
 import { createPartLibrary, findPart, type LibraryPart, type PartLibrary } from '../parts/library';
 import { bodyBindings, elementBindings } from './bindings';
+import { withInstanceMaterial } from './instanceMaterial';
 import { evaluatePrimitive, localPrimitiveId, type PrimitiveDeps } from './primitive';
 import {
   BUILDER_SECTIONS,
@@ -267,7 +262,6 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
   const plateFamily = equipment.formDefaultsOverride?.plate
     ? resolveMaterial({ form: 'plate' }).material
     : undefined;
-  const allSpecs = ctx.materials.specs.map((s) => s.spec);
   const leftBehind = new Map<MaterialForm, string>();
   const rules = { project: project.settings.ruleMatrix, equipment: equipment.settingsOverride?.ruleMatrix };
 
@@ -406,8 +400,9 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       partId: expansion.partId,
       partVersion: expansion.partVersion,
       layer: entry.layer,
-      inputs: expansion.inputs.map(({ name, value, unit, source, auto, table }) => ({
+      inputs: expansion.inputs.map(({ name, label, value, unit, source, auto, table }) => ({
         name,
+        ...(label === undefined ? {} : { label }),
         value,
         unit,
         source,
@@ -441,8 +436,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     });
     // The instance's own material (KERNEL §14.6): each primitive without one gets the spec matching its form.
     const own = ref.instance.materialSpecId;
-    const ownSpec = own === undefined ? undefined : specById(ctx.materials, own)?.spec;
-    if (own !== undefined && !ownSpec)
+    if (!withInstanceMaterial(ctx.materials, line.primitives, own))
       slot.diagnostics.push({
         severity: 'warning',
         code: 'material.unknown',
@@ -450,13 +444,6 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
         sourceId: ref.sourceId,
         path: `${ref.path}.materialSpecId`,
       });
-    if (ownSpec)
-      for (const p of line.primitives) {
-        if (p.materialSpecId !== undefined) continue;
-        const form = p.form ?? defaultFormForKind(p.kind, p.params);
-        const match = form && matchingSpec(allSpecs, ownSpec, form);
-        if (match) p.materialSpecId = match.id;
-      }
     slot.diagnostics.push(...expansion.diagnostics);
     slot.outcome = evaluateLine(line, expansion.provenance);
     slot.use = partUse(line.id, entry, expansion, check);
@@ -570,12 +557,8 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       ref.source === 'supports' && found.entry.layer === 'builtin' && isLoadSizedPart(inst.partId);
     if (sized && inst.partId === 'builtin.skirt-base' && standing?.skirtOdMm !== undefined)
       bindings['shell.OD'] = standing.skirtOdMm;
-    const waits = found.compiled.part.inputs.some(
-      (i) =>
-        i.binding !== undefined &&
-        KG_BINDINGS.includes(i.binding) &&
-        inst.inputValues?.[i.name] === undefined,
-    );
+    const read = bindingsRead(found.compiled, inst.inputValues);
+    const waits = KG_BINDINGS.some((b) => read.has(b));
     if (waits || (sized && standing))
       slot.deferred = { ref, compiled: found.compiled, entry: found.entry, bindings };
     else expandInto(slot, ref, found.compiled, found.entry, bindings);

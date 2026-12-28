@@ -25,6 +25,7 @@ export const BINDINGS = [
   'nozzle.NPS',
   'equipment.emptyKg',
   'equipment.operatingKg',
+  'body.length',
 ] as const;
 export const BindingSchema = z.enum(BINDINGS);
 export type Binding = z.infer<typeof BindingSchema>;
@@ -34,6 +35,10 @@ export const PartInputSchema = z.object({
   unit: z.enum(['mm', 'kg', 'count', 'deg', 'none']),
   default: FiniteSchema,
   binding: BindingSchema.optional(),
+  /** The name shown for it, `Shell ID` for `Shell_ID` (schema v5, ADR-0131). Absent: `name`. */
+  label: z.string().min(1).optional(),
+  /** Worked out from the part's other inputs by this expression (schema v5, ADR-0131); a typed value still wins. */
+  formula: z.string().min(1).optional(),
 });
 export type PartInput = z.infer<typeof PartInputSchema>;
 
@@ -88,7 +93,14 @@ export type SizeTable = z.infer<typeof SizeTableSchema>;
  * (`n_chairs`, `2*n_ribs`), evaluated by `expandPart` and then multiplied by the instance qty (KERNEL §15.4,
  * schema v2, ADR-0024). Expanded line items always carry a numeric `qty`.
  */
-export const PartPrimitiveSchema = PrimitiveSchema.extend({ qty: ParamScalarSchema });
+export const PartPrimitiveSchema = PrimitiveSchema.extend({
+  qty: ParamScalarSchema,
+  /**
+   * The shape of the custom part sheet the piece was entered as, `gusset` for a `plate-polygon` (schema v5, ADR-0131).
+   * Only says how to show the piece again; the weight comes from `kind` and `params`.
+   */
+  shape: z.string().min(1).optional(),
+});
 export type PartPrimitive = z.infer<typeof PartPrimitiveSchema>;
 
 /** A named tree of primitives whose params (and qty) may be expressions over `inputs` (PRD §12). */
@@ -112,12 +124,33 @@ export const PartSchema = z.object({
     .optional(),
   tables: z.array(LookupTableSchema).optional(),
   primitives: z.array(PartPrimitiveSchema),
+  /** Whole parts used as pieces of this one (schema v5, ADR-0131, KERNEL §15.9). */
+  get parts(): z.ZodOptional<z.ZodArray<typeof PartPieceSchema>> {
+    return z.array(PartPieceSchema).optional();
+  },
+  /** Formulas are worked out in inches and pounds (schema v5, ADR-0131). Stored numbers are always SI. */
+  lengthUnit: z.literal('in').optional(),
   category: CategorySchema,
   tags: z.array(z.string()),
   note: z.string().optional(),
   imageAssetId: RefSchema.optional(),
 });
 export type Part = z.infer<typeof PartSchema>;
+
+/**
+ * A part inside a part (schema v5, ADR-0131): a copy of the inner part, so the outer one is complete on its own and
+ * cannot contain itself. The inner part's bound inputs read the same vessel; `inputValues` sets its other sizes, as
+ * numbers or as expressions over the outer part's inputs.
+ */
+export const PartPieceSchema = z.object({
+  id: RefSchema,
+  qty: ParamScalarSchema,
+  note: z.string().optional(),
+  inputValues: z.record(IdentifierSchema, ParamScalarSchema).optional(),
+  sections: z.record(IdentifierSchema, RefSchema).optional(),
+  part: PartSchema,
+});
+export type PartPiece = z.infer<typeof PartPieceSchema>;
 
 /** A use of a part on an equipment, pinned to the part version (packages snapshot it, PRD §12.4). */
 export const PartInstanceSchema = z.object({

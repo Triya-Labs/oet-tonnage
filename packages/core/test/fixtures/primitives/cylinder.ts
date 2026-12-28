@@ -32,4 +32,20 @@ export const cylinder: PrimitiveFixture[] = [
     // as the first case: 427.2912·π kg
     expected: { finishedKg: 427.2912 * Math.PI },
   },
+  {
+    name: 'half pipe OD 200 × 10 × 1000 L (180°)',
+    kind: 'cylinder',
+    params: { d: 200, basis: 'OD', L: 1000, t: 10, sweepDeg: 180 },
+    density: 7850,
+    // Dm = 190; A = π × 0.190 × 1.0 / 2 = 0.095·π m²; m = 0.095·π × 0.010 × 7850 = 7.4575·π = 23.4284 kg
+    expected: { finishedKg: 7.4575 * Math.PI, areaM2: 0.095 * Math.PI },
+  },
+  {
+    name: 'curved plate, inside radius 1000, 60°, t 10, 1000 L',
+    kind: 'cylinder',
+    params: { r: 1000, L: 1000, t: 10, sweepDeg: 60 },
+    density: 7850,
+    // Dm = 2000 + 10 = 2010; A = π × 2.010 × 1.0 × 60/360 = 0.335·π m²; m = 0.335·π × 0.010 × 7850 = 26.2975·π
+    expected: { finishedKg: 26.2975 * Math.PI, areaM2: 0.335 * Math.PI },
+  },
 ];

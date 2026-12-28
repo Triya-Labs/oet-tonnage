@@ -5,15 +5,23 @@ import type { z } from 'zod/v4';
 import { isReservedExprName, type ExprDiagnostic, type Expression } from '../expr/ast';
 import { parseExpression } from '../expr/parse';
 import type { Diagnostic, ParamScalar } from '../model/lines';
-import { PartSchema, type LookupTable, type Part, type SizeTable } from '../model/parts';
+import {
+  PartSchema,
+  type Binding,
+  type LookupTable,
+  type Part,
+  type PartPiece,
+  type SizeTable,
+} from '../model/parts';
 
 /**
- * Params read verbatim even when they are text (KERNEL §1.1): `basis` (ID/OD), `schedule` and `designation`.
+ * Params read verbatim even when they are text (KERNEL §1.1): `basis` (ID/OD), `schedule`, `designation`, the
+ * `shape` of a bar and the `type` of a head.
  * `nps` is a label too, except when its text is an expression over declared inputs (e.g. `NPS` bound to
  * `nozzle.NPS`), which is evaluated. A `designation` that is the name of one of the part's section inputs takes the
  * section chosen for it (ADR-0121).
  */
-export const LABEL_PARAMS = ['basis', 'schedule', 'designation'] as const;
+export const LABEL_PARAMS = ['basis', 'schedule', 'designation', 'shape', 'type'] as const;
 
 export const PART_DIAGNOSTIC_CODES = [
   'part.invalid',
@@ -28,6 +36,9 @@ export const PART_DIAGNOSTIC_CODES = [
   'part.input-unknown',
   'part.section-name',
   'part.section-unknown',
+  'part.formula-cycle',
+  'part.formula-key',
+  'part.nested-too-deep',
   'part.binding-missing',
   'part.table-below-range',
   'part.table-no-match',
@@ -117,8 +128,31 @@ export interface CompiledPart {
    * (a numeric qty). Schema v2, ADR-0024.
    */
   readonly qty: readonly (CompiledParam | undefined)[];
+  /** Inputs worked out by a formula, in dependency order (KERNEL §15.9). */
+  readonly formulas: readonly CompiledFormula[];
+  /** Parts used as pieces, in part order (KERNEL §15.9). */
+  readonly pieces: readonly CompiledPiece[];
   readonly issues: readonly PartIssue[];
 }
+
+export interface CompiledFormula {
+  /** The input it gives a value to. */
+  input: string;
+  expr: Expression;
+}
+
+/** A part used as a piece of another one, ready to expand. */
+export interface CompiledPiece {
+  readonly piece: PartPiece;
+  /** Absent when parts are nested more than `MAX_PART_DEPTH` deep. */
+  readonly compiled?: CompiledPart;
+  /** Its `inputValues` that are expressions over the outer part's inputs. */
+  readonly values: readonly CompiledParam[];
+  readonly qty?: CompiledParam;
+}
+
+/** How deep parts may sit inside parts. */
+export const MAX_PART_DEPTH = 6;
 
 export interface CompileOptions {
   /** Pack tables by name; a same-named part table is replaced (PRD §12.5). */
@@ -158,12 +192,16 @@ function exprIssue(
   };
 }
 
+/** How basis lines and messages name a piece: a piece of the custom part sheet by its name, others by their id. */
+const calledBy = (p: Part['primitives'][number], param: string): string =>
+  p.shape !== undefined && p.note !== undefined ? `${p.note}: ${param}` : `${p.id}.${param}`;
+
 /** A primitive's `qty` expression (ADR-0024), or undefined for a numeric qty. */
 function compileQty(part: Part, issues: PartIssue[]): (CompiledParam | undefined)[] {
   const names = part.inputs.map((i) => i.name);
   return part.primitives.map((p, index) => {
     if (typeof p.qty !== 'string') return undefined;
-    const label = `${p.id}.qty`;
+    const label = calledBy(p, 'qty');
     const parsed = parseExpression(p.qty, { names });
     const entry: CompiledParam = { param: 'qty', label };
     if (parsed.ok) entry.expr = parsed.expr;
@@ -210,10 +248,10 @@ function compileParams(part: Part, issues: PartIssue[]): CompiledParam[][] {
     for (const [param, value] of Object.entries(p.params)) {
       if (Array.isArray(value)) {
         value.forEach((pt, i) =>
-          pt.forEach((c, axis) => scalar(c, param, `${p.id}.${param}[${i}][${axis}]`, [i, axis])),
+          pt.forEach((c, axis) => scalar(c, param, `${calledBy(p, param)}[${i}][${axis}]`, [i, axis])),
         );
       } else {
-        scalar(value, param, `${p.id}.${param}`);
+        scalar(value, param, calledBy(p, param));
       }
     }
     return out;
@@ -257,6 +295,126 @@ function withOwnSizes(
     { ...table, rows: [...rows.values()].sort((a, b) => a.key - b.key) },
     { ...before, cells },
   ];
+}
+
+/** Parses the inputs' formulas and puts them in dependency order; a formula that needs itself is dropped. */
+function compileFormulas(part: Part, issues: PartIssue[]): CompiledFormula[] {
+  const names = part.inputs.map((i) => i.name);
+  const own = new Map<string, { expr: Expression; index: number }>();
+  part.inputs.forEach((input, index) => {
+    if (input.formula === undefined) return;
+    const path = `inputs.${index}.formula`;
+    const parsed = parseExpression(input.formula, { names });
+    if (parsed.ok) own.set(input.name, { expr: parsed.expr, index });
+    else
+      for (const d of parsed.diagnostics)
+        issues.push({
+          severity: 'error',
+          code: d.code,
+          message: `Part "${part.name}", ${input.label ?? input.name}: ${d.message}`,
+          path,
+        });
+    if ((part.tables ?? []).some((t) => t.keyInput === input.name))
+      issues.push({
+        severity: 'error',
+        code: 'part.formula-key',
+        message: `Part "${part.name}": a size table cannot be keyed on "${input.label ?? input.name}", which is a formula.`,
+        path,
+      });
+  });
+  const ordered: CompiledFormula[] = [];
+  const state = new Map<string, 'visiting' | 'done' | 'cycle'>();
+  const visit = (name: string): boolean => {
+    const f = own.get(name);
+    if (!f || state.get(name) === 'done') return true;
+    if (state.has(name)) return false;
+    state.set(name, 'visiting');
+    const ok = f.expr.identifiers.map(visit).every(Boolean);
+    state.set(name, ok ? 'done' : 'cycle');
+    if (ok) ordered.push({ input: name, expr: f.expr });
+    else {
+      const input = part.inputs[f.index]!;
+      issues.push({
+        severity: 'error',
+        code: 'part.formula-cycle',
+        message: `Part "${part.name}": the formula of "${input.label ?? input.name}" depends on itself.`,
+        path: `inputs.${f.index}.formula`,
+      });
+    }
+    return ok;
+  };
+  for (const name of own.keys()) visit(name);
+  return ordered;
+}
+
+/** Parses the sizes and quantities given to the parts inside this one, and compiles those parts. */
+function compilePieces(
+  part: Part,
+  options: CompileOptions | undefined,
+  depth: number,
+  issues: PartIssue[],
+): CompiledPiece[] {
+  const names = part.inputs.map((i) => i.name);
+  const seen = new Set(part.primitives.map((p) => p.id));
+  return (part.parts ?? []).map((piece, index) => {
+    const at = `parts.${index}`;
+    const called = piece.note ?? piece.part.name;
+    if (seen.has(piece.id))
+      issues.push({
+        severity: 'error',
+        code: 'part.primitive-duplicate-id',
+        message: `Part "${part.name}": piece id "${piece.id}" is used twice.`,
+        path: `${at}.id`,
+      });
+    seen.add(piece.id);
+    const compileText = (text: string, param: string, path: string): CompiledParam => {
+      const label = piece.note === undefined ? `${piece.id}.${param}` : `${piece.note}: ${param}`;
+      const parsed = parseExpression(text, { names });
+      if (parsed.ok) return { param, label, expr: parsed.expr };
+      for (const d of parsed.diagnostics)
+        issues.push({
+          severity: 'error',
+          code: d.code,
+          message: `Part "${part.name}", ${called}, ${param}: ${d.message}`,
+          path,
+        });
+      return { param, label };
+    };
+    const values = Object.entries(piece.inputValues ?? {}).flatMap(([name, v]) =>
+      typeof v === 'string' ? [compileText(v, name, `${at}.inputValues.${name}`)] : [],
+    );
+    const qty = typeof piece.qty === 'string' ? compileText(piece.qty, 'qty', `${at}.qty`) : undefined;
+    let compiled: CompiledPart | undefined;
+    if (depth >= MAX_PART_DEPTH)
+      issues.push({
+        severity: 'error',
+        code: 'part.nested-too-deep',
+        message: `Part "${part.name}": "${called}" is more than ${MAX_PART_DEPTH} parts deep and is left out.`,
+        path: at,
+      });
+    else {
+      compiled = compileAt(piece.part, options, depth + 1);
+      for (const i of compiled.issues)
+        issues.push({ severity: i.severity, code: i.code, message: i.message, path: `${at}.part.${i.path}` });
+    }
+    return { piece, values, ...(compiled ? { compiled } : {}), ...(qty ? { qty } : {}) };
+  });
+}
+
+/**
+ * The equipment properties a use of the part reads: its bound inputs that `inputValues` leaves alone, and those of
+ * the parts inside it.
+ */
+export function bindingsRead(
+  compiled: CompiledPart,
+  inputValues?: Readonly<Record<string, unknown>>,
+): Set<Binding> {
+  const out = new Set<Binding>();
+  for (const i of compiled.part.inputs)
+    if (i.binding !== undefined && inputValues?.[i.name] === undefined) out.add(i.binding);
+  for (const p of compiled.pieces)
+    if (p.compiled) for (const b of bindingsRead(p.compiled, p.piece.inputValues)) out.add(b);
+  return out;
 }
 
 /** Resolves pack replacements and checks each table's key and values against the part's inputs. */
@@ -419,6 +577,10 @@ function orderTables(part: Part, tables: ActiveTable[], issues: PartIssue[]): Ac
  * dependency. Never throws. Implements docs/KERNEL.md §15.1. Unitless: values stay as authored (mm, kg…).
  */
 export function compilePart(part: Part, options?: CompileOptions): CompiledPart {
+  return compileAt(part, options, 0);
+}
+
+function compileAt(part: Part, options: CompileOptions | undefined, depth: number): CompiledPart {
   const issues: PartIssue[] = [];
   part.inputs.forEach((input, i) => {
     if (isReservedExprName(input.name)) {
@@ -442,8 +604,10 @@ export function compilePart(part: Part, options?: CompileOptions): CompiledPart 
   });
   const params = compileParams(part, issues);
   const qty = compileQty(part, issues);
+  const formulas = compileFormulas(part, issues);
+  const pieces = compilePieces(part, options, depth, issues);
   const tables = orderTables(part, activeTables(part, options, issues), issues);
-  return { part, tables, params, qty, issues };
+  return { part, tables, params, qty, formulas, pieces, issues };
 }
 
 function toDiagnostic(issue: PartIssue, sourceId: string, prefix = ''): Diagnostic {

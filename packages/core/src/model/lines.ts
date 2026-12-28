@@ -31,6 +31,10 @@ export const PRIMITIVE_KINDS = [
   'fixed',
   'area',
   'volume',
+  // Schema v5 (ADR-0130).
+  'bar',
+  'head',
+  'helicoid',
 ] as const;
 export const PrimitiveKindSchema = z.enum(PRIMITIVE_KINDS);
 export type PrimitiveKind = z.infer<typeof PrimitiveKindSchema>;
@@ -38,7 +42,7 @@ export type PrimitiveKind = z.infer<typeof PrimitiveKindSchema>;
 /**
  * One scalar parameter: a number (SI per KERNEL §1: mm, kg, m², m³…) or a string. A string is an
  * expression over part inputs (KERNEL §10) except for label params that KERNEL §1 names as labels
- * (`basis`, `schedule`, `designation`, `nps` given as text), which the kind's evaluator reads verbatim.
+ * (`basis`, `schedule`, `designation`, `shape`, `type`, `nps` given as text), which the kind's evaluator reads verbatim.
  */
 export const ParamScalarSchema = z.union([FiniteSchema, z.string().min(1)]);
 export type ParamScalar = z.infer<typeof ParamScalarSchema>;
@@ -224,9 +228,11 @@ export const PartUseResultSchema = z.object({
   inputs: z.array(
     z.object({
       name: z.string().min(1),
+      /** The name shown for it (schema v5, ADR-0131). */
+      label: z.string().min(1).optional(),
       value: z.number(),
       unit: z.enum(['mm', 'kg', 'count', 'deg', 'none']),
-      source: z.enum(['entered', 'selected', 'table', 'binding', 'default']),
+      source: z.enum(['entered', 'selected', 'table', 'binding', 'formula', 'default']),
       /** For an entered value: the automatic one it replaces. */
       auto: FiniteSchema.optional(),
       /** From the engineer's own size table, for this project or for all projects (KERNEL §15.8). */
