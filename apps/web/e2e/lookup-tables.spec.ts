@@ -95,23 +95,23 @@ test('company-table-from-csv-changes-weight', async ({ page }) => {
 test('part-editor-table-drives-input', async ({ page }) => {
   await drum(page);
   await page.getByRole('tab', { name: 'Attachments' }).click();
-  const editor = await openPart(page, 'builtin.lifting-lug', 'Built-in');
+  const editor = await openPart(page, 'builtin.clip', 'Built-in');
   const total = editor.getByTestId('part-total');
   await expect(total).toHaveText(/\d/);
   const before = await total.textContent();
   const tables = editor.getByTestId('part-tables');
   await tables.getByTestId('tables-csv-input').setInputFiles({
-    name: 'lug-thickness.csv',
+    name: 'clip-thickness.csv',
     mimeType: 'text/csv',
-    buffer: Buffer.from('t_shell (mm),t (mm)\n0,20\n10,30\n'),
+    buffer: Buffer.from('h (mm),t (mm)\n0,20\n120,30\n'),
   });
   await expect(tables.getByTestId('csv-summary')).toHaveText(/^2 rows; drives t\./);
   await tables.getByRole('button', { name: 'Import', exact: true }).click();
-  // Shell t = 12 mm picks the 10 row, so the lug plate is 30 mm thick, from the table.
+  // Clip height 150 mm picks the 120 row, so the clip is 30 mm thick, from the table.
   const inputs = editor.getByRole('grid', { name: 'Inputs' });
   await expect(inputs.getByRole('row').filter({ hasText: /^t\s*mm/ })).toContainText('30 · table');
   await expect(total).not.toHaveText(before!);
   // Undo in the editor removes the table again.
   await editor.getByRole('button', { name: 'Undo' }).click();
-  await expect(inputs.getByRole('row').filter({ hasText: /^t\s*mm/ })).toContainText('25 · default');
+  await expect(inputs.getByRole('row').filter({ hasText: /^t\s*mm/ })).toContainText('10 · default');
 });

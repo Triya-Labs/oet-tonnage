@@ -81,6 +81,8 @@ export const partStrings = {
   'parts.binding.equipment.emptyKg': 'equipment empty weight',
   'parts.binding.equipment.operatingKg': 'equipment operating weight',
   'parts.source.entered': 'entered',
+  'parts.source.formula': 'formula',
+  'parts.source.selected': 'chosen for the load or from the size table',
   'parts.source.table': 'table',
   'parts.source.binding': 'binding',
   'parts.source.default': 'default',
