@@ -1,6 +1,7 @@
 // `pnpm screenshots`: the part authoring screen (M4.1a, ADR-0050) with the built-in lifting lugs opened as an
 // editable copy and tried at a 3000 mm OD shell. Writes apps/web/screenshots/part-authoring-*.png.
 import { expect, test } from '@playwright/test';
+import { openPart } from './partEditor';
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -27,10 +28,7 @@ for (const size of SIZES) {
       await dialog.getByRole('button', { name: 'Create' }).click();
       await expect(dialog).toBeHidden();
       await page.getByRole('tab', { name: 'Attachments' }).click();
-      await page
-        .getByRole('combobox', { name: 'Edit part…' })
-        .selectOption({ label: 'Lifting lugs · v1.0.0 · built-in' });
-      const editor = page.getByTestId('part-editor');
+      const editor = await openPart(page, 'builtin.lifting-lug', 'Built-in');
       await expect(editor.getByTestId('part-total')).toHaveText(/\d/);
       // Select the lug plate so the inspector shows its parameters.
       await editor.getByRole('grid', { name: 'Primitives' }).locator('[data-cell="0:0"]').click();

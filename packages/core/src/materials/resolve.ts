@@ -421,6 +421,8 @@ export function defaultFormForKind(
     case 'sphere-zone':
     case 'head':
     case 'helicoid':
+    // Bars and built-up tees and boxes follow the plate material, so they are stainless on a stainless vessel.
+    case 'bar':
       return 'plate';
     case 'revolve':
     case 'extrude':
@@ -431,7 +433,6 @@ export function defaultFormForKind(
     case 'tube':
       return 'tube';
     case 'section':
-    case 'bar':
       return 'section';
     case 'volume':
       return params['kgPerM3'] === undefined ? 'forging' : undefined;

@@ -97,8 +97,19 @@ export function formatInputs(values: SupportItem['part']['inputValues'], part: P
     const ib = order.indexOf(b);
     return (ia < 0 ? 1e9 : ia) - (ib < 0 ? 1e9 : ib) || a.localeCompare(b);
   });
-  return names.map((n) => `${n}=${fmtNumber(values[n]!)}`).join('; ');
+  return names.map((n) => `${shownName(part, n)}=${fmtNumber(values[n]!)}`).join('; ');
 }
+
+/** The name an input is shown with: the one given on the custom part sheet, else its own. */
+const shownName = (part: Part | undefined, name: string): string =>
+  part?.inputs.find((i) => i.name === name)?.label ?? name;
+
+/** `Riser OD`, `riser_od` and `RISER OD` are one name. */
+const plainName = (s: string): string =>
+  s
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, ' ');
 
 export type InputsParse = { ok: true; values: Record<string, number> } | { ok: false; message: string };
 
@@ -115,19 +126,22 @@ export function parseInputs(text: string, part: Part | undefined): InputsParse {
     .filter(Boolean);
   for (const entry of entries) {
     const m =
-      /^([A-Za-z_][A-Za-z0-9_]*)\s*(?:=|:|\s)\s*([-+]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][-+]?\d+)?)\s*$/.exec(
+      /^(\p{L}[\p{L}\p{N}_ ]*?|_\w*)\s*(?:=|:|\s)\s*([-+]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][-+]?\d+)?)\s*$/u.exec(
         entry,
       );
     if (!m) return { ok: false, message: tf('supports.error.inputSyntax', { text: entry }) };
     const typed = m[1]!;
-    const known = part?.inputs.find((i) => i.name.toLowerCase() === typed.toLowerCase());
+    const known = part?.inputs.find(
+      (i) =>
+        i.name.toLowerCase() === typed.toLowerCase() || plainName(i.label ?? i.name) === plainName(typed),
+    );
     if (part && !known) {
       return {
         ok: false,
         message: tf('supports.error.inputUnknown', {
           name: typed,
           part: part.name,
-          names: part.inputs.map((i) => i.name).join(', '),
+          names: part.inputs.map((i) => i.label ?? i.name).join(', '),
         }),
       };
     }
@@ -150,7 +164,11 @@ const unitText = (input: PartInput): string =>
 export function describeInputs(part: Part | undefined): string {
   if (!part) return t('supports.partMissing');
   return part.inputs
-    .map((i) => `${i.name} = ${fmtNumber(i.default)}${unitText(i)}${i.binding ? ` (${i.binding})` : ''}`)
+    .filter((i) => i.formula === undefined)
+    .map(
+      (i) =>
+        `${i.label ?? i.name} = ${fmtNumber(i.default)}${unitText(i)}${i.binding ? ` (${i.binding})` : ''}`,
+    )
     .join('\n');
 }
 

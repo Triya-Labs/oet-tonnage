@@ -5,6 +5,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { STYLES, withStyle, expectStyle, type Style } from './style-fixture';
+import { openNewPart } from './partEditor';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -197,8 +198,13 @@ for (const style of STYLES) {
       await sweep.check('dialog-Thickness-helper');
       await page.keyboard.press('Escape');
       await page.getByRole('tab', { name: 'Attachments' }).click();
-      await page.getByRole('button', { name: 'New part' }).click();
-      await expect(page.getByTestId('part-editor')).toBeVisible();
+      await page.getByRole('button', { name: 'Build your own part' }).click();
+      const sheet = page.getByTestId('custom-part');
+      await sheet.getByRole('button', { name: 'Chimney tray' }).click();
+      await sheet.getByRole('button', { name: 'Your own outline', exact: true }).click();
+      await sweep.check('custom-part');
+      await page.getByRole('button', { name: 'Done' }).click();
+      await openNewPart(page);
       await sweep.check('part-editor');
 
       expect(sweep.failures, `${sweep.routes} routes swept`).toEqual([]);

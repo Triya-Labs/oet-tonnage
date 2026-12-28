@@ -5,7 +5,7 @@ import type { AttachmentItem } from '@oet/tonnage-core';
 import { useMemo } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
-import { PartsToolbar } from '../parts/PartsToolbar';
+import { PartsBar } from '../customparts/PartsBar';
 import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import {
@@ -59,7 +59,7 @@ export function AttachmentsTab({
 
   return (
     <>
-      <PartsToolbar equipment={equipment} projectParts={doc.scoped.parts} />
+      <PartsBar doc={doc} equipment={equipment} section="attachments" />
       <EditableTable<AttachmentItem>
         label={t('attachments.label')}
         columns={columns}

@@ -101,6 +101,7 @@ test('lazy-loading-fonts-per-style-and-reports-on-demand', async ({ page }) => {
   expect(any(/\/assets\/generate-/)).toBe(false);
   expect(any(/\.ttf$/)).toBe(false);
   expect(any(/\/assets\/PartEditor-/)).toBe(false);
+  expect(any(/\/assets\/CustomPartSheet-/)).toBe(false);
 
   // Choosing Instrument panel fetches its faces then, and only then.
   await page.getByRole('button', { name: 'Settings' }).click();

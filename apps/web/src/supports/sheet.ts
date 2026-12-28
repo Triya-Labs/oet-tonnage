@@ -382,17 +382,20 @@ export function sizeRows(sheet: SheetDef, states: Readonly<Record<string, InputS
 /** A plain sheet for any other support part: its own inputs by name, without a drawing. */
 export function plainRows(part: Part, states: Readonly<Record<string, InputState>>): SizeRow[] {
   const unit = { mm: 'length', kg: 'none', count: 'count', deg: 'deg', none: 'none' } as const;
-  return part.inputs.map((i) => ({
-    def: {
-      input: i.name,
-      label: 'supportSheet.col.name',
-      unit: unit[i.unit],
-      zero: 'supportSheet.automatic',
-    },
-    ...states[i.name]!,
-    fixed: false,
-    less: 0,
-  }));
+  // A size worked out from the others is not typed here.
+  return part.inputs
+    .filter((i) => i.formula === undefined)
+    .map((i) => ({
+      def: {
+        input: i.name,
+        label: 'supportSheet.col.name',
+        unit: unit[i.unit],
+        zero: 'supportSheet.automatic',
+      },
+      ...states[i.name]!,
+      fixed: false,
+      less: 0,
+    }));
 }
 
 /** The part with one input typed, or back to automatic. */

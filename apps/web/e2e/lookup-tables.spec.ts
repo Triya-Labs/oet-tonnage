@@ -2,6 +2,7 @@
 // built-in part's lookup table in a project copy and the kernel re-weighs the attachment (PRD §12.3, ADR-0051).
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openPart } from './partEditor';
 
 async function drum(page: Page) {
   await page.goto('/');
@@ -94,10 +95,7 @@ test('company-table-from-csv-changes-weight', async ({ page }) => {
 test('part-editor-table-drives-input', async ({ page }) => {
   await drum(page);
   await page.getByRole('tab', { name: 'Attachments' }).click();
-  await page
-    .getByRole('combobox', { name: 'Edit part…' })
-    .selectOption({ label: 'Lifting lugs · v1.0.0 · built-in' });
-  const editor = page.getByTestId('part-editor');
+  const editor = await openPart(page, 'builtin.lifting-lug', 'Built-in');
   const total = editor.getByTestId('part-total');
   await expect(total).toHaveText(/\d/);
   const before = await total.textContent();

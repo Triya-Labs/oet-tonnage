@@ -12,6 +12,7 @@ import { selectDoc, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import { Notices } from '../package/Notices';
 import { PackageDialogs } from '../package/PackageDialogs';
+import { useCustomPartStore } from '../customparts/store';
 import { usePartEditorStore } from '../parts/editorStore';
 import { EquipmentEditor } from './EquipmentEditor';
 import { LivePanel } from './LivePanel';
@@ -25,6 +26,7 @@ export const LIVE_PANEL_ID = 'live-panel';
 const PartEditor = lazy(() => import('../parts/PartEditor'));
 /** The data book loads the first time it is opened. */
 const DataBook = lazy(() => import('../databook/DataBook'));
+const CustomPartSheet = lazy(() => import('../customparts/CustomPartSheet'));
 
 /** Fields that keep their own text undo (Ctrl+Z inside an input edits the text, not the project). */
 function isTextField(target: EventTarget | null): boolean {
@@ -69,6 +71,7 @@ export function Workbench() {
   const touring = useUiStore((s) => s.tourStep !== null);
   const hasProject = useProjectStore((s) => selectDoc(s) !== null);
   const partEditorOpen = usePartEditorStore((s) => s.session !== null);
+  const customPartOpen = useCustomPartStore((s) => s.open !== null);
   useUndoShortcuts();
 
   useEffect(() => {
@@ -114,6 +117,11 @@ export function Workbench() {
       {dataBookOpen && (
         <Suspense fallback={null}>
           <DataBook />
+        </Suspense>
+      )}
+      {customPartOpen && (
+        <Suspense fallback={null}>
+          <CustomPartSheet />
         </Suspense>
       )}
       {partEditorOpen && (

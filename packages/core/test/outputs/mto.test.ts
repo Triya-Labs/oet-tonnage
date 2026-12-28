@@ -112,7 +112,12 @@ describe('stockSize', () => {
       designation: 'ISMC 100',
     });
     const flat = { kind: 'bar' as const, params: { shape: 'flat', w: 50, t: 10, L: 900 } };
+    // A bar is bought by its size in any material; one shaped like a tee must not read as a plate of its thickness.
+    expect(stockSize(flat, 'plate', l)).toEqual({ designation: 'Flat 50 × 10' });
     expect(stockSize(flat, 'section', l)).toEqual({ designation: 'Flat 50 × 10' });
+    expect(stockSize({ kind: 'section', params: { designation: 'ISMC 100', L: 1 } }, 'plate', l)).toEqual({
+      designation: 'ISMC 100',
+    });
     expect(stockSize({ kind: 'torus', params: { nps: 2, schedule: '80' } }, 'pipe', l)).toEqual({
       nps: 2,
       schedule: '80',

@@ -384,7 +384,7 @@ describe('primitives', () => {
       fixed: undefined,
       area: undefined,
       volume: 'forging', // solid without kgPerM3 (ADR-0022)
-      bar: 'section',
+      bar: 'plate',
       head: 'plate',
       helicoid: 'plate',
     } as const;
