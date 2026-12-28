@@ -87,6 +87,19 @@ Partial volume at level y (vertical vessel): integrate volume of revolution of t
 
 Contract (`evaluate/nozzles`, ADR-0022) in §16.6. Per row: neck = `pipe(nps, schedule, projection + inside projection + shell penetration)`, where penetration = shell t for set-on/set-in handled as: outside projection measured from vessel OD; neck length = projection + t_shell + insideProjection. Flange from `flange(catalogue, nps, cls, type)`; blind from `flange(..., 'BL')`; bolting = count studs + 2·count heavy hex nuts from `bolting(nps, cls)`, solids of the bolting material from the row's dimensions (ADR-0023); pad = annulus(od = padRule.odFactor × neck OD (default 2.0), id = neck OD, t = shell t or fixed); davit = `preset('davit', nps)` when a company table gives a weight, else the part `builtin.manway-davit` for the row's size and class (own line `<row>:davit`, §5.1); cut-out = −1 × plate-circle(d = neck OD, t = shell t) when `cutoutDeduction`. LWN: flange dataset provides the full forged neck weight at a standard length; extra projection adds pipe at the LWN bore. Category per component: neck/flange/pad/blind/davit → `nozzle`; studs/nuts → `bolting`.
 
+### 3.1 Projection measured from the centreline (`evaluate/nozzleProjection.ts`, ADR-0141)
+
+The model stores the projection from the outside of the plate. Many datasheets give the distance from the vessel centreline to the flange face, and for a nozzle on a head the distance from the tangent line. `nozzleOffsetMm(body, row)` gives the part of that distance that lies inside the vessel; projection = distance − offset.
+
+- Shell, cone, spool: the outside radius at the nozzle's elevation when that lies on its element, else at the middle of the element (`elementId`, else the first shell).
+- Head: straight flange + outside depth (§2), exact for a nozzle on the axis of the head. Away from the axis the neck is longer than this, by the drop of the head at that radius.
+- Tank: ID/2 + t of the course at the elevation (§7.10); a roof or bottom nozzle gives nothing.
+- No such plate, or no diameter yet: nothing.
+
+Check: ID 2400, t 12, distance 1462 → 1462 − (1200 + 12) = 250. 2:1 ellipsoidal head ID 2400, t 12, straight flange 50, distance 900 → 900 − (600 + 12 + 50) = 238.
+
+`service` and `facing` of a row are printed in the nozzle schedule and never weighed: the flange tables give one weight per size, class and type.
+
 ## 4. Supports (built-in parametric parts)
 
 Shipped as `Part`s with inputs bound to `shell.OD`/`shell.t`/`equipment.operatingKg` and generic defaults (ADR-0025: authored in oet-datasets `parts/`, vendored to `datasets/parts/`, ids `builtin.<name>`; rule values from `rules.supports`; one instance of `builtin.saddle-set`, `builtin.anchor-chairs`, `builtin.leg-set`, `builtin.support-lugs` is the whole set, its count an input):
@@ -184,7 +197,7 @@ Built-in attachments follow the vessel through their formulas and bindings (§15
 
   Seeds when not entered (`DEFAULT_TEMA_STACK`, product choice): channel length max(300, 0.5 × shell ID); 2:1 heads at the shell thickness with a 50 mm straight flange; flat covers 3 × shell thickness; kettle ID 1.5 × shell ID. D is seeded like A. An unknown letter leaves its part out (`tema.letter-unknown`, path `tema.<pos>`).
 - **Body checks** (`temaDiagnostics`, run by the element-stack body builder on every exchanger, warnings): `tema.letter-unknown` (`body.tema.<pos>`); `tema.tubesheets-mismatch` (`body.tubesheets`) when entered tubesheet types, in order, differ from the rear head's (an empty list is not yet entered, not a mismatch); `tema.u-tube-mismatch` (`body.tubes.uTube`) when U-tubes and rear head U disagree.
-- **OTL** (`exchangerOtl(datasets, body)`): shell ID of the first `shell` element (OD basis: d − 2t) − clearance, clearance = `otlClearanceMm(row, ID)` = ID ≤ `idBreakMm` ? `clearanceSmallMm` : `clearanceLargeMm` (diametral, mm) from `preset('otl-clearance', otlKey)`, so pack, library and project overrides apply and the row is recorded as used. oet-datasets 1.0.0 has only `FIXED` and `U-TUBE` (600, 16, 24); the floating-head keys need an override row until the dataset supplies them. Errors, no OTL: `tema.letter-unknown`, `exchanger.shell-missing`, the resolver's `dataset.*`, `dataset.value-missing`, `exchanger.otl-invalid` (clearance ≥ ID). Note `OTL = 1000 − 24 = 976 mm (shell ID > 600)`. `exchangerTubeCount` (§6.2) is its caller; the body builder reaches it through the tubes and tubesheets (§6.5).
+- **OTL** (`exchangerOtl(datasets, body)`): shell ID of the first `shell` element (OD basis: d − 2t) − clearance, clearance = `otlClearanceMm(row, ID)` = ID ≤ `idBreakMm` ? `clearanceSmallMm` : `clearanceLargeMm` (diametral, mm) from `preset('otl-clearance', otlKey)`, so pack, library and project overrides apply and the row is recorded as used. The table has `FIXED` and `U-TUBE` (600, 16, 24) and, as an estimate, `SPLIT-RING` (1000, 60, 110; ADR-0142), whose note ends `, gap estimated`; the other floating heads need an override row or an entered number of tubes. Errors, no OTL: `tema.letter-unknown`, `exchanger.shell-missing`, the resolver's `dataset.*`, `dataset.value-missing`, `exchanger.otl-invalid` (clearance ≥ ID). Note `OTL = 1000 − 24 = 976 mm (shell ID > 600)`. `exchangerTubeCount` (§6.2) is its caller; the body builder reaches it through the tubes and tubesheets (§6.5).
 
 ### 6.2 Tube layout and count (`exchanger/layout.ts`, `count.ts`, ADR-0056)
 
@@ -1004,7 +1017,13 @@ The Elements thickness cell has a calculator button (Alt+Enter on the cell) for 
 - **High-alloy plate** may also be 3, 4 or 5 mm when the project's plate series starts above that.
 - **Flat cover of an exchanger**: 3 × the thickness of the barrel it closes (the seed of §6.1), next plate. A flat head of a vessel stays open. **Skirt**: as the first shell, at least 6 mm; a skirt flush with the shell OD stays flush.
 - **Tank courses** (`tankCourseThicknessMm`, API 650 one-foot method with the fixed stress of Appendix A): t = 4.9·D·(H − 0.3)·G/(E·145) + CA, D and H in m, H from the bottom of the course to the top of the shell, G = max(1, liquid density/1000), E 0.85; when a course then needs plate above 13 mm all courses are done with E 1.0. Minimum 6 mm below D 36 m, 8 mm to 60 m, 10 mm above. Bottom and roof are not worked out.
-- **Not included**, each with a warning where it applies: full vacuum, jacket pressure, stored bulk material; tanks above D 61 m, 18 kPa or 93 °C. Never included: liquid head, wind, earthquake, nozzle loads.
+- **Full vacuum** (`helper/vacuum.ts`, ADR-0143), P = 0.101325 MPa outside, for steel up to 315 °C; the thicker of this, the inside pressure and the practical minimum counts. No stiffening rings.
+  - Cylinder: collapse pressure ÷ 3 ≥ P. Collapse = max(2.42·E/(1 − ν²)^(3/4)·(t/D)^2.5 / (L/D − 0.45·√(t/D)), 2·E/(1 − ν²)·(t/D)³): Windenburg and Trilling for a short one, and the cylinder without end. D outside, ν 0.3, t without CA. L = all shells, cones and barrels between the heads + the straight flange and a third of the depth of each head; in an exchanger the shell and each channel are taken apart (the tubesheets hold them). A cone counts as a cylinder of its larger diameter.
+  - Head, sphere: t = R·√(P/(0.0625·E)) + CA, R outside: Do/2 for a hemisphere or sphere, 0.9·Do for 2:1 ellipsoidal, crown radius + t for torispherical.
+  - E = 174 000 MPa for every steel: the lowest of the carbon, Cr-Mo and austenitic values at 316 °C in the public ASME B31.1 table (Engineering ToolBox, "Young's modulus"), so up to 4 % on the thick side when cold.
+  - Checks: ID 2400, 7200 TL-TL, 2:1 heads, CA 3 → L 7600, 15.98 mm → 16 (heads 9.65 → 10). Published code calculation 48 in × 119.259 in at 15 psi: 0.225 in, ours within 2 %; its 2:1 head 0.127 in, ours 3 % less. Published test (PVP2022-78354, model 32): collapse at 107 psi, formula 119.
+  - Info `preliminary.vacuum-rings` when it decides a shell; warning `preliminary.vacuum` where it is not worked out (hotter, or not steel).
+- **Not included**, each with a warning where it applies: jacket pressure, stored bulk material; tanks above D 61 m, 18 kPa or 93 °C. Never included: liquid head, wind, earthquake, nozzle loads.
 
 `settlePreliminaryThickness(ctx, before, after)` runs after every edit: a filled thickness that was typed over, or set in the thickness window, loses `autoThickness`; the rest is filled again. The evaluation uses the stored thicknesses and only adds the messages of `preliminaryThickness`. `designInUse(ctx, equipment)` gives the joint efficiency and corrosion allowance that count when none was typed.
 

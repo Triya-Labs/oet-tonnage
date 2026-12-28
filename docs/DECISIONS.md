@@ -1790,3 +1790,42 @@ Decision:
 - **A copy** has ids of its own, revision A and a free tag, and leaves behind the datasheet number and the weights stated by others.
 
 Rejected: a separate import wizard (a second way to do what every table does); guessing the type from the tag (V-101 is a vessel in one company and a valve in another).
+
+## ADR-0141 — Nozzle schedules as datasheets write them (M9 step 6) (2026-12-28, accepted)
+
+Context: the nozzle paste knew one spelling of each heading. "Nozzle No." and "Facing" were not matched, a Service column had no place, `WNRF` was refused (the row stayed a weld neck, right by luck; `LWNRF` stayed one too, wrong), and every projection was taken from the shell although many datasheets measure from the centreline: 1462 mm of neck instead of 250.
+
+Decision:
+
+- **Rows have a `service` and a `facing`** (RF, RTJ, FF), printed in the nozzle schedule, never weighed. Optional additions to schema v5, which is not released, so no migration.
+- **One reader for flange words** (`builders/flangeText.ts`): type, facing and blind out of `WNRF`, `LWN RTJ`, `WNRF + BLRF`, in the flange, facing or rating column. A word that is not known (`SWRF`) is reported, never taken as the nearest type.
+- **The paste asks from where the projection is measured** (`PasteQuestion`), with the answer already picked: from the heading, else from the numbers (most of them beyond the outside radius). The projection is stored from the outside of the plate, subtracted by the kernel (`nozzleOffsetMm`, KERNEL §3.1). A distance that ends inside the vessel is reported and the usual projection is used.
+- **A remembered mapping is used without asking only while the numbers still suggest the same answer**, because the next vessel may be drawn differently.
+- **A pasted manway gets its blind and davit, a handhole its blind**, when the list has no such columns (service text, or a mark like `M1` from NPS 16). Product default (Review issue).
+- **Cells that mean something only together** are settled once per row, when all of them are read (`EditableTable.finishPasted`).
+- **"Paste from Excel" stands on the Nozzles tab**, in the empty table and beside Add row, as on the equipment list (`EditableTable.pasteBox`): an empty table had no cell to paste into.
+- **Service and Facing are left out of a paste without headings** (`Column.byHeadingOnly`), so the order mark, qty, size, class stays what it was.
+
+Rejected: storing the distance from the centreline (every reader of a projection would need the vessel, and a later change of diameter would silently change the neck); guessing without asking; a different flange weight for RTJ (the catalogue has none).
+
+## ADR-0142 — An estimated gap for split-ring floating heads (M9 step 6) (2026-12-28, accepted)
+
+Context: AES is the most common floating-head exchanger, and the table of gaps between shell and tubes had no row for it (issue #88). Without a number of tubes on the datasheet the bundle was not weighed: an 800 mm AES came to 2.7 t.
+
+Decision: `preset.otl-clearance` 1.1.0 (oet-datasets #37) has a `SPLIT-RING` row from the range KERNEL §6 already gave, 60 to 110 mm: the lower end up to shell ID 1000, the upper end above. It is marked as an estimate in the table and in the basis of the tube count. No public table with figures was found. A gap or a number of tubes that is typed still wins.
+
+Rejected: leaving it an error (a bid list would have to be finished by hand for every AES); the same figures for a pull-through head, whose gap is larger and unknown.
+
+Product default (Review issue): the two figures and the change at ID 1000.
+
+## ADR-0143 — Full vacuum in the preliminary thickness (M9 step 6) (2026-12-28, accepted)
+
+Context: many drums and columns are also designed for full vacuum ("3.5 / FV"). The preliminary thickness covered inside pressure only and gave a warning: 8 mm for a drum of ID 2400 × 7200 that needs about 16, half its weight.
+
+Decision: the thickness for full vacuum is worked out from closed buckling formulas (KERNEL §20.4) and the thickest of vacuum, inside pressure and practical minimum counts. The code's charts are not public, the formulas behind them are: Windenburg and Trilling for the cylinder, with the usual factor of 3, and the elastic branch for heads. Checked against a published test and a published code calculation. `FV` without a pressure counts as 0 inside.
+
+Consequences: without stiffening rings, so a long column comes out thicker than a vendor who adds rings; the item says so. Not for nickel, titanium, copper and aluminium, nor above 315 °C: there the warning stays.
+
+Rejected: placing stiffening rings by itself (the ring spacing against plate is the vendor's choice, and the rings are on the attachments list); a chart typed from memory; the yield branch of the chart (it does not decide at one atmosphere for the diameters and plates here).
+
+Product defaults (Review issue): no rings, one elastic modulus for all steels.

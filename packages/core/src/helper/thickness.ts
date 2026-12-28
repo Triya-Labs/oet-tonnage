@@ -62,6 +62,8 @@ export interface ThicknessHelperInput {
    * one, a design pressure of 0 (atmospheric) is accepted.
    */
   minimumMm?: number | undefined;
+  /** What that minimum is, for the calculation line; default `practical minimum`. */
+  minimumName?: string | undefined;
 }
 
 export interface ThicknessHelperOptions {
@@ -309,7 +311,7 @@ export function quickThickness(
   if (minGoverns) parts.push(`UG-16(b) minimum ${fmtDim(HELPER_MIN_THICKNESS_MM)} mm governs`);
   parts.push(`+ CA ${fmtDim(CA)} = ${f5(tCA)} mm`);
   if (m > 0) parts.push(`÷ (1 − ${fmtDim(m)}) mill tolerance = ${f5(tPressure)} mm`);
-  if (practicalGoverns) parts.push(`practical minimum ${f5(practical)} mm governs`);
+  if (practicalGoverns) parts.push(`${input.minimumName ?? 'practical minimum'} ${f5(practical)} mm governs`);
   parts.push(`→ ${fmtDim(selected)} mm (${rounding})`);
   if (g.component === 'cone') parts.push('cone-to-cylinder junctions (Appendix 1-5) not checked');
   const calcLine = `${parts.join('; ')}. Preliminary (PRD §15), not a design calculation.`;

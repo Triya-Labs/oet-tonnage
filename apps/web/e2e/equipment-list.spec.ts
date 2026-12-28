@@ -72,14 +72,14 @@ test('type-a-thickness-copy-an-item-and-open-it', async ({ page }) => {
 test('datasheet-and-bid-weights-beside-ours', async ({ page }) => {
   await pasteTwenty(page);
   await page.getByRole('button', { name: 'Weights and comparison' }).click();
-  // 9.5 t in the datasheet of V-101, read as kg; ours has no nozzles yet and is lighter.
+  // 9.5 t in the datasheet of V-101, read as kg; ours is close to it with full vacuum in the thickness.
   await expect(cell(page, 0, 9)).toHaveText('9500');
-  await expect(cell(page, 0, 10)).toHaveText(/^\+\d+/);
+  await expect(cell(page, 0, 10)).toHaveText(/^−2Basis/);
   await cell(page, 0, 11).click();
-  await page.keyboard.type('5.4 t');
+  await page.keyboard.type('10.4 t');
   await page.keyboard.press('Enter');
-  await expect(cell(page, 0, 11)).toHaveText('5400');
-  await expect(cell(page, 0, 12)).toHaveText(/^[+−]?\dBasis/);
+  await expect(cell(page, 0, 11)).toHaveText('10400');
+  await expect(cell(page, 0, 12)).toHaveText(/^\+7Basis/);
   const totals = page.getByRole('region', { name: 'Totals by group' });
   await expect(totals.getByRole('row', { name: /^Exchangers 4/ })).toBeVisible();
   await expect(totals.getByRole('row', { name: /^Whole project 22/ })).toBeVisible();

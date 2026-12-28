@@ -8,7 +8,6 @@ export const listStrings = {
   'list.totalShort.one': '1 item has no weight yet, so the total is short',
   'list.totalShort.other': '{n} items have no weight yet, so the total is short',
   'list.add': 'Add equipment',
-  'list.paste': 'Paste from Excel',
   'list.table': 'Equipment list',
   'list.view': 'Columns',
   'list.view.sizes': 'Sizes and thickness',
@@ -103,11 +102,6 @@ export const listStrings = {
 
   // Paste window
   'list.pasteTitle': 'Paste your equipment list',
-  'list.pasteHelp':
-    'Copy the rows in Excel, headings included, and paste them here. In the next step you see which column goes where.',
   'list.pasteColumns':
     'Read: tag, service, type, material, ID, length or one size column, design pressure and temperature, corrosion allowance, thickness, weight in the datasheet, weight in the bid, quantity, group, datasheet number. Units in the headings are followed.',
-  'list.pasteBox': 'Rows from Excel',
-  'list.pasteNext': 'Next',
-  'list.pasteCancel': 'Cancel',
 } as const;

@@ -375,6 +375,8 @@ export type BodyKind = Body['kind'];
 export const NozzleRowSchema = z.object({
   id: IdSchema,
   mark: LabelSchema,
+  /** What the nozzle is for, as on the datasheet (`Feed inlet`, `Manway`). Printed, never weighed (ADR-0141). */
+  service: LabelSchema.optional(),
   qty: PositiveCountSchema,
   /** Nominal pipe size label as a number (0.75, 6, 24); never converted. 0 = not given: an error, not weighed. */
   nps: NonNegSchema,
@@ -382,6 +384,8 @@ export const NozzleRowSchema = z.object({
   cls: CountSchema,
   /** `WN-B` = weld neck to ASME B16.47 Series B (NPS 26 to 60); `WN` above NPS 24 is Series A (ADR-0126). */
   flangeType: z.enum(['WN', 'WN-B', 'SO', 'LWN', 'LJ', 'none']),
+  /** Flange facing: raised, ring joint, flat. Printed; the catalogue weights do not depend on it (ADR-0141). */
+  facing: z.enum(['RF', 'RTJ', 'FF']).optional(),
   /** Pipe schedule label: "40", "80S", "STD", "XS". */
   schedule: LabelSchema,
   /** Outside projection from vessel OD; omitted → projection table. */

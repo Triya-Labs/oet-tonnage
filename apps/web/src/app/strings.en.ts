@@ -374,6 +374,11 @@ export const en = {
   'table.error.integer': '"{text}" is not a whole number',
   'table.error.min': 'Must be at least {min}',
   'table.error.above': 'Must be more than {min} {unit}',
+  'paste.fromExcel': 'Paste from Excel',
+  'paste.boxHelp':
+    'Copy the rows in Excel, headings included, and paste them here. In the next step you see which column goes where.',
+  'paste.box': 'Rows from Excel',
+  'paste.boxNext': 'Next',
   'paste.title': 'Map pasted columns',
   'paste.summary': '{rows} rows and {cols} columns on the clipboard.',
   'paste.hasHeader': 'First row is a header',

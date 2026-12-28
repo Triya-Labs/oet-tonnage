@@ -3,6 +3,7 @@
 import type { ParseResult } from '../components/table';
 import { t } from '../app/i18n';
 import { tf } from '../components/table/text';
+import { readRating } from './flangeText';
 
 /**
  * DN of the NPS sizes below 4. From NPS 4 up, DN = 25 × NPS. Extracted by script from the size tables of Wikipedia
@@ -103,14 +104,12 @@ export const npsCell =
 export const npsPaste = (texts: readonly string[], header: string | undefined) =>
   npsCell({ bareIsDn: columnIsDn(texts, header) });
 
-/** Pressure class: `150`, `#150`, `150#`, `CL 300`, `Class 300`, `300 LB`, `300 RF`. Empty → null. */
+/** Pressure class: `150`, `#150`, `150#`, `CL 300`, `Class 300`, `300 LB`, `300# WNRF`. Empty → null. */
 export function classCell(text: string): ParseResult {
   if (text.trim() === '') return { ok: true, value: null };
-  const m = /^\s*(?:ansi|asme)?\s*(?:class|cl\.?|#)?\s*(\d+)\s*(?:#|lbs?\.?)?\s*(?:rf|ff|rtj)?\s*$/i.exec(
-    text,
-  );
-  return m && Number(m[1]) > 0
-    ? { ok: true, value: Number(m[1]) }
+  const rating = readRating(text);
+  return rating
+    ? { ok: true, value: rating.cls }
     : { ok: false, message: tf('nozzles.error.cls', { text: text.trim() }) };
 }
 

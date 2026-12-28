@@ -98,6 +98,8 @@ export interface Column<R> {
   basis?: (row: R) => string | undefined;
   /** Other headings that mean this column, when a list of `aliases` cannot name them all: lower case, no signs. */
   headerPattern?: RegExp;
+  /** A pasted block without headings is laid over the columns from left to right; this one is left out of that. */
+  byHeadingOnly?: boolean;
   /** Other header spellings recognised when a pasted block has a header row. */
   aliases?: readonly string[];
   /** A button in the cell (see `CellAction`). */

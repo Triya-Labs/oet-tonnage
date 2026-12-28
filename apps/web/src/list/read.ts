@@ -270,7 +270,7 @@ export function readQty(text: string): ParseResult {
 // ── the block as a whole ────────────────────────────────────────────────────────────────────────
 
 const UNIT_CELL =
-  /^[([]?\s*(mm|cm|m|in|inch|ft|kg|kgs|t|mt|te|tons?|tonnes?|lbs?|nos?\.?|°? ?[cf]|deg\.? ?[cf]|(kg ?f?\/? ?cm ?[2²]|ksc|bar|mpa|kpa|psi) ?\(?[ag]?\)?)\s*[)\]]?$/i;
+  /^[([]?\s*(mm|cm|m|in|inch|"|#|nb|dn|nps|ft|kg|kgs|t|mt|te|tons?|tonnes?|lbs?|nos?\.?|°? ?[cf]|deg\.? ?[cf]|(kg ?f?\/? ?cm ?[2²]|ksc|bar|mpa|kpa|psi) ?\(?[ag]?\)?)\s*[)\]]?$/i;
 
 /** A second heading row that only gives units is joined to the first, so each column keeps its unit. */
 export function joinUnitRow(grid: string[][]): string[][] {

@@ -316,6 +316,7 @@ export function nozzleTable(rep: EquipmentReport, ctx: ReportContext): ReportTab
     title: t('report.section.nozzles'),
     columns: [
       t('report.col.mark'),
+      t('report.col.service'),
       t('report.field.qty'),
       t('report.col.nps'),
       t('report.col.rating'),
@@ -328,13 +329,14 @@ export function nozzleTable(rep: EquipmentReport, ctx: ReportContext): ReportTab
       t('report.col.bolting'),
       head('report.col.weight', 'itemMass', ctx),
     ],
-    numeric: [1, 6, 11],
+    numeric: [2, 7, 12],
     rows: rep.nozzles.map((n) => [
       n.mark,
+      n.service ?? '',
       n.qty,
       `${n.nps}"`,
       n.cls,
-      n.flangeType,
+      n.facing === undefined ? n.flangeType : `${n.flangeType} ${n.facing}`,
       n.schedule,
       num(n.projectionMm, 'length', ctx),
       n.pad

@@ -53,8 +53,8 @@ export const TEMA_NAMES: {
 });
 
 /**
- * `preset.otl-clearance` row per rear head (KERNEL §6). oet-datasets 1.0.0 has `FIXED` and `U-TUBE`; the
- * floating-head keys resolve only once a pack, library or project override supplies the row.
+ * `preset.otl-clearance` row per rear head (KERNEL §6). The built-in table has `FIXED`, `U-TUBE` and, as an
+ * estimate, `SPLIT-RING`; the others resolve only once a pack, library or project override supplies the row.
  */
 export const OTL_PRESET_KEY: Readonly<Record<TemaRear, string>> = Object.freeze({
   L: 'FIXED',

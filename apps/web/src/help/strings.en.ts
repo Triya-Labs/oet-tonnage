@@ -47,7 +47,7 @@ export const helpStrings = {
     'The first page of a project lists every item with its size, thickness, weight and what is still to check. "Equipment list" at the top of the project tree brings you back to it; the arrow beside a tag opens that item.\n\n' +
     '- Paste from Excel: copy the rows with their headings and paste them. The usual headings and units of a datasheet register are understood (MOC, T/T, design pressure in kg/cm² g, weight in MT), and you see which column goes where before the rows are added.\n' +
     '- Leave the thickness empty and give the design pressure and temperature: a preliminary thickness is worked out and marked with *. Click it to see how. Type a thickness and it is yours; clear it to have it worked out again.\n' +
-    '- Pressures: 3.5 / FV means 3.5 and full vacuum, ATM is atmospheric, and 10 / 15 on an exchanger is shell side / tube side. Full vacuum is not included in the preliminary thickness; the list says so.\n' +
+    '- Pressures: 3.5 / FV means 3.5 and full vacuum, ATM is atmospheric, and 10 / 15 on an exchanger is shell side / tube side. Full vacuum is included for steel up to 315 °C, without stiffening rings; with rings a long shell can be thinner.\n' +
     '- Length is tangent to tangent for a vessel, the tube length for an exchanger and the height of the shell for a tank.\n' +
     '- To copy an item, use the copy button at the end of its row (Ctrl+D) and change the tag.\n\n' +
     '"Weights and comparison" shows all five weights. Type the weight from the client\u2019s datasheet or the vendor\u2019s bid, and the difference from ours is shown in percent. It never changes our weight. Totals by group are under the table.',
@@ -101,7 +101,10 @@ export const helpStrings = {
     'Hover a row to light the same part of the sketch. The tank report prints the roof, structure and access sections.',
   'help.tab.nozzles.body':
     'One row per nozzle mark: quantity, NPS, pressure class, flange type, schedule, projection, the element it sits on, and whether it has a pad, a blind flange or a davit. Neck, flange, pad, blind and bolting weights are computed from the datasets (pipe, flange, fittings) and added to the pressure parts.\n\n' +
-    '- Paste the nozzle list from Excel: the first paste asks you to map the columns, and the mapping is remembered for the session.\n' +
+    '- Paste the nozzle list from Excel with its headings: the first paste asks you to check which column is which, and this is remembered for the session.\n' +
+    '- Sizes in NB or inches, ratings such as 150# and flange types such as WNRF or LWNRF are read as they are.\n' +
+    '- If the list gives the projection from the centreline of the vessel, say so when asked. The app takes off the outside radius; on a head it takes off the height of the head above its tangent line.\n' +
+    '- A pasted manway gets a blind flange and a davit, unless the list has columns for them.\n' +
     '- Duplicate a row with Ctrl+D for a nozzle of the same size on another mark.',
   'help.tab.supports.body':
     'Saddles, legs, brackets, a skirt base or a ring girder. Add a row and pick the support; its sizes come from tables of common standard details, by the vessel diameter and the weight on it when full of water.\n\n' +

@@ -93,6 +93,7 @@ export const reportStrings = {
   'report.col.volume': 'Volume',
   'report.col.basis': 'Basis',
   'report.col.mark': 'Mark',
+  'report.col.service': 'Service',
   'report.col.nps': 'NPS',
   'report.col.rating': 'Class',
   'report.col.flange': 'Flange',

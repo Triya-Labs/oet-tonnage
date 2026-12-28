@@ -14,3 +14,4 @@ export {
   type ParseResult,
   type SelectOption,
 } from './columns';
+export type { FinishPasted, PasteQuestion } from './paste';

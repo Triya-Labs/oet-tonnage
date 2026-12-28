@@ -616,6 +616,7 @@
   display: flex;
   align-items: center;
   gap: var(--sp-8);
+  min-height: 24px; /* pointer target of its box (WCAG 2.2) */
 }
 
 .mappingScroll {

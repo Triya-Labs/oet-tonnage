@@ -214,8 +214,37 @@ describe('preliminaryThickness: vessels', () => {
     );
   });
 
-  it('warns that full vacuum is not covered', () => {
-    const r = run(vessel({ D: 2000, L: 6000, design: { pressureMPa: 0.35, tempC: 150, vacuum: true } }));
+  it('full vacuum decides the shell of a drum at low pressure', () => {
+    const r = run(vessel({ D: 2400, L: 7200, design: { pressureMPa: 0.343, tempC: 150, vacuum: true } }));
+    const els = (r.equipment.body as { elements: Element[] }).elements;
+    // Length 7200 tangent to tangent + 2 × 600/3 = 7600; D 2400 + 2 × 16 = 2432, L/D 3.125:
+    // s^2.5 = 0.303975 × 0.931713 × (3.125 − 0.033) / (2.42 × 174000) = 2.0797e-6 → s = 0.005336 → 12.98 + 3 = 15.98 → 16.
+    // Heads: R = 0.9 × (2400 + 2 × 9.6) = 2177.3; × 0.00305241 = 6.646; + 3 = 9.65 → 10.
+    expect(els.map((e) => e.thickness)).toEqual([10, 16, 10]);
+    expect(els[1]!.autoThickness).toBe(
+      'Preliminary, from full vacuum over 7600 mm without stiffening rings: 16 mm with 3 mm corrosion allowance, next plate.',
+    );
+    expect(els[1]!.thicknessFromHelper?.calcLine).toContain('without stiffening rings 15.977');
+    expect(r.diagnostics.map((d) => [d.severity, d.code])).toEqual([['info', 'preliminary.vacuum-rings']]);
+  });
+
+  it('full vacuum changes nothing where the inside pressure asks for more', () => {
+    const at = (vacuum: boolean) =>
+      (
+        run(vessel({ D: 1200, L: 2000, design: { pressureMPa: 3, tempC: 150, ...(vacuum && { vacuum }) } }))
+          .equipment.body as { elements: Element[] }
+      ).elements.map((e) => [e.thickness, e.autoThickness]);
+    expect(at(true)).toEqual(at(false));
+  });
+
+  it('full vacuum alone is an inside pressure of 0', () => {
+    const r = run(vessel({ D: 1000, L: 2000, design: { tempC: 60, vacuum: true } }));
+    expect(r.diagnostics.filter((d) => d.severity === 'error')).toEqual([]);
+    expect((r.equipment.body as { elements: Element[] }).elements.every((e) => e.thickness > 0)).toBe(true);
+  });
+
+  it('warns where full vacuum is not worked out: above 315 °C', () => {
+    const r = run(vessel({ D: 2000, L: 6000, design: { pressureMPa: 0.35, tempC: 340, vacuum: true } }));
     expect(r.diagnostics.map((d) => [d.severity, d.code])).toEqual([['warning', 'preliminary.vacuum']]);
   });
 

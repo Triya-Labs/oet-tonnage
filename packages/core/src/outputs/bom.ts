@@ -145,10 +145,13 @@ export function bucketCode(flags: BucketFlags): string {
 export interface NozzleScheduleRow {
   rowId: string;
   mark: string;
+  /** What the nozzle is for, when given. */
+  service?: string;
   qty: number;
   nps: number;
   cls: number;
   flangeType: Equipment['nozzles'][number]['flangeType'];
+  facing?: Equipment['nozzles'][number]['facing'];
   schedule: string;
   /** Outside projection, mm: the row's, else the projection table's; absent when neither gives one. */
   projectionMm?: number;
@@ -191,6 +194,8 @@ export function nozzleSchedule(
       davit: row.davit,
       kg: (nozzle?.finishedKg ?? 0) + (bolting?.finishedKg ?? 0),
     };
+    if (row.service !== undefined) out.service = row.service;
+    if (row.facing !== undefined) out.facing = row.facing;
     const projection =
       row.flangeType === 'LWN'
         ? undefined
