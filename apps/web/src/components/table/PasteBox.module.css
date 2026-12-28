@@ -1,0 +1,17 @@
+.box {
+  width: 100%;
+  min-height: 220px;
+  padding: var(--sp-8);
+  border: var(--hairline) solid var(--text-faint);
+  border-radius: var(--radius-control);
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--fs-12);
+  resize: vertical;
+}
+
+.box:focus-visible {
+  outline: var(--focus-outline) solid var(--focus-ring);
+  outline-offset: 1px;
+}

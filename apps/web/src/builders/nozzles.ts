@@ -24,6 +24,7 @@ import {
   checkboxColumn,
   computedColumn,
   integerColumn,
+  matchOption,
   quantityColumn,
   selectColumn,
   textColumn,
@@ -33,6 +34,9 @@ import {
   type SelectOption,
 } from '../components/table';
 import { tf } from '../components/table/text';
+import { headerLength, readLength } from '../list/read';
+import { readFlangeText } from './flangeText';
+import { readPlace } from './nozzlePaste';
 import { classCell, npsCell, npsPaste, sizeMissing } from './pipeSize';
 
 export const FLANGE_TYPES = ['WN', 'WN-B', 'SO', 'LWN', 'LJ', 'none'] as const;
@@ -48,6 +52,12 @@ export const FLANGE_TYPE_OPTIONS: readonly SelectOption[] = FLANGE_TYPES.map((va
   value,
   label: value === 'none' ? t('nozzles.flange.none') : value,
   aliases: [flangeTypeName(value), ...(value === 'none' ? ['-', 'no flange', 'plain'] : [])],
+}));
+
+export const FACING_OPTIONS: readonly SelectOption[] = (['RF', 'RTJ', 'FF'] as const).map((value) => ({
+  value,
+  label: value,
+  aliases: [t(`nozzles.facing.${value}`)],
 }));
 
 /** NPS as printed in a cell: 6, 0.75, 1.5 (the stored number, no unit conversion). */
@@ -185,6 +195,8 @@ export function nozzleWeight(lines: readonly EvaluatedLine[] | undefined): numbe
 export interface NozzleColumnsOptions {
   unitSystem: UnitSystem;
   rounding?: RoundingTable | undefined;
+  /** Whether the vessel stands: its heads are then the top and the bottom one. Default true. */
+  vertical?: boolean | undefined;
   /** The body's elements, for the "element" column (vessel and exchanger bodies; empty otherwise). */
   elements: readonly Element[];
   /** Effective projection table (project, then the equipment override). */
@@ -221,10 +233,12 @@ export function tankHostText(
 
 export const NOZZLE_COLUMN_ORDER = [
   'mark',
+  'service',
   'qty',
   'nps',
   'cls',
   'flangeType',
+  'facing',
   'schedule',
   'projection',
   'insideProjection',
@@ -278,7 +292,14 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
 
   const lengthColumn = (
     field: 'projection' | 'insideProjection' | 'elevation',
-    spec: { id?: string; header: string; description: string; width: number; aliases?: readonly string[] },
+    spec: {
+      id?: string;
+      header: string;
+      description: string;
+      width: number;
+      aliases?: readonly string[];
+      headerPattern: RegExp;
+    },
   ): Column<NozzleRow> => {
     const col = quantityColumn<NozzleRow>({
       id: spec.id ?? field,
@@ -301,6 +322,11 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
     });
     return {
       ...col,
+      headerPattern: spec.headerPattern,
+      readPasted: (_texts, header) => {
+        const unit = headerLength(header);
+        return (text) => readLength(text.replace(/\s*\(?(min|max|approx)\.?\)?\s*$/i, ''), unitSystem, unit);
+      },
       // Optional lengths: cleared → the key is removed (the projection table then applies).
       set: (row, value: CellValue) => {
         if (typeof value === 'number') return { ...row, [field]: value };
@@ -391,12 +417,31 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
         description: t('nozzles.col.markDescription'),
         width: 64,
         required: true,
-        aliases: ['mark', 'tag', 'nozzle', 'no', 'no.'],
+        aliases: ['mark', 'tag', 'nozzle', 'no', 'no.', 'item', 'designation', 'symbol'],
         validate: (_v, row, rows) =>
           marks(row, rows) ? t('nozzles.error.duplicateMark') : kernel(row, 'mark'),
       }),
+      headerPattern:
+        /^(nozzle|noz|nozzles|connection|conn|opening) (no|nos|number|mark|tag|id|ref|item|symbol)$/,
       parse: (text) => ({ ok: true, value: text.trim() === '' ? null : text.trim() }),
       set: (row, value) => ({ ...row, mark: typeof value === 'string' ? value : '' }),
+    },
+    {
+      ...textColumn<NozzleRow>({
+        id: 'service',
+        field: 'service',
+        header: t('nozzles.col.service'),
+        description: t('nozzles.col.serviceDescription'),
+        width: 120,
+        aliases: ['service', 'nozzle service', 'description', 'duty', 'purpose', 'function', 'use'],
+      }),
+      byHeadingOnly: true,
+      headerPattern: /^(nozzle |connection )?(service|description|duty|purpose|function)( description)?$/,
+      set: (row, value) => {
+        const { service: _drop, ...rest } = row;
+        const text = typeof value === 'string' ? value.trim() : '';
+        return text === '' ? rest : { ...rest, service: text };
+      },
     },
     {
       ...integerColumn<NozzleRow>({
@@ -409,6 +454,8 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
         required: true,
         aliases: ['qty', 'quantity', 'no off', 'nos'],
       }),
+      headerPattern:
+        /^(qty|quantity|no|nos|number) (of|off|reqd|req d|required|nos|nozzles|each)( nozzles)?$/,
       // Required whole number: cleared → 0 (error shown), never null.
       set: (row, value) => ({ ...row, qty: typeof value === 'number' ? value : 0 }),
     },
@@ -427,6 +474,8 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
       ),
       // A size left open is 0: the kernel reports the nozzle and does not weigh it (ADR-0118).
       set: (row, value) => ({ ...row, nps: typeof value === 'number' ? value : 0 }),
+      headerPattern:
+        /^(nozzle |nominal |pipe |flange |nom )?(size|bore|dia|diameter|nps|nb|dn)( (nps|nb|dn|nominal|inches))?$/,
       readPasted: npsPaste,
       unread: (row) => ({ ...row, nps: 0 }),
       openOnPaste: true,
@@ -443,21 +492,62 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
         aliases: ['class', 'cls', 'rating', 'pressure class', '#'],
         validate: (_v, row) => kernel(row, 'cls'),
       }),
+      headerPattern:
+        /^((flange|flg|ansi|asme|pressure|nozzle) )?(rating|class|rtg|lb|cl)( (class|rating|lbs?|ansi|asme))?$/,
+      // `150# WNRF`: the class; the type and facing are taken by the paste (`finishNozzle`).
       parse: classCell,
       set: (row, value) => ({ ...row, cls: typeof value === 'number' ? value : 0 }),
       unread: (row) => ({ ...row, cls: 0 }),
     },
-    selectColumn<NozzleRow>({
-      id: 'flangeType',
-      field: 'flangeType',
-      header: t('nozzles.col.flangeType'),
-      description: t('nozzles.col.flangeTypeDescription'),
-      width: 70,
-      options: FLANGE_TYPE_OPTIONS,
-      required: true,
-      aliases: ['flange', 'type', 'flange type', 'face'],
-      validate: (_v, row) => kernel(row, 'flangeType'),
-    }),
+    {
+      ...selectColumn<NozzleRow>({
+        id: 'flangeType',
+        field: 'flangeType',
+        header: t('nozzles.col.flangeType'),
+        description: t('nozzles.col.flangeTypeDescription'),
+        width: 70,
+        options: FLANGE_TYPE_OPTIONS,
+        required: true,
+        aliases: ['flange', 'type', 'flange type'],
+        validate: (_v, row) => kernel(row, 'flangeType'),
+      }),
+      headerPattern:
+        /^(type of (flange|connection|end)|(flange|flg|nozzle|end|connection|conn|face) (type|conn|connection)|(flange )?(type (and )?(facing|face)|(facing|face) (and )?type)|flg|(end )?connection)$/,
+      parse: (text) => {
+        const option = matchOption(FLANGE_TYPE_OPTIONS, text);
+        if (option || text.trim() === '') return { ok: true, value: option?.value ?? null };
+        const read = readFlangeText(text);
+        // `RF` alone names the facing; the type stays the usual one.
+        return read
+          ? { ok: true, value: read.type ?? 'WN' }
+          : { ok: false, message: tf('nozzles.error.flange', { text: text.trim() }) };
+      },
+    },
+    {
+      ...selectColumn<NozzleRow>({
+        id: 'facing',
+        field: 'facing',
+        header: t('nozzles.col.facing'),
+        description: t('nozzles.col.facingDescription'),
+        width: 66,
+        options: FACING_OPTIONS,
+        aliases: ['facing', 'face', 'flange facing', 'flange face'],
+      }),
+      byHeadingOnly: true,
+      headerPattern: /^(flange|flg|gasket|nozzle) (facing|face|finish)$/,
+      parse: (text) => {
+        const read = readFlangeText(text);
+        return read
+          ? { ok: true, value: read.facing ?? null }
+          : { ok: false, message: tf('nozzles.error.facing', { text: text.trim() }) };
+      },
+      set: (row, value) => {
+        const { facing: _drop, ...rest } = row;
+        return typeof value === 'string'
+          ? { ...rest, facing: value as NonNullable<NozzleRow['facing']> }
+          : rest;
+      },
+    },
     {
       ...textColumn<NozzleRow>({
         id: 'schedule',
@@ -469,6 +559,8 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
         aliases: ['sch', 'schedule', 'sch.', 'thickness'],
         validate: (_v, row) => kernel(row, 'schedule'),
       }),
+      headerPattern:
+        /^((nozzle|neck|pipe|nozzle neck) )?(sch|sched|schedule|thk|thickness)( (no|sch|schedule|thk|thickness))?$/,
       parse: (text) => ({
         ok: true,
         value:
@@ -486,14 +578,17 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
       description: t('nozzles.col.projectionDescription'),
       width: 84,
       aliases: ['proj', 'projection', 'outside projection'],
+      headerPattern: /^(?!.*(inside|internal|inner|inward)).*(\bproj|stand ?out|stand ?off)/,
     }),
     lengthColumn('insideProjection', {
       header: t('nozzles.col.insideProjection'),
       description: t('nozzles.col.insideProjectionDescription'),
       width: 84,
       aliases: ['inside proj', 'inside projection', 'internal projection', 'set-in'],
+      headerPattern: /(inside|internal|inner|inward) proj/,
     }),
     {
+      headerPattern: /^(with )?blind( (flange|flg|cover))?( y n| yes no| reqd| required)?$/,
       ...checkboxColumn<NozzleRow>({
         id: 'blind',
         field: 'blind',
@@ -551,6 +646,14 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
               aliases: ['element', 'on', 'location', 'course'],
               validate: (_v, row) => kernel(row, 'element'),
             }),
+            headerPattern: /^(nozzle )?(location|located on|mounted on|mounting|fitted on)$/,
+            readPasted: () => (text) => {
+              const option = matchOption(elementOptions, text);
+              const place = option?.value ?? readPlace(text, o.elements, o.vertical !== false);
+              return place === undefined
+                ? { ok: false, message: tf('nozzles.error.place', { text: text.trim() }) }
+                : { ok: true, value: place };
+            },
             format: (value) =>
               typeof value === 'string'
                 ? (elementOptions.find((e) => e.value === value)?.label ?? t('nozzles.elementUnknown'))
@@ -567,6 +670,7 @@ export function nozzleColumns(o: NozzleColumnsOptions): Column<NozzleRow>[] {
       description: o.tank ? t('nozzles.col.elevationTank') : t('nozzles.col.elevationDescription'),
       width: 84,
       aliases: ['elev', 'elevation', 'el', 'height', 'position'],
+      headerPattern: /^(el|elev|elevation|height|location|distance|dist) (above|from|ref|wrt)\b/,
     }),
     {
       ...plainNumberColumn(

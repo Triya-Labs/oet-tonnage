@@ -5,9 +5,9 @@ import { expect, test, type Locator } from '@playwright/test';
 import { quickStartTank } from './tank-quickstart';
 
 // Nozzle columns: host 13, elevation 14, weight 16. Insulation columns: covers 0, area 8, weight 9.
-const HOST = 13;
-const ELEVATION = 14;
-const WEIGHT = 16;
+const HOST = 15;
+const ELEVATION = 16;
+const WEIGHT = 18;
 
 const numberOf = async (loc: Locator): Promise<number> => {
   await expect(loc).not.toHaveText('—');

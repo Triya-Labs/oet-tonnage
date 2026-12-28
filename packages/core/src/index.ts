@@ -592,6 +592,8 @@ export * from './geometry/centroid';
 export * from './evaluate/sphere';
 // Support sizes from the vessel's load (docs/KERNEL.md §4.2, ADR-0121).
 export * from './evaluate/supportChoice';
+// Nozzle projections measured from the centreline (docs/KERNEL.md §3.1, ADR-0141).
+export * from './evaluate/nozzleProjection';
 export {
   centreOfGravity,
   createPositioner,

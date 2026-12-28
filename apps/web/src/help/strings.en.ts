@@ -101,7 +101,10 @@ export const helpStrings = {
     'Hover a row to light the same part of the sketch. The tank report prints the roof, structure and access sections.',
   'help.tab.nozzles.body':
     'One row per nozzle mark: quantity, NPS, pressure class, flange type, schedule, projection, the element it sits on, and whether it has a pad, a blind flange or a davit. Neck, flange, pad, blind and bolting weights are computed from the datasets (pipe, flange, fittings) and added to the pressure parts.\n\n' +
-    '- Paste the nozzle list from Excel: the first paste asks you to map the columns, and the mapping is remembered for the session.\n' +
+    '- Paste the nozzle list from Excel with its headings: the first paste asks you to check which column is which, and this is remembered for the session.\n' +
+    '- Sizes in NB or inches, ratings such as 150# and flange types such as WNRF or LWNRF are read as they are.\n' +
+    '- If the list gives the projection from the centreline of the vessel, say so when asked. The app takes off the outside radius; on a head it takes off the height of the head above its tangent line.\n' +
+    '- A pasted manway gets a blind flange and a davit, unless the list has columns for them.\n' +
     '- Duplicate a row with Ctrl+D for a nozzle of the same size on another mark.',
   'help.tab.supports.body':
     'Saddles, legs, brackets, a skirt base or a ring girder. Add a row and pick the support; its sizes come from tables of common standard details, by the vessel diameter and the weight on it when full of water.\n\n' +

@@ -13,11 +13,11 @@ async function drumWithNozzle(page: Page) {
   await create(page, dialog);
   await page.getByRole('tab', { name: 'Nozzles' }).click();
   await page.getByRole('button', { name: 'Add row' }).click();
-  await expect(page.getByRole('grid', { name: 'Nozzles' }).locator('[data-cell="0:2"]')).toHaveText('2');
+  await expect(page.getByRole('grid', { name: 'Nozzles' }).locator('[data-cell="0:3"]')).toHaveText('2');
 }
 const number = (text: string | null) => Number(text!.replace(/,/g, '').match(/[\d.]+/)![0]);
 const nozzleKg = async (page: Page) =>
-  number(await page.getByRole('grid', { name: 'Nozzles' }).locator('[data-cell="0:16"]').textContent());
+  number(await page.getByRole('grid', { name: 'Nozzles' }).locator('[data-cell="0:18"]').textContent());
 const saddleKg = async (page: Page) => number(await page.getByTestId('support-sheet-weight').textContent());
 const book = (page: Page) => page.getByTestId('data-book');
 const cell = (page: Page, row: number, col: number) =>

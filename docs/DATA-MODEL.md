@@ -256,9 +256,10 @@ interface ThicknessHelperRecord {                       // PRD §15; pressure MP
 
 ```ts
 interface NozzleRow {
-  id: string; mark: string; qty: number; nps: number; cls: number;   // 0 = not given: an error, never guessed (ADR-0118)
+  id: string; mark: string; service?: string; qty: number; nps: number; cls: number;   // 0 = not given: an error, never guessed (ADR-0118)
   flangeType: 'WN' | 'WN-B' | 'SO' | 'LWN' | 'LJ' | 'none' /* WN-B: ASME B16.47 Series B, NPS 26–60 */; schedule: string;
-  projection?: number; insideProjection?: number;       // mm; default from table
+  facing?: 'RF' | 'RTJ' | 'FF';                          // printed, not weighed; service too (ADR-0141)
+  projection?: number; insideProjection?: number;       // mm, from the outside of the plate; default from table
   blind: boolean; pad?: { od?: number; thickness?: number } | false; davit: boolean;
   elementId?: string; elevation?: number; orientationDeg?: number;
   materialOverride?: { neck?: string; flange?: string; bolting?: string; pad?: string };

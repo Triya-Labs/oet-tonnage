@@ -1790,3 +1790,20 @@ Decision:
 - **A copy** has ids of its own, revision A and a free tag, and leaves behind the datasheet number and the weights stated by others.
 
 Rejected: a separate import wizard (a second way to do what every table does); guessing the type from the tag (V-101 is a vessel in one company and a valve in another).
+
+## ADR-0141 — Nozzle schedules as datasheets write them (M9 step 6) (2026-12-28, accepted)
+
+Context: the nozzle paste knew one spelling of each heading. "Nozzle No." and "Facing" were not matched, a Service column had no place, `WNRF` was refused (the row stayed a weld neck, right by luck; `LWNRF` stayed one too, wrong), and every projection was taken from the shell although many datasheets measure from the centreline: 1462 mm of neck instead of 250.
+
+Decision:
+
+- **Rows have a `service` and a `facing`** (RF, RTJ, FF), printed in the nozzle schedule, never weighed. Optional additions to schema v5, which is not released, so no migration.
+- **One reader for flange words** (`builders/flangeText.ts`): type, facing and blind out of `WNRF`, `LWN RTJ`, `WNRF + BLRF`, in the flange, facing or rating column. A word that is not known (`SWRF`) is reported, never taken as the nearest type.
+- **The paste asks from where the projection is measured** (`PasteQuestion`), with the answer already picked: from the heading, else from the numbers (most of them beyond the outside radius). The projection is stored from the outside of the plate, subtracted by the kernel (`nozzleOffsetMm`, KERNEL §3.1). A distance that ends inside the vessel is reported and the usual projection is used.
+- **A remembered mapping is used without asking only while the numbers still suggest the same answer**, because the next vessel may be drawn differently.
+- **A pasted manway gets its blind and davit, a handhole its blind**, when the list has no such columns (service text, or a mark like `M1` from NPS 16). Product default (Review issue).
+- **Cells that mean something only together** are settled once per row, when all of them are read (`EditableTable.finishPasted`).
+- **"Paste from Excel" stands on the Nozzles tab**, in the empty table and beside Add row, as on the equipment list (`EditableTable.pasteBox`): an empty table had no cell to paste into.
+- **Service and Facing are left out of a paste without headings** (`Column.byHeadingOnly`), so the order mark, qty, size, class stays what it was.
+
+Rejected: storing the distance from the centreline (every reader of a projection would need the vessel, and a later change of diameter would silently change the neck); guessing without asking; a different flange weight for RTJ (the catalogue has none).

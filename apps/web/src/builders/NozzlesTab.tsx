@@ -2,6 +2,8 @@
 // one store edit (one undo step); weights are the kernel's nozzle lines; hovering a row highlights the nozzle in
 // the sketch and the other way round. Excel paste and duplicate-row come from the table.
 import {
+  display,
+  unitLabel,
   type Element,
   type Equipment,
   type EquipmentResult,
@@ -14,6 +16,7 @@ import { EditableTable, type TableChange } from '../components/table';
 import { useEvaluationStore } from '../store/evaluation';
 import { newId, useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
+import { finishNozzle, prepareNozzlePaste, projectionQuestion } from './nozzlePaste';
 import { newNozzle, nextMark, nozzleColumns, nozzleDiagnostics, nozzleLines } from './nozzles';
 import { specChoices } from '../library/available';
 
@@ -37,6 +40,7 @@ export function NozzlesTab({
   const setHovered = useUiStore((s) => s.setHoveredRowId);
   const body = equipment.body;
   const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : NO_ELEMENTS;
+  const vertical = !(body.kind === 'vessel' || body.kind === 'exchanger') || body.orientation === 'vertical';
   const rows = equipment.nozzles;
   const tank = body.kind === 'tank' ? body : undefined;
 
@@ -52,14 +56,18 @@ export function NozzlesTab({
         unitSystem: doc.unitSystem,
         rounding: doc.settings.rounding,
         elements,
+        vertical,
         projectionTable,
         specs,
         lines,
         kernel,
         tank,
       }),
-    [doc.unitSystem, doc.settings.rounding, elements, projectionTable, specs, lines, kernel, tank],
+    [doc.unitSystem, doc.settings.rounding, elements, vertical, projectionTable, specs, lines, kernel, tank],
   );
+
+  const length = (mm: number) =>
+    `${display(mm, 'length', doc.unitSystem, { rounding: doc.settings.rounding }).text} ${unitLabel('length', doc.unitSystem)}`;
 
   return (
     <EditableTable<NozzleRow>
@@ -73,6 +81,10 @@ export function NozzlesTab({
       emptyHint={t('nozzles.empty')}
       highlightRowId={hovered}
       onRowHover={setHovered}
+      pasteBox={{ title: t('nozzles.paste.title'), reads: t('nozzles.paste.reads') }}
+      preparePaste={prepareNozzlePaste}
+      pasteQuestion={projectionQuestion(body, doc.unitSystem)}
+      finishPasted={finishNozzle(body, length)}
     />
   );
 }

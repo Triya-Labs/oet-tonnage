@@ -7,7 +7,15 @@ import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { t } from '../../app/i18n';
 import { isEditable, type Column } from './columns';
-import { dataLines, guessMapping, positionalTargets, type PasteMapping, type PasteMode } from './paste';
+import {
+  dataLines,
+  guessAnswer,
+  guessMapping,
+  positionalTargets,
+  type PasteMapping,
+  type PasteMode,
+  type PasteQuestion,
+} from './paste';
 import { tf } from './text';
 import styles from './EditableTable.module.css';
 
@@ -23,6 +31,8 @@ interface Props<R> {
   canAppend?: boolean;
   onApply: (mapping: PasteMapping, mode: PasteMode) => void;
   onCancel: () => void;
+  /** Asked when its column is filled. */
+  question?: PasteQuestion | undefined;
   /**
    * Where the dialog is mounted. A table inside a modal `<dialog>` (the part editor) passes that dialog: the
    * page body sits under the modal's top layer, so a dialog portalled there could not be clicked.
@@ -57,6 +67,12 @@ export function PasteDialog<R>(props: Props<R>) {
   useEffect(() => {
     dialogRef.current?.querySelector<HTMLElement>('input, select, button')?.focus();
   }, []);
+
+  // The answer follows the guess until the user picks one.
+  const { question } = props;
+  const [picked, setPicked] = useState<string>();
+  const guessed = guessAnswer(question, grid, mapping);
+  const answer = guessed === undefined ? undefined : (picked ?? guessed);
 
   const targets = mapping.targets.filter((x): x is string => x !== null);
   const duplicate = targets.find((id, i) => targets.indexOf(id) !== i);
@@ -162,6 +178,22 @@ export function PasteDialog<R>(props: Props<R>) {
             </tbody>
           </table>
         </div>
+        {question && answer !== undefined && (
+          <fieldset className={styles.modes}>
+            <legend>{question.label}</legend>
+            {question.options.map((o) => (
+              <label key={o.value} className={styles.checkLabel}>
+                <input
+                  type="radio"
+                  name={`${titleId}-answer`}
+                  checked={answer === o.value}
+                  onChange={() => setPicked(o.value)}
+                />
+                {o.label}
+              </label>
+            ))}
+          </fieldset>
+        )}
         <fieldset className={styles.modes}>
           <legend>{t('paste.mode')}</legend>
           {overwriteFrom !== undefined && (
@@ -201,7 +233,10 @@ export function PasteDialog<R>(props: Props<R>) {
             type="button"
             className={`${styles.button} ${styles.primary}`}
             disabled={problem !== undefined}
-            onClick={() => onApply(mapping, mode)}
+            onClick={() => {
+              const { answer: _old, ...rest } = mapping;
+              onApply(answer === undefined ? rest : { ...rest, answer }, mode);
+            }}
           >
             {t('paste.apply')}
           </button>

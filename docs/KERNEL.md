@@ -87,6 +87,19 @@ Partial volume at level y (vertical vessel): integrate volume of revolution of t
 
 Contract (`evaluate/nozzles`, ADR-0022) in §16.6. Per row: neck = `pipe(nps, schedule, projection + inside projection + shell penetration)`, where penetration = shell t for set-on/set-in handled as: outside projection measured from vessel OD; neck length = projection + t_shell + insideProjection. Flange from `flange(catalogue, nps, cls, type)`; blind from `flange(..., 'BL')`; bolting = count studs + 2·count heavy hex nuts from `bolting(nps, cls)`, solids of the bolting material from the row's dimensions (ADR-0023); pad = annulus(od = padRule.odFactor × neck OD (default 2.0), id = neck OD, t = shell t or fixed); davit = `preset('davit', nps)` when a company table gives a weight, else the part `builtin.manway-davit` for the row's size and class (own line `<row>:davit`, §5.1); cut-out = −1 × plate-circle(d = neck OD, t = shell t) when `cutoutDeduction`. LWN: flange dataset provides the full forged neck weight at a standard length; extra projection adds pipe at the LWN bore. Category per component: neck/flange/pad/blind/davit → `nozzle`; studs/nuts → `bolting`.
 
+### 3.1 Projection measured from the centreline (`evaluate/nozzleProjection.ts`, ADR-0141)
+
+The model stores the projection from the outside of the plate. Many datasheets give the distance from the vessel centreline to the flange face, and for a nozzle on a head the distance from the tangent line. `nozzleOffsetMm(body, row)` gives the part of that distance that lies inside the vessel; projection = distance − offset.
+
+- Shell, cone, spool: the outside radius at the nozzle's elevation when that lies on its element, else at the middle of the element (`elementId`, else the first shell).
+- Head: straight flange + outside depth (§2), exact for a nozzle on the axis of the head. Away from the axis the neck is longer than this, by the drop of the head at that radius.
+- Tank: ID/2 + t of the course at the elevation (§7.10); a roof or bottom nozzle gives nothing.
+- No such plate, or no diameter yet: nothing.
+
+Check: ID 2400, t 12, distance 1462 → 1462 − (1200 + 12) = 250. 2:1 ellipsoidal head ID 2400, t 12, straight flange 50, distance 900 → 900 − (600 + 12 + 50) = 238.
+
+`service` and `facing` of a row are printed in the nozzle schedule and never weighed: the flange tables give one weight per size, class and type.
+
 ## 4. Supports (built-in parametric parts)
 
 Shipped as `Part`s with inputs bound to `shell.OD`/`shell.t`/`equipment.operatingKg` and generic defaults (ADR-0025: authored in oet-datasets `parts/`, vendored to `datasets/parts/`, ids `builtin.<name>`; rule values from `rules.supports`; one instance of `builtin.saddle-set`, `builtin.anchor-chairs`, `builtin.leg-set`, `builtin.support-lugs` is the whole set, its count an input):

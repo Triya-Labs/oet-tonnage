@@ -26,6 +26,7 @@ import {
   ArrowUp,
   Calculator,
   Check,
+  ClipboardPaste,
   Copy,
   ExternalLink,
   Keyboard,
@@ -49,14 +50,18 @@ import {
 } from './columns';
 import { moveCell, navKey, type CellPos } from './nav';
 import { ChecksContext, useChecksStore } from '../../store/checks';
+import { PasteBox } from './PasteBox';
 import { PasteDialog } from './PasteDialog';
 import {
   applyPaste,
+  guessAnswer,
   guessMapping,
   mappingKey,
+  type FinishPasted,
   type PasteMapping,
   type PasteMode,
   type PasteProblem,
+  type PasteQuestion,
 } from './paste';
 import { plural, tf } from './text';
 import { parseTsv } from './tsv';
@@ -95,6 +100,12 @@ export interface EditableTableProps<R extends RowData> {
   pasteColumns?: readonly Column<R>[];
   /** Puts a pasted block in order before its columns are matched (a second heading row with the units). */
   preparePaste?: (grid: string[][]) => string[][];
+  /** Offers a "Paste from Excel" button, with the window's title and which columns are read. */
+  pasteBox?: { title: string; reads: string };
+  /** Something to ask about a pasted column before the rows are written. */
+  pasteQuestion?: PasteQuestion;
+  /** Completes each pasted row when all its cells are read. */
+  finishPasted?: FinishPasted<R>;
   /** Pasted cells that were not understood, with the rows written; for a table outside an equipment tab. */
   onPasted?: (rowIds: readonly string[], mapping: PasteMapping, problems: readonly PasteProblem[]) => void;
   /** Hands out a function that takes text as if it was pasted below the last row (a paste button); null on leaving. */
@@ -176,6 +187,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
   const [active, setActive] = useState<Active | null>(null);
   const [editing, setEditing] = useState<Editing | null>(null);
   const [status, setStatus] = useState<Status | null>(null);
+  const [boxOpen, setBoxOpen] = useState(false);
   const [pending, setPending] = useState<PendingPaste | null>(null);
   const [mappings, setMappings] = useState<ReadonlyMap<string, PasteMapping>>(new Map());
   const focusWanted = useRef(false);
@@ -506,6 +518,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
       mapping,
       mode,
       startRow,
+      finish: props.finishPasted,
     });
     if (result.rowIds.length === 0) return;
     onChange(result.rows, { type: 'paste', rowIds: result.rowIds });
@@ -578,7 +591,8 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
     const startColumnId = activeColumn && isEditable(activeColumn) ? activeColumn.id : undefined;
     const guess = guessMapping(pasteColumns, grid, startColumnId);
     const saved = mappings.get(mappingKey(grid, guess.hasHeader));
-    if (saved && createRow) {
+    // A remembered answer counts only while the new block looks the same: another vessel may be drawn differently.
+    if (saved && createRow && saved.answer === guessAnswer(props.pasteQuestion, grid, saved)) {
       const key = mappingKey(grid, guess.hasHeader);
       commitPaste(grid, saved, canOverwrite ? 'overwrite' : 'append', activePos?.row ?? 0);
       setStatus((s) => (s ? { ...s, text: `${s.text} ${t('paste.savedMapping')}`, forgetKey: key } : s));
@@ -810,6 +824,12 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
         {rows.length === 0 && (
           <div className={styles.empty}>
             <p>{props.emptyHint ?? t('table.empty')}</p>
+            {props.pasteBox && createRow && (
+              <button type="button" className={styles.button} onClick={() => setBoxOpen(true)}>
+                <ClipboardPaste aria-hidden="true" />
+                {t('paste.fromExcel')}
+              </button>
+            )}
             {createRow && (
               <button
                 type="button"
@@ -873,6 +893,12 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
         >
           <Keyboard aria-hidden="true" />
         </span>
+        {props.pasteBox && createRow && rows.length > 0 && (
+          <button type="button" className={styles.button} onClick={() => setBoxOpen(true)}>
+            <ClipboardPaste aria-hidden="true" />
+            {t('paste.fromExcel')}
+          </button>
+        )}
         {createRow && rows.length > 0 && (
           <button
             type="button"
@@ -886,6 +912,19 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
         )}
       </div>
 
+      {boxOpen && props.pasteBox && (
+        <PasteBox
+          {...props.pasteBox}
+          onClose={() => setBoxOpen(false)}
+          onNext={(text) => {
+            setBoxOpen(false);
+            const cells = parseTsv(text);
+            // After the window has closed: the next one takes the focus from the page, not from this one.
+            if (cells.length > 0) setTimeout(() => pasteBlock(cells, false));
+          }}
+        />
+      )}
+
       {pending && (
         <PasteDialog
           tableLabel={label}
@@ -895,6 +934,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
           startColumnId={pending.startColumnId}
           overwriteFrom={pending.overwriteFrom}
           canAppend={createRow !== undefined}
+          question={props.pasteQuestion}
           onApply={onPasteApply}
           onCancel={onPasteCancel}
           container={pending.container}

@@ -2,7 +2,7 @@
 export const nozzleTabStrings = {
   // Nozzles
   'nozzles.label': 'Nozzles',
-  'nozzles.empty': 'No nozzles yet. Add a row (Ctrl+Enter), or paste the nozzle list from Excel.',
+  'nozzles.empty': 'No nozzles yet. Paste the nozzle list from Excel, or add a row (Ctrl+Enter).',
   'nozzles.flange.WN': 'Weld neck',
   'nozzles.flange.WN-B': 'Weld neck B16.47 Series B',
   'nozzles.flange.SO': 'Slip-on',
@@ -14,6 +14,8 @@ export const nozzleTabStrings = {
   'nozzles.col.mark': 'Mark',
   'nozzles.col.markDescription':
     'Nozzle mark from the datasheet (N1, M1, …). Marks are unique in the equipment.',
+  'nozzles.col.service': 'Service',
+  'nozzles.col.serviceDescription': 'What the nozzle is for, as on the datasheet: Feed inlet, Drain, Manway.',
   'nozzles.col.qty': 'Qty',
   'nozzles.col.qtyDescription': 'Number of identical nozzles of this mark.',
   'nozzles.col.nps': 'NPS',
@@ -23,11 +25,17 @@ export const nozzleTabStrings = {
   'nozzles.col.flangeType': 'Flange',
   'nozzles.col.flangeTypeDescription':
     'WN weld neck (above 24 inch: B16.47 Series A), WN-B weld neck B16.47 Series B (26 to 60 inch), SO slip-on, LWN long weld neck (the catalogue weight includes the neck), LJ lap joint, none for a plain nozzle.',
+  'nozzles.col.facing': 'Facing',
+  'nozzles.col.facingDescription':
+    'Flange facing: RF raised face, RTJ ring joint, FF flat face. It is printed in the nozzle list. The weights are those of the flange table and do not change with it.',
+  'nozzles.facing.RF': 'Raised face',
+  'nozzles.facing.RTJ': 'Ring joint',
+  'nozzles.facing.FF': 'Flat face',
   'nozzles.col.schedule': 'Sch.',
   'nozzles.col.scheduleDescription': 'Pipe schedule of the neck: 40, 80S, STD, XS.',
   'nozzles.col.projection': 'Projection',
   'nozzles.col.projectionDescription':
-    'Outside projection from the vessel OD. Empty uses the project projection table for this NPS.',
+    'Length outside the shell or head, up to the flange face. Empty uses the project projection table for this NPS.',
   'nozzles.col.insideProjection': 'Inside proj.',
   'nozzles.col.insideProjectionDescription': 'Neck length inside the vessel (set-in or internal extension).',
   'nozzles.col.blind': 'Blind',
@@ -80,6 +88,22 @@ export const nozzleTabStrings = {
   'nozzles.error.nps': '"{text}" is not a pipe size. Use 6, 3/4, 1-1/2, 150 NB or DN 150.',
   'nozzles.error.sizeMissing': 'Enter the pipe size.',
   'nozzles.error.cls': '"{text}" is not a pressure class. Use 150, 300# or Class 600.',
+  'nozzles.error.flange':
+    '"{text}" is not a flange type in the tables. Use WN, SO, LWN, LJ or No flange; WNRF and the like are read too.',
+  'nozzles.error.facing': '"{text}" is not a facing. Use RF, RTJ or FF.',
+  'nozzles.error.place': '"{text}" is not a part of this vessel. Pick it in the On element column.',
+  'nozzles.paste.title': 'Paste your nozzle list',
+  'nozzles.paste.reads':
+    'Read: nozzle number, service, quantity, size in inches or NB, rating, flange type and facing (WNRF, LWN, RTJ), schedule, projection from the shell or from the centreline, inside projection, blind, pad, davit, the head or shell it sits on, elevation, angle. Units in the headings are followed.',
+  'nozzles.paste.projectionFrom': 'The projection is measured from',
+  'nozzles.paste.fromShell': 'the outside of the shell or head',
+  'nozzles.paste.fromCentreline': 'the centreline of the vessel (nozzles on a head: from the tangent line)',
+  'nozzles.paste.inside.centreline':
+    '{at} from the centreline does not reach outside the shell ({edge}), so the usual projection is used. For a nozzle on a head, pick the head in On element and enter the projection.',
+  'nozzles.paste.inside.tangent':
+    '{at} from the tangent line does not reach outside the head ({edge}), so the usual projection is used.',
+  'nozzles.paste.noDiameter':
+    '{at} from the centreline cannot be used here because the place or diameter is not known. The usual projection is used.',
   'nozzles.error.degrees': '"{text}" is not an angle in degrees.',
   'nozzles.error.degreesRange': 'Use 0 to 360 degrees.',
 

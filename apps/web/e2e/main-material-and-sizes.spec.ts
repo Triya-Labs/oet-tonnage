@@ -25,7 +25,7 @@ test('nozzle-sizes-pasted-in-nb-are-read-in-nb', async ({ page }) => {
   await newProject(page);
   await create(page, await openQuickStart(page, null, 'V-101'));
   const grid = await pasteNozzles(page);
-  const nps = (row: number) => grid.locator(`[data-cell="${row}:2"]`);
+  const nps = (row: number) => grid.locator(`[data-cell="${row}:3"]`);
   await expect(nps(0)).toHaveText('6');
   await expect(nps(1)).toHaveText('2');
   await expect(nps(2)).toHaveText('1.5');

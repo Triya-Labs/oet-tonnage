@@ -29,15 +29,15 @@ for (const size of SIZES) {
       const elevations = ['600', '7000', '12600', '-150'];
       for (const [i, elevation] of elevations.entries()) {
         await page.getByRole('button', { name: 'Add row' }).click();
-        const cell = grid.locator(`[data-cell="${i}:14"]`);
+        const cell = grid.locator(`[data-cell="${i}:16"]`);
         await cell.click();
         await page.keyboard.type(elevation);
         await page.keyboard.press('Enter');
       }
-      await expect(grid.locator('[data-cell="3:13"]')).toHaveText(/^Bottom/);
+      await expect(grid.locator('[data-cell="3:15"]')).toHaveText(/^Bottom/);
       const live = page.getByTestId('weight-fabrication').locator('dd');
       await expect(live).toHaveAttribute('data-live', 'true');
-      await expect(grid.locator('[data-cell="3:16"]')).not.toHaveText('—');
+      await expect(grid.locator('[data-cell="3:18"]')).not.toHaveText('—');
       await page.mouse.move(0, size.height - 1);
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: `screenshots/tank-nozzles-${size.width}x${size.height}-${theme}.png` });

@@ -7,11 +7,10 @@ import { useId, useMemo, useRef, useState } from 'react';
 import { t, type StringKey } from '../app/i18n';
 import { quickStartDefaultsFromEnv } from '../builders/quickstart';
 import { EditableTable, type TableChange } from '../components/table';
-import { dataLines, type PasteMapping, type PasteProblem } from '../components/table/paste';
+import type { PasteMapping, PasteProblem } from '../components/table/paste';
+import { PasteBox } from '../components/table/PasteBox';
 import { tf } from '../components/table/text';
 import { specChoices } from '../library/available';
-import { Dialog } from '../package/Dialog';
-import dialogStyles from '../package/Dialog.module.css';
 import { useChecksStore } from '../store/checks';
 import { nextTag } from '../store/defaults';
 import { equipmentResult, useEvaluationStore } from '../store/evaluation';
@@ -187,7 +186,7 @@ export default function EquipmentList({ className }: { className?: string | unde
         <div className={styles.actions}>
           <button type="button" className={styles.secondary} onClick={() => setPasting(true)}>
             <ClipboardPaste aria-hidden="true" />
-            {t('list.paste')}
+            {t('paste.fromExcel')}
           </button>
           <button type="button" className={styles.primary} onClick={() => openQuickStart()}>
             <Plus aria-hidden="true" />
@@ -300,6 +299,8 @@ export default function EquipmentList({ className }: { className?: string | unde
 
       {pasting && (
         <PasteBox
+          title={t('list.pasteTitle')}
+          reads={t('list.pasteColumns')}
           onClose={() => setPasting(false)}
           onNext={(text) => {
             setPasting(false);
@@ -309,51 +310,5 @@ export default function EquipmentList({ className }: { className?: string | unde
         />
       )}
     </main>
-  );
-}
-
-/** Where a list copied in Excel is put when the user does not paste into the table itself. */
-function PasteBox({ onClose, onNext }: { onClose: () => void; onNext: (text: string) => void }) {
-  const [text, setText] = useState('');
-  const lines = dataLines(
-    text.split(/\r?\n/).map((l) => [l]),
-    false,
-  ).length;
-  return (
-    <Dialog
-      title={t('list.pasteTitle')}
-      onClose={onClose}
-      size="wide"
-      footer={
-        <>
-          <button type="button" className={styles.secondary} onClick={onClose}>
-            {t('list.pasteCancel')}
-          </button>
-          <button
-            type="button"
-            className={styles.primary}
-            disabled={lines === 0}
-            onClick={() => onNext(text)}
-          >
-            {t('list.pasteNext')}
-          </button>
-        </>
-      }
-    >
-      <p>{t('list.pasteHelp')}</p>
-      <label className={dialogStyles.field}>
-        <span>{t('list.pasteBox')}</span>
-        <textarea
-          className={styles.pasteBox}
-          value={text}
-          rows={12}
-          wrap="off"
-          spellCheck={false}
-          autoFocus
-          onChange={(e) => setText(e.target.value)}
-        />
-      </label>
-      <p className={dialogStyles.hint}>{t('list.pasteColumns')}</p>
-    </Dialog>
   );
 }

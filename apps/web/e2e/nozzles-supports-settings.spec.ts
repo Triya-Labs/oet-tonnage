@@ -19,10 +19,10 @@ async function quickStartDrum(page: Page) {
 }
 
 const fab = (page: Page) => page.getByTestId('weight-fabrication').locator('dd span').first();
-const NPS = 2;
-const FLANGE = 4;
-const BLIND = 8;
-const WEIGHT = 16;
+const NPS = 3;
+const FLANGE = 5;
+const BLIND = 10;
+const WEIGHT = 18;
 
 test('nozzles-added-and-edited-from-the-keyboard', async ({ page }) => {
   await quickStartDrum(page);

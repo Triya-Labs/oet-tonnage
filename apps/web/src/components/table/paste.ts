@@ -8,7 +8,31 @@ import { isEditable, parseCell, type Column } from './columns';
 export interface PasteMapping {
   hasHeader: boolean;
   targets: (string | null)[];
+  /** The answer to the table's `PasteQuestion`, when its column is filled. */
+  answer?: string;
 }
+
+/** One thing only the user knows about a pasted column (from where a projection is measured), asked in the dialog. */
+export interface PasteQuestion {
+  /** Asked when this column is filled. */
+  columnId: string;
+  label: string;
+  options: readonly { value: string; label: string }[];
+  /** The likely answer, from the pasted heading and the cells under it. */
+  guess: (header: string | undefined, texts: readonly string[]) => string;
+}
+
+/** Completes a pasted row when all its cells are read, for cells that mean something only together. */
+export type FinishPasted<R> = (
+  row: R,
+  pasted: {
+    /** The pasted text by table column; a column that was not pasted is absent. */
+    texts: ReadonlyMap<string, string>;
+    /** Columns whose cell was understood and written. */
+    written: ReadonlySet<string>;
+    answer: string | undefined;
+  },
+) => { row: R; problems: readonly { columnId: string; message: string }[] };
 
 /** `overwrite`: fill from the focused row down, adding rows past the end. `append`: add new rows. */
 export type PasteMode = 'overwrite' | 'append';
@@ -97,7 +121,7 @@ export function positionalTargets<R>(
   width: number,
   startColumnId?: string,
 ): (string | null)[] {
-  const editable = columns.filter((c) => isEditable(c));
+  const editable = columns.filter((c) => isEditable(c) && !c.byHeadingOnly);
   const start = Math.max(
     0,
     editable.findIndex((c) => c.id === startColumnId),
@@ -122,6 +146,20 @@ export function dataLines(
     .filter(({ cells }) => cells.some((c) => c.trim() !== ''));
 }
 
+/** The likely answer to a question for this mapping; undefined when its column is not filled. */
+export function guessAnswer(
+  question: PasteQuestion | undefined,
+  grid: readonly (readonly string[])[],
+  mapping: PasteMapping,
+): string | undefined {
+  const i = question ? mapping.targets.indexOf(question.columnId) : -1;
+  if (!question || i < 0) return undefined;
+  return question.guess(
+    mapping.hasHeader ? grid[0]?.[i] : undefined,
+    dataLines(grid, mapping.hasHeader).map((l) => l.cells[i] ?? ''),
+  );
+}
+
 /** Applies a pasted block to the rows. Never throws; cells that do not parse become problems. */
 export function applyPaste<R>(args: {
   columns: readonly Column<R>[];
@@ -133,6 +171,7 @@ export function applyPaste<R>(args: {
   mode: PasteMode;
   /** First row to overwrite (overwrite mode). */
   startRow: number;
+  finish?: FinishPasted<R> | undefined;
 }): PasteResult<R> {
   const { columns, getRowId, createRow, grid, mapping, mode } = args;
   const byId = new Map(columns.filter((c) => isEditable(c)).map((c) => [c.id, c]));
@@ -156,17 +195,28 @@ export function applyPaste<R>(args: {
 
   for (const { line, cells } of lines) {
     let row = target < out.length ? out[target]! : open.reduce((r, c) => c.unread!(r), createRow());
+    const texts = new Map<string, string>();
+    const written = new Set<string>();
     cells.forEach((text, i) => {
       const id = mapping.targets[i];
       const column = id ? byId.get(id) : undefined;
       if (!column?.set || !isEditable(column, row)) return;
+      texts.set(column.id, text);
       const parsed = readers[i]!(text, row);
-      if (parsed.ok) row = column.set(row, parsed.value);
-      else {
+      if (parsed.ok) {
+        row = column.set(row, parsed.value);
+        written.add(column.id);
+      } else {
         if (column.unread) row = column.unread(row);
         problems.push({ line, rowId: getRowId(row), columnId: column.id, text, message: parsed.message });
       }
     });
+    if (args.finish) {
+      const done = args.finish(row, { texts, written, answer: mapping.answer });
+      row = done.row;
+      for (const { columnId, message } of done.problems)
+        problems.push({ line, rowId: getRowId(row), columnId, text: texts.get(columnId) ?? '', message });
+    }
     if (target < out.length) out[target] = row;
     else out.push(row);
     rowIds.push(getRowId(row));
