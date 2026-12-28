@@ -125,6 +125,8 @@ interface Equipment {
   attachments: AttachmentItem[];       // library/custom parts instances + loose weights
   liquids: LiquidSpec[];               // operating liquids (per element or whole; sides for exchangers)
   itemMarks?: Record<string, 'not-needed' | 'included'>; // missed-item check by catalogue key (KERNEL §21, ADR-0137)
+  design?: DesignConditions;           // datasheet conditions for the preliminary thickness (KERNEL §20.4, ADR-0138)
+  statedWeights?: { basis?: Bucket; datasheetKg?: number; bidKg?: number }; // kg per unit, basis ?? fabrication (KERNEL §20.5, ADR-0139)
   hydrotest: { shopFill: 'full' | 'none'; siteFill: 'full' | 'level'; levelMm?: number; densityOverride?: number; waterWeightOverride?: number };
 }
 
@@ -229,6 +231,14 @@ interface CustomBody { kind: 'custom'; lump: Partial<Record<Bucket, number>>; de
 
 interface SectionArray { sectionId: string; count: number; length?: number }   // sectionId = section.* designation; length each, mm; omitted → from geometry (KERNEL §7.2)
 interface SectionGrid  { sectionId: string; spacing: number }                   // square grid at `spacing` mm both ways, centred on the tank axis (KERNEL §7.2)
+
+interface DesignConditions {                            // every value may still be missing
+  pressureMPa?: number; tempC?: number;                 // MPa gauge (0 = atmospheric), °C; the shell side of an exchanger
+  vacuum?: boolean;
+  tubePressureMPa?: number; tubeTempC?: number;         // tube side; omitted → as the shell side
+  jointEfficiency?: number;                             // omitted → 0.85
+  corrosionAllowance?: number;                          // mm; omitted → 3 carbon and low-alloy steel, 0 other
+}
 
 interface ThicknessHelperRecord {                       // PRD §15; pressure MPa (N/mm²), temperature °C, stress MPa, mm
   component: 'cylinder' | 'head-hemi' | 'head-ellip' | 'head-tori' | 'cone';
