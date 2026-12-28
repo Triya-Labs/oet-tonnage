@@ -100,6 +100,7 @@ export function PiecePicture({ row }: { row: Row | undefined }) {
         <div className={styles.noPicture}>
           <ShapeIcon
             shape={row.type === 'shape' ? row.shape.key : row.type === 'outline' ? OUTLINE : row.type}
+            section={row.type === 'shape' ? row.piece.params['designation'] : undefined}
           />
           {row.type !== 'part' && (row.type !== 'shape' || !['section', 'pipe'].includes(row.shape.key)) && (
             <span>{t(weightOnly ? 'customPart.noPicture' : 'customPart.noPictureYet')}</span>

@@ -8,6 +8,7 @@ import { useSheet } from './context';
 import {
   addSize,
   labelOf,
+  missingSizes,
   numberText,
   ownSizes,
   problemOf,
@@ -28,8 +29,9 @@ export function SizesTable({ onInsert }: { onInsert: (label: string) => void }) 
   const sheet = useSheet();
   const { part, bindings, names, units, edit } = sheet;
   const [refused, setRefused] = useState<string>();
-  const vessel = names.filter((n) => n.binding !== undefined);
-  const own = ownSizes(part);
+  const vessel = names.filter((n) => n.binding !== undefined && bindings[n.binding] !== undefined);
+  const missing = missingSizes(part, bindings);
+  const own = [...missing, ...ownSizes(part)];
   const chip = (label: string, value?: string) => (
     <button
       key={label}
@@ -61,7 +63,9 @@ export function SizesTable({ onInsert }: { onInsert: (label: string) => void }) 
       <div className={styles.chips} role="group" aria-label={t('customPart.vesselSizes')}>
         <span className={styles.groupLabel}>{t('customPart.vesselSizes')}</span>
         {vessel.length > 0 ? (
-          vessel.map((v) => chip(v.label, shown(v.binding && bindings[v.binding], 'mm')))
+          vessel.map((v) =>
+            chip(v.label, shown(v.binding && Math.round(bindings[v.binding]! * 10) / 10, 'mm')),
+          )
         ) : (
           <span className={styles.typeName}>{t('customPart.noVessel')}</span>
         )}
@@ -91,21 +95,29 @@ export function SizesTable({ onInsert }: { onInsert: (label: string) => void }) 
             const label = labelOf(i);
             return (
               <li key={i.name} data-row={`size:${i.name}`}>
-                <NameBox input={i} />
-                <Choice
-                  label={t('customPart.sizeKind')}
-                  hideLabel
-                  value={i.unit}
-                  options={KINDS.map((k) => ({ value: k, label: t(`customPart.sizeKind.${k}`) }))}
-                  onChange={(unit) =>
-                    edit((p) => ({
-                      ...p,
-                      inputs: p.inputs.map((x) =>
-                        x.name === i.name ? { ...x, unit: unit as PartInput['unit'] } : x,
-                      ),
-                    }))
-                  }
-                />
+                {missing.includes(i) ? (
+                  <span className={styles.typeName}>{label}</span>
+                ) : (
+                  <NameBox input={i} />
+                )}
+                {missing.includes(i) ? (
+                  <span className={styles.typeName}>{t('customPart.notOnThis')}</span>
+                ) : (
+                  <Choice
+                    label={t('customPart.sizeKind')}
+                    hideLabel
+                    value={i.unit}
+                    options={KINDS.map((k) => ({ value: k, label: t(`customPart.sizeKind.${k}`) }))}
+                    onChange={(unit) =>
+                      edit((p) => ({
+                        ...p,
+                        inputs: p.inputs.map((x) =>
+                          x.name === i.name ? { ...x, unit: unit as PartInput['unit'] } : x,
+                        ),
+                      }))
+                    }
+                  />
+                )}
                 <SizeBox
                   label={label}
                   hideLabel
@@ -120,24 +132,26 @@ export function SizesTable({ onInsert }: { onInsert: (label: string) => void }) 
                   }}
                 />
                 {chip(label)}
-                <button
-                  type="button"
-                  className={styles.icon}
-                  aria-label={tf('customPart.removeSize', { name: label })}
-                  onClick={() => {
-                    const users = usersOf(part, i.name);
-                    setRefused(
-                      users.length > 0
-                        ? tf('customPart.sizeInUse', { name: label, list: users.join(', ') })
-                        : undefined,
-                    );
-                    if (users.length === 0) edit((p) => removeSize(p, i.name, bindings));
-                  }}
-                >
-                  <svg viewBox="0 0 16 16" aria-hidden="true">
-                    <path d="M4 4l8 8M12 4l-8 8" />
-                  </svg>
-                </button>
+                {!missing.includes(i) && (
+                  <button
+                    type="button"
+                    className={styles.icon}
+                    aria-label={tf('customPart.removeSize', { name: label })}
+                    onClick={() => {
+                      const users = usersOf(part, i.name);
+                      setRefused(
+                        users.length > 0
+                          ? tf('customPart.sizeInUse', { name: label, list: users.join(', ') })
+                          : undefined,
+                      );
+                      if (users.length === 0) edit((p) => removeSize(p, i.name, bindings));
+                    }}
+                  >
+                    <svg viewBox="0 0 16 16" aria-hidden="true">
+                      <path d="M4 4l8 8M12 4l-8 8" />
+                    </svg>
+                  </button>
+                )}
               </li>
             );
           })}

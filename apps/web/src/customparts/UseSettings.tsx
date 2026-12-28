@@ -111,7 +111,7 @@ export function UseSettings({
               }}
             />
             <SizeBox
-              label={t('customPart.level')}
+              label={t(body.kind === 'tank' ? 'customPart.levelTank' : 'customPart.level')}
               value={instance.elevation}
               unit="length"
               negative

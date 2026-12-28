@@ -20,6 +20,7 @@ import {
   innerIds,
   insertName,
   massText,
+  missingSizes,
   namedSizes,
   numberText,
   ownSizes,
@@ -200,5 +201,17 @@ describe('massText', () => {
     // 10 kg = 22.05 lb.
     expect(massText(10, 'imperial')).toBe('22.0 lb');
     expect(massText(-0.001, 'metric')).toBe('0.0 kg');
+  });
+
+  it('names the height of a tank, and lists what the equipment does not have', () => {
+    const tank = namedSizes(EMPTY, B, true);
+    expect(tank.map((n) => n.label)).toContain('Shell height');
+    expect(tank.map((n) => n.label)).not.toContain('TL to TL');
+    const r = readText('=shell height / 2', 'length', EMPTY, tank);
+    expect(r).toMatchObject({ value: expect.stringContaining('TL_to_TL') });
+    const tray = withExample(EMPTY, 'chimney-tray', B);
+    expect(missingSizes(tray, B)).toEqual([]);
+    // A sphere gives no shell sizes: the ones the part uses are typed.
+    expect(missingSizes(tray, {}).map((i) => i.label)).toEqual(['Shell ID']);
   });
 });

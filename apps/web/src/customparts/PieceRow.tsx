@@ -69,6 +69,7 @@ export function PieceRow({ row, n, newer }: { row: Row; n: number; newer?: (() =
         </span>
         <ShapeIcon
           shape={row.type === 'shape' ? row.shape.key : row.type === 'outline' ? OUTLINE : row.type}
+          section={row.type === 'shape' ? row.piece.params['designation'] : undefined}
         />
         <span className={styles.pieceName}>
           <input

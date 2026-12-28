@@ -96,7 +96,7 @@ function Filled({ open, part }: { open: OpenPart; part: Part }) {
   const materialSpecId = use?.instance.materialSpecId;
 
   const { bindings, evaluation, results } = useEvaluation(part, equipment, materialSpecId, doc, env);
-  const names = namedSizes(part, bindings);
+  const names = namedSizes(part, bindings, equipment.body.kind === 'tank');
 
   // ── boxes ──
   const boxes = useRef(new Map<HTMLInputElement, BoxHandle>());

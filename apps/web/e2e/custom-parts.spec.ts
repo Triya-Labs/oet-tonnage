@@ -257,6 +257,35 @@ test('inches-and-own-outline', async ({ page }) => {
   await expect(sheet.getByRole('alert')).toContainText('crosses itself');
 });
 
+test('on-a-tank-and-on-a-sphere', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Open sample project', exact: true }).click();
+  const tree = page.getByRole('navigation', { name: 'Project tree' });
+  const sheet = sheetOf(page);
+  await tree.getByRole('button', { name: /\bT-301\b/ }).click();
+  // A tank has no internals table; the tab says where to add them.
+  await page.getByRole('tab', { name: 'Internals' }).click();
+  await expect(page.getByText('press Build your own part', { exact: false })).toBeVisible();
+  await page.getByRole('tab', { name: 'Attachments' }).click();
+  await build(page);
+  await shape(page, 'Plate');
+  await sheet.getByRole('button', { name: /^Shell height/ }).click();
+  // 12000 × 500 × 10 = 471 kg.
+  await expect.poll(() => total(page)).toBe(471);
+  await expect(sheet.getByRole('textbox', { name: 'Level above the bottom' })).toBeVisible();
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  // A sphere has no shell to read: the sizes an example uses are typed.
+  await tree.getByRole('button', { name: /\bTK-501\b/ }).click();
+  await page.getByRole('tab', { name: 'Attachments' }).click();
+  await build(page);
+  await sheet.getByRole('button', { name: 'Internal dome' }).click();
+  await expect(sheet).toContainText('Not on this equipment, type it');
+  await sheet.getByRole('textbox', { name: 'Shell ID', exact: true }).fill('4000');
+  // The 906 kg dome of the plan: radius 8000, hole 2000, 12 thick (907 on the mid-surface).
+  await expect.poll(async () => Math.abs((await total(page)) - 907)).toBeLessThan(2);
+});
+
 test('no-axe-findings-light-and-dark', async ({ page }) => {
   await column(page);
   for (const scheme of ['light', 'dark'] as const) {

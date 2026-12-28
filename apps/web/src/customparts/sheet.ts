@@ -64,6 +64,9 @@ export const VESSEL_SIZES: readonly { name: string; label: string; binding: Bind
   { name: 'TL_to_TL', label: 'TL to TL', binding: 'body.length' },
 ];
 
+/** A tank has no tangent lines: the same size is the height of its courses. */
+const TANK_HEIGHT = 'Shell height';
+
 export interface NamedSize extends FormulaName {
   /** Absent for a size of the vessel that the part does not use yet. */
   input?: PartInput;
@@ -71,7 +74,20 @@ export interface NamedSize extends FormulaName {
 }
 
 /** The vessel's sizes this equipment has, then the part's other sizes. */
-export function namedSizes(part: Part, bindings: BindingValues): NamedSize[] {
+export function namedSizes(part: Part, bindings: BindingValues, tank = false): NamedSize[] {
+  const sizes = partSizes(part, bindings);
+  return tank
+    ? sizes.map((s) =>
+        s.binding === 'body.length' && s.label === 'TL to TL' ? { ...s, label: TANK_HEIGHT } : s,
+      )
+    : sizes;
+}
+
+/** Sizes of the vessel that the part uses but this equipment does not have (a sphere, a hairpin): they are typed. */
+export const missingSizes = (part: Part, bindings: BindingValues): PartInput[] =>
+  part.inputs.filter((i) => i.binding !== undefined && bindings[i.binding] === undefined);
+
+function partSizes(part: Part, bindings: BindingValues): NamedSize[] {
   const free = VESSEL_SIZES.filter(
     (v) =>
       bindings[v.binding] !== undefined &&
@@ -103,6 +119,7 @@ export function sizeNameProblem(part: Part, label: string, self?: string): Strin
   if (!LABEL.test(name)) return 'customPart.error.name';
   const lower = name.toLowerCase();
   const taken =
+    lower === TANK_HEIGHT.toLowerCase() ||
     VESSEL_SIZES.some((v) => v.label.toLowerCase() === lower) ||
     part.inputs.some((i) => i.name !== self && labelOf(i).toLowerCase() === lower);
   return taken ? 'customPart.error.nameTaken' : undefined;

@@ -1678,8 +1678,9 @@ Decision:
 - **A wrong formula never blanks the weight**: the last good value stays in use and the line under the box says so.
 - **Bars follow the plate material.** `defaultFormForKind('bar')` is `plate`: a bar bent into a stainless ring is stainless. Rolled sections keep the structural steel, because that is how beams are bought; when the part is stainless or alloy the sheet says so and offers one tap to change them.
 - **Sizes given a name** are the ones a row can change: `Riser OD=300` in the Inputs cell of the tabs, by the shown name.
+- **Equipment without a shell to read** (sphere, hairpin, packaged item): the vessel sizes a part uses are listed and typed. On a tank, tangent line to tangent line is called "Shell height".
 - The old part editor and the lookup table editor open from the Library window only, until step 7 removes them.
 
 Rejected: a drawing board where pieces are placed (hours of work for the user and no better weight); a separate page for parts, away from the equipment whose sizes the formulas use; a Save button (the rest of the app has none).
 
-Deferred: size tables for own parts, built-in parts as pieces of a part, a picture of the assembled part, copying a part between projects without the browser store.
+Deferred: sizes of a sphere and of a hairpin leg for formulas (they would also move parts already bound to a shell size there), size tables for own parts, built-in parts as pieces of a part, a picture of the assembled part, copying a part between projects without the browser store.

@@ -198,6 +198,8 @@ export const customPartStrings = {
   'customPart.countsInNone': 'Not counted in any weight.',
   'customPart.repeats': 'How many',
   'customPart.level': 'Level from tangent line',
+  'customPart.levelTank': 'Level above the bottom',
+  'customPart.notOnThis': 'Not on this equipment, type it',
   'customPart.fixedTo': 'Fixed to',
   'customPart.fixedToNone': 'Not given',
   'customPart.siteFitted': 'Fitted at site',

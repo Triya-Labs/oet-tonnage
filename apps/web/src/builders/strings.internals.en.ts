@@ -2,7 +2,8 @@
 // tab work does not collide with edits of the shared string file.
 export const internalsStrings = {
   'internals.label': 'Internals',
-  'internals.notVessel': 'This equipment has no shell, so it has no internals.',
+  'internals.notVessel':
+    'There is no list of internals for this type of equipment. Add them on the Attachments/custom tab: press Build your own part and count it as welded inside.',
   'internals.empty':
     'No internals yet. Add a row (Ctrl+Enter) for trays, packing, a demister or a part such as an internal dome.',
   'internals.kind.trays': 'Trays',
