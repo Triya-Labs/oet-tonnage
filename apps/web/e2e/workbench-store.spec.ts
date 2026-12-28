@@ -37,6 +37,28 @@ test('new-project-autosaves-and-reopens', async ({ page, baseURL }) => {
   expect(external).toEqual([]);
 });
 
+test('an-edit-just-before-a-reload-is-kept', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('main').getByRole('button', { name: 'Open sample project', exact: true }).click();
+  await page.getByTestId('tour-card').getByRole('button', { name: 'Skip tour' }).click();
+  await page
+    .getByRole('navigation', { name: 'Project tree' })
+    .getByRole('button', { name: /\bV-101\b/ })
+    .click();
+  // The sample is stored with its first edit, so without that save the whole project would be gone.
+  await page.getByRole('grid', { name: 'Elements' }).locator('[data-cell="1:3"]').click();
+  await page.keyboard.type('16');
+  const loaded = page.waitForEvent('load');
+  // Inside the 300 ms the autosave waits. The page reloads itself, so the time does not depend on the test runner.
+  await page.evaluate(() => {
+    const enter = new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true });
+    document.activeElement!.dispatchEvent(enter);
+    setTimeout(() => location.reload(), 150);
+  });
+  await loaded;
+  await expect(page.getByRole('grid', { name: 'Elements' }).locator('[data-cell="1:3"]')).toHaveText('16.0');
+});
+
 test('undo-redo-from-the-keyboard', async ({ page }) => {
   await newProjectWithEquipment(page);
   await page.getByRole('textbox', { name: 'Tag' }).fill('V-101');

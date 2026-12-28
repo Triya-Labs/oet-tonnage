@@ -214,6 +214,20 @@ describe('session: Home screen and danger zone (PRD §21–22)', () => {
     expect(await getMeta(db, 'lastProjectId')).toBeUndefined();
   });
 
+  it('writes an unsaved edit in one step when the page is left, without waiting for the timer', async () => {
+    await boot({ delayMs: 60_000 });
+    const doc = p().newProject('Alpha');
+    window.dispatchEvent(new Event('pagehide'));
+    // Nothing of the session is awaited, as in a page that is gone: a second connection reads what was committed.
+    const db = await openTonnageDb();
+    expect(await loadProject(db, doc.id)).toMatchObject({ ok: true, doc: { name: 'Alpha' } });
+    expect(await getMeta(db, 'lastProjectId')).toBe(doc.id);
+    // The ordinary save (backup, status) is still to come when the page stays after all.
+    expect(await listBackups(db, doc.id)).toEqual([]);
+    expect(useSessionStore.getState().saveStatus).toBe('pending');
+    db.close();
+  });
+
   it('reports a project that is gone instead of throwing', async () => {
     await boot();
     expect(await openStoredProjectById('nope')).toMatchObject({ ok: false });
