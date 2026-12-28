@@ -672,6 +672,11 @@ export const EquipmentSchema = z
     attachments: z.array(AttachmentItemSchema),
     liquids: z.array(LiquidSpecSchema),
     hydrotest: HydrotestSchema,
+    /**
+     * Missed-item check (KERNEL §21, ADR-0137): what the user said about a usual item, by catalogue key: not needed, or
+     * included in a way the app cannot see (in a loose weight, in a part of their own). Additive since schema v5.
+     */
+    itemMarks: z.record(z.string(), z.enum(['not-needed', 'included'])).optional(),
   })
   .superRefine((e, ctx) => {
     const kind = BODY_KIND_BY_TYPE[e.type];

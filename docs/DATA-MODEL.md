@@ -124,6 +124,7 @@ interface Equipment {
   lining: LiningLayer[];
   attachments: AttachmentItem[];       // library/custom parts instances + loose weights
   liquids: LiquidSpec[];               // operating liquids (per element or whole; sides for exchangers)
+  itemMarks?: Record<string, 'not-needed' | 'included'>; // missed-item check by catalogue key (KERNEL §21, ADR-0137)
   hydrotest: { shopFill: 'full' | 'none'; siteFill: 'full' | 'level'; levelMm?: number; densityOverride?: number; waterWeightOverride?: number };
 }
 

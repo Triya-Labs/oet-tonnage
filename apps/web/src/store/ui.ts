@@ -50,12 +50,19 @@ interface UiState {
   packsOpen: boolean;
   /** The data book (ADR-0124) and the table it opens on, or null. Not persisted. */
   dataBook: { tableId: string | undefined } | null;
+  /** The list of attachments and internals (ADR-0137), or null. Not persisted. */
+  catalogue: { onlyOpen: boolean } | null;
   /** Quick-start dialog: open with the sub-category the equipment goes to (undefined → the default). */
   quickStart: { subCategoryId: string | undefined } | null;
   /** Quick-thickness helper dialog (PRD §15, ADR-0089): the element it is for. Not persisted. */
   thicknessHelper: { equipmentId: string; elementId: string } | null;
   /** Element (or other row) hovered in the sketch or a table, highlighted in both. Not persisted. */
   hoveredRowId: string | undefined;
+  /** The row the user is on in the supports, internals or attachments table; its sizes are under the table. Not persisted. */
+  chosenRowId: string | undefined;
+  openCatalogue: (onlyOpen?: boolean) => void;
+  closeCatalogue: () => void;
+  setChosenRowId: (id: string | undefined) => void;
   toggleTheme: (systemPrefersDark: boolean) => void;
   setTheme: (theme: ThemePreference) => void;
   setStyle: (style: StylePreference) => void;
@@ -103,6 +110,11 @@ export const useUiStore = create<UiState>()(
       quickStart: null,
       thicknessHelper: null,
       hoveredRowId: undefined,
+      catalogue: null,
+      chosenRowId: undefined,
+      openCatalogue: (onlyOpen = false) => set({ catalogue: { onlyOpen } }),
+      closeCatalogue: () => set({ catalogue: null }),
+      setChosenRowId: (chosenRowId) => set({ chosenRowId }),
       openQuickStart: (subCategoryId) => set({ quickStart: { subCategoryId }, treeOpen: false }),
       closeQuickStart: () => set({ quickStart: null }),
       openThicknessHelper: (equipmentId, elementId) => set({ thicknessHelper: { equipmentId, elementId } }),

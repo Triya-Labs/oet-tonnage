@@ -993,3 +993,11 @@ S is typed (`{ mpa }`) or looked up (`{ spec, dataset? }`, default `stress.sec2d
 ### 20.3 In the app (ADR-0089)
 
 The Elements thickness cell has a calculator button (Alt+Enter on the cell) for the element types `thicknessHelperGeometry` accepts. The dialog gathers P, T, S (table spec or typed), E, CA and the wall tolerance (plate 0, pipe 12.5 %, typed), calls `quickThickness` with the project's `plateSeriesMm` and the dataset resolver the evaluation uses (built-in ← pack ← library ← project overrides), and on Apply writes `applyThicknessHelper` as one undo step. The record stays the only persisted trace; a changed thickness or formula dimension drops it (ADR-0089). The S table editor in the Settings tab writes the project layer (`scoped.datasetOverrides`) for `stress.sec2d-small`.
+
+## 21. Catalogue and missed-item check (`catalogue/`, ADR-0137)
+
+`CATALOGUE` lists 81 attachments and internals in seven groups. Each says on which kinds of equipment it is found (`vessel`, `column`, `reactor`, `exchanger`, `tank`), how it is entered (`entries`) and, for some, when it is usual.
+
+- `catalogueKind(e)`: from the body; a vessel is a `column` when it has trays or packing, or when it is upright and its shells are together at least 6 × the inside diameter long. Custom items have none.
+- `hasCatalogueItem(e, item)`: a part of `entries` is on the equipment, a row of that kind exists, or `found(e)` says it is entered in its own table.
+- `usualItems(e)`: the items whose rule holds, each `included` (on the equipment, or marked so), `not-needed` (marked) or `open`. `Equipment.itemMarks` holds the marks. Nothing here changes a weight.

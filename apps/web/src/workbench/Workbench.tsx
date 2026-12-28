@@ -25,6 +25,7 @@ export const LIVE_PANEL_ID = 'live-panel';
 /** The part editor is code-split: it loads the first time a part is opened (size budget, web rules). */
 const PartEditor = lazy(() => import('../parts/PartEditor'));
 /** The data book loads the first time it is opened. */
+const CatalogueDialog = lazy(() => import('../catalogue/CatalogueDialog'));
 const DataBook = lazy(() => import('../databook/DataBook'));
 const CustomPartSheet = lazy(() => import('../customparts/CustomPartSheet'));
 
@@ -67,6 +68,7 @@ export function Workbench() {
   const libraryOpen = useUiStore((s) => s.libraryOpen);
   const packsOpen = useUiStore((s) => s.packsOpen);
   const dataBookOpen = useUiStore((s) => s.dataBook !== null);
+  const catalogueOpen = useUiStore((s) => s.catalogue !== null);
   const homeOpen = useUiStore((s) => s.homeOpen);
   const touring = useUiStore((s) => s.tourStep !== null);
   const hasProject = useProjectStore((s) => selectDoc(s) !== null);
@@ -117,6 +119,11 @@ export function Workbench() {
       {dataBookOpen && (
         <Suspense fallback={null}>
           <DataBook />
+        </Suspense>
+      )}
+      {catalogueOpen && (
+        <Suspense fallback={null}>
+          <CatalogueDialog />
         </Suspense>
       )}
       {customPartOpen && (

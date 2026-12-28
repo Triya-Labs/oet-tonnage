@@ -1,0 +1,213 @@
+/* The list of attachments and internals (ADR-0137, docs/UI-DESIGN.md): tiles by where an item sits, the picked one at the
+   end; below 860 px the picked item goes on top. Tokens only. */
+.dialog {
+  width: min(1240px, calc(100vw - 2 * var(--sp-16)));
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-16);
+  padding: var(--sp-12) var(--sp-24);
+  border-bottom: var(--hairline) solid var(--border);
+  background: var(--surface);
+}
+
+.title {
+  margin: 0;
+  font-size: var(--fs-15);
+  font-weight: var(--fw-semibold);
+}
+
+.body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-16);
+  min-height: 0;
+  padding: var(--sp-16) var(--sp-24) var(--sp-24);
+  overflow: auto;
+}
+
+.summary {
+  margin: 0;
+  font-size: var(--fs-15);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-8) var(--sp-16);
+}
+
+.kinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-4);
+}
+
+.kind,
+.button,
+.primary {
+  min-height: 32px;
+  padding: 0 var(--sp-12);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.kind[aria-pressed='true'],
+.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.button:hover,
+.kind:hover:not([aria-pressed='true']) {
+  background: var(--surface-sunken);
+}
+
+.find {
+  flex: 1 1 240px;
+  max-width: 360px;
+}
+
+.find input {
+  box-sizing: border-box;
+  width: 100%;
+  height: 32px;
+  padding: 0 var(--sp-8);
+  border: var(--hairline) solid var(--border-strong);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-8);
+  min-height: 32px;
+}
+
+.group {
+  margin: 0 0 var(--sp-8);
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--sp-8);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  min-height: 52px;
+  padding: var(--sp-8) var(--sp-12);
+  border: var(--hairline) solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tile:hover {
+  border-color: var(--border-strong);
+}
+
+.tile[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.state {
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.tile[data-state='open'] {
+  border-left: 3px solid var(--warning);
+}
+
+.tile[data-state='open'] .state {
+  color: var(--text);
+  font-weight: var(--fw-semibold);
+}
+
+.side {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-12);
+  min-height: 0;
+  padding: var(--sp-16) var(--sp-24);
+  border-left: var(--hairline) solid var(--border);
+  background: var(--surface);
+  overflow: auto;
+}
+
+.side p {
+  margin: 0;
+}
+
+.name {
+  margin: 0;
+  font-size: var(--fs-15);
+  font-weight: var(--fw-semibold);
+}
+
+.quiet {
+  color: var(--text-muted);
+}
+
+.actions,
+.marks {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--sp-8);
+}
+
+.marks {
+  padding-top: var(--sp-12);
+  border-top: var(--hairline) solid var(--border);
+}
+
+@media (width <= 860px) {
+  .body {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .side {
+    grid-row: 1;
+    max-height: 40dvh;
+    border-bottom: var(--hairline) solid var(--border);
+    border-left: 0;
+  }
+}

@@ -24,6 +24,7 @@ export function ChecksStrip({
   const tables = useChecksStore((s) => s.tables);
   const settle = useChecksStore((s) => s.settle);
   const setHovered = useUiStore((s) => s.setHoveredRowId);
+  const openCatalogue = useUiStore((s) => s.openCatalogue);
   const [open, setOpen] = useState(false);
   const id = useId();
   const box = useRef<HTMLDivElement>(null);
@@ -85,10 +86,11 @@ export function ChecksStrip({
                     type="button"
                     className={styles.line}
                     onClick={() => {
-                      onOpen(c.tab);
-                      setHovered(c.rowId);
                       setOpen(false);
                       button.current?.focus();
+                      if (c.catalogue) return openCatalogue(true);
+                      onOpen(c.tab);
+                      setHovered(c.rowId);
                     }}
                   >
                     <span className={styles.level}>{t(`checks.level.${c.level}`)}</span>

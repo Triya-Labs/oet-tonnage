@@ -1,9 +1,12 @@
 // The one list of checks (ADR-0120): kernel diagnostics placed on their tab and row, table errors, unread pasted
 // cells, and what is not entered yet.
-import type { Diagnostic, Equipment, EquipmentResult } from '@oet/tonnage-core';
+import { CATALOGUE, type Diagnostic, type Equipment, type EquipmentResult } from '@oet/tonnage-core';
 import { describe, expect, it } from 'vitest';
 import { tabData, type TableChecks } from '../store/checks';
 import { countChecks, diagnosticPlace, equipmentChecks } from './checks';
+
+// Every usual item said to be not needed, so that the other lines stand alone.
+const SETTLED = Object.fromEntries(CATALOGUE.map((i) => [i.key, 'not-needed'] as const));
 
 const eq = (over: Partial<Equipment> = {}): Equipment =>
   ({
@@ -18,7 +21,7 @@ const eq = (over: Partial<Equipment> = {}): Equipment =>
       ],
     },
     nozzles: [{ id: 'nz-1' }, { id: 'nz-2' }],
-    supports: [{ id: 'su-1' }],
+    supports: [{ id: 'su-1', part: { partId: 'p', partVersion: '1.0.0', qty: 1 } }],
     internals: [],
     piping: [],
     platforms: [],
@@ -26,6 +29,7 @@ const eq = (over: Partial<Equipment> = {}): Equipment =>
     lining: [],
     attachments: [],
     liquids: [],
+    itemMarks: SETTLED,
     ...over,
   }) as unknown as Equipment;
 const result = (...diagnostics: Partial<Diagnostic>[]) => ({ diagnostics }) as unknown as EquipmentResult;
@@ -121,5 +125,13 @@ describe('equipmentChecks', () => {
     expect(equipmentChecks(skirted, null, [], 'elements')).toEqual([]);
     const lump = eq({ nozzles: [], supports: [], body: { kind: 'custom' } } as unknown as Partial<Equipment>);
     expect(equipmentChecks(lump, null, [], 'custom')).toEqual([]);
+  });
+
+  it('says in one line which usual items are not settled, and opens the list on them', () => {
+    const checks = equipmentChecks(eq({ itemMarks: undefined } as Partial<Equipment>), null, [], 'elements');
+    expect(checks).toHaveLength(1);
+    expect(checks[0]).toMatchObject({ level: 'open', catalogue: true });
+    expect(checks[0]!.message).toMatch(/^Usual items not settled: .+; .+; .+ and \d+ more\.$/);
+    expect(countChecks(checks).open).toBe(1);
   });
 });

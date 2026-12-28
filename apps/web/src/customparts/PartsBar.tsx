@@ -3,6 +3,7 @@ import type { Equipment, Part, ProjectDoc } from '@oet/tonnage-core';
 import { useId } from 'react';
 import { t } from '../app/i18n';
 import { useLibraryStore } from '../store/library';
+import { useUiStore } from '../store/ui';
 import { spotsOn, type Section, type Spot } from './project';
 import { useCustomPartStore } from './store';
 import styles from './CustomPart.module.css';
@@ -18,6 +19,7 @@ export function PartsBar({
 }) {
   const kept = useLibraryStore((s) => s.parts);
   const { build, show } = useCustomPartStore.getState();
+  const openCatalogue = useUiStore((s) => s.openCatalogue);
   const id = useId();
   const own = doc.scoped.parts;
   const here = spotsOn(equipment, [...own, ...kept]);
@@ -35,6 +37,14 @@ export function PartsBar({
   ].filter((g) => g.items.length > 0);
   return (
     <div className={styles.bar}>
+      <button
+        type="button"
+        className={styles.build}
+        title={t('catalogue.openHelp')}
+        onClick={() => openCatalogue()}
+      >
+        {t('catalogue.open')}
+      </button>
       <button
         type="button"
         className={styles.build}
