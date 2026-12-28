@@ -112,7 +112,7 @@ export const helpStrings = {
     '- Black sizes are automatic and follow the vessel. Type over any of them: it turns to colour and stays as typed until you press Undo.\n' +
     '- Pick the arrangement with the buttons: anchor chairs or a continuous top ring on a skirt base, continuous rings on brackets, bracing on legs. Legs can be any angle, channel, I-beam or pipe in the lists.\n' +
     '- Why this size says what load the support carries and which size was used. The ratings are estimates for a realistic weight, not a strength calculation.\n\n' +
-    'A standard pack can replace these sizes with your company standard. Choose Standard packs in Settings or the Library, and tick Use for the project.',
+    'To use your company standard instead, press the link to the table of sizes. It opens in the Data book, where you type your sizes or read them from Excel.',
   'help.tab.internals.body':
     'Trays, packing, demisters and listed items such as a vortex breaker or an internal dome. Click a row to see its sizes under the table.\n\n' +
     '- Shop fitted: clear it for trays or internals fitted on site; they then leave the fabrication and shop hydrotest weights.\n' +
@@ -132,7 +132,7 @@ export const helpStrings = {
     'To make your own, press Build your own part. Pick a shape, type its sizes and see its weight. A size can be a formula, as in a spreadsheet: =Shell ID - 60. For a hole, add the piece that is cut out with a minus quantity. Give a size a name when several pieces use it. The part is kept in this project; Save for all my projects keeps it for the others too. The same button is on Internals and Supports.',
   'help.tab.settings.body':
     'Overrides of the project settings for this equipment only: the material form-defaults, the allowance, the weight-bucket rules and the nozzle rules. An empty cell uses the project value. Press Ctrl+Delete on a row to reset it to the project value.\n\n' +
-    'The project rate card used for cost estimates is on this tab as well.',
+    'Nozzle projections, allowances, cost rates and allowable stresses belong to the whole project. The links at the end of this tab open their tables in the Data book.',
 
   // Working with tables and units
   'help.dataBook.title': 'Data book: every number the app uses',
@@ -176,7 +176,7 @@ export const helpStrings = {
     'Each report prints the revision, the profile you set in Settings as "Prepared by", the dataset versions and a content hash, so a vendor can confirm that a PDF matches the package received. Reports always use the same layout, whatever theme or style the screen uses.',
   'help.cost.title': 'Cost estimate',
   'help.cost.body':
-    'Tonnage ships with no prices. To get an indicative cost, create a rate card on the Settings tab of the project: a currency label (any text; nothing is converted), material rates per kg for each family and form, fabrication rates per kg for each equipment class, and lump sums or percentages for items such as NDT, PWHT, painting, transport and overhead.\n\n' +
+    'Tonnage ships with no prices. To get an indicative cost, open Cost rates in the Data book and add your own: material rates per kg for each material and form, fabrication rates per kg for each kind of equipment, and amounts or percentages for items such as NDT, PWHT, painting, transport and overhead. The currency is any text; nothing is converted.\n\n' +
     'Material rates are applied to the ordered weight plus scrap, fabrication rates to the fabrication weight. The cost page appears in reports only when the project has a rate card, and every page is marked as an estimate. The uncertainty shown is the allowance divided by the modelled weight, taken from the maturity matrix.\n\n' +
     'The rate card belongs to the project. Tick "Strip cost data" when exporting a package or a report to send weights without your rates.',
   'help.revisions.title': 'Revisions',
@@ -190,18 +190,18 @@ export const helpStrings = {
   'help.packages.body':
     'A package (.tonnage.zip) is a self-contained file with a project or equipment, every custom part, table and override it uses, its revisions and, optionally, its rate card. It opens correctly on any machine, which makes it the unit of exchange between an estimator and a vendor, and the safe copy of your work.\n\n' +
     '- Export: choose the whole project or selected equipment, and tick "Strip cost data" to leave the rate card out.\n' +
-    '- Import: the package lands as a new project, as a copy beside what you have, or merged into the open project when the equipment ids match. Nothing enters your library unless you promote it. A package changed after export is flagged.\n' +
+    '- Import: the package lands as a new project, as a copy beside what you have, or merged into the open project when the equipment ids match. Nothing is added to your own data for all projects unless you choose it. A package changed after export is flagged.\n' +
     '- Link to a local file (Chrome and Edge): every save also writes the package to a file you choose, for example in a synced folder. Other browsers download on demand.\n' +
     '- Compare packages: pick two packages, or the open project and a package, and see which equipment were added, removed or changed, with the weight change per bucket and line by line.\n\n' +
     'A reminder appears when a project has not been exported for a few days.',
-  'help.library.title': 'Library and standard packs',
+  'help.library.title': 'My parts, my data and company standards',
   'help.library.body':
-    'The Library (button in the top bar) lists parts, materials and dataset overrides by scope:\n\n' +
-    '- Built-in: ships with Tonnage and is read-only.\n' +
-    '- Library: kept in this browser and used by every project.\n' +
-    '- Project: travels with its project. Promote an item to the library to use it in other projects.\n\n' +
-    'An item with the same id as a built-in one replaces it, and removing the copy resets it. Your own parts are made with Build your own part on the Internals, Attachments and Supports tabs; lookup tables can be edited as grids or pasted as CSV.\n\n' +
-    'A standard pack is a company or project standard as data: lookup tables that replace the defaults of parts (support dimensions, chair counts) and parts of its own. Install a pack file once, then tick Use for each project that follows it. A project that uses a pack you have not installed reports it as missing and falls back to the built-in defaults.',
+    'What you make or change can count for one project or for all your projects.\n\n' +
+    '- My parts, first in the Data book, lists the parts you built or received. Open one to change it, or press Use in all my projects. A part that is still used somewhere cannot be deleted; the app says where.\n' +
+    '- My data, in Settings, saves everything you keep for all projects to one file, and reads such a file on another computer.\n' +
+    '- A company standard is best kept as one Excel file. Fill the tables of the Data book, press Save to Excel, and let colleagues use Read from Excel.\n\n' +
+    'A company standard file made for the first version of Tonnage can still be read in Settings, under My data. Tick it for each project that follows it. If a project follows a standard that this browser has not read, the list of checks says so and the general sizes are used.\n\n' +
+    'A project you send to someone takes along the parts and values it uses.',
   'help.offline.title': 'Offline use, privacy and your data',
   'help.offline.body':
     'Tonnage is a progressive web app. After the first visit every file it needs, including the datasets and the report generators, is stored in the browser, so it works with no connection. Your browser may offer to install it; the app does not need that. When a new version is ready a banner offers to reload, and it never reloads while you are editing.\n\n' +

@@ -541,6 +541,8 @@ Consequences: no persisted document shape change, no migration, `formatVersion` 
 
 ## ADR-0049 — User library: store, environment layer and the scopes dialog (2026-12-01, accepted)
 
+_Superseded in part by ADR-0144 (M9 step 7): the dialog is gone; the store, the layers and the file format stay._
+
 Context: ROADMAP M4 item 2, PRD §12.4 (built-in / library / project scopes, promotable to library), §14 (material library), §21 (danger zone "reset library"). The kernel already layers `builtin ← pack ← library ← project` (KERNEL §14.1, §15.5, §16.1); the web app had no library store, so `env.parts.library`, `env.materials.library` and `env.datasetOverrides.library` were always empty. Decision:
 
 - **Storage in the `meta` store, no DB version bump.** Records are `meta['library:<kind>:<identity>']` with `{ schemaVersion, kind, savedAt, item }`: `part:<id>@<version>`, `spec:<id>`, `override:<dataset>|<key>`. A key-prefix range gives per-record reads, writes and the reset without a new object store, and a `DB_VERSION` bump would block while another tab holds v1 open (ADR-0031 note). ARCHITECTURE §4's planned `library` store is replaced by this; packs (M4 item 4) can use the same pattern (`pack:<id>@<version>`). Identities follow the kernel: a part version is pinned by id + version, a spec by id, an override replaces a dataset row, so two library overrides of the same row cannot exist. Every read is validated (`parsePart`, `MaterialSpecSchema`, `DatasetOverrideSchema`); an unreadable or newer-version record is listed as a problem and skipped, never thrown. "Wipe all data" clears it with the rest of `meta`.
@@ -554,6 +556,8 @@ Context: ROADMAP M4 item 2, PRD §12.4 (built-in / library / project scopes, pro
 Consequences: no `ProjectDoc` shape change and no IndexedDB version bump; library records carry their own `schemaVersion` (1). Removing a library item that a project uses without its own copy makes that project report `part.not-found` (the dialog warns before the confirm). Tests: `library/model.test.ts`, `library/available.test.ts`, `library/LibraryDialog.test.tsx`, `store/library.test.ts`, `store/evaluation.test.ts` (library layer re-evaluates: 2 × 50 kg fixed-mass part = 100 kg), `datasets/environment.test.ts`, e2e `library.spec.ts` ("promote-imported-part-to-library"), screenshots `library-screenshots.spec.ts`. Deferred: editing library specs and overrides in place (lookup tables and overrides editor, M4 item 3), "copy to project" (demote), installed packs (M4 item 4).
 
 ## ADR-0050 — Part authoring UI and `evaluatePart` (2026-12-01, accepted)
+
+_Superseded in part by ADR-0132 and ADR-0144: the editor is gone; `evaluatePart` stays._
 
 Context: ROADMAP M4 item "part authoring UI" (PRD §12.6): primitive list with per-row weight, live schematic preview (elevation/plan, scaled), inputs with bindings, test harness ("evaluate at shell ID = 3000"). The revolve/extrude profile editor with a drawn profile is a separate item (1b); the user library and its scopes are item 2 (ADR-0049), built in parallel. The UI must never weigh anything (web rules), and nothing in the kernel weighed a part without an equipment. Decision:
 
@@ -572,6 +576,8 @@ Consequences: no persisted shape change, no migration. Tests: `packages/core/tes
 
 ## ADR-0051 — Lookup tables: CSV in the kernel, the table editor and where tables are saved (2026-12-01, accepted)
 
+_Superseded in part by ADR-0144 and ADR-0145: the table editor is gone; the CSV reader stays._
+
 Context: ROADMAP M4 item 3 "lookup table editor + CSV import", PRD §12.3 (a table keyed on an input drives other inputs; tables are importable from CSV and are how company standards become data), §12.5 (packs ship tables as CSV: `oet-datasets` `packs/<id>/pack.json` lists `tables[].csv`). ADR-0049 deferred editing library items in place to this item; the part authoring UI (ADR-0050) shows a part's tables read-only until this editor exists. Decision:
 
 - **One CSV reader, in the kernel** (`parts/csv.ts`, KERNEL §15.7): `lookupTableFromCsv(text, { name, mode, keyInput?, keyColumn?, columns?, sourceId? })` → table + diagnostics (`table.csv-*`, path `csv.<line>.<column>`) + the column roles, and `lookupTableToCsv` (reads back to the same table). The editor's import and pack install (M4 item 4) call the same function, so a company table behaves the same whichever way it arrives. Pure, never throws (kernel rules). Header = key column + value names, a unit suffix in brackets is ignored, delimiter detected (comma, semicolon with decimal comma, tab), `#` comment lines allowed (packs cite their source there). Rows are sorted by key on import (the schema wants them strictly ascending), with an info note. Values are taken in the inputs' own units; nothing is converted (parts are authored in SI, ADR-0050).
@@ -582,6 +588,8 @@ Context: ROADMAP M4 item 3 "lookup table editor + CSV import", PRD §12.3 (a tab
 Consequences: no persisted shape change, no migration; `Part.tables` and `LookupTable` are unchanged. New kernel exports: `readCsv`, `parseCsvNumber`, `lookupTableFromCsv`, `lookupTableToCsv`, `lookupTableValueNames`, `TABLE_CSV_DIAGNOSTIC_CODES`. Tests: `packages/core/test/parts/csv.test.ts`, `apps/web/src/tables/model.test.ts`, `apps/web/src/tables/PartTablesDialog.test.tsx`, e2e `lookup-tables.spec.ts` ("company-table-from-csv-changes-weight": a CSV table over a project copy of the built-in anchor chairs, 12 → 24 chairs doubles the attachment weight; axe on the dialog; "part-editor-table-drives-input": a CSV table in the part editor drives the lug thickness, 30 · table, undo removes it), screenshots `lookup-tables-screenshots.spec.ts`. Deferred: editing dataset overrides and material specs in place (the Library dialog still lists them read-only), pasting CSV text without a file (Excel paste into the grid covers it), XLSX import.
 
 ## ADR-0052 — Profile editor for revolve/extrude (2026-12-01, accepted)
+
+_Superseded by ADR-0132 and ADR-0144: the outline of the custom part sheet replaces the profile editor; `profileIssues` stays._
 
 Context: ROADMAP M4 item 1b, PRD §12.6 "profile editor for revolve/extrude (coordinate table with drawn profile)" and the PRD §12 primitive table ("Revolve: R–Z profile polyline (table or template: dome with hole, knuckle, cone-to-cylinder)"). The part editor (ADR-0050) took point lists as `x, y` text. Decision:
 
@@ -594,6 +602,8 @@ Context: ROADMAP M4 item 1b, PRD §12.6 "profile editor for revolve/extrude (coo
 Consequences: no persisted shape change, no migration. Tests: `packages/core/test/geometry/profile.test.ts`, `apps/web/src/parts/profile.test.ts`, `profileTemplates.test.ts`; e2e `profile-editor.spec.ts` (profile-editor-dome-from-template, profile-editor-flags-a-crossed-extrude, axe on the editor); screenshots `profile-editor-*.png`. Deferred: dragging points in the drawing, extrude templates (sections), a kernel warning for crossed profiles.
 
 ## ADR-0053 — Standard packs: install, list, remove and use per project (2026-12-01, accepted)
+
+_Superseded in part by ADR-0144: the dialog is gone; the file format, the store and the use per project stay._
 
 Context: ROADMAP M4 item 4, PRD §12.5 (packs are company standards as data, imported from `oet-datasets` or a user file), DATASETS §5 ("packs install into the user library and can be project-scoped by packages"). The kernel already had `loadPack`, the `pack` part layer, pack tables replacing same-named part tables, and `evaluate` using only the installed packs a project's `scoped.packs` references (KERNEL §15.5–15.6, §16.1). The app had nowhere to keep packs, and package import only noted that carried packs were not installed. Decision:
 
@@ -1078,6 +1088,8 @@ Context: ROADMAP M7 item 11, PRD §18 ("Compare two snapshots or packages … pe
 Consequences: no persisted shape change; new optional `EditableTable` prop `rowTone`; strings `compare.*` and `rev.col.modelled`. Tests: `compare/actions.test.ts`, `compare/CompareDialog.test.tsx` (package against package, open project against package, cost delta with a synthetic card, unreadable file), `revisions/revisions.test.ts` (cost delta rate-only, one side), `EditableTable.test.tsx` (tone), e2e `compare.spec.ts` (package against open project, two files, axe in both themes). The acceptance scenario (vendor returns +2.3 t) is item 12.
 
 ## ADR-0091 — Rate card editor: where it lives, empty template, typed values, CSV paste (2026-12-02, accepted)
+
+_Superseded in part by ADR-0127 and ADR-0144: the rates are edited in the data book; `settings.rateCard` stays._
 
 Context: ROADMAP M7 item 8, PRD §16 (empty template, no prices, free currency label), §8.11. `RateCardSchema`, `settings.rateCard` (project-only, not overridable per equipment) and the cost kernel (ADR-0090) existed; there was no way to enter a card in the app. Decision:
 - **A section of the equipment Settings tab**, `RateCardSection`, after the S table (its own component, ADR-0089). The card is project data, not equipment data, so the section says it applies to all equipment; there is no project-level settings screen yet and a second place to look for settings was rejected. It writes only `setRateCard` (new store action, one undo step per table action; `undefined` deletes `settings.rateCard`, the key is never stored undefined).
@@ -1829,3 +1841,32 @@ Consequences: without stiffening rings, so a long column comes out thicker than 
 Rejected: placing stiffening rings by itself (the ring spacing against plate is the vendor's choice, and the rings are on the attachments list); a chart typed from memory; the yield branch of the chart (it does not decide at one atmosphere for the diameters and plates here).
 
 Product defaults (Review issue): no rings, one elastic modulus for all steels.
+
+## ADR-0144 — The old Library, packs, part editor and rate screens are removed (M9 step 7) (2026-12-28, accepted)
+
+Context: the data book, the size sheets and the custom part sheet do what the Library window, the Standard packs dialog, the part editor with its lookup tables and profile editor, and the rate and stress tables of the Settings tab did. Two ways to change the same number is what colleagues could not follow (ADR-0115). The old screens are removed, not hidden, and what they alone could do is moved first.
+
+Decision:
+
+- **My parts is a page of the data book**: the parts of this project or of all projects, opened, kept for all projects, or deleted there. A part that a project still needs cannot be deleted; the message names the equipment or the project. Material grades that came with a file are listed under it, because nothing else shows them.
+- **My data is a section of Settings**: what is kept for all projects counts as one thing, saved to one file and read from one. The file format of v1.0 (`tonnage-library`) is unchanged.
+- **Company standard files of v1.0 stay readable** (`.json`, or `.json` with its CSV files) and are ticked per project in My data. The list shows only when there is one. A new standard is an Excel file of the data book (ADR-0125), so nothing in the app writes the old format. In the data book the project's standard is the general table underneath the user's own changes, and it is named there.
+- **The kernel, the stored records and the package format do not change.** `reference-cases/fixtures/v1.0/` holds a project, a data file and a company standard written by release 1.0 with the weights it gave; tests open them and compare every line, the issued revision included.
+- **Rates taken out one by one** leave no empty rate card behind, so the reports lose their cost pages with the last one. Rates that new projects start with are not shown in a project that has none.
+
+Not carried over, on purpose: choosing between several versions of one part, editing a built-in part in place (build one's own instead), filling a dome or knuckle outline from a template (there are shapes for them), weighing a part at an imagined vessel size, and the list of table names and versions in Settings (they are printed in the report appendix and in every issued revision).
+
+Rejected: an "Advanced" switch that keeps the old screens (the plan: remove rather than hide); converting company standards to Excel tables on opening (it would write the user's data without being asked, and an issued package names the standard it used).
+
+## ADR-0145 — A part's own table of sizes on the custom part sheet (M9 step 7) (2026-12-28, accepted)
+
+Context: a company standard gives a support ring or a clip in rows, one per vessel size. The kernel has read such tables since M4 (KERNEL §15.2), but only the old part editor could make one.
+
+Decision:
+
+- **"Take sizes from a table" on the sheet.** One row is made that serves this vessel with the sizes as they are; more rows are typed or pasted from Excel. The row is picked by Shell ID for a part welded or fitted inside, by Shell OD for one outside, or by a size of the part itself.
+- **Rows read "up to", as standards print them.** The kernel keys a row on where it starts, so row n starts just above the limit of row n − 1, as in the built-in tables. A table picked by a count or a plain number is matched exactly.
+- **`LookupTable.upTo`** (optional) is the limit of the last row. Above it the last row is still used, with the warning `part.table-above-range`, as company support tables do (ADR-0124). An optional addition to schema v5, which is not released: no migration. A company table laid over it drops this limit and brings its own.
+- **A size the table gives has no box.** It shows its value and where it comes from; taking the table away leaves the sizes of this vessel.
+
+Rejected: a limit column in the stored table (every reader of a part and every v1.0 part would change); interpolating between rows (standards step).
