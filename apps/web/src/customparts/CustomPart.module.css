@@ -417,8 +417,10 @@
   white-space: nowrap;
 }
 
+/* As tall as a target has to be, without moving the box below out of line with its neighbours. */
 .labelSelect {
-  height: 18px;
+  height: 24px;
+  margin-top: -6px;
   max-width: 100%;
   padding: 0;
   border: 0;
