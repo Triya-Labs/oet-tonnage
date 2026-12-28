@@ -245,7 +245,10 @@ function PacksSection() {
 
 /** Danger zone "reset library" (PRD §21): typed confirmation and an export prompt first. */
 function ResetLibrary() {
-  const empty = useLibraryStore((s) => s.parts.length + s.specs.length + s.overrides.length === 0);
+  const empty = useLibraryStore(
+    (s) =>
+      s.parts.length + s.specs.length + s.overrides.length + s.sizes.length + (s.starting?.length ?? 0) === 0,
+  );
   const [armed, setArmed] = useState(false);
   const [exported, setExported] = useState(false);
   const [typed, setTyped] = useState('');

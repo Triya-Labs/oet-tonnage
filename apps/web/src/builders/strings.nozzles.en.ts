@@ -4,6 +4,7 @@ export const nozzleTabStrings = {
   'nozzles.label': 'Nozzles',
   'nozzles.empty': 'No nozzles yet. Add a row (Ctrl+Enter), or paste the nozzle list from Excel.',
   'nozzles.flange.WN': 'Weld neck',
+  'nozzles.flange.WN-B': 'Weld neck B16.47 Series B',
   'nozzles.flange.SO': 'Slip-on',
   'nozzles.flange.LWN': 'Long weld neck',
   'nozzles.flange.LJ': 'Lap joint',
@@ -21,7 +22,7 @@ export const nozzleTabStrings = {
   'nozzles.col.clsDescription': 'Pressure class: 150, 300, 600, 900, 1500, 2500.',
   'nozzles.col.flangeType': 'Flange',
   'nozzles.col.flangeTypeDescription':
-    'WN weld neck, SO slip-on, LWN long weld neck (the catalogue weight includes the neck), LJ lap joint, none for a plain nozzle.',
+    'WN weld neck (above 24 inch: B16.47 Series A), WN-B weld neck B16.47 Series B (26 to 60 inch), SO slip-on, LWN long weld neck (the catalogue weight includes the neck), LJ lap joint, none for a plain nozzle.',
   'nozzles.col.schedule': 'Sch.',
   'nozzles.col.scheduleDescription': 'Pipe schedule of the neck: 40, 80S, STD, XS.',
   'nozzles.col.projection': 'Projection',
@@ -122,7 +123,8 @@ export const nozzleTabStrings = {
   'settings.hint.forms':
     'The spec used when an element or part has no material of its own, per product form. Changing the plate also changes flanges, pipe and bolting to match.',
   'settings.hint.allowance':
-    'Allowance as a percentage of the modelled weight, per category and maturity. Empty cells use the project matrix.',
+    'Allowance as a percentage of the modelled weight, per category and maturity. Empty cells use the project’s allowances.',
+  'settings.projectAllowance': 'Change the project’s allowances in the Data book',
   'settings.hint.rules':
     'Which of the five weights each category counts in. Ticking Override, or changing a flag, gives this equipment its own row.',
   'settings.hint.nozzles':

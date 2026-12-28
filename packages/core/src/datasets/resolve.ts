@@ -5,7 +5,7 @@
 import type { Diagnostic, Provenance } from '../model/lines';
 import type { DatasetOverride } from '../model/settings';
 import type { DatasetIndex, DatasetValue } from './file';
-import { DATASET_GROUPS, META_COLUMNS, datasetKey, groupLayout, groupOf, normalizeKeyPart, splitDatasetKey } from './keys';
+import { DATASET_GROUPS, META_COLUMNS, boltingDataset, datasetKey, groupLayout, groupOf, normalizeKeyPart, splitDatasetKey } from './keys';
 
 /** Layers that hold overrides, lowest first. `item` is one row's own override, passed per lookup. */
 export const OVERRIDE_LAYERS = ['pack', 'library', 'project'] as const;
@@ -98,8 +98,15 @@ export interface DatasetResolver {
     schedule: number | string,
     opts?: LookupOptions & { dataset?: string },
   ): DatasetResult<PieceMass>;
-  /** Bolting row by NPS and class. Default dataset `bolting.b165`; `evaluate/nozzles` reads its columns (ADR-0023). */
-  bolting(nps: number | string, cls: number | string, opts?: LookupOptions & { dataset?: string }): DatasetResult<RowValues>;
+  /**
+   * Bolting row by NPS and class; `evaluate/nozzles` reads its columns (ADR-0023). Default dataset: `boltingDataset(nps,
+   * flangeType)`, except that a row someone added to `bolting.b165` for a larger size is used first (ADR-0126).
+   */
+  bolting(
+    nps: number | string,
+    cls: number | string,
+    opts?: LookupOptions & { dataset?: string; flangeType?: string },
+  ): DatasetResult<RowValues>;
   /** Section mass per metre, kg/m. Searches `opts.datasets` in order, else every `section.*` dataset by name. */
   section(designation: string, opts?: LookupOptions & { datasets?: readonly string[] }): DatasetResult<SectionMass>;
   /** Preset row `key` of `preset.<group>` (e.g. `preset('trays', 'sieve')`). */
@@ -371,7 +378,11 @@ export function createDatasetResolver(index: DatasetIndex, layers: readonly Over
       return piece(lookup(opts?.dataset ?? DATASET_GROUPS.fitting.defaultDataset, [kind, nps, schedule], opts));
     },
     bolting(nps, cls, opts) {
-      return values(lookup(opts?.dataset ?? DATASET_GROUPS.bolting.defaultDataset, [nps, cls], opts));
+      const small = DATASET_GROUPS.bolting.defaultDataset;
+      const byStandard = boltingDataset(nps, opts?.flangeType);
+      const own = datasetKey(small, [nps, cls]);
+      const added = byStandard !== small && own.ok && layered(small)?.has(own.key) === true;
+      return values(lookup(opts?.dataset ?? (added ? small : byStandard), [nps, cls], opts));
     },
     section(designation, opts) {
       const names =

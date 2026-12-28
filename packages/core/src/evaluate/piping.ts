@@ -165,7 +165,7 @@ export const pipingBuilder: Builder = ({ equipment, datasets }) => {
           });
           provenance[pid] = [flangeRow.provenance];
           if (pair) {
-            const b = datasets.bolting(it.nps, it.flange.cls);
+            const b = datasets.bolting(it.nps, it.flange.cls, { flangeType: it.flange.type });
             if (!b.ok) {
               diagnostics.push({ ...b.diagnostic, sourceId: it.id, path: fpath });
               continue;

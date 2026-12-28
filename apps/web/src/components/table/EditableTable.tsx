@@ -738,6 +738,7 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
                         initialText={editing.text}
                         mode={editing.mode}
                         options={activeColumn.kind === 'select' ? (activeColumn.options ?? []) : undefined}
+                        suggestions={activeColumn.suggestions}
                         error={editing.error ?? activeError}
                         errorId={`${uid}-msg`}
                         align={columnAlign(activeColumn)}

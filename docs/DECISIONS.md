@@ -1578,3 +1578,47 @@ Decision:
 - **A small reader of our own** (`reports/xlsx/reader.ts`, about 150 lines over the browser's XML parser and the kernel's zip) reads values only. It marks cells shown as dates, because Excel turns a typed `1-1/2` into one, and those are named instead of guessed; size columns are written as text to avoid it. Files with a document type, over 64 MB unpacked, or that are not workbooks are refused.
 
 Rejected: SheetJS or ExcelJS (several hundred kB for reading plain cells; the first is not published on npm in current versions); CSV as the main form (one file per table, no units, and Excel guesses its separators); taking values over without a review.
+
+## ADR-0126 — Large flanges get their own bolting, and Series B can be chosen (M9 step 3) (2026-12-28, accepted)
+
+Context: flanges of NPS 26 to 60 had weights but no bolts, so a large manway with a blind was reported without its bolting. The flange tables hold both series of ASME B16.47, but a nozzle could only be Series A.
+
+Decision:
+
+- **The size and the flange type pick the bolting table**: `bolting.b165` to NPS 24; above it `bolting.b1647b` for a type ending in `-B`, else `bolting.b1647a` (`boltingDataset`). One nut and stud formula for all.
+- **A size someone already added to the B16.5 table is used first**, so a saved project keeps the bolting typed for it.
+- **`WN-B` is a nozzle flange type.** Its blind is `BL-B`. It is an addition to schema v5, which is not released, so there is no new migration. Piping runs keep their list: flanged runs above NPS 24 are rare.
+- **Vendored with it** (oet-datasets #34): STD and XS pipe of NPS 52 to 72, the missing ISMB, ISMC and ISA sizes, and hollow sections to IS 4923 and IS 1161 as `section.is-hollow`. Class 75 bolting stays out: only one source prints it.
+
+Rejected: rows above NPS 24 in one bolting table (Series A and B differ for the same size and class, and the table's key has no type); a separate "series" setting beside the flange type (one more column for a rare choice).
+
+## ADR-0127 — Nozzle projection, allowances and cost rates are tables of the data book (M9 step 3) (2026-12-28, accepted)
+
+Context: the project's nozzle projections and allowances could not be changed anywhere on the screen; only an item's own allowances could. Cost rates had their own editor on the Settings tab. The plan puts every number in the data book.
+
+Decision:
+
+- **Three groups of tables** (`src/databook/ruleTables.ts`): nozzle projection by size, allowances by weight group and maturity (as percentages), and cost rates for material, fabrication and extras. They work like every other table: typing, blue values, put back, Excel.
+- **"This project" writes the project's settings.** No persisted project shape changes.
+- **"All my projects" are starting values.** A project keeps its own copy of these rules, because its past weights and revisions depend on them, so a change here reaches only projects started later. The screen says so beside the table, and the button reads "Use them for new projects".
+- **Kept as one library item** (`starting`, `library:starting:project`) with only the rules that differ from the built-in ones. Older app versions list it as an unknown record and leave it alone.
+- **Prices stay in.** Cost rates are left out of "All tables" and "Only my changes", and out of a library file, because those are made to be passed on. Saving the table of rates itself writes them.
+- **One currency.** The first rate asks for it; it is a column of every row and changing it changes the whole card.
+
+Deferred: the rule for reinforcing pads, scrap, plate thicknesses and test water, which also live only in the project's settings; the item and project rate editor on the Settings tab stays until step 7.
+
+Rejected: resolving these rules through layers at calculation time (a change for all projects would alter weights already issued).
+
+## ADR-0128 — One pick list of steel sections (M9 step 3) (2026-12-28, accepted)
+
+Context: tank stiffeners, rafters, girders, curb angles and sphere columns took a section by its exact name, typed from memory. Only the legs had a list.
+
+Decision:
+
+- **One list, `library/sections.ts`**, from every `section.*` table with the user's own rows in it: the name, and beside it the weight per length in the user's units. Indian sections come first in a metric project, American ones in an imperial one.
+- **In a grid it opens under the cell while typing** (`Column.suggestions`). Opening a filled cell lists the others of its kind. Nothing is picked until an arrow key or the mouse picks it, so a name that is not on the list can still be typed; the cell then says it is not in the tables. In plain fields (sphere, part editor) the browser's own list does the same.
+- **The open list lies over the page**, beside its cell and turned upward near the bottom of the window, so a table of one row does not cut it off. Sections run series by series, small sizes first, here and in the data book.
+- **Hollow sections are a leg kind.** Changing a leg to a hollow section starts with a square one no lighter than the leg now.
+- At most 200 lines are drawn; typing narrows the rest.
+
+Rejected: a closed list (saved projects may name sections of a pack that is not loaded); a separate search window.

@@ -8,10 +8,11 @@ import {
   type Part,
 } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
-import { sectionChoices } from '../supports/legs';
+import { bySize, sectionChoices } from '../supports/legs';
 import { inputStates, sheetOf, sizeRows, type SizeUnit } from '../supports/sheet';
 import { gridTable, listTable } from './datasetTables';
 import { readPipeSize, readTubeSize, sizeNumber } from './pipeSizeText';
+import { allowanceBook, costBooks, projectionBook, type RateChoices } from './ruleTables';
 import { LIMIT, sizeTable } from './sizeTables';
 import type { BookChapter, BookColumn, BookTable, BookValue } from './table';
 
@@ -160,13 +161,19 @@ const fittings = (): BookTable[] =>
     }),
   );
 
-const bolting = (): BookTable =>
+const BOLTING: readonly { dataset: string; name: StringKey; source: StringKey }[] = [
+  { dataset: 'bolting.b165', name: 'dataBook.bolting.name', source: 'dataBook.bolting.source' },
+  { dataset: 'bolting.b1647a', name: 'dataBook.bolting.nameA', source: 'dataBook.bolting.sourceA' },
+  { dataset: 'bolting.b1647b', name: 'dataBook.bolting.nameB', source: 'dataBook.bolting.sourceB' },
+];
+
+const bolting = ({ dataset, name, source }: (typeof BOLTING)[number]): BookTable =>
   listTable({
-    id: 'bolting.b165',
-    name: t('dataBook.bolting.name'),
+    id: dataset,
+    name: t(name),
     title: t('dataBook.bolting.title'),
-    source: t('dataBook.bolting.source'),
-    dataset: 'bolting.b165',
+    source: t(source),
+    dataset,
     columns: [
       pipeSize(),
       text('cls', 'dataBook.col.classNo', { key: true, width: 90 }),
@@ -182,6 +189,7 @@ const bolting = (): BookTable =>
 
 const SECTIONS: readonly { dataset: string; region: StringKey; source: StringKey }[] = [
   { dataset: 'section.is', region: 'dataBook.section.is', source: 'dataBook.section.isSource' },
+  { dataset: 'section.is-hollow', region: 'dataBook.section.is', source: 'dataBook.section.hollowSource' },
   { dataset: 'section.eu', region: 'dataBook.section.eu', source: 'dataBook.section.euSource' },
   { dataset: 'section.us', region: 'dataBook.section.us', source: 'dataBook.section.usSource' },
 ];
@@ -203,6 +211,7 @@ const sections = (index: DatasetIndex): BookTable[] =>
         dataset,
         where: (r) => String(r.values['series'] ?? '') === s,
         fixed: { series: s },
+        order: bySize.compare,
         columns: [
           text('designation', 'dataBook.col.section', { key: true, width: 200 }),
           value('kgPerM', 'dataBook.col.perMetre', 'linearMass', { required: true }),
@@ -471,6 +480,15 @@ const rules = (index: DatasetIndex): BookTable[] => [
     : []),
 ];
 
+function rateChoices(index: DatasetIndex): RateChoices {
+  const rows = [...(index.datasets.get('materials')?.rows.values() ?? [])];
+  const of = (kind: string) =>
+    rows
+      .filter((r) => r.values['kind'] === kind)
+      .map((r) => ({ value: r.key, label: String(r.values['name'] ?? r.key) }));
+  return { families: of('family'), grades: of('spec') };
+}
+
 /** Every chapter, with the tables of the loaded datasets and parts. */
 export function bookChapters(env: EvaluationEnvironment): BookChapter[] {
   const index = env.datasets;
@@ -484,7 +502,11 @@ export function bookChapters(env: EvaluationEnvironment): BookChapter[] {
       tables: [...has('pipe.b36', () => [pipes()]), ...has('fitting.b169', fittings)],
     },
     { id: 'tubes', name: 'dataBook.chapter.tubes', tables: has('tube.tema', () => [tubes()]) },
-    { id: 'bolting', name: 'dataBook.chapter.bolting', tables: has('bolting.b165', () => [bolting()]) },
+    {
+      id: 'bolting',
+      name: 'dataBook.chapter.bolting',
+      tables: BOLTING.flatMap((b) => has(b.dataset, () => [bolting(b)])),
+    },
     { id: 'sections', name: 'dataBook.chapter.sections', tables: sections(index) },
     { id: 'materials', name: 'dataBook.chapter.materials', tables: materials(index) },
     {
@@ -493,6 +515,12 @@ export function bookChapters(env: EvaluationEnvironment): BookChapter[] {
       tables: supports(env.parts?.builtin ?? [], index),
     },
     { id: 'rates', name: 'dataBook.chapter.rates', tables: rates(index) },
+    {
+      id: 'project',
+      name: 'dataBook.chapter.project',
+      tables: [projectionBook(), allowanceBook()],
+    },
+    { id: 'cost', name: 'dataBook.chapter.cost', tables: costBooks(rateChoices(index)) },
     {
       id: 'stress',
       name: 'dataBook.chapter.stress',

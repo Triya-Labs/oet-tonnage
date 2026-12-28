@@ -41,8 +41,10 @@ Rules:
 | `flange.texasflange` | transcribed | PDF → text extraction (pdfplumber) → parse tables → JSON; human spot-check 5 % | 5 % spot rows match; row count matches catalogue |
 | `flange.<second>` | transcribed | Second public catalogue chosen in M2 (issue #: dataset-second-catalogue) | same |
 | `bolting.b165` | computed | Bolt count, diameter, raised-face stud length per NPS×class and heavy hex nut AF/H, extracted from public B16.5/B18.2.2 tables (≥ 2 sources agree); dimensions only, the kernel computes stud and nut mass with the bolting material density (ADR-0023) | spot-check |
+| `bolting.b1647a`, `bolting.b1647b` | computed | The same columns for ASME B16.47 Series A and Series B flanges, NPS 26–60, class 150–900; three public sources, at least two agreeing (oet-datasets `scripts/bolting.b1647/SOURCE.md`; ADR-0126) | script cross-check; not checked by a person |
 | `fitting.b169` | transcribed | Public vendor catalogue | spot-check |
 | `section.is`, `section.eu`, `section.us` | transcribed | Published tables | spot-check |
+| `section.is-hollow` | transcribed | Square and rectangular (IS 4923) and round (IS 1161) hollow sections from a maker's table: `SHS 100X100X5`, `RHS 100X50X4`, `CHS 114.3X4.5` | every mass against its dimensions within 0.6 % |
 | `preset.trays`, `preset.packing`, `preset.platform`, `preset.handrail`, `preset.ladder`, `preset.demister`, `preset.dimple`, `preset.insulation`, `preset.fireproofing`, `preset.davit`, `preset.otl-clearance` | preset | Engineering practice ranges; every value marked approximate | reviewed by maintainer; wide tolerances documented |
 | `support.saddle-pip`, `support.leg-pip`, `support.lug-pip`, `support.skirt-chair-pip` | transcribed | Support sizes of common US standard details by shell OD, load or bolt size; dimensions only (oet-datasets `scripts/supports.pip/SOURCE.md`) | sheets agree; not checked by a person |
 | `support.saddle`, `support.leg`, `support.lug`, `support.skirt-base` | transcribed | Load-rated support sizes from published state standards (oet-datasets `scripts/supports.dims/SOURCE.md`) | printed masses; not checked by a person |
@@ -73,7 +75,7 @@ Transcription work is done by Claude Code threads following `oet-datasets/CONTRI
   | `pipe` | `nps` (fraction), `schedule` | `odMm`, `wallMm` | `pipe.b36` |
   | `tube` | `odIn` (fraction), `bwg` (integer) | `odMm`, `wallMm` | `tube.tema` |
   | `flange` | `nps`, `cls` (integer), `type` (label) | `massKg` | — (catalogue chosen per project) |
-  | `bolting` | `nps`, `cls` | — (read by `evaluate/nozzles`: `count` + `boltDiaMm`, `studLenMm`, `nutAfMm`, `nutHMm`, or `studKg`, `nutKg`; ADR-0023) | `bolting.b165` |
+  | `bolting` | `nps`, `cls` | — (read by `evaluate/nozzles`: `count` + `boltDiaMm`, `studLenMm`, `nutAfMm`, `nutHMm`, or `studKg`, `nutKg`; ADR-0023) | `bolting.b165` to NPS 24, else `bolting.b1647a` / `bolting.b1647b` (ADR-0126) |
   | `fitting` | `kind` (label), `nps`, `schedule` | `massKg` | `fitting.b169` |
   | `section` | `designation` (label) | `kgPerM` | — (all `section.*` searched by name) |
   | `preset` | `key` (label) | — | — (`preset.<group>`) |

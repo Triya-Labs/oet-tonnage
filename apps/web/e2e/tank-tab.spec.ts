@@ -49,6 +49,24 @@ test('curb-angle-is-prefilled-only-when-ticked', async ({ page }) => {
   await expect(curb.locator('[data-cell="0:3"]')).not.toHaveText('—');
 });
 
+test('a-steel-section-is-picked-from-a-list', async ({ page }) => {
+  await quickStartTank(page);
+  const curb = page.getByRole('grid', { name: 'Curb angle' });
+  await curb.locator('[data-cell="0:0"]').click();
+  await page.keyboard.press('Space');
+  const section = curb.locator('[data-cell="0:1"]');
+  await expect(section).toHaveText('ISA 75X75X10');
+  await section.dblclick();
+  // The other angles, with their weight per metre; typing narrows the list.
+  await expect(curb.getByRole('option').first()).toHaveText(/^ISA .* kg\/m$/);
+  await page.keyboard.type('ISA 65X65X6');
+  await curb.getByRole('option', { name: /^ISA 65X65X6 ?\d/ }).click();
+  await expect(section).toHaveText('ISA 65X65X6');
+  await expect(section).not.toHaveAttribute('aria-invalid', 'true');
+  const axe = await new AxeBuilder({ page }).include('[aria-label="Curb angle"]').analyze();
+  expect(axe.violations.map((v) => v.id)).toEqual([]);
+});
+
 test('rows-carry-kernel-line-ids-and-light-the-sketch', async ({ page }) => {
   await quickStartTank(page);
   const courses = page.getByRole('grid', { name: 'Courses' });

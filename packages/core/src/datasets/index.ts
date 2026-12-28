@@ -3,6 +3,7 @@
 export {
   DATASET_GROUPS,
   META_COLUMNS,
+  boltingDataset,
   datasetKey,
   groupLayout,
   groupOf,

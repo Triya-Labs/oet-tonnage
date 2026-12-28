@@ -4,6 +4,7 @@
 import {
   DatasetOverrideSchema,
   MaterialSpecSchema,
+  ProjectSettingsSchema,
   SizeTableSchema,
   canonicalJson,
   compareSemver,
@@ -11,10 +12,16 @@ import {
   type DatasetOverride,
   type MaterialSpec,
   type Part,
+  type ProjectSettings,
   type SizeTable,
 } from '@oet/tonnage-core';
 
-export type LibraryItemKind = 'part' | 'spec' | 'override' | 'sizes';
+export type LibraryItemKind = 'part' | 'spec' | 'override' | 'sizes' | 'starting';
+
+/** Project rules a new project starts with in place of the built-in ones (ADR-0127); only what the user changed. */
+export type StartingValues = Partial<
+  Pick<ProjectSettings, 'projectionTable' | 'allowanceMatrix' | 'rateCard'>
+>;
 
 /** The user's library: parts (several versions of an id allowed), material specs, dataset overrides, own support sizes. */
 export interface LibraryContents {
@@ -23,6 +30,8 @@ export interface LibraryContents {
   overrides: readonly DatasetOverride[];
   /** Own support sizes for all projects, one per table (KERNEL §15.8). */
   sizes: readonly SizeTable[];
+  /** At most one. */
+  starting?: readonly StartingValues[];
 }
 
 export const EMPTY_LIBRARY: LibraryContents = Object.freeze({
@@ -30,6 +39,7 @@ export const EMPTY_LIBRARY: LibraryContents = Object.freeze({
   specs: [],
   overrides: [],
   sizes: [],
+  starting: [],
 });
 
 /** Parts are identified by id + version (a pinned version), specs by id, overrides by the row they change. */
@@ -39,6 +49,7 @@ export const overrideIdentity = (o: Pick<DatasetOverride, 'dataset' | 'key'>): s
   `${o.dataset}|${o.key}`;
 
 export const sizesIdentity = (s: Pick<SizeTable, 'table'>): string => s.table;
+export const startingIdentity = (): string => 'project';
 
 /** Same content, ignoring `scope` (a promoted copy differs only in scope) and key order. */
 export function samePart(a: Part, b: Part): boolean {
@@ -54,6 +65,9 @@ export function sameOverride(a: DatasetOverride, b: DatasetOverride): boolean {
 
 export const sameSizes = (a: SizeTable, b: SizeTable): boolean =>
   canonicalJson({ ...a, id: '' }) === canonicalJson({ ...b, id: '' });
+
+export const sameStarting = (a: StartingValues, b: StartingValues): boolean =>
+  canonicalJson(a) === canonicalJson(b);
 
 /** Versions of a part id in the library, ascending by semver. */
 export function partVersions(parts: readonly Part[], id: string): string[] {
@@ -74,6 +88,7 @@ export function sortLibrary(c: LibraryContents): LibraryContents {
     specs: [...c.specs].sort(by(specIdentity)),
     overrides: [...c.overrides].sort(by(overrideIdentity)),
     sizes: [...c.sizes].sort(by(sizesIdentity)),
+    starting: (c.starting ?? []).slice(0, 1),
   };
 }
 
@@ -114,6 +129,19 @@ export function checkSizes(input: unknown): ItemCheck<SizeTable> {
   return r.success ? { ok: true, item: r.data } : { ok: false, message: firstIssue(r.error.issues) };
 }
 
+const StartingSchema = ProjectSettingsSchema.pick({
+  projectionTable: true,
+  allowanceMatrix: true,
+  rateCard: true,
+}).partial();
+
+export function checkStarting(input: unknown): ItemCheck<StartingValues> {
+  const r = StartingSchema.safeParse(input);
+  return r.success
+    ? { ok: true, item: r.data as StartingValues }
+    : { ok: false, message: firstIssue(r.error.issues) };
+}
+
 // ── library file (export / import) ─────────────────────────────────────────────────────────────────
 
 export const LIBRARY_FILE_FORMAT = 'tonnage-library';
@@ -128,6 +156,7 @@ export interface LibraryFile {
   specs: MaterialSpec[];
   overrides: DatasetOverride[];
   sizes: SizeTable[];
+  starting: StartingValues[];
 }
 
 export function buildLibraryFile(c: LibraryContents, exportedAt: string, appVersion: string): LibraryFile {
@@ -141,6 +170,10 @@ export function buildLibraryFile(c: LibraryContents, exportedAt: string, appVers
     specs: [...s.specs],
     overrides: [...s.overrides],
     sizes: [...s.sizes],
+    // Prices stay in this browser: a library file is made to be passed on.
+    starting: (s.starting ?? []).flatMap(({ rateCard: _r, ...rest }) =>
+      Object.keys(rest).length > 0 ? [rest] : [],
+    ),
   };
 }
 
@@ -161,7 +194,9 @@ export function readLibraryFile(text: string): ReadLibraryFile {
     (json as { format?: unknown }).format !== LIBRARY_FILE_FORMAT
   )
     return { ok: false, message: 'The file is not a Tonnage library file.' };
-  const file = json as Partial<Record<'formatVersion' | 'parts' | 'specs' | 'overrides' | 'sizes', unknown>>;
+  const file = json as Partial<
+    Record<'formatVersion' | 'parts' | 'specs' | 'overrides' | 'sizes' | 'starting', unknown>
+  >;
   if (typeof file.formatVersion !== 'number' || file.formatVersion > LIBRARY_FILE_VERSION)
     return { ok: false, message: 'The library file was written by a newer version of Tonnage.' };
   const problems: string[] = [];
@@ -186,6 +221,7 @@ export function readLibraryFile(text: string): ReadLibraryFile {
       specs: take(file.specs, 'Material', checkSpec),
       overrides: take(file.overrides, 'Override', checkOverride),
       sizes: take(file.sizes, 'Support sizes', checkSizes),
+      starting: take(file.starting, 'Values for new projects', checkStarting),
     },
     problems,
   };

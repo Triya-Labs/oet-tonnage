@@ -166,6 +166,19 @@ describe('library file', () => {
     expect(back.contents.overrides[0]).toEqual(testOverride());
   });
 
+  it('carries the rules for new projects, but never the prices', () => {
+    const starting = [
+      {
+        projectionTable: [{ maxNps: 60, projectionMm: 300 }],
+        rateCard: { currency: 'INR', material: [], fabrication: [], extras: [] },
+      },
+    ];
+    const file = buildLibraryFile({ ...EMPTY_LIBRARY, starting }, '2026-12-28T10:00:00.000Z', '1.0.0');
+    expect(JSON.stringify(file)).not.toContain('INR');
+    const back = readLibraryFile(JSON.stringify(file));
+    expect(back.ok && back.contents.starting).toEqual([{ projectionTable: starting[0]!.projectionTable }]);
+  });
+
   it('refuses files that are not library files or come from a newer app, and skips bad items', () => {
     expect(readLibraryFile('nope')).toMatchObject({ ok: false });
     expect(readLibraryFile('{"format":"tonnage-package"}')).toMatchObject({ ok: false });

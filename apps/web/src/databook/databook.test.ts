@@ -2,6 +2,7 @@
 import { createDatasetResolver, pipeKgPerM, type EvaluationEnvironment } from '@oet/tonnage-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadBaseEnvironment } from '../datasets/environment';
+import { defaultSettings } from '../store/defaults';
 import { bookChapters } from './catalog';
 import { readValue, showValue } from './gridColumns';
 import { EMPTY_LAYER, type BookData, type BookScope } from './layers';
@@ -49,12 +50,16 @@ describe('contents', () => {
       'materials',
       'supports',
       'rates',
+      'project',
+      'cost',
       'stress',
       'rules',
     ]);
     for (const [id, table] of tables) {
       const rows = table.rows(fresh, 'project');
-      expect(rows.length, id).toBeGreaterThan(0);
+      // Tonnage has no prices of its own.
+      if (table.prices) expect(rows, id).toEqual([]);
+      else expect(rows.length, id).toBeGreaterThan(0);
       expect(new Set(rows.map((r) => r.id)).size, id).toBe(rows.length);
       expect(rows.flatMap(changedCells), id).toEqual([]);
     }
@@ -68,8 +73,34 @@ describe('contents', () => {
         .flatMap(([, x]) => x.rows(fresh, 'all'))
         .reduce((sum, r) => sum + Object.values(r.cells).filter((v) => typeof v === 'number').length, 0);
     const size = (name: string) => env.datasets!.datasets.get(name)!.rows.size;
-    for (const name of ['flange.texasflange', 'flange.weldbend', 'fitting.b169', 'section.is', 'section.us'])
+    for (const name of [
+      'flange.texasflange',
+      'flange.weldbend',
+      'fitting.b169',
+      'section.is',
+      'section.is-hollow',
+      'section.us',
+    ])
       expect(cells(`${name}:`), name).toBe(size(name));
+  });
+
+  it('has bolting for large flanges of both series, and the sizes that were missing', () => {
+    const has = (id: string, start: string) =>
+      tables
+        .get(id)!
+        .rows(fresh, 'all')
+        .some((r) => r.id.startsWith(start));
+    expect(
+      bookChapters(env)
+        .find((c) => c.id === 'bolting')!
+        .tables.map((x) => x.name),
+    ).toEqual(['Up to 24 inch', '26 to 60 inch, Series A', '26 to 60 inch, Series B']);
+    for (const id of ['bolting.b1647a', 'bolting.b1647b'])
+      for (const size of ['26|150', '60|600']) expect(has(id, size), `${id} ${size}`).toBe(true);
+    expect(has('section.is:ISMB', 'ISMB 250')).toBe(true);
+    expect(has('section.is:ISMC', 'ISMC 100')).toBe(true);
+    expect(has('section.is-hollow:Square hollow', 'SHS 100X100X5')).toBe(true);
+    expect(has('pipe.b36', '60|STD')).toBe(true);
   });
 
   it('lists sizes in order and works out the weight per metre of a pipe in the kernel', () => {
@@ -326,5 +357,109 @@ describe('reading and showing values', () => {
     });
     expect(readValue(col(WN, '150'), '-3', 'metric').ok).toBe(false);
     expect(readValue(col('support:saddle', 'n_ribs'), '2.5', 'metric').ok).toBe(false);
+  });
+});
+
+describe('project rules (ADR-0127)', () => {
+  const settings = defaultSettings();
+  const start = (): BookData => ({
+    ...fresh,
+    project: {
+      ...EMPTY_LAYER,
+      rules: { projectionTable: settings.projectionTable, allowanceMatrix: settings.allowanceMatrix },
+    },
+  });
+  const add = (id: string, data: BookData, scope: BookScope, cells: Record<string, BookValue>) =>
+    tables.get(id)!.add!(data, scope, cells, newId);
+  const ok = (r: ReturnType<typeof add>): BookData => {
+    if (!r.ok) throw new Error(r.message);
+    return r.data;
+  };
+
+  it('nozzle projection: a new size step goes in its place, a value can be put back', () => {
+    const id = 'rules.projection';
+    let d = set(id, start(), 'project', '12', 'projection', 180);
+    d = ok(add(id, d, 'project', { upTo: '4', projection: 150 }));
+    expect(d.project!.rules!.projectionTable).toEqual([
+      { maxNps: 4, projectionMm: 150 },
+      { maxNps: 12, projectionMm: 180 },
+      { maxNps: 60, projectionMm: 250 },
+    ]);
+    expect(d.all).toBe(fresh.all);
+    expect(add(id, d, 'project', { upTo: '12', projection: 100 })).toMatchObject({
+      ok: false,
+      column: 'upTo',
+    });
+    d = set(id, d, 'project', '12', 'projection', null);
+    d = tables.get(id)!.remove!(d, 'project', row(id, d, 'project', '4'));
+    expect(d.project!.rules!.projectionTable).toEqual(settings.projectionTable);
+  });
+
+  it('allowances are percentages on the screen and fractions in the project', () => {
+    const id = 'rules.allowance';
+    // Built in (PRD §7): pressure parts, preliminary 5 %.
+    const was = settings.allowanceMatrix.pressure.preliminary;
+    expect(row(id, start(), 'project', 'pressure').cells['preliminary']).toBe(was * 100);
+    const d = set(id, start(), 'project', 'pressure', 'preliminary', 7.5);
+    expect(d.project!.rules!.allowanceMatrix!.pressure.preliminary).toBe(0.075);
+    expect(d.project!.rules!.allowanceMatrix!.nozzle).toEqual(settings.allowanceMatrix.nozzle);
+    expect(changedCells(row(id, d, 'project', 'pressure'))).toEqual(['preliminary']);
+    expect(() => set(id, d, 'project', 'pressure', 'preliminary', 120)).toThrow(/100/);
+    expect(
+      set(id, d, 'project', 'pressure', 'preliminary', 0).project!.rules!.allowanceMatrix!.pressure,
+    ).toMatchObject({ preliminary: 0 });
+  });
+
+  it('values for new projects: only what differs is kept, and a project goes back to them', () => {
+    const id = 'rules.projection';
+    const all = set(id, start(), 'all', '60', 'projection', 300);
+    expect(all.all.rules).toEqual({
+      projectionTable: [
+        { maxNps: 12, projectionMm: 200 },
+        { maxNps: 60, projectionMm: 300 },
+      ],
+    });
+    // The open project keeps its own 250 until it is put back.
+    expect(row(id, all, 'project', '60').cells['projection']).toBe(250);
+    expect(row(id, set(id, all, 'project', '60', 'projection', null), 'project', '60').cells).toMatchObject({
+      projection: 300,
+    });
+    expect(set(id, all, 'all', '60', 'projection', null).all.rules).toEqual({});
+    const shared = shareTable(tables.get(id)!, set(id, start(), 'project', '12', 'projection', 180), newId);
+    expect(shared.all.rules!.projectionTable![0]).toEqual({ maxNps: 12, projectionMm: 180 });
+    expect(shared.project!.rules!.projectionTable![0]).toEqual({ maxNps: 12, projectionMm: 180 });
+  });
+
+  it('cost rates: the first row asks for the currency, the others share it', () => {
+    const id = 'rates.material';
+    const plate = { familyId: 'cs', form: 'plate', specId: null, ratePerKg: 95, currency: null };
+    expect(add(id, start(), 'project', plate)).toMatchObject({ ok: false, column: 'currency' });
+    let d = ok(add(id, start(), 'project', { ...plate, currency: 'INR' }));
+    d = ok(add(id, d, 'project', { ...plate, form: 'pipe', ratePerKg: 140 }));
+    expect(add(id, d, 'project', plate)).toMatchObject({ ok: false });
+    expect(d.project!.rules!.rateCard).toEqual({
+      currency: 'INR',
+      material: [
+        { familyId: 'cs', form: 'plate', ratePerKg: 95 },
+        { familyId: 'cs', form: 'pipe', ratePerKg: 140 },
+      ],
+      fabrication: [],
+      extras: [],
+    });
+    d = ok(
+      add('rates.extras', d, 'project', {
+        label: 'Overheads',
+        kind: 'percent',
+        value: 12.5,
+        scope: 'project',
+        currency: null,
+      }),
+    );
+    expect(d.project!.rules!.rateCard!.extras[0]).toMatchObject({ kind: 'percent', value: 0.125 });
+    // Without its last row the card is gone, so no empty cost column stays behind.
+    d = tables.get('rates.extras')!.reset(d, 'project');
+    expect(d.project!.rules!.rateCard!.material).toHaveLength(2);
+    d = tables.get(id)!.reset(d, 'project');
+    expect(d.project!.rules).not.toHaveProperty('rateCard');
   });
 });

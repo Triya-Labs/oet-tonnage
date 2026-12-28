@@ -274,6 +274,7 @@ export default function DataBook() {
           >
             {t('dataBook.excel.mine')}
           </button>
+          <span>{t('dataBook.excel.noPrices')}</span>
         </div>
       )}
       {fileError && (
@@ -451,7 +452,7 @@ function TableView({ table, data, scope, units, find, apply, undo }: TableViewPr
       gridColumns(table, scope, units, (row, column) => {
         if (!row.draft) return undefined;
         const c = table.columns.find((x) => x.id === column)!;
-        if ((c.key || c.required) && (row.cells[column] ?? null) === null)
+        if ((c.key || c.required) && !c.optional && (row.cells[column] ?? null) === null)
           return t('dataBook.error.fill', { column: c.header });
         const p = draftProblems[row.id];
         return p?.column === column ? p.message : undefined;
@@ -532,7 +533,11 @@ function TableView({ table, data, scope, units, find, apply, undo }: TableViewPr
             ? t('dataBook.none')
             : t(changed === 1 ? 'dataBook.count.one' : 'dataBook.count.other', { count: changed }),
           ...(shared > 0
-            ? [t(shared === 1 ? 'dataBook.shared.one' : 'dataBook.shared.other', { count: shared })]
+            ? [
+                table.starting
+                  ? t('dataBook.shared.new', { count: shared })
+                  : t(shared === 1 ? 'dataBook.shared.one' : 'dataBook.shared.other', { count: shared }),
+              ]
             : []),
         ].join(' ');
 
@@ -564,6 +569,7 @@ function TableView({ table, data, scope, units, find, apply, undo }: TableViewPr
           {[
             state && t(`dataBook.company.${state}`),
             state === 'general' && changed === 0 ? undefined : summary,
+            table.starting && scope === 'all' ? t('dataBook.starting') : undefined,
           ]
             .filter(Boolean)
             .join(' ')}
@@ -607,9 +613,14 @@ function TableView({ table, data, scope, units, find, apply, undo }: TableViewPr
                 <button
                   type="button"
                   className={dialog.secondary}
-                  onClick={() => act(shareTable(table, data, newId), t('dataBook.done.shared'))}
+                  onClick={() =>
+                    act(
+                      shareTable(table, data, newId),
+                      t(table.starting ? 'dataBook.done.new' : 'dataBook.done.shared'),
+                    )
+                  }
                 >
-                  {t('dataBook.useAll')}
+                  {t(table.starting ? 'dataBook.useNew' : 'dataBook.useAll')}
                 </button>
               )}
               {mine && (

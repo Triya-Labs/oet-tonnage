@@ -123,9 +123,9 @@ export const helpStrings = {
   // Working with tables and units
   'help.dataBook.title': 'Data book: every number the app uses',
   'help.dataBook.body':
-    'The Data book (button in the top bar) holds the tables behind every weight: flanges, pipes, exchanger tubes, bolting, steel sections, materials, support sizes and weights by area, volume or length.\n\n' +
+    'The Data book (button in the top bar) holds the tables behind every weight: flanges, pipes, exchanger tubes, bolting, steel sections, materials, support sizes and weights by area, volume or length. It also holds the nozzle projections, allowances and cost rates of your project.\n\n' +
     '- Click a cell and type. Your value turns blue, and the built-in one stays beside it as "was". Click it, or empty the cell, to put it back.\n' +
-    '- "My changes apply to" says where a change counts: only in this project, or in all your projects.\n' +
+    '- "My changes apply to" says where a change counts: only in this project, or in all your projects. For nozzle projections, allowances and cost rates, "All my projects" are the values new projects start with; projects you already have keep theirs.\n' +
     '- Add row adds a size or an item that is missing. It then appears in the pick lists of the tabs.\n' +
     '- "Put all back" returns the whole table to the built-in values.\n\n' +
     'Supports have general sizes that follow the vessel and the load. To use your company standard, open its table under Supports and choose "Make my own table from these sizes" or "Make a blank table to fill in". Each row serves vessels up to the diameter you type. The app then takes your sizes as they are and does not change them for the load. A cell you leave blank uses the general size.\n\n' +

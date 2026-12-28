@@ -2,6 +2,7 @@
 // builtin ← pack ← library ← project ← item, sparse by natural key, every value with its provenance.
 import { describe, expect, it } from 'vitest';
 import {
+  boltingDataset,
   buildDatasetIndex,
   createDatasetResolver,
   describeProvenance,
@@ -9,7 +10,7 @@ import {
   type DatasetOverride,
   type OverrideLayer,
 } from '../../src/index';
-import { ALL } from './fixtures';
+import { ALL, BOLTING } from './fixtures';
 
 const { index } = buildDatasetIndex(ALL);
 
@@ -19,6 +20,43 @@ function ov(dataset: string, key: string, values: Record<string, number | string
   n += 1;
   return { id: `00000000-0000-7000-8000-${String(n).padStart(12, '0')}`, dataset, key, values };
 }
+
+describe('bolting of flanges above NPS 24 (ADR-0126)', () => {
+  // Synthetic rows, told apart by the bolt count: B16.5 8 (NPS 6), Series A 24, Series B 36 (NPS 30).
+  const large = (name: string, count: number) => ({
+    ...BOLTING,
+    name,
+    rows: [['30', 150, count, '1-1/4', 32, 250, 50, 32]],
+  });
+  const idx = buildDatasetIndex([BOLTING, large('bolting.b1647a', 24), large('bolting.b1647b', 36)]).index;
+  const count = (r: ReturnType<ReturnType<typeof createDatasetResolver>['bolting']>) =>
+    r.ok ? r.value.values['count'] : r.diagnostic.code;
+
+  it('names the table by size and flange type', () => {
+    expect(boltingDataset(24, 'WN')).toBe('bolting.b165');
+    expect(boltingDataset('1-1/2', 'WN')).toBe('bolting.b165');
+    expect(boltingDataset(26, 'WN')).toBe('bolting.b1647a');
+    expect(boltingDataset('26', 'BL')).toBe('bolting.b1647a');
+    expect(boltingDataset(26)).toBe('bolting.b1647a');
+    expect(boltingDataset(26, 'WN-B')).toBe('bolting.b1647b');
+    expect(boltingDataset(60, 'bl-b')).toBe('bolting.b1647b');
+  });
+
+  it('serves the row of that table', () => {
+    const r = createDatasetResolver(idx);
+    expect(count(r.bolting(6, 150, { flangeType: 'WN' }))).toBe(8);
+    expect(count(r.bolting(30, 150, { flangeType: 'WN' }))).toBe(24);
+    expect(count(r.bolting(30, 150, { flangeType: 'WN-B' }))).toBe(36);
+    expect(count(r.bolting(30, 300, { flangeType: 'WN' }))).toBe('dataset.row-missing');
+    expect(Object.keys(r.used())).toEqual(['bolting.b1647a|30|150', 'bolting.b1647b|30|150', 'bolting.b165|6|150']);
+  });
+
+  it('a large size someone added to the B16.5 table earlier still counts', () => {
+    const own = ov('bolting.b165', '30|150', { count: 28, boltDiaMm: 32, studLenMm: 250, nutAfMm: 50, nutHMm: 32 });
+    const r = createDatasetResolver(idx, [{ layer: 'project', overrides: [own] }]);
+    expect(count(r.bolting(30, 150, { flangeType: 'WN-B' }))).toBe(28);
+  });
+});
 
 describe('builtin rows', () => {
   const r = createDatasetResolver(index);

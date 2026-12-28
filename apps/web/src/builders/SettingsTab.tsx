@@ -7,6 +7,7 @@ import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
 import { useEvaluationStore } from '../store/evaluation';
 import { useProjectStore } from '../store/project';
+import { useUiStore } from '../store/ui';
 import {
   allowanceColumns,
   allowanceRows,
@@ -45,6 +46,7 @@ function Section({
   id,
   title,
   hint,
+  action,
   rows,
   room = 0,
   children,
@@ -52,6 +54,8 @@ function Section({
   id: string;
   title: string;
   hint: string;
+  /** Beside the hint. */
+  action?: React.ReactNode;
   rows: number;
   /** Extra height below the rows so a select's option list is not clipped by the table box. */
   room?: number;
@@ -62,7 +66,9 @@ function Section({
       <h2 id={`settings-${id}`} className={styles.heading}>
         {title}
       </h2>
-      <p className={styles.hint}>{hint}</p>
+      <p className={styles.hint}>
+        {hint} {action}
+      </p>
       <div className={styles.table} style={{ height: tableHeight(rows, room) }}>
         {children}
       </div>
@@ -72,6 +78,7 @@ function Section({
 
 export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Equipment }) {
   const edit = useProjectStore((s) => s.editEquipment);
+  const openDataBook = useUiStore((s) => s.openDataBook);
   const env = useEvaluationStore((s) => s.env);
   const id = equipment.id;
   const settings = doc.settings;
@@ -147,6 +154,11 @@ export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Eq
         id="allowance"
         title={t('settings.label.allowance')}
         hint={t('settings.hint.allowance')}
+        action={
+          <button type="button" className={styles.link} onClick={() => openDataBook('rules.allowance')}>
+            {t('settings.projectAllowance')}
+          </button>
+        }
         rows={allowRows.length}
       >
         <EditableTable<AllowanceRow>

@@ -98,6 +98,42 @@ test('a-section-for-all-projects-stays-and-is-offered', async ({ page }) => {
   await expect(sheet.locator('option', { hasText: 'ISMC 999' })).toHaveCount(1);
 });
 
+test('nozzle-projection-for-this-project-and-for-new-ones', async ({ page }) => {
+  await drumWithNozzle(page);
+  await expect.poll(() => nozzleKg(page)).toBeGreaterThan(0);
+  const nozzle = await nozzleKg(page);
+  await page.getByTestId('data-book-open').click();
+  await book(page).getByRole('button', { name: 'Nozzle projection and allowances' }).click();
+  await expect(cell(page, 0, 1)).toHaveText('200');
+  await type(page, 0, 1, '400');
+  await expect(cell(page, 0, 1)).toHaveText('was 200400');
+  await book(page).getByRole('button', { name: 'Use them for new projects' }).click();
+  await expect(book(page).getByText('New projects will start with these values.')).toBeVisible();
+
+  await book(page).getByRole('button', { name: 'Cost rates' }).click();
+  await book(page).getByRole('button', { name: 'Add row' }).click();
+  // Material, form, grade (any), rate, currency; the row is kept once it has them.
+  for (const [col, text] of [
+    [0, 'Carbon steel'],
+    [1, 'Plate'],
+    [3, '95'],
+    [4, 'INR'],
+  ] as const)
+    await type(page, 0, col, text);
+  await expect(cell(page, 0, 0)).toHaveText('Carbon steel');
+  await expect(cell(page, 0, 2)).toHaveText('any grade');
+  await expect(book(page).getByText('Fill in the marked cells to add this row.')).toBeHidden();
+  await book(page).getByRole('button', { name: 'Close' }).click();
+  await expect.poll(() => nozzleKg(page)).toBeGreaterThan(nozzle);
+
+  await expect(page.getByText(/^Saved/)).toBeVisible();
+  await page.getByTestId('home-toggle').click();
+  await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+  await page.getByTestId('data-book-open').click();
+  await book(page).getByRole('button', { name: 'Nozzle projection and allowances' }).click();
+  await expect(cell(page, 0, 1)).toHaveText('was 200400');
+});
+
 for (const theme of ['light', 'dark'] as const)
   test(`data-book-is-accessible-${theme}`, async ({ page }) => {
     await newProject(page, 'Data book');

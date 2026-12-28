@@ -165,6 +165,64 @@ describe('keyboard', () => {
     expect(s.rows()[0]!.type).toBe('LJ');
   });
 
+  it('suggestions: a picked line gives its value, typed text stays allowed', () => {
+    let rows = [{ id: 'a', section: 'ISMC 100' }];
+    const options = ['ISMB 100', 'ISMC 100', 'ISMC 125', 'SHS 50X50X4'].map((value) => ({
+      value,
+      label: value,
+      detail: '9 kg/m',
+    }));
+    function Host() {
+      const [now, setNow] = useState(rows);
+      return (
+        <EditableTable<(typeof rows)[number]>
+          label="Steel"
+          columns={[
+            {
+              id: 'section',
+              header: 'Section',
+              kind: 'text',
+              suggestions: options,
+              get: (r) => r.section,
+              set: (r, v) => ({ ...r, section: String(v ?? '') }),
+            },
+          ]}
+          rows={now}
+          getRowId={(r) => r.id}
+          onChange={(next) => {
+            rows = next;
+            setNow(next);
+          }}
+        />
+      );
+    }
+    render(<Host />);
+    const cell = () => screen.getByRole('grid').querySelector<HTMLElement>('[data-cell="0:0"]')!;
+    const start = () => {
+      fireEvent.mouseDown(cell(), { button: 0 });
+      fireEvent.keyDown(cell(), { key: 'Enter' });
+      return screen.getByRole('combobox', { name: 'Section' });
+    };
+    const lines = () => screen.queryAllByRole('option').map((o) => o.textContent);
+    // Opened on a value: the others of its kind, nothing picked yet.
+    let box = start();
+    expect(lines()).toEqual(['ISMC 1009 kg/m', 'ISMC 1259 kg/m']);
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(rows[0]!.section).toBe('ISMC 100');
+    // Arrow down, then Enter.
+    box = start();
+    fireEvent.change(box, { target: { value: 'shs' } });
+    fireEvent.keyDown(box, { key: 'ArrowDown' });
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(rows[0]!.section).toBe('SHS 50X50X4');
+    // Text that is on no line.
+    box = start();
+    fireEvent.change(box, { target: { value: 'ISMC 1' } });
+    expect(lines()).toHaveLength(2);
+    fireEvent.keyDown(box, { key: 'Enter' });
+    expect(rows[0]!.section).toBe('ISMC 1');
+  });
+
   it('toggles checkboxes with Space, and clears a cell with Delete', () => {
     const s = setup();
     s.focus(0, 'blind');

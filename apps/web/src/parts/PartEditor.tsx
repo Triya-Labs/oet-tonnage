@@ -19,6 +19,7 @@ import {
 } from '@oet/tonnage-core';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
 import { t, type StringKey } from '../app/i18n';
+import { SectionList } from '../components/SectionList';
 import { EditableTable, type TableChange } from '../components/table';
 import { tf } from '../components/table/text';
 import { specChoices } from '../library/available';
@@ -107,12 +108,14 @@ function ParamField({
         id={id}
         type="text"
         spellCheck={false}
+        list={name === 'designation' ? `${id}-sections` : undefined}
         value={text}
         onChange={(e) => {
           setText(e.target.value);
           onChange(withParamField(prim, name, e.target.value), `inspector:${prim.id}:${name}`);
         }}
       />
+      {name === 'designation' && <SectionList id={`${id}-sections`} />}
     </label>
   );
 }

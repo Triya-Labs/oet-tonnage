@@ -67,7 +67,7 @@ export const DATASET_GROUPS = {
       { column: 'cls', kind: 'integer' },
     ],
     values: [],
-    defaultDataset: 'bolting.b165',
+    defaultDataset: 'bolting.b165', // to NPS 24; larger sizes: `boltingDataset`
   },
   fitting: {
     keys: [
@@ -161,6 +161,19 @@ function parseFractionText(s: string): number | undefined {
   m = /^(\d+)[ -](\d+)\/(\d+)$/.exec(t);
   if (m) return Number(m[3]) === 0 ? undefined : Number(m[1]) + Number(m[2]) / Number(m[3]);
   return undefined;
+}
+
+/** Largest size of ASME B16.5; above it a flange is to ASME B16.47, Series A or Series B. */
+const B165_MAX_NPS = 24;
+
+/**
+ * The bolting table for a flange (ADR-0126): `bolting.b165` to NPS 24, above it `bolting.b1647b` for a Series B flange
+ * (type ending in `-B`) and `bolting.b1647a` for any other. A size that cannot be read gives `bolting.b165`.
+ */
+export function boltingDataset(nps: number | string, flangeType?: string): string {
+  const size = typeof nps === 'number' ? nps : parseFractionText(nps);
+  if (size === undefined || !(size > B165_MAX_NPS)) return DATASET_GROUPS.bolting.defaultDataset;
+  return /-B$/i.test((flangeType ?? '').trim()) ? 'bolting.b1647b' : 'bolting.b1647a';
 }
 
 /**
