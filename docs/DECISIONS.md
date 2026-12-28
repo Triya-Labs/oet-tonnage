@@ -1817,3 +1817,15 @@ Decision: `preset.otl-clearance` 1.1.0 (oet-datasets #37) has a `SPLIT-RING` row
 Rejected: leaving it an error (a bid list would have to be finished by hand for every AES); the same figures for a pull-through head, whose gap is larger and unknown.
 
 Product default (Review issue): the two figures and the change at ID 1000.
+
+## ADR-0143 — Full vacuum in the preliminary thickness (M9 step 6) (2026-12-28, accepted)
+
+Context: many drums and columns are also designed for full vacuum ("3.5 / FV"). The preliminary thickness covered inside pressure only and gave a warning: 8 mm for a drum of ID 2400 × 7200 that needs about 16, half its weight.
+
+Decision: the thickness for full vacuum is worked out from closed buckling formulas (KERNEL §20.4) and the thickest of vacuum, inside pressure and practical minimum counts. The code's charts are not public, the formulas behind them are: Windenburg and Trilling for the cylinder, with the usual factor of 3, and the elastic branch for heads. Checked against a published test and a published code calculation. `FV` without a pressure counts as 0 inside.
+
+Consequences: without stiffening rings, so a long column comes out thicker than a vendor who adds rings; the item says so. Not for nickel, titanium, copper and aluminium, nor above 315 °C: there the warning stays.
+
+Rejected: placing stiffening rings by itself (the ring spacing against plate is the vendor's choice, and the rings are on the attachments list); a chart typed from memory; the yield branch of the chart (it does not decide at one atmosphere for the diameters and plates here).
+
+Product defaults (Review issue): no rings, one elastic modulus for all steels.

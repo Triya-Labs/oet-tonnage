@@ -8,11 +8,13 @@ import type { EvaluationContext } from '../evaluate/equipment';
 import { DEFAULT_TEMA_STACK } from '../exchanger/tema';
 import { exchangerSideElements } from '../exchanger/sides';
 import { fmtDim } from '../geometry/format';
+import { headGeometry, type HeadType } from '../geometry/heads';
 import { createMaterialResolver } from '../materials/resolve';
 import type { Element, Equipment, TankBody, ThicknessHelperRecord } from '../model/equipment';
 import type { Diagnostic } from '../model/lines';
 import { allowableStress, stressSpecs } from './stress';
 import { quickThickness, thicknessHelperGeometry, HELPER_MIN_THICKNESS_MM } from './thickness';
+import { VACUUM_MAX_TEMP_C, vacuumCylinderMm, vacuumHeadMm } from './vacuum';
 
 /** Joint efficiency when the datasheet gives none (spot radiography). */
 const JOINT_EFFICIENCY = 0.85;
@@ -20,6 +22,8 @@ const JOINT_EFFICIENCY = 0.85;
 const CORROSION_MM = 3;
 /** Families the carbon and low-alloy rules apply to (ids of the `materials` dataset). */
 const LOW_ALLOY = new Set(['cs', 'ltcs', 'crmo', 'castings']);
+/** Families the buckling formulas are not used for: their elastic modulus is not that of steel. */
+const NOT_STEEL = new Set(['nickel', 'titanium', 'copper', 'aluminium', 'castings']);
 /** An upright vessel is a column above this tangent length ÷ diameter. */
 const COLUMN_L_OVER_D = 5;
 const SKIRT_MIN_MM = 6;
@@ -212,6 +216,9 @@ export function preliminaryThickness(ctx: EvaluationContext, equipment: Equipmen
     body.orientation === 'vertical' &&
     (b['body.length'] ?? 0) > COLUMN_L_OVER_D * (b['shell.ID'] ?? Infinity);
   let filledByPressure = false;
+  /** A part the vacuum could not be worked out for, and one it decided. */
+  let vacuumOpen = false;
+  let vacuumRings = false;
 
   /** One pressure part from the conditions of its side. */
   const pressurePart = (e: Element, i: number): Element => {
@@ -219,7 +226,9 @@ export function preliminaryThickness(ctx: EvaluationContext, equipment: Equipmen
     const open = blank(e);
     if (!(e.diameter > 0)) return open;
     const tube = tubeSide(i);
-    const P = (tube ? design?.tubePressureMPa : undefined) ?? design?.pressureMPa;
+    // `FV` alone: no pressure inside.
+    const P =
+      (tube ? design?.tubePressureMPa : undefined) ?? design?.pressureMPa ?? (design?.vacuum ? 0 : undefined);
     const T = (tube ? design?.tubeTempC : undefined) ?? design?.tempC;
     if (P === undefined || T === undefined) {
       const what =
@@ -250,7 +259,21 @@ export function preliminaryThickness(ctx: EvaluationContext, equipment: Equipmen
     const lowAlloy = isLowAlloy(material?.familyId);
     const CA = corrosion(lowAlloy);
     const D = Math.max(e.diameter, e.diameter2 ?? 0);
-    const minimumMm = practicalMinimumMm({ diameterMm: D, lowAlloy, corrosionAllowanceMm: CA, column });
+    const practical = practicalMinimumMm({ diameterMm: D, lowAlloy, corrosionAllowanceMm: CA, column });
+    const steel = material?.familyId === undefined || !NOT_STEEL.has(material.familyId);
+    const vacuum =
+      design?.vacuum && steel && T <= VACUUM_MAX_TEMP_C
+        ? vacuumThickness(elements, i, CA, body.kind === 'exchanger')
+        : undefined;
+    if (design?.vacuum && !vacuum) vacuumOpen = true;
+    // What the vacuum asks for counts like a minimum: the thicker of the two wins.
+    const minimumMm = Math.max(practical, vacuum?.mm ?? 0);
+    const byVacuum = vacuum !== undefined && vacuum.mm > practical ? vacuum : undefined;
+    const words = (required: number) => {
+      if (!byVacuum || required > minimumMm + 1e-9) return autoText(P, T, required, minimumMm, CA);
+      if (byVacuum.lengthMm !== undefined) vacuumRings = true;
+      return vacuumText(byVacuum, CA);
+    };
     const first = settings.plateSeriesMm[0] ?? 0;
     const series = lowAlloy
       ? settings.plateSeriesMm
@@ -262,7 +285,7 @@ export function preliminaryThickness(ctx: EvaluationContext, equipment: Equipmen
         // Atmospheric: the practical minimum decides, whatever the stress.
         const required = Math.max(minimumMm, HELPER_MIN_THICKNESS_MM + CA);
         filledByPressure = true;
-        return fill(e, plateAtLeast(required, series), autoText(0, T, required, minimumMm, CA), undefined);
+        return fill(e, plateAtLeast(required, series), words(required), undefined);
       }
       const known =
         spec !== undefined && stress && !stress.ok && stress.diagnostic.code === 'helper.stress-above-table';
@@ -286,18 +309,14 @@ export function preliminaryThickness(ctx: EvaluationContext, equipment: Equipmen
         corrosionAllowance: CA,
         plateSeriesMm: series,
         minimumMm,
+        ...(byVacuum && { minimumName: vacuumName(byVacuum) }),
       },
       { datasets, sourceId: e.id },
     );
     for (const d of r.diagnostics) diagnostics.push({ ...d, path });
     if (!r.record) return open;
     filledByPressure = true;
-    return fill(
-      e,
-      r.record.selectedThickness,
-      autoText(P, T, r.record.requiredThickness, minimumMm, CA),
-      r.record,
-    );
+    return fill(e, r.record.selectedThickness, words(r.record.requiredThickness), r.record);
   };
 
   const next = elements.map((e, i) =>
@@ -357,11 +376,18 @@ export function preliminaryThickness(ctx: EvaluationContext, equipment: Equipmen
   });
 
   if (filledByPressure) {
-    if (design?.vacuum)
+    if (vacuumOpen)
       note(
         'warning',
         'vacuum',
-        'The preliminary thickness covers internal pressure only. Check it for full vacuum: that often needs thicker plate or stiffening rings.',
+        `The preliminary thickness covers internal pressure only: full vacuum is worked out for steel up to ${VACUUM_MAX_TEMP_C} °C. Check it: vacuum often needs thicker plate or stiffening rings.`,
+        'design.vacuum',
+      );
+    if (vacuumRings)
+      note(
+        'info',
+        'vacuum-rings',
+        'Full vacuum decides the shell thickness, worked out without stiffening rings. With rings a long shell can be thinner.',
         'design.vacuum',
       );
     if (body.kind === 'vessel' && (body.jackets?.length ?? 0) > 0)
@@ -381,6 +407,74 @@ export function preliminaryThickness(ctx: EvaluationContext, equipment: Equipmen
   }
   const same = next.every((e, i) => e === elements[i]);
   return { equipment: same ? equipment : { ...equipment, body: { ...body, elements: next } }, diagnostics };
+}
+
+interface VacuumThickness {
+  /** Required thickness, corrosion allowance included, mm. */
+  mm: number;
+  /** Length between the supports of a cylinder; absent for a head. */
+  lengthMm?: number;
+}
+
+const vacuumName = (v: VacuumThickness): string =>
+  v.lengthMm === undefined
+    ? 'full vacuum'
+    : `full vacuum over ${fmtDim(Math.round(v.lengthMm))} mm without stiffening rings`;
+
+const vacuumText = (v: VacuumThickness, CA: number): string =>
+  `Preliminary, from ${vacuumName(v)}: ${mm1(v.mm)} mm${CA > 0 ? ` with ${fmtDim(CA)} mm corrosion allowance` : ''}, next plate.`;
+
+/**
+ * Thickness element `i` needs for full vacuum (KERNEL §20.4). A head or sphere as a part of a sphere. A shell, barrel
+ * or cone as a cylinder of its larger diameter; its length runs over all cylinders and cones up to the heads, with the
+ * straight flange and a third of the depth of each head. In an exchanger the tubesheets hold the shell, so channels
+ * and shell are taken apart. `undefined` for a part without a diameter or length.
+ */
+function vacuumThickness(
+  elements: readonly Element[],
+  i: number,
+  corrosionAllowanceMm: number,
+  exchanger: boolean,
+): VacuumThickness | undefined {
+  const e = elements[i]!;
+  const inside = (d: number, t: number) => (e.diameterBasis === 'OD' ? d : d + 2 * t);
+  if (e.type === 'sphere-shell' || e.type.startsWith('head-')) {
+    const radius = (t: number) =>
+      e.type === 'head-ellip'
+        ? 0.9 * inside(e.diameter, t)
+        : e.type === 'head-tori'
+          ? (e.crownRadius ?? e.diameter) + t
+          : inside(e.diameter, t) / 2;
+    // The outside radius follows from the thickness it gives; the second pass is within 0.1 mm.
+    const first = vacuumHeadMm({ outsideRadiusMm: radius(0), corrosionAllowanceMm });
+    return { mm: vacuumHeadMm({ outsideRadiusMm: radius(first), corrosionAllowanceMm }) };
+  }
+  const isBarrel = (x: Element | undefined): boolean => {
+    if (!x) return false;
+    if (!exchanger) return ['shell', 'cone', 'spool', 'girth-flange'].includes(x.type);
+    return e.type === 'spool' ? x.type === 'spool' : x.type === 'shell' || x.type === 'cone';
+  };
+  let lengthMm = 0;
+  const walk = (from: number, step: 1 | -1) => {
+    let k = from;
+    for (; isBarrel(elements[k]); k += step) lengthMm += elements[k]!.length ?? 0;
+    const end = elements[k];
+    if (end?.type.startsWith('head-') && end.type !== 'head-flat' && end.diameter > 0) {
+      const g = headGeometry({
+        type: end.type as HeadType,
+        diameter: end.diameter,
+        thickness: 1,
+        crownRadius: end.crownRadius,
+        knuckleRadius: end.knuckleRadius,
+      });
+      lengthMm += (end.straightFlange ?? 0) + g.depthMm / 3;
+    }
+  };
+  walk(i, 1);
+  walk(i - 1, -1);
+  const D = Math.max(e.diameter, e.diameter2 ?? 0);
+  if (!(lengthMm > 0) || !(D > 0)) return undefined;
+  return { mm: vacuumCylinderMm({ insideDiameterMm: D, lengthMm, corrosionAllowanceMm }), lengthMm };
 }
 
 function autoText(P: number, T: number, required: number, minimum: number, CA: number): string {
