@@ -61,7 +61,7 @@ describe('evaluatePart (part authoring test harness, KERNEL §16.11)', () => {
   it('takes the materials of the equipment and of the instance, as on the equipment itself', () => {
     // The web alone is 0.00486 m³: SS 316L 8000 kg/m³ → 38.88 kg; on the project's carbon steel 38.151 kg.
     const ss = BUILTIN_SPECS.find((s) => s.form === 'plate' && s.familyId.startsWith('ss'))!;
-    const rho = FAMILIES.find((f) => f.id === ss.familyId)!.density;
+    const rho = FAMILIES.find((f) => f.id === ss.familyId)!.density!;
     const onSs = evaluatePart(
       ctx(),
       SADDLE,
