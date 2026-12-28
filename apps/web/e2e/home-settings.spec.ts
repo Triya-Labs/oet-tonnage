@@ -1,4 +1,4 @@
-// M3 item 10: Home screen, settings (profile, datasets, danger zone). Story: "home-to-settings-wipe".
+// M3 item 10: Home screen, settings (profile, my data, danger zone). Story: "home-to-settings-wipe".
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test } from '@playwright/test';
 
@@ -19,7 +19,7 @@ test('home-lists-projects-and-opens-one', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Equipment list' })).toBeVisible();
 });
 
-test('settings-profile-datasets-and-wipe', async ({ page }) => {
+test('settings-profile-my-data-and-wipe', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
   await expect(page.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
@@ -29,7 +29,7 @@ test('settings-profile-datasets-and-wipe', async ({ page }) => {
   await dialog.getByLabel('Company').fill('EPC Ltd');
   await dialog.getByRole('button', { name: 'Save profile' }).click();
   await expect(dialog.getByText('Profile saved.')).toBeVisible();
-  await expect(dialog.getByTestId('settings-datasets').getByRole('row', { name: /pipe\.b36/ })).toBeVisible();
+  await expect(dialog.getByTestId('my-data')).toContainText('Nothing of your own yet.');
   const axe = await new AxeBuilder({ page }).include('dialog').analyze();
   expect(axe.violations).toEqual([]);
 

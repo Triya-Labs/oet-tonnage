@@ -1,9 +1,7 @@
-// `pnpm screenshots` for M4 item 5 (ADR-0054): the reactor-internals reference case opened from its package —
-// the Internals tab with three part rows (dome, packing support, vortex breaker) and the dome part in the editor
-// with its revolve profile drawn.
+// `pnpm screenshots` for M4 item 5 (ADR-0054): the reactor-internals reference case opened from its package, the
+// Internals tab with its three parts, and two of them on the custom part sheet (M9 step 7).
 import { expect, test } from '@playwright/test';
 import { reactorPackage } from './reactor-internals-fixture';
-import { openPart } from './partEditor';
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -30,12 +28,18 @@ for (const size of SIZES) {
         path: `screenshots/internals-parts-${size.width}x${size.height}-${theme}.png`,
       });
 
-      const editor = await openPart(page, 'refcase-internal-dome', 'Project');
-      await editor.getByRole('grid', { name: 'Primitives' }).locator('[data-cell="0:0"]').click();
-      await expect(editor.getByTestId('profile-editor')).toBeVisible();
-      await page.screenshot({
-        path: `screenshots/part-editor-reactor-dome-${size.width}x${size.height}-${theme}.png`,
-      });
+      // Two parts drawn with release 1.0, on the sheet of today: sizes from a table, and an outline turned round the axis.
+      for (const [label, name] of [
+        ['Packing support ring and beams', 'packing'],
+        ['Internal dome with central hole', 'dome'],
+      ] as const) {
+        await page.getByRole('combobox', { name: 'Open my parts…' }).selectOption({ label });
+        await expect(page.getByTestId('custom-part').getByTestId('part-kg')).toHaveText(/[1-9]/);
+        await page.screenshot({
+          path: `screenshots/reactor-${name}-${size.width}x${size.height}-${theme}.png`,
+        });
+        await page.getByRole('button', { name: 'Done' }).click();
+      }
     });
   }
 }

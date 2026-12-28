@@ -30,8 +30,8 @@ const nowOf =
     at(part, bindings).expansion.inputs.find((i) => i.name === name)?.value;
 
 /** A square plate, side `Side` and thickness `Plate`. */
-function plate(): Part {
-  let p = emptyPart('own.p', 'metric');
+function plate(category: Part['category'] = 'welded-external'): Part {
+  let p: Part = { ...emptyPart('own.p', 'metric'), category };
   p = addSize(p, 'Side', 'mm', 500, B);
   p = addSize(p, 'Plate', 'mm', 10, B);
   return addPiece(
@@ -49,6 +49,12 @@ describe('a new table', () => {
     expect(p.inputs.find((i) => i.name === 'Shell_OD')?.binding).toBe('shell.OD');
     expect(rowsOfTable(table)).toEqual([{ id: 'k0', limit: 2500, values: { Side: 500, Plate: 10 } }]);
     expect(at(p).finishedKg).toBeCloseTo(at(plate()).finishedKg, 9);
+  });
+  it('of a part welded inside goes by the inside diameter', () => {
+    const inside = plate('welded-internal');
+    const t = addTable(inside, B, nowOf(inside));
+    expect(t.inputs.find((i) => i.name === t.tables![0]!.keyInput)?.binding).toBe('shell.ID');
+    expect(rowsOfTable(t.tables![0]!)[0]!.limit).toBe(2400);
   });
   it('is what the sizes come from', () => {
     expect([...fromTables(p)]).toEqual(['Side', 'Plate']);

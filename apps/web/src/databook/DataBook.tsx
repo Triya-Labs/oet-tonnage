@@ -327,6 +327,23 @@ export default function DataBook() {
             onChange={(e) => setFind(e.target.value)}
           />
           <div className={styles.chapters}>
+            {(needle === '' ||
+              [t('dataBook.parts.title'), ...parts.map((p) => p.name)].some((x) =>
+                x.toLowerCase().includes(needle),
+              )) && (
+              <section className={styles.chapter}>
+                <button
+                  type="button"
+                  className={styles.chapterName}
+                  aria-current={onParts || undefined}
+                  data-current={onParts || undefined}
+                  onClick={() => show(MY_PARTS)}
+                >
+                  {t('dataBook.parts.title')}
+                  {parts.length > 0 && <Mark n={parts.length} label="dataBook.parts.count" />}
+                </button>
+              </section>
+            )}
             {listed.map((c) => {
               const current = c.tables.some((x) => x.id === table?.id);
               const open = needle !== '' || current;
@@ -363,23 +380,6 @@ export default function DataBook() {
                 </section>
               );
             })}
-            {(needle === '' ||
-              [t('dataBook.parts.title'), ...parts.map((p) => p.name)].some((x) =>
-                x.toLowerCase().includes(needle),
-              )) && (
-              <section className={styles.chapter}>
-                <button
-                  type="button"
-                  className={styles.chapterName}
-                  aria-current={onParts || undefined}
-                  data-current={onParts || undefined}
-                  onClick={() => show(MY_PARTS)}
-                >
-                  {t('dataBook.parts.title')}
-                  {parts.length > 0 && <Mark n={parts.length} label="dataBook.parts.count" />}
-                </button>
-              </section>
-            )}
           </div>
         </nav>
         {data && incoming && review ? (

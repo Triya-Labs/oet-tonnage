@@ -145,8 +145,10 @@ export function addTable(
   const given = fromTables(part);
   const columns = tableSizes(part).filter((i) => !given.has(i.name));
   const choices = keyChoices(part, bindings, false);
+  // What is welded inside goes by the inside diameter, what is outside by the outside one.
+  const first = part.category.endsWith('-internal') ? 'shell.ID' : 'shell.OD';
   const key =
-    choices.find((n) => n.binding === 'shell.OD') ??
+    choices.find((n) => n.binding === first) ??
     choices.find((n) => n.binding !== undefined) ??
     // A part that is not on a vessel with a shell picks its row by one of its own sizes.
     choices.find((n) => columns.length > 1 && n.name === columns[0]!.name);

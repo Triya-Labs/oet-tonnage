@@ -30,8 +30,9 @@ const BUILT_IN: Rules = { projectionTable, allowanceMatrix };
 /** The values a scope starts from: for a project the starting values of all projects. */
 const under = (data: BookData, scope: BookScope): Rules =>
   scope === 'all' ? BUILT_IN : { ...BUILT_IN, ...data.all.rules };
+/** A project holds its own rules from the day it is made, so rates it does not have are not shown as if it had them. */
 const rulesOf = (data: BookData, scope: BookScope): Rules => ({
-  ...under(data, scope),
+  ...BUILT_IN,
   ...layerOf(data, scope).rules,
 });
 
@@ -317,15 +318,12 @@ function rateBook<R>(spec: RateSpec<R>): BookTable {
       if (!c) return data;
       const rows = spec.rowsOf(c);
       const at = ids(rows).indexOf(row.id);
-      return withRule(
-        data,
-        scope,
-        'rateCard',
-        spec.put(
-          c,
-          rows.filter((_, i) => i !== at),
-        ),
+      const next = spec.put(
+        c,
+        rows.filter((_, i) => i !== at),
       );
+      // With the last rate gone there are no costs: the reports leave out their cost pages.
+      return withRule(data, scope, 'rateCard', isEmpty(next) ? undefined : next);
     },
     reset: (data, scope) => {
       const c = card(data, scope);

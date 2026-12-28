@@ -95,7 +95,7 @@ test('imperial-every-template-and-tab', async ({ page }) => {
   expect(found).toEqual([]);
 });
 
-test('imperial-settings-library-and-menus', async ({ page }) => {
+test('imperial-settings-and-menus', async ({ page }) => {
   await newImperialProject(page);
   const dialog = await openQuickStart(page, true);
   await dialog.getByRole('textbox', { name: 'Tag' }).fill('V-101');
@@ -108,8 +108,10 @@ test('imperial-settings-library-and-menus', async ({ page }) => {
   await page.getByRole('button', { name: 'Package' }).click();
   found.push(...(await metricTexts(page)).map((s) => `Package menu: ${s}`));
   await page.keyboard.press('Escape');
-  await page.getByTestId('library-open').click();
-  found.push(...(await metricTexts(page)).map((s) => `Library: ${s}`));
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  // The choice of units names the other one.
+  const inSettings = (await metricTexts(page)).filter((s) => s !== 'Metric (kg, mm)');
+  found.push(...inSettings.map((s) => `Settings: ${s}`));
   await page.keyboard.press('Escape');
   expect(found).toEqual([]);
 });

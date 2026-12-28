@@ -5,7 +5,6 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { STYLES, withStyle, expectStyle, type Style } from './style-fixture';
-import { openNewPart } from './partEditor';
 
 const TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'];
 
@@ -134,7 +133,6 @@ for (const style of STYLES) {
       const dialogs: Array<[string, string, string | RegExp]> = [
         ['Settings', 'Settings', 'Settings'],
         ['Help', 'Help', /Help/],
-        ['Library', 'Library', /^Library/],
       ];
       for (const [button, route, name] of dialogs) {
         await page
@@ -147,17 +145,6 @@ for (const style of STYLES) {
         await page.keyboard.press('Escape');
         await expect(dialog).toBeHidden();
       }
-
-      // Packs, from Settings.
-      await page
-        .getByRole('button', { name: /^Settings/ })
-        .first()
-        .click();
-      await page.getByRole('button', { name: 'Manage packs…' }).click();
-      await expect(page.getByRole('dialog', { name: 'Standard packs' })).toBeVisible();
-      await sweep.check('dialog-Packs');
-      await page.keyboard.press('Escape');
-      await page.keyboard.press('Escape');
 
       // Quick-start dialogs, one per equipment group in the tree.
       const adds = page.getByRole('button', { name: /^Add an equipment to/ });
@@ -172,7 +159,7 @@ for (const style of STYLES) {
         await expect(dialog).toBeHidden();
       }
 
-      // Package dialogs, revisions, the thickness helper and the part editor.
+      // Package dialogs, revisions, the thickness helper, the custom part sheet and the list of own parts.
       for (const [item, name] of [
         ['Export package…', /Export package/],
         ['Import package…', /Import package/],
@@ -202,10 +189,14 @@ for (const style of STYLES) {
       const sheet = page.getByTestId('custom-part');
       await sheet.getByRole('button', { name: 'Chimney tray' }).click();
       await sheet.getByRole('button', { name: 'Your own outline', exact: true }).click();
+      await sheet.getByRole('button', { name: 'Take sizes from a table' }).click();
       await sweep.check('custom-part');
       await page.getByRole('button', { name: 'Done' }).click();
-      await openNewPart(page);
-      await sweep.check('part-editor');
+      await page.getByTestId('data-book-open').click();
+      const book = page.getByTestId('data-book');
+      await book.getByRole('button', { name: 'My parts' }).click();
+      await book.getByRole('button', { name: 'Delete Chimney tray' }).click();
+      await sweep.check('my-parts');
 
       expect(sweep.failures, `${sweep.routes} routes swept`).toEqual([]);
     });

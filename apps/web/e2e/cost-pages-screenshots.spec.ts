@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readdirSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { addRates } from './cost-steps';
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -24,21 +25,7 @@ async function projectWithRateCard(page: Page) {
     .getByRole('button', { name: 'Dismiss' })
     .click({ timeout: 4000 })
     .catch(() => undefined);
-  await page.getByRole('tab', { name: 'Settings' }).click();
-  const section = page.getByTestId('rate-card');
-  await section.getByRole('textbox', { name: 'Currency label' }).fill('XC');
-  await section.getByRole('button', { name: 'Create empty rate card' }).click();
-  const csv = section.getByRole('form', { name: 'Paste CSV' });
-  const rows: [string, string][] = [
-    ['material', 'family,form,rate\nCarbon steel,plate,2\nCarbon steel,pipe,2.5\nCarbon steel,forging,4'],
-    ['fabrication', 'class,family,rate\nvessel-vertical,Carbon steel,3'],
-    ['extras', 'label,kind,value,scope\nPainting,percent,10,equipment\nTransport,lump,5000,project'],
-  ];
-  for (const [block, text] of rows) {
-    await csv.getByLabel('Block').selectOption(block);
-    await csv.getByRole('textbox', { name: 'CSV rows' }).fill(text);
-    await csv.getByRole('button', { name: 'Add rows' }).click();
-  }
+  await addRates(page);
   await page.getByRole('tab', { name: 'Elements' }).click();
   await expect(page.getByTestId('weight-fabrication').locator('dd')).toHaveAttribute('data-live', 'true');
 }

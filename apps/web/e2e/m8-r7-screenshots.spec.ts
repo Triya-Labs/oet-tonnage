@@ -82,19 +82,11 @@ for (const size of SIZES) {
       await shot('dialog-helper');
       await page.keyboard.press('Escape');
 
-      // Settings, Library, Packs, Help.
+      // Settings, Help.
       await page.getByRole('button', { name: 'Settings', exact: true }).click();
       const settings = page.getByRole('dialog', { name: 'Settings' });
       await expect(settings).toBeVisible();
       await shot('dialog-settings');
-      await settings.getByRole('button', { name: 'Manage packs…' }).click();
-      await expect(page.getByRole('dialog', { name: 'Standard packs' })).toBeVisible();
-      await shot('dialog-packs');
-      await page.keyboard.press('Escape');
-      await page.keyboard.press('Escape');
-      await page.getByRole('button', { name: /^Library:/ }).click();
-      await expect(page.getByRole('dialog', { name: 'Library' })).toBeVisible();
-      await shot('dialog-library');
       await page.keyboard.press('Escape');
       await page.getByTestId('help-open').click();
       await expect(page.getByRole('dialog', { name: 'Help' })).toBeVisible();

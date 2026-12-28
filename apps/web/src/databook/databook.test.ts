@@ -499,6 +499,14 @@ describe('project rules (ADR-0127)', () => {
     // Without its last row the card is gone, so no empty cost column stays behind.
     d = tables.get('rates.extras')!.reset(d, 'project');
     expect(d.project!.rules!.rateCard!.material).toHaveLength(2);
+    const [plates, pipes] = tables.get(id)!.rows(d, 'project');
+    const one = tables.get(id)!.remove!(d, 'project', plates!);
+    expect(one.project!.rules!.rateCard!.material).toHaveLength(1);
+    expect(tables.get(id)!.remove!(one, 'project', pipes!).project!.rules).not.toHaveProperty('rateCard');
+    // Rates that new projects start with are not shown in a project that has none.
+    const starting = ok(add(id, start(), 'all', { ...plate, currency: 'INR' }));
+    expect(tables.get(id)!.rows(starting, 'all')).toHaveLength(1);
+    expect(tables.get(id)!.rows(starting, 'project')).toEqual([]);
     d = tables.get(id)!.reset(d, 'project');
     expect(d.project!.rules).not.toHaveProperty('rateCard');
   });
