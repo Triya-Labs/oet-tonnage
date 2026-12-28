@@ -1,0 +1,132 @@
+{
+  "id": "builtin.baffle-plate",
+  "name": "Weir and baffle plates",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "type",
+      "label": "Type",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Number_of_plates",
+      "label": "Number of plates",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Weir_height",
+      "label": "Weir height",
+      "unit": "mm",
+      "default": 1000,
+      "formula": "0.5*Shell_ID"
+    },
+    {
+      "name": "Cut_height",
+      "label": "Cut height",
+      "unit": "mm",
+      "default": 500,
+      "formula": "0.25*Shell_ID"
+    },
+    {
+      "name": "Plate_width",
+      "label": "Plate width",
+      "unit": "mm",
+      "default": 2000,
+      "formula": "Shell_ID"
+    },
+    {
+      "name": "Plate_height",
+      "label": "Plate height",
+      "unit": "mm",
+      "default": 1000,
+      "formula": "0.5*Shell_ID"
+    },
+    {
+      "name": "t",
+      "label": "Plate thickness",
+      "unit": "mm",
+      "default": 8,
+      "formula": "if(Shell_ID <= 2000, 8, if(Shell_ID <= 3500, 10, 12))"
+    },
+    {
+      "name": "Stiffeners_on_a_plate",
+      "label": "Stiffeners on a plate",
+      "unit": "count",
+      "default": 1,
+      "formula": "if(Shell_ID <= 1500, 0, ceil(Shell_ID/1000) - 1)"
+    },
+    {
+      "name": "Stiffener_length",
+      "label": "Stiffener length",
+      "unit": "mm",
+      "default": 900,
+      "formula": "0.9*if(type == 1, Weir_height, if(type == 2, Shell_ID - Cut_height, Plate_height))"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "weir",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": "if(type == 1, Number_of_plates, 0)",
+      "note": "weir plate",
+      "params": {
+        "d": "Shell_ID",
+        "t": "t",
+        "cut": "Shell_ID - Weir_height"
+      }
+    },
+    {
+      "id": "baffle",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": "if(type == 2, Number_of_plates, 0)",
+      "note": "baffle plate",
+      "params": {
+        "d": "Shell_ID",
+        "t": "t",
+        "cut": "Cut_height"
+      }
+    },
+    {
+      "id": "plate",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "if(type == 3, Number_of_plates, 0)",
+      "note": "straight plate",
+      "params": {
+        "w": "Plate_width",
+        "h": "Plate_height",
+        "t": "t"
+      }
+    },
+    {
+      "id": "stiffener",
+      "kind": "bar",
+      "qty": "Number_of_plates*Stiffeners_on_a_plate",
+      "note": "stiffeners, flat 75 x 10",
+      "params": {
+        "shape": "flat",
+        "w": 75,
+        "t": 10,
+        "L": "Stiffener_length"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "plate"
+  ],
+  "note": "Flat plates inside the shell. Weir: a segment of the shell circle up to its height. Baffle with a cut: the full circle less a segment. Straight plate: width by height. Stiffened with flat bars on plates wider than 1.5 m."
+}

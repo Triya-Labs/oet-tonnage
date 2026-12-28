@@ -117,6 +117,19 @@ describe('findPart — pinned versions', () => {
     expect(f.diagnostics[0]!.message).toContain('2.0.0');
   });
 
+  it('says nothing when a built-in part only got new names or extra sizes (same first number)', () => {
+    const now: Part = { ...SADDLE, version: '1.2.0' };
+    const builtin = createPartLibrary({ builtin: [now] });
+    const f = findPart(builtin, 'test-saddle', '1.0.0');
+    expect(f.ok && f.entry.part.version).toBe('1.2.0');
+    expect(f.diagnostics).toEqual([]);
+    // an older one, another first number, or a user's own part: still said
+    expect(findPart(builtin, 'test-saddle', '1.3.0').diagnostics).toHaveLength(1);
+    expect(findPart(builtin, 'test-saddle', '0.9.0').diagnostics).toHaveLength(1);
+    const own = createPartLibrary({ library: [{ ...now, scope: 'library' }] });
+    expect(findPart(own, 'test-saddle', '1.0.0').diagnostics).toHaveLength(1);
+  });
+
   it('an unknown part id is an error', () => {
     const f = findPart(lib, 'nope', '1.0.0', { sourceId: 'row-1' });
     expect(f).toEqual({

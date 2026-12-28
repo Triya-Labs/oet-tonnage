@@ -11,4 +11,7 @@ export const DEFAULT_BAFFLES = Object.freeze({
   cutPct: 0.25,
   /** Cut when none is entered: double-segmental (each outer window, fraction of shell ID). */
   doubleCutPct: 0.2,
+  /** Rod baffles: radial width of the ring the rods are welded to, as a share of the shell ID, and the least width, mm. */
+  rodRingPct: 0.03,
+  rodRingMinMm: 25,
 });

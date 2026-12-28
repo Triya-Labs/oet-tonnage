@@ -1,53 +1,172 @@
 {
   "id": "builtin.trunnion",
   "name": "Lifting trunnions",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "scope": "builtin",
   "inputs": [
     {
-      "name": "t_shell",
+      "name": "W",
+      "label": "Empty weight",
+      "unit": "kg",
+      "default": 10000,
+      "binding": "equipment.emptyKg"
+    },
+    {
+      "name": "Shell_thickness",
+      "label": "Shell thickness",
       "unit": "mm",
       "default": 10,
       "binding": "shell.t"
     },
     {
       "name": "n_tr",
+      "label": "Number of trunnions",
       "unit": "count",
       "default": 2
     },
     {
       "name": "NPS_tr",
+      "label": "Pipe size",
       "unit": "none",
-      "default": 12
+      "default": 6
     },
     {
       "name": "L_tr",
+      "label": "Stub length",
       "unit": "mm",
-      "default": 300
+      "default": 150
     },
     {
       "name": "d_cap",
+      "label": "End plate dia",
       "unit": "mm",
-      "default": 400
+      "default": 220
     },
     {
       "name": "t_cap",
+      "label": "End plate thickness",
       "unit": "mm",
-      "default": 20
+      "default": 12
     },
     {
       "name": "a_pad",
+      "label": "Pad side",
       "unit": "mm",
-      "default": 600
+      "default": 260
+    },
+    {
+      "name": "t_pad",
+      "label": "Pad thickness",
+      "unit": "mm",
+      "default": 10,
+      "formula": "max(8, min(Shell_thickness, 40))"
+    }
+  ],
+  "tables": [
+    {
+      "name": "trunnion_sizes",
+      "keyInput": "W",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {
+            "NPS_tr": 6,
+            "L_tr": 150,
+            "d_cap": 220,
+            "t_cap": 12,
+            "a_pad": 260
+          }
+        },
+        {
+          "key": 21700.001,
+          "values": {
+            "NPS_tr": 8,
+            "L_tr": 170,
+            "d_cap": 270,
+            "t_cap": 12,
+            "a_pad": 330
+          }
+        },
+        {
+          "key": 38500.001,
+          "values": {
+            "NPS_tr": 10,
+            "L_tr": 210,
+            "d_cap": 330,
+            "t_cap": 16,
+            "a_pad": 410
+          }
+        },
+        {
+          "key": 50100.001,
+          "values": {
+            "NPS_tr": 12,
+            "L_tr": 250,
+            "d_cap": 380,
+            "t_cap": 16,
+            "a_pad": 490
+          }
+        },
+        {
+          "key": 60600.001,
+          "values": {
+            "NPS_tr": 14,
+            "L_tr": 270,
+            "d_cap": 410,
+            "t_cap": 16,
+            "a_pad": 540
+          }
+        },
+        {
+          "key": 68400.001,
+          "values": {
+            "NPS_tr": 16,
+            "L_tr": 310,
+            "d_cap": 460,
+            "t_cap": 16,
+            "a_pad": 610
+          }
+        },
+        {
+          "key": 78800.001,
+          "values": {
+            "NPS_tr": 18,
+            "L_tr": 350,
+            "d_cap": 510,
+            "t_cap": 20,
+            "a_pad": 690
+          }
+        },
+        {
+          "key": 89300.001,
+          "values": {
+            "NPS_tr": 20,
+            "L_tr": 390,
+            "d_cap": 560,
+            "t_cap": 20,
+            "a_pad": 770
+          }
+        },
+        {
+          "key": 99800.001,
+          "values": {
+            "NPS_tr": 24,
+            "L_tr": 460,
+            "d_cap": 660,
+            "t_cap": 20,
+            "a_pad": 920
+          }
+        }
+      ]
     }
   ],
   "primitives": [
     {
       "id": "stub",
       "kind": "pipe",
-      "form": "pipe",
       "qty": "n_tr",
-      "note": "trunnion pipe",
+      "note": "stub pipe",
       "params": {
         "nps": "NPS_tr",
         "schedule": "XS",
@@ -59,7 +178,7 @@
       "kind": "plate-circle",
       "form": "plate",
       "qty": "n_tr",
-      "note": "end cap plate",
+      "note": "end plate",
       "params": {
         "d": "d_cap",
         "t": "t_cap"
@@ -70,11 +189,11 @@
       "kind": "plate-rect",
       "form": "plate",
       "qty": "n_tr",
-      "note": "reinforcing pad, shell thickness",
+      "note": "reinforcing pad",
       "params": {
         "w": "a_pad",
         "h": "a_pad",
-        "t": "t_shell"
+        "t": "t_pad"
       }
     }
   ],
@@ -83,5 +202,5 @@
     "attachment",
     "lifting"
   ],
-  "note": "Lifting trunnions: per trunnion a pipe stub (NPS_tr, Sch XS, length L_tr), an end cap plate and a square reinforcing pad of shell thickness, × n_tr. Pipe from the project's pipe dataset. Not sized for the load; approximate defaults with no published source."
+  "note": "Pipe stubs (XS) with an end plate and a pad. The pipe size follows the empty weight (table trunnion_sizes): 1.5 for lifting shock, sling at the middle of the stub, bending at 60 MPa because the shell under it governs. For a realistic weight, not a lifting calculation."
 }

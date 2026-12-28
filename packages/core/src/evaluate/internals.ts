@@ -109,6 +109,12 @@ type Out = { items: BuiltItem[]; diagnostics: Diagnostic[] };
 const spec = (id: string | undefined) => (id === undefined ? {} : { materialSpecId: id });
 const crossSectionM2 = (idMm: number) => (Math.PI / 4) * (idMm / 1000) ** 2;
 
+/** Trays of a tray item (KERNEL §5): entered, else ⌊(top − bottom) / spacing⌋ + 1, never less than 0. */
+export function trayCount(it: Extract<InternalItem, { kind: 'trays' }>): number {
+  const span = it.topElevation - it.bottomElevation;
+  return it.count ?? Math.max(0, Math.floor(span / it.spacing + 1e-9) + 1);
+}
+
 /**
  * Trays (KERNEL §5): count = entered, else floor((top − bottom) / spacing) + 1.
  * - line `<itemId>:trays`, category `tray` (site-fitted when `shopFitted: false`, rule row `tray-site`):
@@ -144,7 +150,7 @@ function trayItems(
     return { items, diagnostics };
   }
   if (!host) return { items, diagnostics };
-  const n = it.count ?? Math.floor(span / it.spacing + 1e-9) + 1;
+  const n = trayCount(it);
   const ID = host.id;
   const countNote =
     it.count === undefined ? `${n} trays = floor(${fmtDim(span)} / ${fmtDim(it.spacing)}) + 1` : `${n} trays`;

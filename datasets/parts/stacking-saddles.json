@@ -1,0 +1,262 @@
+{
+  "id": "builtin.stacking-saddles",
+  "name": "Stacking saddles for two exchangers",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "D",
+      "label": "Shell OD",
+      "unit": "mm",
+      "default": 2020,
+      "binding": "shell.OD"
+    },
+    {
+      "name": "t_shell",
+      "label": "Shell thickness",
+      "unit": "mm",
+      "default": 10,
+      "binding": "shell.t"
+    },
+    {
+      "name": "Saddle_positions",
+      "label": "Saddle positions",
+      "unit": "count",
+      "default": 2
+    },
+    {
+      "name": "w_s",
+      "label": "Saddle width",
+      "unit": "mm",
+      "default": 101.6
+    },
+    {
+      "name": "t_p",
+      "label": "Web thickness",
+      "unit": "mm",
+      "default": 6.35
+    },
+    {
+      "name": "t_base",
+      "label": "Base thickness",
+      "unit": "mm",
+      "default": 9.525
+    },
+    {
+      "name": "n_ribs",
+      "label": "Number of ribs",
+      "unit": "count",
+      "default": 2
+    },
+    {
+      "name": "w_rib",
+      "label": "Rib width",
+      "unit": "mm",
+      "default": 69.85
+    },
+    {
+      "name": "w_wear",
+      "label": "Wear plate width",
+      "unit": "mm",
+      "default": 127
+    },
+    {
+      "name": "t_wear",
+      "label": "Wear plate thickness",
+      "unit": "mm",
+      "default": 6.35
+    },
+    {
+      "name": "h_gap",
+      "label": "Shell to joint",
+      "unit": "mm",
+      "default": 100
+    },
+    {
+      "name": "k_chord",
+      "label": "Chord factor",
+      "unit": "none",
+      "default": 0.866025
+    },
+    {
+      "name": "k_mean",
+      "label": "Mean height factor",
+      "unit": "none",
+      "default": 0.0727
+    }
+  ],
+  "tables": [
+    {
+      "name": "saddle_sizes",
+      "keyInput": "D",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {
+            "w_s": 101.6,
+            "t_p": 6.35,
+            "t_base": 9.525,
+            "n_ribs": 2,
+            "w_rib": 69.85,
+            "w_wear": 127,
+            "t_wear": 6.35
+          }
+        },
+        {
+          "key": 762.001,
+          "values": {
+            "w_s": 152.4,
+            "t_p": 6.35,
+            "t_base": 9.525,
+            "n_ribs": 3,
+            "w_rib": 120.65,
+            "w_wear": 177.8,
+            "t_wear": 6.35
+          }
+        },
+        {
+          "key": 1219.201,
+          "values": {
+            "w_s": 152.4,
+            "t_p": 9.525,
+            "t_base": 9.525,
+            "n_ribs": 4,
+            "w_rib": 117.475,
+            "w_wear": 177.8,
+            "t_wear": 9.525
+          }
+        },
+        {
+          "key": 1828.801,
+          "values": {
+            "w_s": 203.2,
+            "t_p": 12.7,
+            "t_base": 12.7,
+            "n_ribs": 5,
+            "w_rib": 165.1,
+            "w_wear": 228.6,
+            "t_wear": 9.525
+          }
+        },
+        {
+          "key": 2438.401,
+          "values": {
+            "w_s": 254,
+            "t_p": 12.7,
+            "t_base": 12.7,
+            "n_ribs": 6,
+            "w_rib": 215.9,
+            "w_wear": 279.4,
+            "t_wear": 9.525
+          }
+        },
+        {
+          "key": 2895.601,
+          "values": {
+            "w_s": 254,
+            "t_p": 15.875,
+            "t_base": 15.875,
+            "n_ribs": 6,
+            "w_rib": 212.725,
+            "w_wear": 279.4,
+            "t_wear": 9.525
+          }
+        },
+        {
+          "key": 3048.001,
+          "values": {
+            "w_s": 254,
+            "t_p": 15.875,
+            "t_base": 15.875,
+            "n_ribs": 7,
+            "w_rib": 212.725,
+            "w_wear": 279.4,
+            "t_wear": 9.525
+          }
+        },
+        {
+          "key": 3657.601,
+          "values": {
+            "w_s": 300,
+            "t_p": 22,
+            "t_base": 25,
+            "n_ribs": 5,
+            "w_rib": 300,
+            "w_wear": 500,
+            "t_wear": 0
+          }
+        },
+        {
+          "key": 4040.001,
+          "values": {
+            "w_s": 410,
+            "t_p": 22,
+            "t_base": 38,
+            "n_ribs": 7,
+            "w_rib": 410,
+            "w_wear": 710,
+            "t_wear": 0
+          }
+        }
+      ]
+    }
+  ],
+  "primitives": [
+    {
+      "id": "wear",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "2*Saddle_positions",
+      "note": "wear plates",
+      "params": {
+        "w": "PI*D/3 + D/10",
+        "h": "w_wear",
+        "t": "if(t_wear > 0, t_wear, min(max(t_shell, 8), 18))"
+      }
+    },
+    {
+      "id": "web",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "2*Saddle_positions",
+      "note": "webs",
+      "params": {
+        "w": "k_chord*D",
+        "h": "h_gap + k_mean*D",
+        "t": "t_p"
+      }
+    },
+    {
+      "id": "base",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "2*Saddle_positions",
+      "note": "bolting plates",
+      "params": {
+        "w": "k_chord*D",
+        "h": "w_s",
+        "t": "t_base"
+      }
+    },
+    {
+      "id": "rib",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "2*Saddle_positions*n_ribs",
+      "note": "ribs",
+      "params": {
+        "w": "w_rib",
+        "h": "h_gap + k_mean*D",
+        "t": "t_p"
+      }
+    }
+  ],
+  "category": "support",
+  "tags": [
+    "support",
+    "attachment",
+    "exchanger"
+  ],
+  "note": "Saddles between two exchangers stacked one on the other: on each saddle position a bracket on the lower shell and one under the upper shell, bolted together. Plate sizes are those of the saddles for the same diameter. Put them on one of the two exchangers only."
+}

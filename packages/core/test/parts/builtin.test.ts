@@ -38,9 +38,26 @@ for (const raw of RAW.values()) {
 }
 const PIPE_B36 = JSON.parse(readFileSync(join(ROOT, 'pipe.b36.json'), 'utf8')) as unknown;
 const SECTION_US = JSON.parse(readFileSync(join(ROOT, 'section.us.json'), 'utf8')) as unknown;
-const GEO = createDatasetResolver(buildDatasetIndex([PIPE_B36, SECTION_US]).index).geometryResolvers();
+const SECTION_IS = JSON.parse(readFileSync(join(ROOT, 'section.is.json'), 'utf8')) as unknown;
+const GEO = createDatasetResolver(
+  buildDatasetIndex([PIPE_B36, SECTION_US, SECTION_IS]).index,
+).geometryResolvers();
 
-const SHELL: BindingValues = { 'shell.OD': 3000, 'shell.ID': 2976, 'shell.t': 12, 'nozzle.NPS': 4 };
+const SHELL: BindingValues = {
+  'shell.OD': 3000,
+  'shell.ID': 2976,
+  'shell.t': 12,
+  'nozzle.NPS': 4,
+  'nozzle.cls': 150,
+  'body.length': 6000,
+  'insulation.t': 0,
+  'tubes.length': 6096,
+  'trays.count': 10,
+  'trays.spacing': 600,
+  'skirt.OD': 3000,
+  'skirt.length': 3000,
+  'equipment.emptyKg': 20000,
+};
 const PI = Math.PI;
 
 function close(actual: number, expected: number, rel = 1e-9): void {
@@ -74,27 +91,72 @@ function weigh(
 }
 
 describe('vendored built-in parts', () => {
-  it('ships the 18 parts of PRD §12.6 (+ KERNEL §4 brackets), the ring girder (ADR-0106) and the skirt base (ADR-0121), ids builtin.<file>, scope builtin', () => {
+  it('ships the 65 parts (PRD §12.6, ADR-0106, ADR-0121, ADR-0133), ids builtin.<file>, scope builtin', () => {
     expect(FILES.map((f) => f.replace(/\.json$/, ''))).toEqual([
       'anchor-chairs',
       'backing-ring',
+      'baffle-plate',
       'base-ring',
+      'bottom-sump',
+      'bundle-slide-bars',
+      'catalyst-bed',
+      'catalyst-grid',
+      'centre-pipe-scallops',
+      'channel-davit',
+      'cleanout-door',
       'clip',
+      'coil-supports',
       'davit',
+      'demister-support',
+      'distributor-tray',
+      'dividing-wall',
+      'downcomer-bars',
+      'draw-off-sump',
+      'earthing-lug',
       'expansion-joint',
+      'fireproofing-fixings',
       'floating-head-cover',
+      'floating-roof',
+      'foam-chamber',
+      'inlet-deflector',
       'insulation-support-ring',
       'internal-dome',
+      'kettle-weir',
+      'ladder-rungs',
       'leg-set',
       'lifting-lug',
+      'lining-anchors',
+      'locking-studs',
+      'manway-davit',
+      'manway-hinge',
+      'mixing-baffles',
+      'nameplate-bracket',
+      'nozzle-gussets',
+      'outlet-collector',
       'packing-support-ring',
+      'pipe-guide',
+      'pipe-support',
+      'platform-clips',
+      'pulling-lugs',
+      'quench-box',
+      'reboiler-baffle',
       'ring-girder',
       'saddle-set',
+      'sealing-strips',
       'skirt-base',
+      'skirt-openings',
+      'stacking-saddles',
+      'stiffener-ring',
+      'stilling-well',
       'support-lugs',
       'tailing-lug',
+      'tank-anchors',
+      'thermowell',
+      'top-davit',
+      'tray-beams',
       'tray-support-ring',
       'trunnion',
+      'vane-inlet',
       'vortex-breaker',
     ]);
     for (const [f, raw] of RAW) {
@@ -321,35 +383,11 @@ describe('supports (KERNEL §4)', () => {
   });
 });
 
+// The other attachments and internals: catalogue-parts.test.ts.
 describe('attachments', () => {
-  it('lifting lugs: 2 × (lug − hole + pad of shell t) = 38.297 kg', () => {
-    // lug 0.2 × 0.25 × 0.025 × 7850 = 9.8125; hole π/4·0.06² × 0.025 × 7850 = 0.554884; pad 0.3 × 0.35 × 0.012 × 7850 = 9.891
-    // 2 × (9.8125 − 0.554884 + 9.891) = 2 × 19.148616 = 38.297232 kg
-    close(weigh('builtin.lifting-lug').kg, 38.29723239511941);
-  });
-
-  it('tailing lug: lug − hole + base = 33.241 kg', () => {
-    // 0.25 × 0.3 × 0.03 × 7850 = 17.6625; hole π/4·0.07² × 0.03 × 7850 = 0.906310; base 0.35 × 0.3 × 0.02 × 7850 = 16.485
-    // 17.6625 − 0.906310 + 16.485 = 33.241190 kg
-    close(weigh('builtin.tailing-lug').kg, 33.241189789347516);
-  });
-
-  it('trunnions: 2 × (NPS 12 XS × 300 + cap Ø400 × 20 + pad 600² × shell t) = 165.754 kg', () => {
-    // kg/m = π·7850·(323.85 − 12.7)·12.7·1e-6 = 97.452516; stub 0.3 × 97.452516 × 2 = 58.471510
-    // cap π/4·0.4² × 0.02 × 7850 = 19.729202 × 2 = 39.458404; pad 0.6 × 0.6 × 0.012 × 7850 = 33.912 × 2 = 67.824
-    // Σ = 58.471510 + 39.458404 + 67.824 = 165.753913 kg
-    close(weigh('builtin.trunnion').kg, 165.75391327954355);
-  });
-
   it('clip: 100 × 150 × 10 = 1.1775 kg', () => {
     // 0.1 × 0.15 × 0.01 × 7850 = 1.1775
     close(weigh('builtin.clip').kg, 1.1775);
-  });
-
-  it('insulation support ring on the shell OD: 22.565 kg', () => {
-    // od = 3000 + 2·50 = 3100, id 3000, t 6: π/4·(3100² − 3000²) = π/4·610 000 = 479 092.880 mm²
-    // × 0.006 × 1e-6 × 7850 = 22.565275 kg
-    close(weigh('builtin.insulation-support-ring').kg, 22.565274632572088);
   });
 });
 
@@ -359,11 +397,6 @@ describe('internals (KERNEL §5)', () => {
     // = 549 653.051 mm² × 0.010 × 1e-6 × 7850 = 43.147764 kg
     close(weigh('builtin.tray-support-ring').kg, 43.14776447775751);
     close(weigh('builtin.packing-support-ring').kg, 43.14776447775751);
-  });
-
-  it('vortex breaker at NPS 4: two plates 203.2 × 101.6 × 6 = 1.945 kg', () => {
-    // w = 2·4·25.4 = 203.2, h = 101.6: 0.2032 × 0.1016 × 0.006 × 7850 = 0.972385 kg × 2 = 1.944770 kg
-    close(weigh('builtin.vortex-breaker').kg, 1.9447703040000002);
   });
 
   it('internal dome: sphere zone R = 2976 + 5, from Ø300 to Ø2976 → 579.541 kg', () => {

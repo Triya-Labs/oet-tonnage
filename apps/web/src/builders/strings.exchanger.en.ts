@@ -87,6 +87,8 @@ export const exchangerStrings = {
   'exchanger.baffle.double': 'Double segmental',
   'exchanger.baffle.ntiw': 'No tubes in window',
   'exchanger.baffle.support': 'Support plate (no cut)',
+  'exchanger.baffle.helical': 'Helical (quarter plates)',
+  'exchanger.baffle.rod': 'Rod baffles',
   'exchanger.materialDefault': 'Form default',
 
   'exchanger.col.od': 'Tube OD',
@@ -125,16 +127,18 @@ export const exchangerStrings = {
   'exchanger.col.sheetMaterialHelp': 'Tubesheet material. Empty uses the project plate form default.',
   'exchanger.col.baffleType': 'Type',
   'exchanger.col.baffleTypeHelp':
-    'Single or double segmental, no tubes in window, or a support plate without a cut.',
+    'Single or double segmental, no tubes in window, a support plate without a cut, helical baffles of four quarter plates a turn, or rings with rods between the tubes.',
   'exchanger.col.cut': 'Cut',
   'exchanger.col.cutHelp':
-    'Baffle cut as a percentage of the shell ID (25 means 25 %). A support plate has none.',
+    'Baffle cut as a percentage of the shell ID (25 means 25 %). Support plates, helical and rod baffles have none.',
   'exchanger.col.baffleCount': 'Count',
-  'exchanger.col.baffleCountHelp': 'Number of baffles. Empty derives it from the spacing.',
+  'exchanger.col.baffleCountHelp':
+    'Number of baffles, or of turns for helical baffles. Empty works it out from the spacing.',
   'exchanger.col.spacing': 'Spacing',
-  'exchanger.col.spacingHelp': 'Centre-to-centre baffle spacing.',
+  'exchanger.col.spacingHelp':
+    'Centre-to-centre baffle spacing, or the length of one turn for helical baffles.',
   'exchanger.col.baffleThickness': 'Thickness',
-  'exchanger.col.baffleThicknessHelp': 'Baffle plate thickness.',
+  'exchanger.col.baffleThicknessHelp': 'Baffle plate thickness, or that of the ring of rod baffles.',
   'exchanger.col.baffleMaterialHelp': 'Baffle material. Empty uses the project plate form default.',
   'exchanger.col.item': 'Item',
   'exchanger.col.itemHelp': 'The bundle hardware this row stands for.',
@@ -157,7 +161,7 @@ export const exchangerStrings = {
   'exchanger.error.gauge': '"{text}" is not a BWG gauge number',
   'exchanger.error.number': '"{text}" is not a number',
   'exchanger.error.cut': 'The cut must be between 0 and 50 % of the shell ID',
-  'exchanger.error.supportNoCut': 'A support plate has no cut; clear it.',
+  'exchanger.error.supportNoCut': 'This baffle type has no cut; clear it.',
   'exchanger.error.notUsed': 'A {kind} has no {field}; clear it.',
   'exchanger.error.notFitted': 'Tick Fitted first, or clear this cell.',
 

@@ -59,6 +59,8 @@ export interface PartRef {
   label?: string | undefined;
   flags?: LineItem['flags'] | undefined;
   bucketOverride?: BucketOverride | undefined;
+  /** A part the builder names itself: its version is the library's, without a note about another version. */
+  anyVersion?: true | undefined;
   /** Binding values the builder knows beyond shell/element (e.g. `nozzle.NPS`). */
   bindings?: BindingValues | undefined;
 }
@@ -203,6 +205,7 @@ export const attachmentsBuilder: Builder = ({ equipment }) => {
           source: 'attachments',
           sourceId: a.id,
           path: `attachments.${i}.part`,
+          ...(a.shopFitted === undefined ? {} : { flags: { shopFitted: a.shopFitted } }),
         },
         elementId: a.part.elementId,
       });

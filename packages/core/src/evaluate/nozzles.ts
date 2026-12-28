@@ -307,15 +307,17 @@ export function nozzleItems(
     }
   }
 
-  // davit
-  if (row.davit) {
-    const d = datasets.preset('davit', String(row.nps));
-    const kg = d.ok ? d.value.values['massKg'] : undefined;
-    if (d.ok && typeof kg === 'number') {
+  // davit: a weight per size from `preset.davit` when a company has one, else the manhole davit part (KERNEL §3)
+  const davitPreset = row.davit ? datasets.preset('davit', String(row.nps)) : undefined;
+  const davitPart = davitPreset !== undefined && !davitPreset.ok;
+  if (davitPreset?.ok) {
+    const d = davitPreset;
+    const kg = d.value.values['massKg'];
+    if (typeof kg === 'number') {
       const id = `${lineId}:davit`;
       primitives.push({ id, kind: 'fixed', params: { kg }, qty: q });
       provenance[id] = [d.value.provenance];
-    } else if (d.ok) {
+    } else
       report(
         {
           severity: 'error',
@@ -324,7 +326,6 @@ export function nozzleItems(
         },
         'davit',
       );
-    } else report(d.diagnostic, 'davit');
   }
 
   // cut-out
@@ -353,6 +354,20 @@ export function nozzleItems(
   if (row.bucketOverride) line.bucketOverride = row.bucketOverride;
   const placedOn = equipment.body.kind === 'tank' ? undefined : row.elementId;
   items.push({ line, provenance, elementId: placedOn });
+
+  if (davitPart)
+    items.push({
+      part: {
+        instance: { partId: 'builtin.manway-davit', partVersion: '0.0.0', qty: q, nozzleId: row.id },
+        anyVersion: true,
+        id: `${row.id}:davit`,
+        source: 'nozzles',
+        sourceId: row.id,
+        path: `nozzles.${i}.davit`,
+        label: `${row.mark} davit${q === 1 ? '' : ` × ${q}`}`,
+      },
+      elementId: placedOn,
+    });
 
   // bolting (blind fitted)
   if (flanged && row.blind) {

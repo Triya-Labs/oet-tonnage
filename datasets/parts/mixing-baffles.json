@@ -1,0 +1,95 @@
+{
+  "id": "builtin.mixing-baffles",
+  "name": "Mixing baffles",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "TL_to_TL",
+      "label": "TL to TL",
+      "unit": "mm",
+      "default": 6000,
+      "binding": "body.length"
+    },
+    {
+      "name": "Number_of_baffles",
+      "label": "Number of baffles",
+      "unit": "count",
+      "default": 4
+    },
+    {
+      "name": "Baffle_width",
+      "label": "Baffle width",
+      "unit": "mm",
+      "default": 170,
+      "formula": "ceil(Shell_ID/12/5)*5"
+    },
+    {
+      "name": "Baffle_length",
+      "label": "Baffle length",
+      "unit": "mm",
+      "default": 5400,
+      "formula": "0.9*TL_to_TL"
+    },
+    {
+      "name": "t",
+      "label": "Baffle thickness",
+      "unit": "mm",
+      "default": 8,
+      "formula": "if(Shell_ID <= 2000, 8, if(Shell_ID <= 3500, 10, 12))"
+    },
+    {
+      "name": "Gap_to_shell",
+      "label": "Gap to shell",
+      "unit": "mm",
+      "default": 30,
+      "formula": "ceil(Shell_ID/72/5)*5"
+    },
+    {
+      "name": "Brackets_on_a_baffle",
+      "label": "Brackets on a baffle",
+      "unit": "count",
+      "default": 7,
+      "formula": "max(2, ceil(Baffle_length/1000) + 1)"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "baffle",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "Number_of_baffles",
+      "note": "baffles",
+      "params": {
+        "w": "Baffle_width",
+        "h": "Baffle_length",
+        "t": "t"
+      }
+    },
+    {
+      "id": "bracket",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "Number_of_baffles*Brackets_on_a_baffle",
+      "note": "brackets",
+      "params": {
+        "w": "Gap_to_shell + Baffle_width/2",
+        "h": 80,
+        "t": "t"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "reactor"
+  ],
+  "note": "Vertical baffles along the shell of an agitated vessel, a twelfth of the diameter wide, on brackets."
+}

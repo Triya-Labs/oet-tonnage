@@ -1,0 +1,119 @@
+{
+  "id": "builtin.inlet-deflector",
+  "name": "Inlet deflector",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "NPS",
+      "label": "Nozzle size",
+      "unit": "none",
+      "default": 6,
+      "binding": "nozzle.NPS"
+    },
+    {
+      "name": "type",
+      "label": "Type",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Half_pipe_OD",
+      "label": "Half pipe OD",
+      "unit": "mm",
+      "default": 252.4,
+      "formula": "NPS*25.4 + 100"
+    },
+    {
+      "name": "Half_pipe_length",
+      "label": "Half pipe length",
+      "unit": "mm",
+      "default": 762,
+      "formula": "min(0.5*Shell_ID, 5*NPS*25.4)"
+    },
+    {
+      "name": "Plate_side",
+      "label": "Plate side",
+      "unit": "mm",
+      "default": 228.6,
+      "formula": "1.5*NPS*25.4"
+    },
+    {
+      "name": "Distance_to_shell",
+      "label": "Distance to shell",
+      "unit": "mm",
+      "default": 100,
+      "formula": "max(100, NPS*25.4/2)"
+    },
+    {
+      "name": "t",
+      "label": "Plate thickness",
+      "unit": "mm",
+      "default": 10
+    }
+  ],
+  "primitives": [
+    {
+      "id": "half",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": "if(type == 1, 1, 0)",
+      "note": "half pipe",
+      "params": {
+        "d": "Half_pipe_OD",
+        "basis": "OD",
+        "t": "t",
+        "L": "Half_pipe_length",
+        "sweepDeg": 180
+      }
+    },
+    {
+      "id": "end",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": "if(type == 1, 0.5, 0)",
+      "note": "closed end, half a disc",
+      "params": {
+        "d": "Half_pipe_OD",
+        "t": "t"
+      }
+    },
+    {
+      "id": "plate",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "if(type == 2, 1, 0)",
+      "note": "deflector plate",
+      "params": {
+        "w": "Plate_side",
+        "h": "Plate_side",
+        "t": "t"
+      }
+    },
+    {
+      "id": "leg",
+      "kind": "bar",
+      "qty": "if(type == 2, 4, 0)",
+      "note": "legs, flat 50 x 10",
+      "params": {
+        "shape": "flat",
+        "w": 50,
+        "t": 10,
+        "L": "Distance_to_shell"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "nozzle"
+  ],
+  "note": "In front of an inlet nozzle: a half pipe open to the bottom with a closed end, or a flat plate on legs."
+}

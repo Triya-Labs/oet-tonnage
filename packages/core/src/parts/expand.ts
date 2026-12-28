@@ -7,6 +7,7 @@ import type { Diagnostic, LineItem, LineSource, ParamValue, Primitive, Provenanc
 import type { Binding, Part, PartInput, PartInstance } from '../model/parts';
 import type { BucketOverride } from '../model/scalars';
 import { compilePart, ownLayer, type CompiledPart, type PartIssue, type SizeLayer } from './compile';
+import { withTypedFormulas } from './typedFormulas';
 import { inputFactor, paramFactor } from './lengthUnit';
 import { lookupTableRow } from './lookup';
 
@@ -59,6 +60,8 @@ export interface ResolvedPartSection {
 /** Input values the evaluation chose (KERNEL §4.2), with the reason the basis lines give. */
 export interface SelectedValues {
   values: Readonly<Record<string, number>>;
+  /** Steel sections by section input; they rank like a table's. */
+  sections?: Readonly<Record<string, string>> | undefined;
   why: string;
 }
 
@@ -153,6 +156,12 @@ export function resolvePartInputs(
       ? { name: s.name, value: own, source: 'entered', auto: s.default }
       : { name: s.name, value: s.default, source: 'default' };
   });
+  const pickSection = (s: ResolvedPartSection): void => {
+    const v = extra.selected?.sections?.[s.name];
+    if (v === undefined) return;
+    if (s.source === 'entered') s.auto = v;
+    else [s.value, s.source] = [v, 'table'];
+  };
 
   for (const active of compiled.tables) {
     const { table } = active;
@@ -245,6 +254,8 @@ export function resolvePartInputs(
     }
   }
 
+  sections.forEach(pickSection);
+
   const labels = Object.fromEntries(
     part.inputs.flatMap((i) => (i.label === undefined ? [] : [[i.name, i.label]])),
   );
@@ -273,6 +284,19 @@ export function resolvePartInputs(
     const steps = [printExpression(expr, { labels }), printExpression(expr, { values: formulaScope })];
     r.formula = steps[0] === steps[1] ? steps[0]! : steps.join(' = ');
     formulaScope[input] = inFormula(r);
+  }
+
+  // The automatic value under a formula the engineer typed (KERNEL §15.10).
+  if (compiled.typedOver) {
+    const under = resolvePartInputs(compiled.typedOver, inputValues, bindings, undefined, extra);
+    const before = new Map(compiled.typedOver.part.inputs.map((i) => [i.name, i]));
+    for (const r of inputs) {
+      const i = part.inputs.find((x) => x.name === r.name);
+      const was = before.get(r.name);
+      if (r.source !== 'formula' || !was || was.formula === i?.formula) continue;
+      const base = under.inputs.find((x) => x.name === r.name)!;
+      r.auto = base.auto ?? base.value;
+    }
   }
 
   for (const r of inputs) {
@@ -378,7 +402,8 @@ export function expandPart(
   instance: PartUse,
   options: ExpandOptions,
 ): ExpandedPart {
-  const compiled = 'issues' in part ? part : compilePart(part);
+  const whole = 'issues' in part ? part : compilePart(part);
+  const compiled = whole.typedOver ? whole : withTypedFormulas(whole, instance.inputFormulas);
   const p = compiled.part;
   const { idPrefix } = options;
   const diagnostics = compiled.issues.map((i) => issueDiagnostic(i, idPrefix));

@@ -1,0 +1,111 @@
+{
+  "id": "builtin.draw-off-sump",
+  "name": "Draw-off sump and seal pan",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "type",
+      "label": "Type",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Box_length",
+      "label": "Box length",
+      "unit": "mm",
+      "default": 1400,
+      "formula": "0.7*Shell_ID"
+    },
+    {
+      "name": "Box_width",
+      "label": "Box width",
+      "unit": "mm",
+      "default": 300,
+      "formula": "max(200, 0.15*Shell_ID)"
+    },
+    {
+      "name": "Box_depth",
+      "label": "Box depth",
+      "unit": "mm",
+      "default": 400,
+      "formula": "if(type == 1, 400, 200)"
+    },
+    {
+      "name": "t",
+      "label": "Plate thickness",
+      "unit": "mm",
+      "default": 6
+    },
+    {
+      "name": "Stiffeners",
+      "label": "Stiffeners",
+      "unit": "count",
+      "default": 2,
+      "formula": "max(2, ceil(Box_length/750))"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "bottom",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 1,
+      "note": "bottom",
+      "params": {
+        "w": "Box_length",
+        "h": "Box_width",
+        "t": "t"
+      }
+    },
+    {
+      "id": "side",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 2,
+      "note": "long sides",
+      "params": {
+        "w": "Box_length",
+        "h": "Box_depth",
+        "t": "t"
+      }
+    },
+    {
+      "id": "end",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 2,
+      "note": "ends",
+      "params": {
+        "w": "Box_width",
+        "h": "Box_depth",
+        "t": "t"
+      }
+    },
+    {
+      "id": "stiffener",
+      "kind": "bar",
+      "qty": "Stiffeners",
+      "note": "stiffeners, flat 50 x 6",
+      "params": {
+        "shape": "flat",
+        "w": 50,
+        "t": 6,
+        "L": "Box_width + 2*Box_depth"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "column"
+  ],
+  "note": "Plate box across the column: a sump under a downcomer with a draw-off nozzle, or a shallow seal pan under the bottom tray."
+}

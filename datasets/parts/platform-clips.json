@@ -1,0 +1,91 @@
+{
+  "id": "builtin.platform-clips",
+  "name": "Platform and ladder clips",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_OD",
+      "label": "Shell OD",
+      "unit": "mm",
+      "default": 2020,
+      "binding": "shell.OD"
+    },
+    {
+      "name": "Number_of_platforms",
+      "label": "Number of platforms",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Angle_of_a_platform",
+      "label": "Angle of a platform",
+      "unit": "deg",
+      "default": 180
+    },
+    {
+      "name": "Ladder_height",
+      "label": "Ladder height",
+      "unit": "mm",
+      "default": 0
+    },
+    {
+      "name": "Brackets_on_a_platform",
+      "label": "Brackets on a platform",
+      "unit": "count",
+      "default": 3,
+      "formula": "max(2, ceil(PI*Shell_OD*Angle_of_a_platform/360/1800) + 1)"
+    },
+    {
+      "name": "Clip_width",
+      "label": "Clip width",
+      "unit": "mm",
+      "default": 100
+    },
+    {
+      "name": "Clip_height",
+      "label": "Clip height",
+      "unit": "mm",
+      "default": 200
+    },
+    {
+      "name": "Clip_thickness",
+      "label": "Clip thickness",
+      "unit": "mm",
+      "default": 12
+    }
+  ],
+  "primitives": [
+    {
+      "id": "clip",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "2*Number_of_platforms*Brackets_on_a_platform",
+      "note": "platform clips",
+      "params": {
+        "w": "Clip_width",
+        "h": "Clip_height",
+        "t": "Clip_thickness"
+      }
+    },
+    {
+      "id": "ladder",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "2*ceil(Ladder_height/3000)",
+      "note": "ladder clips",
+      "params": {
+        "w": "Clip_width",
+        "h": "Clip_height",
+        "t": "Clip_thickness"
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "clip",
+    "platform"
+  ],
+  "note": "Welded clip plates that carry platform brackets and the ladder: two clips a bracket, a bracket every 1.8 m of circumference, a pair of ladder clips every 3 m of height."
+}

@@ -1,26 +1,30 @@
 {
   "id": "builtin.clip",
-  "name": "Pipe / platform clip",
-  "version": "1.0.0",
+  "name": "Plain clips",
+  "version": "1.1.0",
   "scope": "builtin",
   "inputs": [
     {
       "name": "n",
+      "label": "Number of clips",
       "unit": "count",
       "default": 1
     },
     {
       "name": "w",
+      "label": "Clip width",
       "unit": "mm",
       "default": 100
     },
     {
       "name": "h",
+      "label": "Clip height",
       "unit": "mm",
       "default": 150
     },
     {
       "name": "t",
+      "label": "Clip thickness",
       "unit": "mm",
       "default": 10
     }
@@ -44,5 +48,5 @@
     "attachment",
     "clip"
   ],
-  "note": "A welded clip plate for pipe supports or platform brackets, × n. Approximate defaults with no published source."
+  "note": "Welded clip plates for pipe supports, insulation or brackets."
 }

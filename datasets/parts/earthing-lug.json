@@ -1,0 +1,77 @@
+{
+  "id": "builtin.earthing-lug",
+  "name": "Earthing lugs",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Insulation_thickness",
+      "label": "Insulation thickness",
+      "unit": "mm",
+      "default": 0,
+      "binding": "insulation.t"
+    },
+    {
+      "name": "Number_of_lugs",
+      "label": "Number of lugs",
+      "unit": "count",
+      "default": 2
+    },
+    {
+      "name": "Lug_length",
+      "label": "Lug length",
+      "unit": "mm",
+      "default": 76.2,
+      "formula": "Insulation_thickness + 76.2"
+    },
+    {
+      "name": "Lug_height",
+      "label": "Lug height",
+      "unit": "mm",
+      "default": 63.5
+    },
+    {
+      "name": "Lug_thickness",
+      "label": "Lug thickness",
+      "unit": "mm",
+      "default": 6.35
+    },
+    {
+      "name": "Hole_dia",
+      "label": "Hole dia",
+      "unit": "mm",
+      "default": 14
+    }
+  ],
+  "primitives": [
+    {
+      "id": "lug",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "Number_of_lugs",
+      "note": "lug",
+      "params": {
+        "w": "Lug_length",
+        "h": "Lug_height",
+        "t": "Lug_thickness"
+      }
+    },
+    {
+      "id": "hole",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": "-Number_of_lugs",
+      "note": "bolt hole",
+      "params": {
+        "d": "Hole_dia",
+        "t": "Lug_thickness"
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "small"
+  ],
+  "note": "Flat lugs for the earthing cable, long enough to stand clear of the insulation."
+}

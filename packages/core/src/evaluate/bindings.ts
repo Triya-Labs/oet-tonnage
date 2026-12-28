@@ -1,8 +1,10 @@
 // Values part inputs bind to (docs/KERNEL.md §15.3, §16.3, DATA-MODEL §6 `Binding`): shell and element
 // diameters and thickness taken from the equipment body. Lengths mm.
-import type { Body, Element } from '../model/equipment';
+import type { Body, Element, Equipment } from '../model/equipment';
 import type { BindingValues } from '../parts/expand';
+import { trayCount } from './internals';
 import { bodyLayout } from './layout';
+import { insulationThicknessOn, tankInsulationThickness } from './platforms';
 
 /** ID, OD and t of an element, mm: ID basis → OD = d + 2t; OD basis → ID = d − 2t. */
 function diameters(e: Pick<Element, 'diameterBasis' | 'diameter' | 'thickness'>): {
@@ -50,6 +52,43 @@ export function bodyBindings(body: Body): BindingValues {
     };
   }
   return {};
+}
+
+/**
+ * The body's values and those of what is on it (KERNEL §16.3, ADR-0133): `insulation.t`, the thickest insulation on the
+ * shell (0 without any); `tubes.length` of an exchanger; `trays.count` and `trays.spacing` (all trays together, the
+ * widest spacing); `skirt.OD` and `skirt.length` of the first skirt. Absent: the equipment has no such thing.
+ */
+export function equipmentBindings(equipment: Equipment): BindingValues {
+  const { body } = equipment;
+  const out: BindingValues = { ...bodyBindings(body) };
+  if (body.kind === 'tank') out['insulation.t'] = tankInsulationThickness(equipment);
+  if (body.kind === 'vessel' || body.kind === 'exchanger') {
+    out['insulation.t'] = Math.max(
+      0,
+      ...body.elements
+        .filter((e) => e.type !== 'skirt')
+        .map((e) => insulationThicknessOn(equipment, e.id, e.type)),
+    );
+    const skirt = body.elements.find((e) => e.type === 'skirt');
+    if (skirt) {
+      out['skirt.OD'] = diameters(skirt).od;
+      if (skirt.length) out['skirt.length'] = skirt.length;
+    }
+  }
+  if (body.kind === 'exchanger') out['tubes.length'] = body.tubes.length;
+  const trays = equipment.internals.filter((i) => i.kind === 'trays');
+  if (trays.length > 0) {
+    out['trays.count'] = trays.reduce((n, t) => n + trayCount(t), 0);
+    out['trays.spacing'] = Math.max(...trays.map((t) => t.spacing));
+  }
+  return out;
+}
+
+/** `nozzle.NPS` and `nozzle.cls` of a nozzle row; `undefined` when the equipment has no such row. */
+export function nozzleBindings(equipment: Equipment, nozzleId: string): BindingValues | undefined {
+  const n = equipment.nozzles.find((x) => x.id === nozzleId);
+  return n && { 'nozzle.NPS': n.nps, 'nozzle.cls': n.cls };
 }
 
 function stackLength(body: Parameters<typeof bodyLayout>[0]): number {

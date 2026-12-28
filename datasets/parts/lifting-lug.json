@@ -1,49 +1,84 @@
 {
   "id": "builtin.lifting-lug",
   "name": "Lifting lugs",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "scope": "builtin",
   "inputs": [
     {
-      "name": "t_shell",
+      "name": "W",
+      "label": "Empty weight",
+      "unit": "kg",
+      "default": 10000,
+      "binding": "equipment.emptyKg"
+    },
+    {
+      "name": "Shell_thickness",
+      "label": "Shell thickness",
       "unit": "mm",
       "default": 10,
       "binding": "shell.t"
     },
     {
       "name": "n_lugs",
+      "label": "Number of lugs",
       "unit": "count",
       "default": 2
     },
     {
-      "name": "w",
-      "unit": "mm",
-      "default": 200
-    },
-    {
-      "name": "h",
-      "unit": "mm",
-      "default": 250
-    },
-    {
-      "name": "t",
-      "unit": "mm",
-      "default": 25
+      "name": "P",
+      "label": "Load on one lug in kN",
+      "unit": "none",
+      "default": 73.575,
+      "formula": "1.5*W*9.81/1000/n_lugs"
     },
     {
       "name": "d_hole",
+      "label": "Hole dia",
       "unit": "mm",
-      "default": 60
+      "default": 40,
+      "formula": "max(30, ceil(1.25*sqrt(2000*P/(PI*50))/5)*5)"
+    },
+    {
+      "name": "w",
+      "label": "Lug width",
+      "unit": "mm",
+      "default": 160,
+      "formula": "4*d_hole"
+    },
+    {
+      "name": "h",
+      "label": "Lug height",
+      "unit": "mm",
+      "default": 180,
+      "formula": "ceil(4.5*d_hole/10)*10"
+    },
+    {
+      "name": "t",
+      "label": "Lug thickness",
+      "unit": "mm",
+      "default": 24,
+      "formula": "max(12, ceil(P*1000/(100*d_hole/1.25)/2)*2)"
     },
     {
       "name": "w_pad",
+      "label": "Pad width",
       "unit": "mm",
-      "default": 300
+      "default": 260,
+      "formula": "w + 100"
     },
     {
       "name": "h_pad",
+      "label": "Pad height",
       "unit": "mm",
-      "default": 350
+      "default": 210,
+      "formula": "ceil(0.6*h/10)*10 + 100"
+    },
+    {
+      "name": "t_pad",
+      "label": "Pad thickness",
+      "unit": "mm",
+      "default": 10,
+      "formula": "max(8, min(Shell_thickness, 30))"
     }
   ],
   "primitives": [
@@ -52,10 +87,21 @@
       "kind": "plate-rect",
       "form": "plate",
       "qty": "n_lugs",
-      "note": "lug plate",
+      "note": "lug plate up to the hole centre",
       "params": {
         "w": "w",
-        "h": "h",
+        "h": "h - w/2",
+        "t": "t"
+      }
+    },
+    {
+      "id": "top",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": "n_lugs/2",
+      "note": "round top, half a disc each",
+      "params": {
+        "d": "w",
         "t": "t"
       }
     },
@@ -75,11 +121,11 @@
       "kind": "plate-rect",
       "form": "plate",
       "qty": "n_lugs",
-      "note": "reinforcing pad, shell thickness",
+      "note": "reinforcing pad",
       "params": {
         "w": "w_pad",
         "h": "h_pad",
-        "t": "t_shell"
+        "t": "t_pad"
       }
     }
   ],
@@ -88,5 +134,5 @@
     "attachment",
     "lifting"
   ],
-  "note": "Lifting lugs: per lug a rectangular lug plate less its shackle hole, welded on a reinforcing pad of shell thickness, × n_lugs. Not sized for the load: check the lug design and enter its dimensions. Approximate defaults with no published source."
+  "note": "Plate lugs with a round top on a reinforcing pad. Sizes come from the empty weight with 1.5 for lifting shock: hole for a shackle pin in double shear at 50 MPa, lug width four holes, thickness for 100 MPa under the pin. For a realistic weight, not a lifting calculation: check the lug design."
 }

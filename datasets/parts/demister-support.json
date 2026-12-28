@@ -1,0 +1,170 @@
+{
+  "id": "builtin.demister-support",
+  "name": "Demister support ring and beams",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "Ring_width",
+      "label": "Ring width",
+      "unit": "mm",
+      "default": 50,
+      "formula": "max(50, ceil(0.025*Shell_ID/5)*5)"
+    },
+    {
+      "name": "Ring_thickness",
+      "label": "Ring thickness",
+      "unit": "mm",
+      "default": 8,
+      "formula": "if(Shell_ID <= 2000, 8, 10)"
+    },
+    {
+      "name": "Number_of_beams",
+      "label": "Number of beams",
+      "unit": "count",
+      "default": 1,
+      "formula": "if(Shell_ID <= 1500, 0, ceil(Shell_ID/1500) - 1)"
+    },
+    {
+      "name": "Beam_length",
+      "label": "Beam length",
+      "unit": "mm",
+      "default": 2000,
+      "formula": "if(Number_of_beams > 1, 0.92, 1)*Shell_ID"
+    },
+    {
+      "name": "Hold_down_bars",
+      "label": "Hold down bars",
+      "unit": "count",
+      "default": 8,
+      "formula": "2*ceil(Shell_ID/600)"
+    },
+    {
+      "name": "Hold_down_bar_length",
+      "label": "Hold down bar length",
+      "unit": "mm",
+      "default": 1600,
+      "formula": "0.8*Shell_ID"
+    }
+  ],
+  "sections": [
+    {
+      "name": "section",
+      "default": "ISMC 100"
+    }
+  ],
+  "tables": [
+    {
+      "name": "beam_sizes",
+      "keyInput": "Shell_ID",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {},
+          "sections": {
+            "section": "ISMC 100"
+          }
+        },
+        {
+          "key": 2000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMC 150"
+          }
+        },
+        {
+          "key": 3000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMC 200"
+          }
+        },
+        {
+          "key": 4000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 250"
+          }
+        },
+        {
+          "key": 5000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 300"
+          }
+        },
+        {
+          "key": 6000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 350"
+          }
+        },
+        {
+          "key": 7000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 400"
+          }
+        },
+        {
+          "key": 8000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 500"
+          }
+        }
+      ]
+    }
+  ],
+  "primitives": [
+    {
+      "id": "ring",
+      "kind": "annulus",
+      "form": "plate",
+      "qty": 1,
+      "note": "support ring",
+      "params": {
+        "od": "Shell_ID",
+        "id": "Shell_ID - 2*Ring_width",
+        "t": "Ring_thickness"
+      }
+    },
+    {
+      "id": "beam",
+      "kind": "section",
+      "qty": "Number_of_beams",
+      "note": "beams",
+      "params": {
+        "designation": "section",
+        "L": "Beam_length"
+      }
+    },
+    {
+      "id": "bar",
+      "kind": "bar",
+      "qty": "Hold_down_bars",
+      "note": "hold-down bars, flat 40 x 6",
+      "params": {
+        "shape": "flat",
+        "w": 40,
+        "t": 6,
+        "L": "Hold_down_bar_length"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "demister"
+  ],
+  "note": "Ring under the pad, beams above 1500 mm, and flat bars that hold the pad down."
+}

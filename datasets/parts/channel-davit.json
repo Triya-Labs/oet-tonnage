@@ -1,0 +1,105 @@
+{
+  "id": "builtin.channel-davit",
+  "name": "Channel cover davit",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "NPS_davit",
+      "label": "Pipe size",
+      "unit": "none",
+      "default": 6,
+      "formula": "if(Shell_ID <= 600, 2.5, if(Shell_ID <= 900, 3, if(Shell_ID <= 1300, 4, 6)))"
+    },
+    {
+      "name": "Post_length",
+      "label": "Post length",
+      "unit": "mm",
+      "default": 1500,
+      "formula": "Shell_ID/2 + 500"
+    },
+    {
+      "name": "Arm_length",
+      "label": "Arm length",
+      "unit": "mm",
+      "default": 1250,
+      "formula": "Shell_ID/2 + 250"
+    },
+    {
+      "name": "Sleeve_length",
+      "label": "Sleeve length",
+      "unit": "mm",
+      "default": 500,
+      "formula": "max(150, 0.25*Shell_ID)"
+    },
+    {
+      "name": "Bracket_thickness",
+      "label": "Bracket thickness",
+      "unit": "mm",
+      "default": 12
+    }
+  ],
+  "primitives": [
+    {
+      "id": "pipe",
+      "kind": "pipe",
+      "qty": 1,
+      "note": "post and arm",
+      "params": {
+        "nps": "NPS_davit",
+        "schedule": "80",
+        "L": "Post_length + Arm_length"
+      }
+    },
+    {
+      "id": "sleeve",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": 1,
+      "note": "sleeve",
+      "params": {
+        "d": "NPS_davit*25.4 + 20",
+        "basis": "ID",
+        "t": 8,
+        "L": "Sleeve_length"
+      }
+    },
+    {
+      "id": "bracket",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 2,
+      "note": "bracket plates",
+      "params": {
+        "w": 200,
+        "h": 150,
+        "t": "Bracket_thickness"
+      }
+    },
+    {
+      "id": "eye",
+      "kind": "bar",
+      "qty": 1,
+      "note": "eye bolt and trolley",
+      "params": {
+        "shape": "round",
+        "d": 25,
+        "L": 500
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "exchanger",
+    "davit"
+  ],
+  "note": "Pipe davit that swings the channel cover: post beside the channel flange, arm over the cover, sleeve and bracket plates. Pipe size by shell diameter for a first weight."
+}

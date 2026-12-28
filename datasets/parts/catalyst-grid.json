@@ -1,0 +1,172 @@
+{
+  "id": "builtin.catalyst-grid",
+  "name": "Catalyst support grid and beams",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "Number_of_beds",
+      "label": "Number of beds",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Ring_width",
+      "label": "Ring width",
+      "unit": "mm",
+      "default": 75,
+      "formula": "max(75, ceil(0.03*Shell_ID/5)*5)"
+    },
+    {
+      "name": "Ring_thickness",
+      "label": "Ring thickness",
+      "unit": "mm",
+      "default": 16,
+      "formula": "if(Shell_ID <= 2000, 16, if(Shell_ID <= 3500, 20, 25))"
+    },
+    {
+      "name": "Beams_under_a_grid",
+      "label": "Beams under a grid",
+      "unit": "count",
+      "default": 1,
+      "formula": "max(1, ceil(Shell_ID/1200) - 1)"
+    },
+    {
+      "name": "Beam_length",
+      "label": "Beam length",
+      "unit": "mm",
+      "default": 2000,
+      "formula": "if(Beams_under_a_grid > 1, 0.92, 1)*Shell_ID"
+    },
+    {
+      "name": "Grid_weight_per_m2",
+      "label": "Grid weight per m2",
+      "unit": "none",
+      "default": 51.8
+    },
+    {
+      "name": "Wire_mesh_weight_per_m2",
+      "label": "Wire mesh weight per m2",
+      "unit": "none",
+      "default": 5
+    }
+  ],
+  "sections": [
+    {
+      "name": "section",
+      "default": "ISMC 150"
+    }
+  ],
+  "tables": [
+    {
+      "name": "heavy_beam_sizes",
+      "keyInput": "Shell_ID",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {},
+          "sections": {
+            "section": "ISMC 150"
+          }
+        },
+        {
+          "key": 2000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMC 200"
+          }
+        },
+        {
+          "key": 3000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 300"
+          }
+        },
+        {
+          "key": 4000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 350"
+          }
+        },
+        {
+          "key": 5000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 400"
+          }
+        },
+        {
+          "key": 6000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 500"
+          }
+        },
+        {
+          "key": 7000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 550"
+          }
+        },
+        {
+          "key": 8000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 600"
+          }
+        }
+      ]
+    }
+  ],
+  "primitives": [
+    {
+      "id": "ring",
+      "kind": "annulus",
+      "form": "plate",
+      "qty": "Number_of_beds",
+      "note": "support ring",
+      "params": {
+        "od": "Shell_ID",
+        "id": "Shell_ID - 2*Ring_width",
+        "t": "Ring_thickness"
+      }
+    },
+    {
+      "id": "beam",
+      "kind": "section",
+      "qty": "Number_of_beds*Beams_under_a_grid",
+      "note": "beams",
+      "params": {
+        "designation": "section",
+        "L": "Beam_length"
+      }
+    },
+    {
+      "id": "grid",
+      "kind": "area",
+      "qty": "Number_of_beds",
+      "note": "grating and mesh",
+      "params": {
+        "kgPerM2": "Grid_weight_per_m2 + Wire_mesh_weight_per_m2",
+        "areaM2": "PI*Shell_ID*Shell_ID/4/1000000"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "reactor"
+  ],
+  "note": "Grating with wire mesh on beams and a support ring under a catalyst bed. Beam depth about 1/15 of the span: for a realistic weight, not a strength check."
+}

@@ -1,0 +1,126 @@
+{
+  "id": "builtin.quench-box",
+  "name": "Quench box",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "t",
+      "label": "Deck thickness",
+      "unit": "mm",
+      "default": 10
+    },
+    {
+      "name": "Chamber_dia",
+      "label": "Chamber dia",
+      "unit": "mm",
+      "default": 1200,
+      "formula": "0.6*Shell_ID"
+    },
+    {
+      "name": "Chamber_height",
+      "label": "Chamber height",
+      "unit": "mm",
+      "default": 300
+    },
+    {
+      "name": "NPS_ring",
+      "label": "Ring pipe size",
+      "unit": "none",
+      "default": 2,
+      "formula": "max(2, ceil(Shell_ID/1000))"
+    },
+    {
+      "name": "Ring_pipe_dia",
+      "label": "Ring pipe dia",
+      "unit": "mm",
+      "default": 1400,
+      "formula": "0.7*Shell_ID"
+    },
+    {
+      "name": "Ring_width",
+      "label": "Ring width",
+      "unit": "mm",
+      "default": 60
+    },
+    {
+      "name": "Ring_thickness",
+      "label": "Ring thickness",
+      "unit": "mm",
+      "default": 12
+    }
+  ],
+  "primitives": [
+    {
+      "id": "deck",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": 1,
+      "note": "collector deck",
+      "params": {
+        "d": "Shell_ID - 50",
+        "t": "t"
+      }
+    },
+    {
+      "id": "wall",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": 1,
+      "note": "chamber wall",
+      "params": {
+        "d": "Chamber_dia",
+        "basis": "OD",
+        "t": "t",
+        "L": "Chamber_height"
+      }
+    },
+    {
+      "id": "floor",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": 1,
+      "note": "chamber floor",
+      "params": {
+        "d": "Chamber_dia",
+        "t": "t"
+      }
+    },
+    {
+      "id": "pipe",
+      "kind": "pipe",
+      "qty": 1,
+      "note": "quench gas ring pipe",
+      "params": {
+        "nps": "if(NPS_ring > 4, 6, NPS_ring)",
+        "schedule": "40",
+        "L": "PI*Ring_pipe_dia"
+      }
+    },
+    {
+      "id": "ring",
+      "kind": "annulus",
+      "form": "plate",
+      "qty": 1,
+      "note": "support ring",
+      "params": {
+        "od": "Shell_ID",
+        "id": "Shell_ID - 2*Ring_width",
+        "t": "Ring_thickness"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "reactor"
+  ],
+  "note": "Mixing box between two catalyst beds: collector deck over the full shell, a round mixing chamber below it and a ring pipe for the quench gas."
+}

@@ -1,0 +1,102 @@
+{
+  "id": "builtin.skirt-openings",
+  "name": "Skirt openings and vents",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Skirt_OD",
+      "label": "Skirt OD",
+      "unit": "mm",
+      "default": 2020,
+      "binding": "skirt.OD"
+    },
+    {
+      "name": "Access_openings",
+      "label": "Access openings",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Opening_width",
+      "label": "Opening width",
+      "unit": "mm",
+      "default": 457.2
+    },
+    {
+      "name": "Opening_height",
+      "label": "Opening height",
+      "unit": "mm",
+      "default": 685.8
+    },
+    {
+      "name": "Band_thickness",
+      "label": "Band thickness",
+      "unit": "mm",
+      "default": 6.35
+    },
+    {
+      "name": "Skirt_plate_thickness",
+      "label": "Skirt plate thickness",
+      "unit": "mm",
+      "default": 12
+    },
+    {
+      "name": "Band_width",
+      "label": "Band width",
+      "unit": "mm",
+      "default": 113.6,
+      "formula": "Skirt_plate_thickness + 2*50.8"
+    },
+    {
+      "name": "Vents",
+      "label": "Vents",
+      "unit": "count",
+      "default": 4
+    },
+    {
+      "name": "NPS_vent",
+      "label": "Vent pipe size",
+      "unit": "none",
+      "default": 2.5
+    },
+    {
+      "name": "Vent_length",
+      "label": "Vent length",
+      "unit": "mm",
+      "default": 112,
+      "formula": "Skirt_plate_thickness + 100"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "band",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "Access_openings",
+      "note": "band round the opening, half-round top",
+      "params": {
+        "w": "Band_width",
+        "h": "PI*Opening_width/2 + 2*(Opening_height - Opening_width/2) + Opening_width",
+        "t": "Band_thickness"
+      }
+    },
+    {
+      "id": "vent",
+      "kind": "pipe",
+      "qty": "Vents",
+      "note": "vent pipes",
+      "params": {
+        "nps": "NPS_vent",
+        "schedule": "STD",
+        "L": "Vent_length"
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "skirt"
+  ],
+  "note": "Reinforcing bands round the access openings of the skirt, and vent pipes. Sizes from the attachment size tables of the data book, by diameter. The plate cut out of the skirt is not taken off its weight."
+}

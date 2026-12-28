@@ -1,0 +1,114 @@
+{
+  "id": "builtin.coil-supports",
+  "name": "Coil and pipe supports",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "TL_to_TL",
+      "label": "TL to TL",
+      "unit": "mm",
+      "default": 6000,
+      "binding": "body.length"
+    },
+    {
+      "name": "Number_of_posts",
+      "label": "Number of posts",
+      "unit": "count",
+      "default": 3,
+      "formula": "if(Shell_ID <= 2000, 3, if(Shell_ID <= 4000, 4, ceil(PI*Shell_ID/3000)))"
+    },
+    {
+      "name": "Post_height",
+      "label": "Post height",
+      "unit": "mm",
+      "default": 2400,
+      "formula": "max(500, 0.4*TL_to_TL)"
+    },
+    {
+      "name": "Coil_pitch",
+      "label": "Coil pitch",
+      "unit": "mm",
+      "default": 150
+    },
+    {
+      "name": "Clamps_on_a_post",
+      "label": "Clamps on a post",
+      "unit": "count",
+      "default": 16,
+      "formula": "ceil(Post_height/Coil_pitch)"
+    },
+    {
+      "name": "Clamp_bar_dia",
+      "label": "Clamp bar dia",
+      "unit": "mm",
+      "default": 12
+    },
+    {
+      "name": "Clamp_length",
+      "label": "Clamp length",
+      "unit": "mm",
+      "default": 250
+    },
+    {
+      "name": "Foot_plate_side",
+      "label": "Foot plate side",
+      "unit": "mm",
+      "default": 150
+    }
+  ],
+  "sections": [
+    {
+      "name": "section",
+      "default": "ISA 65X65X6"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "post",
+      "kind": "section",
+      "qty": "Number_of_posts",
+      "note": "posts",
+      "params": {
+        "designation": "section",
+        "L": "Post_height"
+      }
+    },
+    {
+      "id": "clamp",
+      "kind": "bar",
+      "qty": "Number_of_posts*Clamps_on_a_post",
+      "note": "U-bolts",
+      "params": {
+        "shape": "round",
+        "d": "Clamp_bar_dia",
+        "L": "Clamp_length"
+      }
+    },
+    {
+      "id": "foot",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "Number_of_posts",
+      "note": "foot plates",
+      "params": {
+        "w": "Foot_plate_side",
+        "h": "Foot_plate_side",
+        "t": 10
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "coil"
+  ],
+  "note": "Posts around a heating coil with a clamp at each turn."
+}

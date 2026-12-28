@@ -47,7 +47,9 @@ import {
   type SelectedValues,
 } from '../parts/expand';
 import { createPartLibrary, findPart, type LibraryPart, type PartLibrary } from '../parts/library';
-import { bodyBindings, elementBindings } from './bindings';
+import { withTypedFormulas } from '../parts/typedFormulas';
+import { chooseAttachment } from './attachmentChoice';
+import { elementBindings, equipmentBindings, nozzleBindings } from './bindings';
 import { withInstanceMaterial } from './instanceMaterial';
 import { evaluatePrimitive, localPrimitiveId, type PrimitiveDeps } from './primitive';
 import {
@@ -61,6 +63,7 @@ import {
 } from './builders';
 import { centreOfGravity } from './cg';
 import { DEFAULT_BUILDERS } from './defaults';
+import { placedInstance } from './placement';
 import { createPositioner } from './position';
 import { bodyLayout } from './layout';
 import { resolveSettings } from './settings';
@@ -449,6 +452,35 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     slot.use = partUse(line.id, entry, expansion, check);
   }
 
+  /** Sizes of a built-in attachment or internal from the size tables of the data book (KERNEL §5.1). */
+  function sizeFromTable(
+    slot: Slot,
+    ref: PartRef,
+    compiled: CompiledPart,
+    entry: LibraryPart,
+    bindings: BindingValues,
+  ): SelectedValues | undefined {
+    if (entry.layer !== 'builtin') return undefined;
+    const inst = ref.instance;
+    const resolved = resolvePartInputs(compiled, inst.inputValues, bindings);
+    const choice = chooseAttachment({
+      partId: inst.partId,
+      base: resolved.scope,
+      typed: new Set([...Object.keys(inst.inputValues ?? {}), ...Object.keys(inst.inputFormulas ?? {})]),
+      horizontal: 'orientation' in body && body.orientation === 'horizontal',
+      datasets,
+    });
+    if (choice?.beyond)
+      slot.diagnostics.push({
+        severity: 'warning',
+        code: 'attachment.beyond-table',
+        message: `${compiled.part.name}: ${choice.beyond}. Its largest size is used; type the sizes of your own design.`,
+        sourceId: ref.sourceId,
+        path: ref.path,
+      });
+    return choice?.selected;
+  }
+
   /** The load on one support of `ref` from the first pass, and the sizes it asks for (KERNEL §4.2). */
   function sizeForLoad(
     ref: PartRef,
@@ -508,7 +540,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
   }
 
   // 4. expand parts (those bound to the equipment weight wait for the second pass)
-  const shell = bodyBindings(body);
+  const shell = equipmentBindings(equipment);
   const standing = standingHeight(equipment, settings);
   const usedParts: Part[] = [];
   const usedKeys = new Set<string>();
@@ -524,14 +556,15 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
       slot.outcome = evaluateLine(item.line, [], item.provenance);
       return slot;
     }
-    const ref = item.part;
-    const inst = ref.instance;
+    const inst = placedInstance(item.part.instance);
+    const ref: PartRef = { ...item.part, instance: inst };
     const found = findPart(ctx.parts, inst.partId, inst.partVersion, { sourceId: ref.sourceId });
     for (const d of found.diagnostics)
-      slot.diagnostics.push({
-        ...d,
-        path: `${ref.path}.${d.code === 'part.version-substituted' ? 'partVersion' : 'partId'}`,
-      });
+      if (!(ref.anyVersion && d.code === 'part.version-substituted'))
+        slot.diagnostics.push({
+          ...d,
+          path: `${ref.path}.${d.code === 'part.version-substituted' ? 'partVersion' : 'partId'}`,
+        });
     if (!found.ok) return slot;
     const key = `${found.entry.part.id}@${found.entry.part.version}`;
     if (!usedKeys.has(key)) {
@@ -551,17 +584,38 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
           path: `${ref.path}.elementId`,
         });
     }
-    const bindings: BindingValues = { ...shell, ...element, ...(ref.bindings ?? {}) };
+    let nozzle: BindingValues = {};
+    if (inst.nozzleId !== undefined) {
+      const nb = nozzleBindings(equipment, inst.nozzleId);
+      if (nb) nozzle = nb;
+      else
+        slot.diagnostics.push({
+          severity: 'warning',
+          code: 'evaluate.nozzle-unknown',
+          message: `The nozzle this item belongs to is no longer in the nozzle table; choose another one.`,
+          sourceId: ref.sourceId,
+          path: `${ref.path}.nozzleId`,
+        });
+    }
+    const compiled = withTypedFormulas(found.compiled, inst.inputFormulas);
+    const bindings: BindingValues = { ...shell, ...element, ...nozzle, ...(ref.bindings ?? {}) };
     // Built-in supports are sized for the load on them (KERNEL §4.2), known after the first pass.
     const sized =
       ref.source === 'supports' && found.entry.layer === 'builtin' && isLoadSizedPart(inst.partId);
     if (sized && inst.partId === 'builtin.skirt-base' && standing?.skirtOdMm !== undefined)
       bindings['shell.OD'] = standing.skirtOdMm;
-    const read = bindingsRead(found.compiled, inst.inputValues);
+    const read = bindingsRead(compiled, inst.inputValues);
     const waits = KG_BINDINGS.some((b) => read.has(b));
-    if (waits || (sized && standing))
-      slot.deferred = { ref, compiled: found.compiled, entry: found.entry, bindings };
-    else expandInto(slot, ref, found.compiled, found.entry, bindings);
+    if (waits || (sized && standing)) slot.deferred = { ref, compiled, entry: found.entry, bindings };
+    else
+      expandInto(
+        slot,
+        ref,
+        compiled,
+        found.entry,
+        bindings,
+        sizeFromTable(slot, ref, compiled, found.entry, bindings),
+      );
     return slot;
   });
 
@@ -622,7 +676,8 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
           sourceId: ref.sourceId,
           path: ref.path,
         });
-      expandInto(s, ref, compiled, entry, all, choice?.selected, choice?.check);
+      const selected = choice ? choice.selected : sizeFromTable(s, ref, compiled, entry, all);
+      expandInto(s, ref, compiled, entry, all, selected, choice?.check);
     }
   }
 

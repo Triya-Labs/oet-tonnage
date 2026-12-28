@@ -1,0 +1,87 @@
+{
+  "id": "builtin.kettle-weir",
+  "name": "Kettle weir plate",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "Weir_height",
+      "label": "Weir height",
+      "unit": "mm",
+      "default": 1200,
+      "formula": "0.6*Shell_ID"
+    },
+    {
+      "name": "t",
+      "label": "Weir thickness",
+      "unit": "mm",
+      "default": 12,
+      "formula": "if(Shell_ID <= 1500, 10, 12)"
+    },
+    {
+      "name": "Gusset_height",
+      "label": "Gusset height",
+      "unit": "mm",
+      "default": 600,
+      "formula": "0.5*Weir_height"
+    },
+    {
+      "name": "Gusset_width",
+      "label": "Gusset width",
+      "unit": "mm",
+      "default": 360,
+      "formula": "0.3*Weir_height"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "weir",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": 1,
+      "note": "weir plate",
+      "params": {
+        "d": "Shell_ID",
+        "t": "t",
+        "cut": "Shell_ID - Weir_height"
+      }
+    },
+    {
+      "id": "gusset",
+      "kind": "plate-polygon",
+      "form": "plate",
+      "qty": 2,
+      "note": "gussets",
+      "params": {
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            "Gusset_width",
+            0
+          ],
+          [
+            0,
+            "Gusset_height"
+          ]
+        ],
+        "t": "t"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "exchanger"
+  ],
+  "note": "Segment plate that keeps the bundle covered, with two gussets."
+}

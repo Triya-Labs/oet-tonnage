@@ -1,0 +1,93 @@
+{
+  "id": "builtin.outlet-collector",
+  "name": "Outlet collector",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "NPS",
+      "label": "Nozzle size",
+      "unit": "none",
+      "default": 6,
+      "binding": "nozzle.NPS"
+    },
+    {
+      "name": "Basket_dia",
+      "label": "Basket dia",
+      "unit": "mm",
+      "default": 404.8,
+      "formula": "2*NPS*25.4 + 100"
+    },
+    {
+      "name": "Basket_height",
+      "label": "Basket height",
+      "unit": "mm",
+      "default": 303.6,
+      "formula": "0.75*Basket_dia"
+    },
+    {
+      "name": "t",
+      "label": "Plate thickness",
+      "unit": "mm",
+      "default": 10,
+      "formula": "if(NPS <= 8, 10, 12)"
+    },
+    {
+      "name": "Open_share",
+      "label": "Open share",
+      "unit": "none",
+      "default": 0.25
+    },
+    {
+      "name": "Number_of_ribs",
+      "label": "Number of ribs",
+      "unit": "count",
+      "default": 4
+    }
+  ],
+  "primitives": [
+    {
+      "id": "drum",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": "1 - Open_share",
+      "note": "slotted drum",
+      "params": {
+        "d": "Basket_dia",
+        "basis": "OD",
+        "t": "t",
+        "L": "Basket_height"
+      }
+    },
+    {
+      "id": "top",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": 1,
+      "note": "top disc",
+      "params": {
+        "d": "Basket_dia",
+        "t": "t"
+      }
+    },
+    {
+      "id": "rib",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "Number_of_ribs",
+      "note": "ribs inside",
+      "params": {
+        "w": "Basket_dia/4",
+        "h": "Basket_height",
+        "t": "t"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "reactor",
+    "nozzle"
+  ],
+  "note": "Slotted basket over the bottom outlet that keeps the ceramic balls in: drum, top disc and ribs. The slots take off the open share."
+}

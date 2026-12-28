@@ -1,0 +1,198 @@
+{
+  "id": "builtin.floating-roof",
+  "name": "Floating roof",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 20000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "type",
+      "label": "Type",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Gap_to_shell",
+      "label": "Gap to shell",
+      "unit": "mm",
+      "default": 200
+    },
+    {
+      "name": "Roof_dia",
+      "label": "Roof dia",
+      "unit": "mm",
+      "default": 19600,
+      "formula": "Shell_ID - 2*Gap_to_shell"
+    },
+    {
+      "name": "t",
+      "label": "Deck thickness",
+      "unit": "mm",
+      "default": 5
+    },
+    {
+      "name": "Pontoon_width",
+      "label": "Pontoon width",
+      "unit": "mm",
+      "default": 1500,
+      "formula": "min(Roof_dia/4, max(1500, ceil(0.067*Roof_dia/100)*100))"
+    },
+    {
+      "name": "Rim_height",
+      "label": "Rim height",
+      "unit": "mm",
+      "default": 750,
+      "formula": "if(type == 3, 400, if(type == 2, 900, 750))"
+    },
+    {
+      "name": "Rim_thickness",
+      "label": "Rim thickness",
+      "unit": "mm",
+      "default": 8
+    },
+    {
+      "name": "Bulkheads",
+      "label": "Bulkheads",
+      "unit": "count",
+      "default": 11,
+      "formula": "if(type == 3, 0, ceil(PI*Roof_dia/6000))"
+    },
+    {
+      "name": "Rings_between_the_decks",
+      "label": "Rings between the decks",
+      "unit": "count",
+      "default": 0,
+      "formula": "if(type == 2, max(1, ceil(Roof_dia/12000)), 0)"
+    },
+    {
+      "name": "Number_of_legs",
+      "label": "Number of legs",
+      "unit": "count",
+      "default": 11,
+      "formula": "max(6, ceil(PI*Roof_dia*Roof_dia/4/30000000))"
+    },
+    {
+      "name": "Leg_length",
+      "label": "Leg length",
+      "unit": "mm",
+      "default": 2500
+    },
+    {
+      "name": "Seal_weight_per_m",
+      "label": "Seal weight per m",
+      "unit": "none",
+      "default": 25,
+      "formula": "if(type == 3, 8, 25)"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "deck",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": "if(type == 2, 2, 1)",
+      "note": "deck, or both decks",
+      "params": {
+        "d": "Roof_dia",
+        "t": "t"
+      }
+    },
+    {
+      "id": "pontoon",
+      "kind": "annulus",
+      "form": "plate",
+      "qty": "if(type == 1, 1, 0)",
+      "note": "second plate of the pontoon",
+      "params": {
+        "od": "Roof_dia",
+        "id": "Roof_dia - 2*Pontoon_width",
+        "t": "t"
+      }
+    },
+    {
+      "id": "rim",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": 1,
+      "note": "outer rim",
+      "params": {
+        "d": "Roof_dia",
+        "basis": "OD",
+        "t": "Rim_thickness",
+        "L": "Rim_height"
+      }
+    },
+    {
+      "id": "inner",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": "if(type == 1, 1, 0)",
+      "note": "inner rim",
+      "params": {
+        "d": "Roof_dia - 2*Pontoon_width",
+        "basis": "OD",
+        "t": "Rim_thickness",
+        "L": "Rim_height"
+      }
+    },
+    {
+      "id": "middle",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": "Rings_between_the_decks",
+      "note": "rings between the decks",
+      "params": {
+        "d": "0.6*Roof_dia",
+        "basis": "OD",
+        "t": "t",
+        "L": "Rim_height"
+      }
+    },
+    {
+      "id": "bulkhead",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "Bulkheads",
+      "note": "bulkheads",
+      "params": {
+        "w": "if(type == 2, Roof_dia/4, Pontoon_width)",
+        "h": "Rim_height",
+        "t": "t"
+      }
+    },
+    {
+      "id": "leg",
+      "kind": "pipe",
+      "qty": "Number_of_legs",
+      "note": "legs",
+      "params": {
+        "nps": "3",
+        "schedule": "40",
+        "L": "Leg_length"
+      }
+    },
+    {
+      "id": "seal",
+      "kind": "section",
+      "qty": 1,
+      "note": "rim seal",
+      "params": {
+        "kgPerM": "Seal_weight_per_m",
+        "L": "PI*Roof_dia"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "attachment",
+    "tank",
+    "roof"
+  ],
+  "note": "Single deck with a pontoon ring, double deck, or an internal pan. Pontoon width gives about a quarter of the roof area. With rim, bulkheads, legs and seal. Leave the fixed roof out (or keep it over an internal floating roof)."
+}

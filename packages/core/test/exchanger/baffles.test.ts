@@ -414,3 +414,63 @@ describe('baffles in the evaluation', () => {
     expect(shared).toEqual(exchangerBaffles(resolver(), b));
   });
 });
+
+// ADR-0134. Same bundle: baffle diameter 136 − 5 = 131, 13 holes.
+describe('helical and rod baffles', () => {
+  const plates = (type: 'helical' | 'rod', patch: Partial<ExchangerBody['baffles']>, tubes = {}) => {
+    const r = exchangerBaffles(resolver(), body('BEM', { type, ...patch }, {}, tubes));
+    if (!r.ok || !r.value) throw new Error('no baffles');
+    return r.value;
+  };
+
+  it('helical: four quarter plates a turn, tilted by atan(pitch / (√2·D))', () => {
+    // 3000 / 200 = 15 turns; tan β = 200 / (1.41421 × 131) = 1.079561 → β = 47.19°, 1/cos β = √(1 + 1.079561²) = 1.471540
+    // quarter = π/16 × 131² × 1.471540 = 4958.5 mm²; 60 plates; 15 × 13 = 195 holes
+    const v = plates('helical', { spacing: 200 });
+    expect(v.count).toBe(15);
+    expect(v.plates.helixDeg).toBeCloseTo(47.19, 2);
+    const [g] = v.plates.groups;
+    close(g!.areaMm2, (PI / 16) * 131 ** 2 * Math.sqrt(1 + (200 / (Math.SQRT2 * 131)) ** 2));
+    expect(g!.areaMm2).toBeCloseTo(4958.5, 0);
+    expect([g!.plates, v.plates.holesTotal]).toEqual([60, 195]);
+    expect(v.cut).toBeUndefined();
+  });
+
+  it('helical: with the turns entered the pitch is the length of the bundle over them', () => {
+    // 3000 / 10 turns = 300
+    close(plates('helical', { count: 10 }).plates.helixDeg, (Math.atan(300 / (Math.SQRT2 * 131)) * 180) / PI);
+  });
+
+  it('rod: a flat ring and rods in every second lane, no holes', () => {
+    // 3000 / 150 − 1 = 19 baffles; ring max(25, 0.03 × 136) = 25 wide: π/4 (131² − 81²) = 8325.2 mm²
+    // rods Ø25 − 19 = 6: π/4 × 131² / 50 = 269.56 mm a baffle
+    const v = plates('rod', { spacing: 150 });
+    expect(v.count).toBe(19);
+    close(v.plates.groups[0]!.areaMm2, (PI / 4) * (131 ** 2 - 81 ** 2));
+    expect(v.plates.rods).toMatchObject({ diaMm: 6 });
+    close(v.plates.rods!.lengthMm, ((PI / 4) * 131 ** 2) / 50);
+    expect(v.plates.holesTotal).toBe(0);
+  });
+
+  it('rod: says when the layout has no straight lanes', () => {
+    const v = plates('rod', { count: 5 }, { layoutDeg: 30 });
+    expect(v.diagnostics.map((d) => d.code)).toContain('exchanger.rod-baffle-layout');
+  });
+
+  it('weighs both on an exchanger', () => {
+    const kg = (type: 'helical' | 'rod', patch: Partial<ExchangerBody['baffles']>) => {
+      const b = body('BEM', { type, ...patch });
+      const eq = equipment({ id: uid('e0'), type: 'exchanger', body: b });
+      const env: EvaluationEnvironment = {
+        datasets: INDEX,
+        materials: { families: FAMILIES, builtin: BUILTIN_SPECS },
+      };
+      const { result } = evaluateEquipment(createEvaluationContext(project([eq]), env), eq);
+      return result.lines.find((l) => l.id === baffleLineId(eq.id))!.finishedKg;
+    };
+    // 60 × 4958.5 × 6 less 195 holes Ø19.8 × 6, × 7.85e-6 = 14.013 − 2.828 = 11.185 kg
+    expect(kg('helical', { spacing: 200 })).toBeCloseTo(11.185, 2);
+    // 19 × (8325.2 × 6 + π/4 × 6² × 269.56) × 7.85e-6 = 7.4503 + 1.1368 = 8.587 kg
+    expect(kg('rod', { spacing: 150 })).toBeCloseTo(8.587, 2);
+  });
+});

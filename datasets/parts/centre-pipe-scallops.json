@@ -1,0 +1,142 @@
+{
+  "id": "builtin.centre-pipe-scallops",
+  "name": "Centre pipe and scallops",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "TL_to_TL",
+      "label": "TL to TL",
+      "unit": "mm",
+      "default": 6000,
+      "binding": "body.length"
+    },
+    {
+      "name": "Bed_length",
+      "label": "Bed length",
+      "unit": "mm",
+      "default": 4800,
+      "formula": "0.8*TL_to_TL"
+    },
+    {
+      "name": "Centre_pipe_OD",
+      "label": "Centre pipe OD",
+      "unit": "mm",
+      "default": 400,
+      "formula": "ceil(0.2*Shell_ID/10)*10"
+    },
+    {
+      "name": "Centre_pipe_thickness",
+      "label": "Centre pipe thickness",
+      "unit": "mm",
+      "default": 10
+    },
+    {
+      "name": "Open_share",
+      "label": "Open share",
+      "unit": "none",
+      "default": 0.25
+    },
+    {
+      "name": "Screen_weight_per_m2",
+      "label": "Screen weight per m2",
+      "unit": "none",
+      "default": 12
+    },
+    {
+      "name": "Scallop_width",
+      "label": "Scallop width",
+      "unit": "mm",
+      "default": 200,
+      "formula": "if(Shell_ID <= 2500, 200, 300)"
+    },
+    {
+      "name": "Scallop_thickness",
+      "label": "Scallop thickness",
+      "unit": "mm",
+      "default": 2
+    },
+    {
+      "name": "Number_of_scallops",
+      "label": "Number of scallops",
+      "unit": "count",
+      "default": 28,
+      "formula": "floor(PI*(Shell_ID - Scallop_width)/Scallop_width)"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "pipe",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": "1 - Open_share",
+      "note": "perforated centre pipe",
+      "params": {
+        "d": "Centre_pipe_OD",
+        "basis": "OD",
+        "t": "Centre_pipe_thickness",
+        "L": "Bed_length"
+      }
+    },
+    {
+      "id": "screen",
+      "kind": "area",
+      "qty": 1,
+      "note": "screen on the centre pipe",
+      "params": {
+        "kgPerM2": "Screen_weight_per_m2",
+        "areaM2": "PI*Centre_pipe_OD*Bed_length/1000000"
+      }
+    },
+    {
+      "id": "end",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": 1,
+      "note": "closed end",
+      "params": {
+        "d": "Centre_pipe_OD",
+        "t": "Centre_pipe_thickness"
+      }
+    },
+    {
+      "id": "scallop",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": "Number_of_scallops*(1 - Open_share)",
+      "note": "scallops, half round",
+      "params": {
+        "d": "Scallop_width",
+        "basis": "OD",
+        "t": "Scallop_thickness",
+        "L": "Bed_length",
+        "sweepDeg": 180
+      }
+    },
+    {
+      "id": "back",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "Number_of_scallops",
+      "note": "flat backs",
+      "params": {
+        "w": "Scallop_width",
+        "h": "Bed_length",
+        "t": "Scallop_thickness"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "reactor"
+  ],
+  "note": "Radial flow reactor: a perforated centre pipe with a screen, and half-round scallops along the shell."
+}

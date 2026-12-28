@@ -321,7 +321,18 @@ describe('baffles table', () => {
     expect(support).not.toHaveProperty('cutPct');
     expect(support.type).toBe('support');
     const typed = { ...support, cutPct: 0.2 };
-    expect(validateCell(col('cutPct'), typed, [typed])).toBe('A support plate has no cut; clear it.');
+    expect(validateCell(col('cutPct'), typed, [typed])).toBe('This baffle type has no cut; clear it.');
+  });
+
+  it('helical and rod baffles have no cut either', () => {
+    for (const type of ['helical', 'rod'] as const) {
+      const r = col('type').set!(row, type);
+      expect([r.type, 'cutPct' in r]).toEqual([type, false]);
+      expect(validateCell(col('cutPct'), { ...r, cutPct: 0.2 }, [r])).toBe(
+        'This baffle type has no cut; clear it.',
+      );
+    }
+    expect(parseCell(col('type'), 'helix', row)).toEqual({ ok: true, value: 'helical' });
   });
 
   it('refuses a cut of 50 % or more', () => {

@@ -1,0 +1,88 @@
+{
+  "id": "builtin.pulling-lugs",
+  "name": "Bundle pulling lugs",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "W",
+      "label": "Empty weight",
+      "unit": "kg",
+      "default": 10000,
+      "binding": "equipment.emptyKg"
+    },
+    {
+      "name": "n_lugs",
+      "label": "Number of lugs",
+      "unit": "count",
+      "default": 2
+    },
+    {
+      "name": "P",
+      "label": "Load on one lug in kN",
+      "unit": "none",
+      "default": 49.05,
+      "formula": "W*9.81/1000/n_lugs"
+    },
+    {
+      "name": "d_hole",
+      "label": "Hole dia",
+      "unit": "mm",
+      "default": 35,
+      "formula": "max(25, ceil(1.25*sqrt(2000*P/(PI*50))/5)*5)"
+    },
+    {
+      "name": "w",
+      "label": "Lug width",
+      "unit": "mm",
+      "default": 140,
+      "formula": "4*d_hole"
+    },
+    {
+      "name": "h",
+      "label": "Lug height",
+      "unit": "mm",
+      "default": 140,
+      "formula": "4*d_hole"
+    },
+    {
+      "name": "t",
+      "label": "Lug thickness",
+      "unit": "mm",
+      "default": 18,
+      "formula": "max(10, ceil(P*1000/(100*d_hole/1.25)/2)*2)"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "lug",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "n_lugs",
+      "note": "lug",
+      "params": {
+        "w": "w",
+        "h": "h",
+        "t": "t"
+      }
+    },
+    {
+      "id": "hole",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": "-n_lugs",
+      "note": "hole",
+      "params": {
+        "d": "d_hole",
+        "t": "t"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "exchanger",
+    "lifting"
+  ],
+  "note": "Plate lugs on the tubesheet for pulling the bundle. Sized for the pull, taken as the empty weight of the exchanger. Hole for a pin in double shear at 50 MPa, thickness for 100 MPa under the pin. For a realistic weight, not a lifting calculation."
+}

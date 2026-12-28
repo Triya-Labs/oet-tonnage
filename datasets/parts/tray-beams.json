@@ -1,0 +1,150 @@
+{
+  "id": "builtin.tray-beams",
+  "name": "Tray support beams",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "Number_of_trays",
+      "label": "Number of trays",
+      "unit": "count",
+      "default": 1,
+      "binding": "trays.count"
+    },
+    {
+      "name": "Beams_under_a_tray",
+      "label": "Beams under a tray",
+      "unit": "count",
+      "default": 0,
+      "formula": "if(Shell_ID <= 2500, 0, if(Shell_ID <= 5000, 1, 2))"
+    },
+    {
+      "name": "Beam_length",
+      "label": "Beam length",
+      "unit": "mm",
+      "default": 2000,
+      "formula": "if(Beams_under_a_tray > 1, 0.92, 1)*Shell_ID"
+    },
+    {
+      "name": "Seat_side",
+      "label": "Seat side",
+      "unit": "mm",
+      "default": 150
+    },
+    {
+      "name": "Seat_thickness",
+      "label": "Seat thickness",
+      "unit": "mm",
+      "default": 12
+    }
+  ],
+  "sections": [
+    {
+      "name": "section",
+      "default": "ISMC 100"
+    }
+  ],
+  "tables": [
+    {
+      "name": "beam_sizes",
+      "keyInput": "Shell_ID",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {},
+          "sections": {
+            "section": "ISMC 100"
+          }
+        },
+        {
+          "key": 2000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMC 150"
+          }
+        },
+        {
+          "key": 3000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMC 200"
+          }
+        },
+        {
+          "key": 4000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 250"
+          }
+        },
+        {
+          "key": 5000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 300"
+          }
+        },
+        {
+          "key": 6000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 350"
+          }
+        },
+        {
+          "key": 7000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 400"
+          }
+        },
+        {
+          "key": 8000.001,
+          "values": {},
+          "sections": {
+            "section": "ISMB 500"
+          }
+        }
+      ]
+    }
+  ],
+  "primitives": [
+    {
+      "id": "beam",
+      "kind": "section",
+      "qty": "Number_of_trays*Beams_under_a_tray",
+      "note": "beams",
+      "params": {
+        "designation": "section",
+        "L": "Beam_length"
+      }
+    },
+    {
+      "id": "seat",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "4*Number_of_trays*Beams_under_a_tray",
+      "note": "seat plate and rib at each end",
+      "params": {
+        "w": "Seat_side",
+        "h": "Seat_side",
+        "t": "Seat_thickness"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "column",
+    "tray"
+  ],
+  "note": "Main beams under the trays, from 2.5 m diameter up, with a bearing seat at each end. Beam depth about 1/20 of the span: for a realistic weight, not a deflection check."
+}
