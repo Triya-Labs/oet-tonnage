@@ -3,6 +3,7 @@
 // with its revolve profile drawn.
 import { expect, test } from '@playwright/test';
 import { reactorPackage } from './reactor-internals-fixture';
+import { openPart } from './partEditor';
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -29,10 +30,7 @@ for (const size of SIZES) {
         path: `screenshots/internals-parts-${size.width}x${size.height}-${theme}.png`,
       });
 
-      await page
-        .getByRole('combobox', { name: 'Edit part…' })
-        .selectOption({ label: 'Internal dome with central hole · v1.0.0 · project' });
-      const editor = page.getByTestId('part-editor');
+      const editor = await openPart(page, 'refcase-internal-dome', 'Project');
       await editor.getByRole('grid', { name: 'Primitives' }).locator('[data-cell="0:0"]').click();
       await expect(editor.getByTestId('profile-editor')).toBeVisible();
       await page.screenshot({

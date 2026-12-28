@@ -74,7 +74,7 @@ function barSize(p: Primitive['params']): string | undefined {
 /**
  * Stock size of one primitive for the procurement view (KERNEL §19.2), from its evaluated params (mm):
  * plate form → `t`, or for a solid `volume` (dished head) the nominal thickness of the source element; pipe
- * form → `nps` + `schedule` (pipe, coil); tube form → `od` + `wall`; section form → `designation`, for a bar its
+ * form → `nps` + `schedule` (pipe, coil); tube form → `od` + `wall`; a rolled section → `designation`; a bar → its
  * shape and sizes (`Round 24`, `Flat 50 × 10`). Other forms have no size. Non-numeric (unresolved) params are ignored.
  */
 export function stockSize(
@@ -84,6 +84,16 @@ export function stockSize(
   equipment?: Pick<Equipment, 'body'>,
 ): StockSize {
   const p = primitive.params;
+  // A bar or a rolled section keeps its size whatever material it is made of.
+  if (form === 'plate' || form === 'section') {
+    const d =
+      primitive.kind === 'bar'
+        ? barSize(p)
+        : primitive.kind === 'section' || form === 'section'
+          ? str(p['designation'])
+          : undefined;
+    if (d !== undefined) return { designation: d };
+  }
   switch (form) {
     case 'plate': {
       const t = num(p['t']);
@@ -114,10 +124,6 @@ export function stockSize(
       if (od !== undefined) out.odMm = od;
       if (wall !== undefined) out.wallMm = wall;
       return out;
-    }
-    case 'section': {
-      const d = primitive.kind === 'bar' ? barSize(p) : str(p['designation']);
-      return d === undefined ? {} : { designation: d };
     }
     default:
       return {};

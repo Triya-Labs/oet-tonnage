@@ -128,6 +128,19 @@ describe('inputs text', () => {
     expect(bad).toMatchObject({ ok: false });
     expect(!bad.ok && bad.message).toMatch(/saddle-set has no input "width".*n_saddles, arc/);
   });
+  it('uses the names given on the custom part sheet', () => {
+    const tray = part('own.tray', [], {
+      inputs: [
+        { name: 'Riser_OD', label: 'Riser OD', unit: 'mm', default: 212 },
+        { name: 'Pitch', label: 'Pitch', unit: 'mm', default: 0, formula: '2*Riser_OD' },
+      ],
+    });
+    for (const text of ['Riser OD=300', 'riser od 300', 'riser_od: 300'])
+      expect(parseInputs(text, tray)).toEqual({ ok: true, values: { Riser_OD: 300 } });
+    expect(formatInputs({ Riser_OD: 300 }, tray)).toBe('Riser OD=300');
+    // A size worked out by a formula is not one to type.
+    expect(describeInputs(tray)).toBe('Riser OD = 212 mm');
+  });
   it('formats in the part order and round-trips', () => {
     const text = formatInputs({ arc: 150, n_saddles: 3 }, saddles);
     expect(text).toBe('n_saddles=3; arc=150');

@@ -12,6 +12,7 @@ import { useUiStore } from '../store/ui';
 import styles from './ElementsTab.module.css';
 import sheetStyles from '../supports/SupportSheet.module.css';
 import { SupportSheet } from '../supports/SupportSheet';
+import { PartsBar } from '../customparts/PartsBar';
 import {
   asSkirtBase,
   defaultSupportPart,
@@ -169,12 +170,14 @@ export function SupportsTab({
       onReplace={skirtBase && (() => replace(asSkirtBase(item, skirtBase), 'part'))}
     />
   );
+  const bar = <PartsBar doc={doc} equipment={equipment} section="supports" />;
   // With a sheet under it the table takes only the height of its rows.
   const list = sheet ? <div className={sheetStyles.tableBox}>{table}</div> : table;
   // A storage sphere's columns and bracing are body fields (ADR-0083), edited above the support parts.
   if (!hasSpherePanel(equipment))
     return (
       <>
+        {bar}
         {notice}
         {list}
         {sheet}
@@ -183,6 +186,7 @@ export function SupportsTab({
   return (
     <>
       <SphereSupportsPanel doc={doc} equipment={equipment} result={result} />
+      {bar}
       {notice}
       {list}
       {sheet}

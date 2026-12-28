@@ -2,6 +2,7 @@
 // harness, save it to the project and use it on the Attachments tab. Weights are the kernel's.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { closeLibrary, openNewPart } from './partEditor';
 
 async function drum(page: Page) {
   await page.goto('/');
@@ -36,9 +37,7 @@ async function typeInCell(page: Page, cell: Locator, text: string) {
 
 test('author-a-part-and-use-it', async ({ page }) => {
   await drum(page);
-  await page.getByRole('button', { name: 'New part' }).click();
-  const editor = page.getByTestId('part-editor');
-  await expect(editor).toBeVisible();
+  const editor = await openNewPart(page);
   // A new part is one 200 × 100 × 10 plate: 0.0002 m³ × 7850 = 1.57 kg.
   const total = editor.getByTestId('part-total');
   expect(await kg(total)).toBeCloseTo(1.57, 2);
@@ -84,6 +83,7 @@ test('author-a-part-and-use-it', async ({ page }) => {
   await expect(editor.getByRole('status')).toContainText('Saved to this project');
   await editor.getByRole('button', { name: 'Close' }).click();
   await expect(editor).toBeHidden();
+  await closeLibrary(page);
 
   // Use it: an attachment row with the new part, weighed by the kernel at this vessel (D = 3000): 4.71 kg,
   // shown at the project's item rounding (1 kg) as 5.
@@ -102,8 +102,7 @@ test('author-a-part-and-use-it', async ({ page }) => {
 
 test('part-editor-close-asks-before-discarding', async ({ page }) => {
   await drum(page);
-  await page.getByRole('button', { name: 'New part' }).click();
-  const editor = page.getByTestId('part-editor');
+  const editor = await openNewPart(page);
   await editor.getByRole('textbox', { name: 'Name' }).fill('Scratch');
   await page.keyboard.press('Escape');
   await expect(editor.getByRole('alertdialog')).toBeVisible();

@@ -114,8 +114,8 @@ export const helpStrings = {
     'Insulation with its cladding, and lining, weld overlay or cladding of the pressure parts. An insulation row says what it applies to, hot or cold, the insulation material, thickness and density, the cladding, and an extra percentage of area for nozzles and attachments; the area and weight are computed.\n\n' +
     'By default insulation counts in the operating and site hydrotest weights. Lining and overlay are applied in the shop and count in every weight.',
   'help.tab.attachments.body':
-    'Library parts placed on the equipment, and loose weights such as an agitator or instruments. A part row names the part; its dimensions come from the vessel through the part bindings. A loose weight is a number you enter.\n\n' +
-    'Parts are defined with dimensions and expressions in the part editor, and saved to your library or to the project. Open the Library to see the built-in parts and your own. A part expands to plates, rings, cylinders and the other primitives, so the report appendix shows how its weight was built.',
+    'Parts placed on the equipment, and loose weights such as an agitator or instruments. A part row names the part; its sizes follow the vessel. A loose weight is a number you enter.\n\n' +
+    'To make your own, press Build your own part. Pick a shape, type its sizes and see its weight. A size can be a formula, as in a spreadsheet: =Shell ID - 60. For a hole, add the piece that is cut out with a minus quantity. Give a size a name when several pieces use it. The part is kept in this project; Save for all my projects keeps it for the others too. The same button is on Internals and Supports.',
   'help.tab.settings.body':
     'Overrides of the project settings for this equipment only: the material form-defaults, the allowance, the weight-bucket rules and the nozzle rules. An empty cell uses the project value. Press Ctrl+Delete on a row to reset it to the project value.\n\n' +
     'The project rate card used for cost estimates is on this tab as well.',
@@ -186,7 +186,7 @@ export const helpStrings = {
     '- Built-in: ships with Tonnage and is read-only.\n' +
     '- Library: kept in this browser and used by every project.\n' +
     '- Project: travels with its project. Promote an item to the library to use it in other projects.\n\n' +
-    'An item with the same id as a built-in one replaces it, and removing the copy resets it. Parts are authored in the part editor with inputs, expressions and primitives; lookup tables can be edited as grids or pasted as CSV.\n\n' +
+    'An item with the same id as a built-in one replaces it, and removing the copy resets it. Your own parts are made with Build your own part on the Internals, Attachments and Supports tabs; lookup tables can be edited as grids or pasted as CSV.\n\n' +
     'A standard pack is a company or project standard as data: lookup tables that replace the defaults of parts (support dimensions, chair counts) and parts of its own. Install a pack file once, then tick Use for each project that follows it. A project that uses a pack you have not installed reports it as missing and falls back to the built-in defaults.',
   'help.offline.title': 'Offline use, privacy and your data',
   'help.offline.body':

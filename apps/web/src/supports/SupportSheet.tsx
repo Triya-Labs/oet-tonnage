@@ -111,7 +111,8 @@ export function SupportSheet(props: SupportSheetProps) {
         : unit === 'deg'
           ? t('supportSheet.unit.deg')
           : '';
-  const nameOf = (r: SizeRow) => (sheet ? t(r.def.label) : r.def.input);
+  const nameOf = (r: SizeRow) =>
+    sheet ? t(r.def.label) : (part.inputs.find((i) => i.name === r.def.input)?.label ?? r.def.input);
   const autoText = (r: SizeRow) =>
     r.auto === 0 && r.def.zero && sheet
       ? t(r.def.zero)

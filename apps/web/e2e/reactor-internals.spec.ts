@@ -9,6 +9,7 @@ import { expect, test, type Locator, type Page } from '@playwright/test';
 import { execFileSync } from 'node:child_process';
 import { readFile } from 'node:fs/promises';
 import { bareReactorPackage, CLI, REACTOR_CASE_DIR, TSX } from './reactor-internals-fixture';
+import { closeLibrary, openNewPart } from './partEditor';
 
 test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
 
@@ -71,9 +72,7 @@ interface PartSpec {
 }
 
 async function authorPart(page: Page, spec: PartSpec) {
-  await page.getByRole('button', { name: 'New part' }).click();
-  const editor = page.getByTestId('part-editor');
-  await expect(editor).toBeVisible();
+  const editor = await openNewPart(page);
   await editor.getByRole('textbox', { name: 'Name' }).fill(spec.name);
   await editor.getByRole('textbox', { name: 'Part id' }).fill(spec.id);
   await editor.getByRole('combobox', { name: 'Category' }).selectOption('welded-internal');
@@ -108,6 +107,7 @@ async function authorPart(page: Page, spec: PartSpec) {
   await expect(editor.getByText(/^Saved to (this project|your library)\./)).toBeVisible();
   await editor.getByRole('button', { name: 'Close' }).click();
   await expect(editor).toBeHidden();
+  await closeLibrary(page);
 }
 
 // The dome profile: 9 points on the mean surface (R + t/2) from the hole edge to the shell ID (README §2).

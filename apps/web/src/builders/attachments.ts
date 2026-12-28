@@ -321,7 +321,7 @@ export function attachmentColumns(o: AttachmentColumnsOptions): Column<Attachmen
           return tf('supports.error.inputUnknown', {
             name: extra[0]!,
             part: part?.name ?? '',
-            names: part?.inputs.map((i) => i.name).join(', ') ?? '',
+            names: part?.inputs.map((i) => i.label ?? i.name).join(', ') ?? '',
           });
         }
         return kernel(row, 'inputs');

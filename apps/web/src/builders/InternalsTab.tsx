@@ -17,7 +17,7 @@ import styles from './ElementsTab.module.css';
 import { internalColumns, internalDiagnostics, newInternal, presetKeys, type PresetLists } from './internals';
 import { linesBySource } from './itemDiagnostics';
 import { partChoices, specChoices, tablesInUse } from '../library/available';
-import { PartsToolbar } from '../parts/PartsToolbar';
+import { PartsBar } from '../customparts/PartsBar';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `${c.rowId}:${c.columnId}` : undefined;
@@ -83,7 +83,7 @@ export function InternalsTab({
   if (!elements) return <p className={styles.hint}>{t('internals.notVessel')}</p>;
   return (
     <>
-      <PartsToolbar equipment={equipment} projectParts={doc.scoped.parts} />
+      <PartsBar doc={doc} equipment={equipment} section="internals" />
       <EditableTable<InternalItem>
         label={t('internals.label')}
         columns={columns}

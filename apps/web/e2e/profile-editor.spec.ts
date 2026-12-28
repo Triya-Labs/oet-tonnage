@@ -3,6 +3,7 @@
 // flagged next to the drawing.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openNewPart } from './partEditor';
 
 async function drum(page: Page) {
   await page.goto('/');
@@ -37,8 +38,7 @@ async function typeInCell(page: Page, cell: Locator, text: string) {
 
 /** A new part whose one primitive is of `kind`, selected so the inspector shows its profile. */
 async function partOfKind(page: Page, kind: string) {
-  await page.getByRole('button', { name: 'New part' }).click();
-  const editor = page.getByTestId('part-editor');
+  const editor = await openNewPart(page);
   const prims = editor.getByRole('grid', { name: 'Primitives' });
   await typeInCell(page, prims.locator('[data-cell="0:1"]'), kind);
   await expect(prims.locator('[data-cell="0:1"]')).toHaveText(kind);
@@ -49,8 +49,7 @@ async function partOfKind(page: Page, kind: string) {
 
 test('profile-editor-dome-from-template', async ({ page }) => {
   await drum(page);
-  await page.getByRole('button', { name: 'New part' }).click();
-  const editor = page.getByTestId('part-editor');
+  const editor = await openNewPart(page);
   // Input D bound to the shell ID (2976 at this vessel).
   const inputs = editor.getByRole('grid', { name: 'Inputs' });
   await editor.getByRole('button', { name: 'Add row' }).first().click();

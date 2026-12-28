@@ -1,6 +1,7 @@
 // `pnpm screenshots`: the profile editor (M4.1b, ADR-0052) with a crown-and-knuckle revolve bound to the shell
 // ID, at a 2976 mm ID vessel. Writes apps/web/screenshots/profile-editor-*.png.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { openNewPart } from './partEditor';
 
 const SIZES = [
   { width: 1366, height: 768 },
@@ -36,8 +37,7 @@ for (const size of SIZES) {
       await create.click();
       await expect(dialog).toBeHidden();
       await page.getByRole('tab', { name: 'Attachments' }).click();
-      await page.getByRole('button', { name: 'New part' }).click();
-      const editor = page.getByTestId('part-editor');
+      const editor = await openNewPart(page);
       await editor.getByRole('textbox', { name: 'Name' }).fill('Internal crown');
       const inputs = editor.getByRole('grid', { name: 'Inputs' });
       await editor.getByRole('button', { name: 'Add row' }).first().click();

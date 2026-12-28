@@ -506,7 +506,7 @@ density (kg/m³) = spec.density ?? family.density
 
 ### 14.4 Primitives
 
-`primitiveMaterialRequest(p)` asks for `p.materialSpecId` as `p.form ?? defaultFormForKind(p.kind, p.params)`: plate kinds, `cylinder`, `cone`, `sphere-zone`, `annulus` → plate; `pipe`, `torus` → pipe; `tube` → tube; `section` → section; `revolve`/`extrude` → forging when solid (no `t`), plate when thin-walled; `fixed`/`area`/`volume` → none (no density needed). `materialGeometryContext(material)` supplies `densityKgM3` and `specLabel` to `primitiveGeometry` (§1.1).
+`primitiveMaterialRequest(p)` asks for `p.materialSpecId` as `p.form ?? defaultFormForKind(p.kind, p.params)`: plate kinds, `cylinder`, `cone`, `sphere-zone`, `annulus`, `head`, `helicoid`, `bar` → plate; `pipe`, `torus` → pipe; `tube` → tube; `section` → section; `revolve`/`extrude` → forging when solid (no `t`), plate when thin-walled; `fixed`/`area`/`volume` → none (no density needed). `materialGeometryContext(material)` supplies `densityKgM3` and `specLabel` to `primitiveGeometry` (§1.1).
 
 ### 14.5 Item materials
 
@@ -895,7 +895,7 @@ Reports print what the evaluation produced; `outputs/` regroups it and sums subt
 
 ### 19.2 MTO
 
-`equipmentMto(equipment, result, { scrapPct?, multiplier? })`: every primitive with a resolved material on a line whose category is not `liquid`, `test-water` or `anchor-bolt` adds its signed finished mass and its ordered mass (`orderedKg ?? finishedKg`) to two rows: family × form (manager view) and spec × form × stock size (procurement view). Stock size (`stockSize`): plate → `t`; a plate-form solid `volume` (dished head) → the nominal `thickness` of the line's source element; pipe → `nps` + `schedule` (pipe, coil); tube → `od` + `wall`; section → `designation`; other forms none. Holes (negative qty) subtract. Scrap = ordered × `scrapPct[form]`, procurement = ordered + scrap; `lengthM` sums pipe/tube/section lengths. Primitives without a material add their finished mass to `unassignedKg`. Rows sort by family id then form (PRD §14 order), and by spec name, spec id, form, then size. All masses × `multiplier`. `mergeMto(list)` sums rows with equal keys.
+`equipmentMto(equipment, result, { scrapPct?, multiplier? })`: every primitive with a resolved material on a line whose category is not `liquid`, `test-water` or `anchor-bolt` adds its signed finished mass and its ordered mass (`orderedKg ?? finishedKg`) to two rows: family × form (manager view) and spec × form × stock size (procurement view). Stock size (`stockSize`): plate → `t`; a plate-form solid `volume` (dished head) → the nominal `thickness` of the line's source element; pipe → `nps` + `schedule` (pipe, coil); tube → `od` + `wall`; rolled section → `designation`; `bar` → its shape and sizes (`Round 24`, `Flat 50 × 10`), both in plate form too; other forms none. Holes (negative qty) subtract. Scrap = ordered × `scrapPct[form]`, procurement = ordered + scrap; `lengthM` sums pipe/tube/section lengths. Primitives without a material add their finished mass to `unassignedKg`. Rows sort by family id then form (PRD §14 order), and by spec name, spec id, form, then size. All masses × `multiplier`. `mergeMto(list)` sums rows with equal keys.
 
 ### 19.3 Equipment report
 

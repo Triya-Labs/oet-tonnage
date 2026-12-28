@@ -391,44 +391,6 @@
   cursor: default;
 }
 
-.toolbar {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-8);
-  margin-bottom: var(--sp-8);
-}
-
-.toolbar select {
-  height: 28px;
-  padding: 0 var(--sp-8);
-  border: var(--hairline) solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-}
-
-.toolbarButton {
-  height: 28px;
-  padding: 0 var(--sp-12);
-  border: var(--hairline) solid var(--border);
-  border-radius: var(--radius-control);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
-}
-
-.toolbarButton:hover {
-  background: var(--surface-hover);
-}
-
-.toolbarButton:focus-visible,
-.toolbar select:focus-visible {
-  outline: 2px solid var(--focus-ring);
-  outline-offset: 2px;
-}
-
 @media (max-width: 1366px) {
   .editor {
     width: calc(100vw - 2 * var(--sp-8));

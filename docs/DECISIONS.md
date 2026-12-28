@@ -1643,7 +1643,7 @@ Decision:
 
 - **New kinds**: `bar` (round, flat, square, tee, box; straight or bent to a ring), `head` (the head geometry of KERNEL §2.1, so a dished end in a part weighs what the same head on a vessel weighs, blank included) and `helicoid` (the exact area of a spiral blade).
 - **Optional params** on existing kinds: `sweepDeg` on `annulus` and `cylinder`, `cut` on `plate-circle`, `r` on `cylinder`, `bendR` with `angleDeg` on `torus`, `kgPerM` on `section`. Without them every kind weighs as before.
-- **Bars are steel sections** in the material take-off, listed by shape and size (`Flat 50 × 10`).
+- **Bars** are listed in the material take-off by shape and size (`Flat 50 × 10`). Their material follows the plate, not the structural steel (corrected by ADR-0132).
 - Additions to schema v5, which is not released, so there is no new migration.
 
 Rejected: building these from revolve and extrude outlines in the screen (an engineer checking the basis line would see points, not `Ø24`); corner radii of tees and boxes (a few per cent on a member that is a few per cent of a part; standard sections come from their tables).
@@ -1662,3 +1662,25 @@ Decision:
 - Additions to schema v5, which is not released, so there is no new migration.
 
 Rejected: a reference to the inner part by id and version (three stores to keep in step, cycles, and a package that is incomplete when one is missed); converting typed numbers inside formulas to mm (`=Width*2` and `=Width-2` need different treatment and the text would no longer be what was typed); placing the pieces in space (the weight does not need it, and the centre of gravity already uses the part's own level).
+
+## ADR-0132 — The custom part sheet replaces the part editor on the tabs (M9 step 4) (2026-12-28, accepted)
+
+Context: PRD Q34. The part editor (ADR-0050) asked for ids, inputs, bindings, primitives and `name=value` text. An engineer building a chimney tray wants a list of plates, rings and channels with sizes and a weight.
+
+Decision:
+
+- **A sheet of pieces** (`apps/web/src/customparts/`): pick one of 31 shapes, or the outline drawn by its corners, type its sizes, see its weight. No id, version, binding or kind is shown. The kernel's `evaluatePart` weighs it.
+- **Opened from the row it belongs to.** "Build your own part" on Internals, Attachments and Supports makes the row and the part together, with "Welded inside", "Welded outside" or a support as the start. What it counts as, material, how many, level, fixed to and fitted at site are set beside the picture.
+- **Always saved.** The part is in the project from its first piece and Undo is the project's own, so there is no Save and nothing to lose on closing. An empty part that was never touched leaves nothing behind.
+- **"Save for all my projects"** copies it to the browser's own store. Changing it later in a project changes that project only; saving again gives the store the new one (a higher version, unseen by the user) and other projects keep the weights they had.
+- **A part used in two places** says so, and "Make a separate copy" splits them.
+- **Pieces are cards, not an `EditableTable`.** Every shape has its own boxes, so columns with one meaning do not exist. Enter, the arrow keys and a pasted block from a spreadsheet work across the boxes as in a table.
+- **A wrong formula never blanks the weight**: the last good value stays in use and the line under the box says so.
+- **Bars follow the plate material.** `defaultFormForKind('bar')` is `plate`: a bar bent into a stainless ring is stainless. Rolled sections keep the structural steel, because that is how beams are bought; when the part is stainless or alloy the sheet says so and offers one tap to change them.
+- **Sizes given a name** are the ones a row can change: `Riser OD=300` in the Inputs cell of the tabs, by the shown name.
+- **Equipment without a shell to read** (sphere, hairpin, packaged item): the vessel sizes a part uses are listed and typed. On a tank, tangent line to tangent line is called "Shell height".
+- The old part editor and the lookup table editor open from the Library window only, until step 7 removes them.
+
+Rejected: a drawing board where pieces are placed (hours of work for the user and no better weight); a separate page for parts, away from the equipment whose sizes the formulas use; a Save button (the rest of the app has none).
+
+Deferred: sizes of a sphere and of a hairpin leg for formulas (they would also move parts already bound to a shell size there), size tables for own parts, built-in parts as pieces of a part, a picture of the assembled part, copying a part between projects without the browser store.
