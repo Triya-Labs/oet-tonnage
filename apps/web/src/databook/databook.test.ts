@@ -1,5 +1,5 @@
 // The tables of the data book over the real datasets: what is shown, how a typed value is kept, put back and shared.
-import { createDatasetResolver, pipeKgPerM, type EvaluationEnvironment } from '@oet/tonnage-core';
+import { createDatasetResolver, pipeKgPerM, type EvaluationEnvironment, type Pack } from '@oet/tonnage-core';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { loadBaseEnvironment } from '../datasets/environment';
 import { defaultSettings } from '../store/defaults';
@@ -310,6 +310,45 @@ describe('support sizes', () => {
   });
 });
 
+describe('a company standard file of the project', () => {
+  const standard = (table: string, rows: Pack['tables'][number]['rows'], upTo?: number): Pack => ({
+    id: 'acme',
+    name: 'ACME standard',
+    version: '1.0.0',
+    parts: [],
+    tables: [{ name: table, keyInput: 'D', mode: 'step', rows, ...(upTo && { upTo }) }],
+    attribution: 'Made for this test.',
+  });
+  it('its sizes stand where the general ones do, in this project only', () => {
+    const t = tables.get('support:saddle')!;
+    const d: BookData = {
+      ...fresh,
+      standards: [
+        standard('saddle_sizes', [
+          { key: 0, values: { t_p: 9 } },
+          { key: 1500, values: { t_p: 14 } },
+        ]),
+      ],
+    };
+    expect(t.company!.standard(d, 'project')).toBe('ACME standard');
+    expect(t.rows(d, 'project').map((r) => [r.cells['upTo'], r.cells['t_p']])).toEqual([
+      [1499.999, 9],
+      [null, 14],
+    ]);
+    expect(t.company!.standard(d, 'all')).toBeUndefined();
+    expect(t.rows(d, 'all')).toEqual(t.rows(fresh, 'all'));
+    // A single changed size is laid over it; an own table starts from it and takes its place.
+    const changed = set('support:saddle', d, 'project', '1500', 't_p', 16);
+    expect(row('support:saddle', changed, 'project', '1500')).toMatchObject({
+      cells: { t_p: 16 },
+      builtin: { t_p: 14 },
+    });
+    const own = t.company!.start(changed, 'project', 'copy', newId);
+    expect(t.company!.state(own, 'project')).toBe('own');
+    expect(t.rows(own, 'project').map((r) => r.cells['t_p'])).toEqual([9, 16]);
+  });
+});
+
 describe('using the changes of this project in all projects', () => {
   it('moves changed values and added rows', () => {
     let data = set(WN, fresh, 'project', '6', '150', 12.5);
@@ -460,6 +499,14 @@ describe('project rules (ADR-0127)', () => {
     // Without its last row the card is gone, so no empty cost column stays behind.
     d = tables.get('rates.extras')!.reset(d, 'project');
     expect(d.project!.rules!.rateCard!.material).toHaveLength(2);
+    const [plates, pipes] = tables.get(id)!.rows(d, 'project');
+    const one = tables.get(id)!.remove!(d, 'project', plates!);
+    expect(one.project!.rules!.rateCard!.material).toHaveLength(1);
+    expect(tables.get(id)!.remove!(one, 'project', pipes!).project!.rules).not.toHaveProperty('rateCard');
+    // Rates that new projects start with are not shown in a project that has none.
+    const starting = ok(add(id, start(), 'all', { ...plate, currency: 'INR' }));
+    expect(tables.get(id)!.rows(starting, 'all')).toHaveLength(1);
+    expect(tables.get(id)!.rows(starting, 'project')).toEqual([]);
     d = tables.get(id)!.reset(d, 'project');
     expect(d.project!.rules).not.toHaveProperty('rateCard');
   });

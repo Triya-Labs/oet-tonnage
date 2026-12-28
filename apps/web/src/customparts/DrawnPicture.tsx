@@ -1,5 +1,5 @@
 // A picture with its dimension lines (`picture.ts`), for the custom part sheet and the size sheet of an item.
-import type { Shape } from '../parts/preview';
+import type { Shape } from './layout';
 import { pathOf, placePicture, type Dim, type Picture } from './picture';
 import styles from './CustomPart.module.css';
 

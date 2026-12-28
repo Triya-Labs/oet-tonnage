@@ -82,6 +82,8 @@ interface StorageApi {
   open: (id: string) => Promise<{ ok: true } | { ok: false; message: string }>;
   remove: (id: string) => Promise<void>;
   erase: () => Promise<void>;
+  /** The stored projects as they are on disk (any schema version), without the open one. */
+  others: () => Promise<Record<string, unknown>[]>;
 }
 let storageApi: StorageApi | undefined;
 
@@ -102,6 +104,11 @@ export async function openStoredProjectById(
 /** Deletes a stored project and its backups; closes it first when it is the open one. */
 export async function deleteStoredProject(id: string): Promise<void> {
   await storageApi?.remove(id);
+}
+
+/** The other projects of this browser as stored, to look something up in them before it is deleted for all. */
+export async function otherStoredProjects(): Promise<Record<string, unknown>[]> {
+  return (await storageApi?.others()) ?? [];
 }
 
 /** Danger zone: closes the open project and empties the database (projects, backups, profile, file records). */
@@ -245,6 +252,10 @@ export function startSession({
 
   storageApi = {
     list: async () => (db ? listProjects(db) : []),
+    others: async () => {
+      const open = selectDoc(useProjectStore.getState())?.id;
+      return ((await db?.getAll('projects')) ?? []).filter((p) => p.id !== open);
+    },
     open: async (id) => {
       if (!db) return { ok: false, message: 'Storage is not available in this browser.' };
       await flush();

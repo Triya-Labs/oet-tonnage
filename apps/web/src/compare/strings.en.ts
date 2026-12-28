@@ -40,7 +40,6 @@ export const compareStrings = {
   'compare.noEquipment': 'No equipment to compare.',
   'compare.allUnchanged': 'Nothing differs: every equipment weighs the same on both sides.',
   'compare.detail': 'Equipment detail',
-  'compare.detailNone': 'Pick an equipment to see its lines.',
   'compare.onlyFrom': '{tag} is only in {side}; its weights count against the other side as zero.',
   'compare.col.tag': 'Tag',
   'compare.col.status': 'Status',

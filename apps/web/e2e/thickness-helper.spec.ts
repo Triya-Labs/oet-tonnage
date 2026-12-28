@@ -1,5 +1,5 @@
 // M7 item 6 (ADR-0089): the quick-thickness helper from the Elements thickness cell, the "from helper" flag,
-// the maturity hint and the S table editor in the Settings tab. Every number is the kernel's.
+// the maturity hint and the allowable stresses of the data book. Every number is the kernel's.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 
@@ -88,65 +88,34 @@ test('calculate-thickness-from-the-cell-and-apply', async ({ page }) => {
   await expect(cell.getByRole('button', { name: /from helper/ })).toBeVisible();
 });
 
-test('s-table-edit-changes-the-helper-and-resets', async ({ page }) => {
+test('a-changed-allowable-stress-in-the-data-book-reaches-the-helper', async ({ page }) => {
   await quickStartDrum(page);
   await page.getByRole('tab', { name: 'Settings' }).click();
-  const section = page.getByTestId('stress-table');
-  await section.getByLabel('Material').first().selectOption('SA-516 Gr.70');
-  const grid = section.getByRole('grid', { name: 'S table SA-516 Gr.70' });
-  await expect(grid).toBeVisible();
-  const rows = grid.getByRole('row');
-  const count = (await rows.count()) - 1;
-  expect(count).toBeGreaterThan(2);
-  // Row 0 is the lowest temperature row: S in column 2, layer in column 3.
-  const s0 = grid.locator('[data-cell="0:2"]');
-  const before = (await s0.textContent())!.trim();
-  await expect(grid.locator('[data-cell="0:3"]')).toContainText('Table');
-  await s0.click();
+  await page.getByRole('button', { name: 'Allowable stress' }).click();
+  const book = page.getByTestId('data-book');
+  await expect(
+    book.getByRole('heading', { name: 'Allowable stress by grade and temperature' }),
+  ).toBeVisible();
+  // The first row of the grade is its lowest temperature: a design at 20 °C reads it.
+  const row = book.getByRole('grid').getByRole('row').filter({ hasText: 'SA-516 Gr.70' }).first();
+  const s = row.getByRole('gridcell').nth(2);
+  const before = (await s.textContent())!.trim();
+  await s.click();
   await page.keyboard.type('100');
   await page.keyboard.press('Enter');
-  await expect(s0).toHaveText('100');
-  await expect(grid.locator('[data-cell="0:3"]')).toContainText('Project');
+  await expect(s).toHaveText(`was ${before}100`);
+  await page.keyboard.press('Escape');
 
-  // The helper reads the project's S: at the lowest bound S is that row's value.
   await page.getByRole('tab', { name: 'Elements' }).click();
   const helper = await openHelper(page);
   await helper.getByRole('textbox', { name: /Design pressure/ }).fill('1.5');
   await helper.getByRole('textbox', { name: /Design temperature/ }).fill('20');
   await helper.getByLabel('Material in the S table').selectOption('SA-516 Gr.70');
   await expect(helper.getByTestId('helper-stress')).toContainText('S 100 MPa');
-  await expect(helper.getByTestId('helper-stress')).toContainText('project override');
-  await page.keyboard.press('Escape');
-
-  // Reset puts the table value back.
-  await page.getByRole('tab', { name: 'Settings' }).click();
-  await section.getByLabel('Material').first().selectOption('SA-516 Gr.70');
-  await s0.click();
-  await page.keyboard.press('Control+Delete');
-  await expect(s0).toHaveText(before);
-  await expect(grid.locator('[data-cell="0:3"]')).toContainText('Table');
-});
-
-test('s-table-row-can-be-added-for-a-new-material', async ({ page }) => {
-  await quickStartDrum(page);
-  await page.getByRole('tab', { name: 'Settings' }).click();
-  const form = page.getByRole('form', { name: 'Add a row' });
-  await form.getByRole('textbox', { name: 'Material' }).fill('Z-1');
-  await form.getByRole('textbox', { name: /Up to/ }).fill('100');
-  await form.getByRole('textbox', { name: /S \(MPa\)/ }).fill('90');
-  await form.getByRole('textbox', { name: /S \(MPa\)/ }).press('Enter');
-  const section = page.getByTestId('stress-table');
-  await expect(section.getByLabel('Material').first()).toHaveValue('Z-1');
-  await expect(section.getByRole('grid', { name: 'S table Z-1' }).locator('[data-cell="0:2"]')).toHaveText(
-    '90',
-  );
-  await form.getByRole('textbox', { name: /Up to/ }).fill('abc');
-  await form.getByRole('textbox', { name: /S \(MPa\)/ }).press('Enter');
-  await expect(form).toContainText('Enter a temperature in °C');
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`helper-dialog-and-s-table-no-axe-violations-${theme}`, async ({ page }) => {
+  test(`helper-dialog-no-axe-violations-${theme}`, async ({ page }) => {
     await quickStartDrum(page);
     if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
     const helper = await openHelper(page);
@@ -156,10 +125,5 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(helper.getByTestId('helper-selected')).toBeVisible();
     const dialog = await new AxeBuilder({ page }).include('[data-testid="thickness-helper"]').analyze();
     expect(dialog.violations).toEqual([]);
-    await page.keyboard.press('Escape');
-    await page.getByRole('tab', { name: 'Settings' }).click();
-    await expect(page.getByTestId('stress-table').getByRole('grid')).toBeVisible();
-    const table = await new AxeBuilder({ page }).include('[data-testid="stress-table"]').analyze();
-    expect(table.violations).toEqual([]);
   });
 }

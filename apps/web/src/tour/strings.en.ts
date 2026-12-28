@@ -19,7 +19,7 @@ export const tourStrings = {
     'Reports gives you PDF, Excel and CSV. Package exports the project as a file you can keep in your own folder or send to a colleague.',
   'tour.settings.title': 'Settings and profile',
   'tour.settings.body':
-    'Set your name for "Prepared by" on reports, the default unit system and the theme. The datasets in use are listed here too.',
+    'Set your name for "Prepared by" on reports, the default unit system and the theme. My data keeps what you use in all your projects.',
   'tour.home.title': 'Back to your projects',
   'tour.home.body':
     'The folder button returns to Home. The sample project is a normal copy: change anything, or start your own project from the same screen.',

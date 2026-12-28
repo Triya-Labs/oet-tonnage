@@ -3,16 +3,19 @@
 // all of them. Tables and rules are in `catalog.ts`; nothing here computes a weight.
 import type { UnitSystem } from '@oet/tonnage-core';
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 'react';
-import { t } from '../app/i18n';
+import { t, type StringKey } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
 import dialog from '../package/Dialog.module.css';
 import { newId, selectDoc, useProjectStore } from '../store/project';
+import { useLibraryStore } from '../store/library';
 import { useUiStore } from '../store/ui';
 import { bookChapters } from './catalog';
 import styles from './DataBook.module.css';
 import { bookSheets, readBook, type ExcelChoice } from './excel';
 import { ExcelReview } from './ExcelReview';
 import type { ReadSheet } from '../reports/xlsx/reader';
+import { MyParts } from './MyParts';
+import { MY_PARTS, partsOf } from './ownParts';
 import { gridColumns, showValue } from './gridColumns';
 import type { BookData, BookScope } from './layers';
 import { changedCells, shareTable, type BookRow, type BookTable, type BookValue } from './table';
@@ -53,7 +56,8 @@ export default function DataBook() {
   const book = useDataBook();
   const { data } = book;
   const defaultUnits = useUiStore((s) => s.defaultUnitSystem);
-  const units = useProjectStore(selectDoc)?.unitSystem ?? defaultUnits;
+  const doc = useProjectStore(selectDoc);
+  const units = doc?.unitSystem ?? defaultUnits;
   const [picked, setPicked] = useState<BookScope>('project');
   const scope: BookScope = book.hasProject ? picked : 'all';
   const [tableId, setTableId] = useState(wanted);
@@ -90,7 +94,10 @@ export default function DataBook() {
     [datasets, builtinParts],
   );
   const tables = useMemo(() => chapters.flatMap((c) => c.tables), [chapters]);
-  const table = tables.find((x) => x.id === tableId) ?? tables[0];
+  const onParts = tableId === MY_PARTS;
+  const table = onParts ? undefined : (tables.find((x) => x.id === tableId) ?? tables[0]);
+  const kept = useLibraryStore((s) => s.parts);
+  const parts = useMemo(() => partsOf(scope, doc, kept), [scope, doc, kept]);
   const counts = useMemo(
     () =>
       new Map(
@@ -320,6 +327,23 @@ export default function DataBook() {
             onChange={(e) => setFind(e.target.value)}
           />
           <div className={styles.chapters}>
+            {(needle === '' ||
+              [t('dataBook.parts.title'), ...parts.map((p) => p.name)].some((x) =>
+                x.toLowerCase().includes(needle),
+              )) && (
+              <section className={styles.chapter}>
+                <button
+                  type="button"
+                  className={styles.chapterName}
+                  aria-current={onParts || undefined}
+                  data-current={onParts || undefined}
+                  onClick={() => show(MY_PARTS)}
+                >
+                  {t('dataBook.parts.title')}
+                  {parts.length > 0 && <Mark n={parts.length} label="dataBook.parts.count" />}
+                </button>
+              </section>
+            )}
             {listed.map((c) => {
               const current = c.tables.some((x) => x.id === table?.id);
               const open = needle !== '' || current;
@@ -370,6 +394,8 @@ export default function DataBook() {
             }}
             onCancel={() => setIncoming(undefined)}
           />
+        ) : onParts ? (
+          <MyParts key={scope} scope={scope} />
         ) : data && table ? (
           <TableView
             key={`${table.id}:${scope}:${rowQuery}`}
@@ -389,11 +415,11 @@ export default function DataBook() {
   );
 }
 
-function Mark({ n }: { n: number }) {
+function Mark({ n, label = 'dataBook.changedMark' }: { n: number; label?: StringKey }) {
   return (
-    <span className={styles.mark} title={t('dataBook.changedMark', { count: n })}>
+    <span className={styles.mark} title={t(label, { count: n })}>
       <span aria-hidden="true">{n}</span>
-      <span className="visually-hidden">{t('dataBook.changedMark', { count: n })}</span>
+      <span className="visually-hidden">{t(label, { count: n })}</span>
     </span>
   );
 }
@@ -424,6 +450,7 @@ function TableView({ table, data, scope, units, find, apply, undo }: TableViewPr
     table.id,
   );
   const state = table.company?.state(data, scope);
+  const standard = table.company?.standard(data, scope);
   const canAdd = table.add !== undefined && (table.canAdd?.(data, scope) ?? true);
   const changed = kept.reduce((n, r) => n + changedCells(r).length, 0);
   const shared = useMemo(() => {
@@ -567,7 +594,9 @@ function TableView({ table, data, scope, units, find, apply, undo }: TableViewPr
       <div className={styles.bar} data-tone={state === 'own' || changed > 0 ? 'mine' : undefined}>
         <span className={styles.barText} role="status">
           {[
-            state && t(`dataBook.company.${state}`),
+            state === 'general' && standard
+              ? t('dataBook.company.standard', { name: standard })
+              : state && t(`dataBook.company.${state}`),
             state === 'general' && changed === 0 ? undefined : summary,
             table.starting && scope === 'all' ? t('dataBook.starting') : undefined,
           ]

@@ -3,13 +3,11 @@
 // (./session.ts, ./evaluation.ts); the store itself does no I/O and computes no weight.
 import {
   createIdFactory,
-  type DatasetOverride,
   type Element,
   type Equipment,
   type MaterialSpec,
   type Part,
   type ProjectDoc,
-  type RateCard,
 } from '@oet/tonnage-core';
 import { create } from 'zustand';
 import { createEquipment, createProject, nextTag } from './defaults';
@@ -137,16 +135,6 @@ export interface ProjectState {
    * section tabs, one call per table action, ADR-0040). Unknown equipment is ignored.
    */
   setSectionRows: <K extends SectionKey>(id: string, section: K, rows: Equipment[K], key?: string) => void;
-  /**
-   * Replaces the project's dataset overrides (`scoped.datasetOverrides`, the project layer of the S table editor,
-   * ADR-0089) as one undo step. The same array changes nothing.
-   */
-  setDatasetOverrides: (overrides: readonly DatasetOverride[], key?: string) => void;
-  /**
-   * Sets the project's rate card (`settings.rateCard`, ADR-0091) as one undo step; `undefined` removes it (the key is
-   * deleted, never stored as undefined). The same card changes nothing.
-   */
-  setRateCard: (card: RateCard | undefined, key?: string) => void;
   removeEquipment: (id: string) => void;
   selectEquipment: (id: string | null) => void;
   setActiveTab: (tab: EditorTab) => void;
@@ -322,25 +310,6 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
           return { ...doc, equipment };
         },
         key && `equipment:${id}:${key}`,
-      );
-    },
-    setDatasetOverrides: (overrides, key) => {
-      edit(
-        (doc) =>
-          doc.scoped.datasetOverrides === overrides
-            ? doc
-            : { ...doc, scoped: { ...doc.scoped, datasetOverrides: [...overrides] } },
-        key && `scoped:datasetOverrides:${key}`,
-      );
-    },
-    setRateCard: (card, key) => {
-      edit(
-        (doc) => {
-          if (doc.settings.rateCard === card) return doc;
-          const { rateCard: _drop, ...rest } = doc.settings;
-          return { ...doc, settings: card === undefined ? rest : { ...rest, rateCard: card } };
-        },
-        key && `settings:rateCard:${key}`,
       );
     },
     removeEquipment: (id) => {

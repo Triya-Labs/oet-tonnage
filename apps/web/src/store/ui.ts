@@ -50,10 +50,6 @@ interface UiState {
   tourStep: number | null;
   /** Settings dialog (gear icon). Not persisted. */
   settingsOpen: boolean;
-  /** Library dialog (ADR-0049). Not persisted. */
-  libraryOpen: boolean;
-  /** Standard packs dialog (ADR-0053). Not persisted. */
-  packsOpen: boolean;
   /** The data book (ADR-0124) and the table it opens on, or null. Not persisted. */
   dataBook: { tableId: string | undefined } | null;
   /** The list of attachments and internals (ADR-0137), or null. Not persisted. */
@@ -77,8 +73,6 @@ interface UiState {
   setListOpen: (open: boolean) => void;
   setPressureUnit: (unit: PressureUnit) => void;
   setSettingsOpen: (open: boolean) => void;
-  setLibraryOpen: (open: boolean) => void;
-  setPacksOpen: (open: boolean) => void;
   openDataBook: (tableId?: string) => void;
   closeDataBook: () => void;
   startTour: () => void;
@@ -110,8 +104,6 @@ export const useUiStore = create<UiState>()(
       listOpen: false,
       pressureUnit: undefined,
       settingsOpen: false,
-      libraryOpen: false,
-      packsOpen: false,
       dataBook: null,
       tourDone: false,
       tourStep: null,
@@ -139,14 +131,8 @@ export const useUiStore = create<UiState>()(
         set(listOpen ? { listOpen, homeOpen: false, treeOpen: false, livePanelOpen: false } : { listOpen }),
       setPressureUnit: (pressureUnit) => set({ pressureUnit }),
       setSettingsOpen: (settingsOpen) => set({ settingsOpen }),
-      // The library opens over the workbench; opening it from Settings closes Settings.
-      setLibraryOpen: (libraryOpen) =>
-        set(libraryOpen ? { libraryOpen, settingsOpen: false, packsOpen: false } : { libraryOpen }),
-      // Packs open over the workbench too, from Settings or the library dialog.
-      setPacksOpen: (packsOpen) =>
-        set(packsOpen ? { packsOpen, settingsOpen: false, libraryOpen: false } : { packsOpen }),
-      openDataBook: (tableId) =>
-        set({ dataBook: { tableId }, settingsOpen: false, libraryOpen: false, packsOpen: false }),
+      // The data book opens over the workbench; opening it from Settings closes Settings.
+      openDataBook: (tableId) => set({ dataBook: { tableId }, settingsOpen: false }),
       closeDataBook: () => set({ dataBook: null }),
       startTour: () =>
         set({ tourStep: 0, homeOpen: false, listOpen: false, treeOpen: false, livePanelOpen: false }),

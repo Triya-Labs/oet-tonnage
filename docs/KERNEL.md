@@ -46,7 +46,7 @@ Pipe/tube kg/m = π·ρ·(OD − t)·t·10⁻⁶ with OD, t in mm and ρ in kg/m
 
 ### 1.2 Profile checks (`geometry/profile.ts`, ADR-0052)
 
-The point-list kinds (`plate-polygon`, `extrude`, `revolve`) weigh any list they are given: a figure-eight polygon's shoelace area cancels and a revolve line that doubles back is counted twice. `profileIssues(points, { closed, maxCrossings? })` lists what makes such a profile untrustworthy, for the part editor to show next to the drawing (no diagnostic is added to the evaluation, so weights and reference cases are unchanged):
+The point-list kinds (`plate-polygon`, `extrude`, `revolve`) weigh any list they are given: a figure-eight polygon's shoelace area cancels and a revolve line that doubles back is counted twice. `profileIssues(points, { closed, maxCrossings? })` lists what makes such a profile untrustworthy, for the custom part sheet to show next to the outline (no diagnostic is added to the evaluation, so weights and reference cases are unchanged):
 
 - `profile.repeated-point` (`point` i): point i equals point i−1 within 10⁻⁹ mm (a zero-length segment). A closed profile whose last point repeats the first is explicitly closed, not repeated.
 - `profile.self-intersecting` (`segments` [i, j], segment i runs from point i to i+1, the closing one n−1 → 0): two non-neighbouring segments cross, touch or overlap; or two neighbouring segments fold back along each other (a 180° turn). At most `maxCrossings` (default 5) are listed.
@@ -572,7 +572,7 @@ A part (DATA-MODEL §6) is a named list of primitives whose params are numbers, 
 
 ### 15.2 Lookup
 
-`lookupTableRow(table, key)`: `step` → the row with the largest key ≤ key (above the last row, the last row; below the first row, the first row with `belowRange`); `exact` → the row whose key equals key. Keys compare with the expression tolerance (1e-9 relative, absolute near 0), so float noise never skips a row. A non-finite key never matches.
+`lookupTableRow(table, key)`: `step` → the row with the largest key ≤ key (above the last row, the last row; a key above the table's `upTo`, the largest size it is meant for, adds the warning `part.table-above-range`, ADR-0145; below the first row, the first row with `belowRange`); `exact` → the row whose key equals key. Keys compare with the expression tolerance (1e-9 relative, absolute near 0), so float noise never skips a row. A non-finite key never matches.
 
 ### 15.3 Input resolution
 
@@ -615,7 +615,7 @@ entered (PartInstance.inputValues)  >  formula (§15.9)  >  selected (built-in s
 
 ### 15.7 Lookup tables as CSV (ADR-0051)
 
-`lookupTableFromCsv(text, { name, mode, keyInput?, keyColumn?, columns?, sourceId? })` reads one lookup table from CSV text; the table editor's import and pack tables shipped as CSV (`oet-datasets` `packs/<id>/<table>.csv`) share it. `readCsv(text)` gives `{ delimiter, records: { line, cells }[] }`.
+`lookupTableFromCsv(text, { name, mode, keyInput?, keyColumn?, columns?, sourceId? })` reads one lookup table from CSV text; for the tables of a company standard file shipped as CSV (`oet-datasets` `packs/<id>/<table>.csv`). `readCsv(text)` gives `{ delimiter, records: { line, cells }[] }`.
 
 - **Text.** Delimiter detected from the first record line: tab if it has one, else semicolon when semicolons outnumber commas, else comma (outside quotes). RFC 4180 quoting (delimiter, line breaks and `""` inside quotes). A UTF-8 BOM, blank lines and lines starting with `#` are skipped; line numbers are kept for diagnostics.
 - **Numbers** (`parseCsvNumber`): plain decimals and exponents; thousands separators only in groups of three (`1,234.5`, `1 234`); semicolon files take a decimal comma (`12,5`, `1.234,5`). Anything else is not a number. Values are taken in the inputs' own units; nothing is converted.
@@ -625,7 +625,7 @@ entered (PartInstance.inputValues)  >  formula (§15.9)  >  selected (built-in s
 
 ### 15.8 Own support sizes (ADR-0123)
 
-A `SizeTable` `{ id, table, whole, rows, note? }` holds the engineer's own sizes for one named lookup table of a part (`saddle_sizes`, `leg_sizes`, `lug_sizes`, `skirt_sizes`). They come from `env.sizeTables` (all projects) and `scoped.sizeTables` (this project) and apply in that order, over the part's own or a pack's table:
+A `SizeTable` `{ id, table, whole, rows, upTo?, note? }` holds the engineer's own sizes for one named lookup table of a part (`saddle_sizes`, `leg_sizes`, `lug_sizes`, `skirt_sizes`). They come from `env.sizeTables` (all projects) and `scoped.sizeTables` (this project) and apply in that order, over the part's own or a pack's table:
 
 - **`whole: false`**: each row changes only the values and sections it names in the row with the same key. If the table no longer has that key, the row is added there and takes its other values from the row below it.
 - **`whole: true`** (a company table): the rows are the table. A later layer may still change single values in it. A value the row leaves out is a blank cell: it comes from the table underneath, on the row that serves the same key, is not the engineer's own, and still follows the load (ADR-0124). `upTo` is the largest key the table is meant for; above it the last row is used with `part.table-above-range` (warning).
@@ -800,7 +800,7 @@ Placement: `elementId` and `levelRangeMm = [elevation, elevation + height]` for 
 
 ### 16.11 Part preview (`evaluatePart`, ADR-0050)
 
-`evaluatePart(ctx, part | compiled, { qty, inputValues?, materialSpecId? }, { bindings?, formDefaults?, id? })` weighs one part use without an equipment, for the part authoring test harness (PRD §12.6): the part (a draft need not be in any library) is compiled with the pack tables of the packs the project references, expanded with the entered `bindings` (no second pass: `equipment.*Kg` are entered like any binding), and each primitive goes through the same material resolution (the instance's material, the equipment's `formDefaults`, the project form-defaults) and `geometry/` evaluation as an equipment line (`evaluatePrimitive`, shared with `evaluateEquipment`). Returns `{ expansion, primitives, finishedKg, basis, diagnostics }`: the expansion's inputs/basis/provenance, one `PrimitiveResult` per part primitive in part order (signed kg × qty; ids `<id>:<primitive id>`, default id `preview`), the line mass by the §1 rule (floored at 0 with `line.negative-mass`), the line basis, and compile, input, material, geometry and line diagnostics in that order. A part placed on an equipment with the same binding values weighs the same.
+`evaluatePart(ctx, part | compiled, { qty, inputValues?, materialSpecId? }, { bindings?, formDefaults?, id? })` weighs one part use without an equipment, for the custom part sheet (PRD §12.6): the part (a draft need not be in any library) is compiled with the pack tables of the packs the project references, expanded with the entered `bindings` (no second pass: `equipment.*Kg` are entered like any binding), and each primitive goes through the same material resolution (the instance's material, the equipment's `formDefaults`, the project form-defaults) and `geometry/` evaluation as an equipment line (`evaluatePrimitive`, shared with `evaluateEquipment`). Returns `{ expansion, primitives, finishedKg, basis, diagnostics }`: the expansion's inputs/basis/provenance, one `PrimitiveResult` per part primitive in part order (signed kg × qty; ids `<id>:<primitive id>`, default id `preview`), the line mass by the §1 rule (floored at 0 with `line.negative-mass`), the line basis, and compile, input, material, geometry and line diagnostics in that order. A part placed on an equipment with the same binding values weighs the same.
 
 ### 16.12 Vessel jackets (`evaluate/jackets.ts`, ADR-0085)
 
@@ -1001,11 +1001,11 @@ P design pressure MPa (gauge, > 0; 0 only with a practical minimum, §20.4), S a
 
 ### 20.2 Allowable stress (`allowableStress`, `stressSpecs`)
 
-S is typed (`{ mpa }`) or looked up (`{ spec, dataset? }`, default `stress.sec2d-small`) through the dataset resolver, so pack/library/project overrides (the Settings S table editor) apply. Rows of the spec (key normalisation: case and spaces ignored) with a numeric `tempC` (the upper bound of the printed row) define S(T) piecewise linearly; at or below the lowest bound S is that row's value; above the highest bound there is no value (`helper.stress-above-table`, type S). A row without `tempC` (`RT`, whose bound the source does not state) is used only when the spec has no numeric rows; otherwise the lowest numeric row governs below it, which is conservative whenever S falls with temperature. The basis names the spec, temperature, dataset version, the row(s) and any override layer. The lookup reads `rows()`, so it does not enter `used()`: the S used is persisted in the record itself. The S table rows' verification is open (oet-datasets #20); the helper works with a typed S.
+S is typed (`{ mpa }`) or looked up (`{ spec, dataset? }`, default `stress.sec2d-small`) through the dataset resolver, so pack/library/project overrides (the allowable stress table of the data book) apply. Rows of the spec (key normalisation: case and spaces ignored) with a numeric `tempC` (the upper bound of the printed row) define S(T) piecewise linearly; at or below the lowest bound S is that row's value; above the highest bound there is no value (`helper.stress-above-table`, type S). A row without `tempC` (`RT`, whose bound the source does not state) is used only when the spec has no numeric rows; otherwise the lowest numeric row governs below it, which is conservative whenever S falls with temperature. The basis names the spec, temperature, dataset version, the row(s) and any override layer. The lookup reads `rows()`, so it does not enter `used()`: the S used is persisted in the record itself. The S table rows' verification is open (oet-datasets #20); the helper works with a typed S.
 
 ### 20.3 In the app (ADR-0089)
 
-The Elements thickness cell has a calculator button (Alt+Enter on the cell) for the element types `thicknessHelperGeometry` accepts. The dialog gathers P, T, S (table spec or typed), E, CA and the wall tolerance (plate 0, pipe 12.5 %, typed), calls `quickThickness` with the project's `plateSeriesMm` and the dataset resolver the evaluation uses (built-in ← pack ← library ← project overrides), and on Apply writes `applyThicknessHelper` as one undo step. The record stays the only persisted trace; a changed thickness or formula dimension drops it (ADR-0089). The S table editor in the Settings tab writes the project layer (`scoped.datasetOverrides`) for `stress.sec2d-small`.
+The Elements thickness cell has a calculator button (Alt+Enter on the cell) for the element types `thicknessHelperGeometry` accepts. The dialog gathers P, T, S (table spec or typed), E, CA and the wall tolerance (plate 0, pipe 12.5 %, typed), calls `quickThickness` with the project's `plateSeriesMm` and the dataset resolver the evaluation uses (built-in ← pack ← library ← project overrides), and on Apply writes `applyThicknessHelper` as one undo step. The record stays the only persisted trace; a changed thickness or formula dimension drops it (ADR-0089). The allowable stresses are a table of the data book (`stress.sec2d-small`).
 
 ### 20.4 Preliminary thickness of a whole equipment (`preliminaryThickness`, ADR-0138)
 

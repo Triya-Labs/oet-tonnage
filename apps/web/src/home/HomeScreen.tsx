@@ -21,7 +21,7 @@ import { age, filterProjects, recentProjects } from './projects';
 import styles from './HomeScreen.module.css';
 
 export const HOME_URL = 'https://openengtools.com';
-export const ISSUES_URL = 'https://github.com/shubhs650/oet-tonnage/issues/new/choose';
+export const ISSUES_URL = 'https://github.com/Triya-Labs/oet-tonnage/issues/new/choose';
 
 const countText = (n: number) => (n === 1 ? t('home.equipment.one') : t('home.equipment.other', { n }));
 

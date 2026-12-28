@@ -1,10 +1,11 @@
-// M7 item 9 (ADR-0092), an M7 acceptance check: the cost page appears only with a rate card. The card is entered in
-// the Settings tab (item 8) with synthetic rates in a made-up currency; the PDF and XLSX reports gain a cost page,
+// M7 item 9 (ADR-0092), an M7 acceptance check: the cost page appears only with a rate card. The rates are entered in
+// the data book (M9 step 7) with synthetic rates in a made-up currency; the PDF and XLSX reports gain a cost page,
 // "Strip cost data" leaves it out, the package export strips the card, and the compare dialog shows the cost delta.
 import AxeBuilder from '@axe-core/playwright';
 import { readPackage, readZip } from '@oet/tonnage-core';
 import { expect, test, type Page } from '@playwright/test';
 import { readFile } from 'node:fs/promises';
+import { addRates, removeRates } from './cost-steps';
 
 async function newProject(page: Page, name: string, tag: string) {
   await page.goto('/');
@@ -16,27 +17,6 @@ async function newProject(page: Page, name: string, tag: string) {
   await quickStart.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByRole('textbox', { name: 'Tag' })).toHaveValue(tag);
   await expect(page.getByTestId('weight-fabrication').locator('dd')).toHaveAttribute('data-live', 'true');
-}
-
-/** A synthetic card through the editor: material, fabrication (the quick-start vessel is vertical) and extras. */
-async function addRateCard(page: Page) {
-  await page.getByRole('tab', { name: 'Settings' }).click();
-  const section = page.getByTestId('rate-card');
-  await section.getByRole('textbox', { name: 'Currency label' }).fill('XC');
-  await section.getByRole('button', { name: 'Create empty rate card' }).click();
-  const csv = section.getByRole('form', { name: 'Paste CSV' });
-  const rows: [string, string][] = [
-    ['material', 'family,form,rate\nCarbon steel,plate,2\nCarbon steel,pipe,2.5\nCarbon steel,forging,4'],
-    ['fabrication', 'class,family,rate\nvessel-vertical,Carbon steel,3'],
-    ['extras', 'label,kind,value,scope\nPainting,percent,10,equipment\nTransport,lump,5000,project'],
-  ];
-  for (const [block, text] of rows) {
-    await csv.getByLabel('Block').selectOption(block);
-    await csv.getByRole('textbox', { name: 'CSV rows' }).fill(text);
-    await csv.getByRole('button', { name: 'Add rows' }).click();
-    await expect(csv).toContainText('Imported');
-  }
-  await page.getByRole('tab', { name: 'Elements' }).click();
 }
 
 async function download(page: Page, item: string, stripCost = false) {
@@ -81,7 +61,7 @@ test('cost-page-only-with-a-rate-card', async ({ page }) => {
   await page.keyboard.press('Escape');
 
   // With a rate card: a Cost (estimate) sheet and page in every cost-bearing report.
-  await addRateCard(page);
+  await addRates(page);
   const xlsx1 = await download(page, 'Workbook (XLSX)');
   expect(sheetNames(xlsx1)).toContain('Cost (estimate)');
   const roll1 = await download(page, 'Roll-up workbook (XLSX)');
@@ -100,8 +80,7 @@ test('cost-page-only-with-a-rate-card', async ({ page }) => {
   expect(sheetNames(await download(page, 'Roll-up workbook (XLSX)', true))).toEqual(sheetNames(roll0));
 
   // Removing the card removes the cost pages again, and the strip option with it.
-  await page.getByRole('tab', { name: 'Settings' }).click();
-  await page.getByTestId('rate-card').getByRole('button', { name: 'Remove rate card' }).click();
+  await removeRates(page);
   await page.getByRole('button', { name: 'Reports' }).click();
   await expect(page.getByRole('menuitemcheckbox', { name: 'Strip cost data' })).toHaveCount(0);
   await page.keyboard.press('Escape');
@@ -137,14 +116,14 @@ test('strip-cost-data-on-package-export', async ({ page }) => {
   };
 
   expect(await exportBytes(undefined)).toBeUndefined();
-  await addRateCard(page);
+  await addRates(page);
   expect((await exportBytes(false))?.currency).toBe('XC');
   expect(await exportBytes(true)).toBeUndefined();
 });
 
 test('compare-cost-delta-with-rate-cards-on-both-sides', async ({ page }) => {
   await newProject(page, 'Hydrocracker revamp', 'V-101');
-  await addRateCard(page);
+  await addRates(page);
   await page.getByRole('button', { name: 'Package', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Export package…' }).click();
   const exportDialog = page.getByRole('dialog', { name: 'Export package' });
@@ -176,8 +155,7 @@ test('compare-cost-delta-with-rate-cards-on-both-sides', async ({ page }) => {
 
   // The same file against a project without a card gives no cost grid, only the reason.
   await page.keyboard.press('Escape');
-  await page.getByRole('tab', { name: 'Settings' }).click();
-  await page.getByTestId('rate-card').getByRole('button', { name: 'Remove rate card' }).click();
+  await removeRates(page);
   await page.getByRole('button', { name: 'Package', exact: true }).click();
   await page.getByRole('menuitem', { name: 'Compare packages…' }).click();
   await dialog.getByRole('group', { name: 'From' }).getByLabel('Package file').setInputFiles(rev0);
@@ -188,7 +166,7 @@ test('compare-cost-delta-with-rate-cards-on-both-sides', async ({ page }) => {
 for (const theme of ['light', 'dark'] as const) {
   test(`reports-menu-with-strip-cost-no-axe-violations-${theme}`, async ({ page }) => {
     await newProject(page, 'Hydrocracker revamp', 'V-101');
-    await addRateCard(page);
+    await addRates(page);
     if (theme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
     await page.getByRole('button', { name: 'Reports' }).click();
     await expect(page.getByRole('menuitemcheckbox', { name: 'Strip cost data' })).toBeVisible();

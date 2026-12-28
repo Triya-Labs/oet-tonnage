@@ -90,6 +90,8 @@ export interface BookTable {
 export interface CompanyTable {
   /** `general`: Tonnage's sizes, some changed; `own`: this scope has its own table; `all`: the one for all projects. */
   state: (data: BookData, scope: BookScope) => 'general' | 'own' | 'all';
+  /** Name of the company standard file whose sizes stand in place of the general ones. */
+  standard: (data: BookData, scope: BookScope) => string | undefined;
   start: (data: BookData, scope: BookScope, from: 'copy' | 'blank', newId: () => string) => BookData;
   /** The whole table from rows of cells (an Excel sheet), in any order. Rows it cannot take are named. */
   fill: (

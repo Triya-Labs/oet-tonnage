@@ -1,15 +1,13 @@
-// Universal settings behind the gear icon (PRD §21–22): theme, default unit system, profile, datasets, the user
-// library (ADR-0049) and the danger zone. Nothing here is project data except through the profile, which reports and packages read.
+// Universal settings behind the gear icon (PRD §21–22): theme, default unit system, profile, the user's own data
+// (ADR-0049, ADR-0144) and the danger zone. Nothing here is project data except through the profile, which reports and packages read.
 import { useId, useState } from 'react';
 import { t } from '../app/i18n';
 import { Dialog } from '../package/Dialog';
 import dialog from '../package/Dialog.module.css';
 import { usePackageDialogs } from '../package/dialogs';
-import { useEvaluationStore } from '../store/evaluation';
 import { selectDoc, useProjectStore } from '../store/project';
 import { downloadLibrary } from '../library/file';
 import { library, useLibraryStore } from '../store/library';
-import { usePacksStore } from '../store/packs';
 import { projectFiles, useProjectFilesStore } from '../store/projectFiles';
 import { eraseAllData } from '../store/session';
 import {
@@ -19,8 +17,8 @@ import {
   type DefaultUnitSystem,
   type ThemePreference,
 } from '../store/ui';
-import { RESET_LIBRARY_PHRASE, WIPE_PHRASE, confirmationMatches } from './danger';
-import { summariseDatasets } from './datasetList';
+import { MY_DATA_PHRASE, WIPE_PHRASE, confirmationMatches } from './danger';
+import { MyData } from './MyData';
 import { profileFromForm, profileToForm, type ProfileForm } from './profile';
 import { appReloader } from './reloader';
 import styles from './SettingsDialog.module.css';
@@ -149,102 +147,8 @@ function Profile() {
   );
 }
 
-function Datasets() {
-  const index = useEvaluationStore((s) => s.env?.datasets);
-  const rows = summariseDatasets(index);
-  return (
-    <section className={styles.section} aria-labelledby="settings-datasets">
-      <h3 id="settings-datasets" className={styles.heading}>
-        {t('settings.datasets')}
-      </h3>
-      <p className={dialog.hint}>{t('settings.datasetsHint')}</p>
-      {rows.length === 0 ? (
-        <p className={dialog.hint}>{t('settings.datasets.loading')}</p>
-      ) : (
-        <div
-          className={styles.tableWrap}
-          tabIndex={0}
-          role="region"
-          aria-label={t('settings.datasets.table')}
-        >
-          <table className={styles.table} data-testid="settings-datasets">
-            <thead>
-              <tr>
-                <th scope="col">{t('settings.datasets.name')}</th>
-                <th scope="col">{t('settings.datasets.version')}</th>
-                <th scope="col">{t('settings.datasets.kind')}</th>
-                <th scope="col" className={styles.num}>
-                  {t('settings.datasets.rows')}
-                </th>
-                <th scope="col">{t('settings.datasets.source')}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((d) => (
-                <tr key={d.name}>
-                  <th scope="row">{d.name}</th>
-                  <td>{d.version}</td>
-                  <td>{d.kind}</td>
-                  <td className={styles.num}>{d.rows}</td>
-                  <td className={styles.source} title={d.source}>
-                    {d.source}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
-    </section>
-  );
-}
-
-function LibrarySection() {
-  const setLibraryOpen = useUiStore((s) => s.setLibraryOpen);
-  const parts = useLibraryStore((s) => s.parts.length);
-  const specs = useLibraryStore((s) => s.specs.length);
-  const overrides = useLibraryStore((s) => s.overrides.length);
-  return (
-    <section className={styles.section} aria-labelledby="settings-library">
-      <h3 id="settings-library" className={styles.heading}>
-        {t('settings.library')}
-      </h3>
-      <p className={dialog.hint}>{t('settings.libraryHint')}</p>
-      <div className={styles.inline}>
-        <button type="button" className={styles.secondary} onClick={() => setLibraryOpen(true)}>
-          {t('settings.library.open')}
-        </button>
-        <span className={dialog.hint} data-testid="settings-library-counts">
-          {t('library.counts', { parts, specs, overrides })}
-        </span>
-      </div>
-    </section>
-  );
-}
-
-function PacksSection() {
-  const setPacksOpen = useUiStore((s) => s.setPacksOpen);
-  const count = usePacksStore((s) => s.installed.length);
-  return (
-    <section className={styles.section} aria-labelledby="settings-packs">
-      <h3 id="settings-packs" className={styles.heading}>
-        {t('settings.packs')}
-      </h3>
-      <p className={dialog.hint}>{t('settings.packsHint')}</p>
-      <div className={styles.inline}>
-        <button type="button" className={styles.secondary} onClick={() => setPacksOpen(true)}>
-          {t('settings.packs.open')}
-        </button>
-        <span className={dialog.hint} data-testid="settings-packs-counts">
-          {t('settings.packs.counts', { count })}
-        </span>
-      </div>
-    </section>
-  );
-}
-
-/** Danger zone "reset library" (PRD §21): typed confirmation and an export prompt first. */
-function ResetLibrary() {
+/** Deletes what is kept for all projects (PRD §21): typed confirmation, and saving it to a file is offered first. */
+function DeleteMyData() {
   const empty = useLibraryStore(
     (s) =>
       s.parts.length + s.specs.length + s.overrides.length + s.sizes.length + (s.starting?.length ?? 0) === 0,
@@ -254,7 +158,7 @@ function ResetLibrary() {
   const [typed, setTyped] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const ready = exported && confirmationMatches(typed, RESET_LIBRARY_PHRASE) && !busy;
+  const ready = exported && confirmationMatches(typed, MY_DATA_PHRASE) && !busy;
   const disarm = () => {
     setArmed(false);
     setExported(false);
@@ -276,28 +180,28 @@ function ResetLibrary() {
     <>
       <div className={styles.dangerRow}>
         <div>
-          <strong>{t('settings.danger.resetLibrary')}</strong>
+          <strong>{t('settings.danger.myData')}</strong>
           <p className={dialog.hint}>
-            {empty ? t('settings.danger.resetLibraryEmpty') : t('settings.danger.resetLibraryNow')}
+            {empty ? t('settings.danger.myDataEmpty') : t('settings.danger.myDataHint')}
           </p>
         </div>
         {!armed && (
           <button type="button" className={styles.secondary} disabled={empty} onClick={() => setArmed(true)}>
-            {t('settings.danger.resetLibrary')}
+            {t('settings.danger.myData')}
           </button>
         )}
       </div>
       {armed && (
-        <div className={styles.wipe} data-testid="reset-library">
+        <div className={styles.wipe} data-testid="delete-my-data">
           <button type="button" className={styles.secondary} onClick={() => downloadLibrary()}>
-            {t('settings.danger.exportLibraryFirst')}
+            {t('settings.danger.saveFirst')}
           </button>
           <label className={dialog.choice}>
             <input type="checkbox" checked={exported} onChange={(e) => setExported(e.target.checked)} />
-            <span>{t('settings.danger.libraryExported')}</span>
+            <span>{t('settings.danger.saved')}</span>
           </label>
           <label className={dialog.field}>
-            {t('settings.danger.typePhrase', { phrase: RESET_LIBRARY_PHRASE })}
+            {t('settings.danger.typePhrase', { phrase: MY_DATA_PHRASE })}
             <input
               type="text"
               value={typed}
@@ -318,7 +222,7 @@ function ResetLibrary() {
               disabled={!ready}
               onClick={() => void reset()}
             >
-              {t('settings.danger.resetLibraryConfirm')}
+              {t('settings.danger.myData')}
             </button>
             <button type="button" className={styles.secondary} onClick={disarm}>
               {t('settings.danger.cancel')}
@@ -361,16 +265,7 @@ function DangerZone({ onClose }: { onClose: () => void }) {
       <h3 id="settings-danger" className={styles.heading}>
         {t('settings.danger')}
       </h3>
-      <div className={styles.dangerRow}>
-        <div>
-          <strong>{t('settings.danger.resetDatasets')}</strong>
-          <p className={dialog.hint}>{t('settings.danger.resetDatasetsHint')}</p>
-        </div>
-        <button type="button" className={styles.secondary} disabled>
-          {t('settings.danger.resetDatasets')}
-        </button>
-      </div>
-      <ResetLibrary />
+      <DeleteMyData />
       <div className={styles.dangerRow}>
         <div>
           <strong>{t('settings.danger.wipe')}</strong>
@@ -458,9 +353,7 @@ export function SettingsDialog() {
     >
       <Appearance />
       <Profile />
-      <Datasets />
-      <LibrarySection />
-      <PacksSection />
+      <MyData />
       <DangerZone onClose={close} />
     </Dialog>
   );

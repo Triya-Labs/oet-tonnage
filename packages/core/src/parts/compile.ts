@@ -270,8 +270,10 @@ function withOwnSizes(
   layer: SizeLayer,
 ): [LookupTable, OwnSizes] {
   if (sizes.whole) {
+    // Another set of rows has its own limit, or none.
+    const { upTo: _upTo, ...rest } = table;
     return [
-      { ...table, rows: sizes.rows },
+      { ...rest, rows: sizes.rows },
       {
         whole: layer,
         general: before?.general ?? table,

@@ -112,9 +112,7 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
   );
   const packsKept = (preview?.packs ?? []).flatMap((p) => {
     const have = installedPacks.find((i) => i.pack.id === p.id)?.pack;
-    return have && have.version !== p.version
-      ? [{ id: p.id, version: p.version, installed: have.version }]
-      : [];
+    return have && have.version !== p.version ? [{ id: p.id, name: have.name }] : [];
   });
   const collisions = new Set(preview?.collisions ?? []);
   return (
@@ -185,13 +183,13 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
           {packsToInstall.length > 0 && (
             <p className={styles.hint} data-testid="import-packs">
               {t('import.packsInstall', {
-                list: packsToInstall.map((p) => `${p.name} v${p.version}`).join(', '),
+                list: packsToInstall.map((p) => p.name).join(', '),
               })}
             </p>
           )}
           {packsKept.map((k) => (
             <p key={k.id} className={styles.hint}>
-              {t('import.packsKept', k)}
+              {t('import.packsKept', { name: k.name })}
             </p>
           ))}
           <fieldset className={styles.fieldset}>

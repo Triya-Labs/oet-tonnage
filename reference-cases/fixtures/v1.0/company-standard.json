@@ -1,0 +1,53 @@
+{
+  "id": "acme-standard",
+  "name": "ACME standard",
+  "version": "1.0.0",
+  "attribution": "Made for this test, no real company standard.",
+  "license": "MIT",
+  "parts": [
+    {
+      "id": "acme.bracket",
+      "name": "ACME bracket",
+      "version": "1.0.0",
+      "scope": "library",
+      "inputs": [
+        {
+          "name": "kg",
+          "unit": "kg",
+          "default": 4
+        }
+      ],
+      "primitives": [
+        {
+          "id": "mass",
+          "kind": "fixed",
+          "params": {
+            "kg": "kg"
+          },
+          "qty": 1
+        }
+      ],
+      "category": "welded-external",
+      "tags": []
+    }
+  ],
+  "tables": [
+    {
+      "name": "ring_dims",
+      "keyInput": "D",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {
+            "w": 75,
+            "t": 14,
+            "n_beams": 3,
+            "h_beam": 180,
+            "t_beam": 12
+          }
+        }
+      ]
+    }
+  ]
+}

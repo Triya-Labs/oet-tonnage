@@ -379,7 +379,7 @@ export function startPiece(
   return { id, shape: shape.key, note, ...shape.build(values), qty: 1 };
 }
 
-const settle = (part: Part, bindings: BindingValues): Part => withVesselInputs(part, bindings);
+export const settle = (part: Part, bindings: BindingValues): Part => withVesselInputs(part, bindings);
 
 export function addPiece(part: Part, piece: PartPrimitive, bindings: BindingValues): Part {
   return settle({ ...part, primitives: [...part.primitives, piece] }, bindings);
@@ -565,13 +565,16 @@ export const renameSize = (part: Part, name: string, label: string): Part => ({
   inputs: part.inputs.map((i) => (i.name === name ? { ...i, label: label.trim().replace(/\s+/g, ' ') } : i)),
 });
 
-/** Names of the pieces (and sizes) whose formula uses the size `name`. */
+/** What uses the size `name`: the pieces and sizes whose formula has it, and a table that is picked by it or gives it. */
 export function usersOf(part: Part, name: string): string[] {
   const uses = (v: unknown) => new RegExp(`\\b${name}\\b`).test(JSON.stringify(v) ?? '');
   return [
     ...part.primitives.filter((p) => uses([p.params, p.qty])).map((p) => p.note ?? p.id),
     ...(part.parts ?? []).filter((p) => uses([p.inputValues, p.qty])).map((p) => p.note ?? p.part.name),
     ...part.inputs.filter((i) => i.name !== name && uses(i.formula)).map(labelOf),
+    ...((part.tables ?? []).some((x) => x.keyInput === name || x.rows.some((r) => name in r.values))
+      ? [t('customPart.sizeUsersTable')]
+      : []),
   ];
 }
 

@@ -190,14 +190,14 @@ export function resolvePartInputs(
         path: `tables.${active.index}`,
       });
     }
-    const upTo = active.own?.upTo;
+    const upTo = active.own?.upTo ?? table.upTo;
     if (upTo !== undefined && key > upTo) {
       at({
         severity: 'warning',
         code: 'part.table-above-range',
         message:
-          `Part "${part.name}": ${table.keyInput} = ${formatExprNumber(key)} is above the largest size ` +
-          `(${formatExprNumber(upTo)}) of your table "${table.name}"; its last row is used.`,
+          `Part "${part.name}": ${byName.get(table.keyInput)!.label ?? table.keyInput} ${formatExprNumber(key)} is ` +
+          `above the largest size in its table of sizes (${formatExprNumber(upTo)}). The last row is used.`,
         path: `tables.${active.index}`,
       });
     }

@@ -1,11 +1,13 @@
 // What the pickers offer (ADR-0049): material specs and parts from every scope, layered the way the kernel
 // resolves them (KERNEL §14.1, §15.5), so a picker never lists an id the evaluation would not use.
 import {
+  buildDatasetIndex,
   createDatasetResolver,
   materialCatalogFromDataset,
   withMaterialOverrides,
   type DatasetIndex,
   type DatasetOverride,
+  type DatasetResolver,
   type EvaluationEnvironment,
   type MaterialCatalog,
   type MaterialSpec,
@@ -40,6 +42,13 @@ function layersInUse(
     { layer: 'project', overrides: project },
   ];
 }
+
+/** The values the evaluation reads: built-in rows, then packs, then the user's own (KERNEL §16.4). */
+export const datasetResolverFor = (
+  env: EvaluationEnvironment | null,
+  project: readonly DatasetOverride[],
+): DatasetResolver =>
+  createDatasetResolver(env?.datasets ?? buildDatasetIndex([]).index, layersInUse(env, project));
 
 const indexes = new WeakMap<EvaluationEnvironment, WeakMap<readonly DatasetOverride[], DatasetIndex>>();
 

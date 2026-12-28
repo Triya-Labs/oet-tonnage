@@ -3,7 +3,7 @@
 import type { Primitive } from '@oet/tonnage-core';
 import { t, type StringKey } from '../app/i18n';
 import { tf } from '../components/table/text';
-import { layoutPreview, type Glyph } from '../parts/preview';
+import { layoutPreview, type Glyph } from './layout';
 import { useSheet } from './context';
 import { Drawn, DrawnPicture } from './DrawnPicture';
 import { pathOf, pictureOf } from './picture';

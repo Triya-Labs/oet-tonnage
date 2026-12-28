@@ -1,0 +1,47 @@
+// Strings of Settings → My data and of what is deleted there (M9 step 7). Words an engineer uses; no software terms.
+export const settingsStrings = {
+  'myData.title': 'My data',
+  'myData.hint':
+    'Your own parts, sizes and values for all your projects. They are kept in this browser and nowhere else, so save them to a file now and then.',
+  'myData.none': 'Nothing of your own yet.',
+  'myData.parts.one': '1 part',
+  'myData.parts.other': '{count} parts',
+  'myData.values.one': '1 changed value',
+  'myData.values.other': '{count} changed values',
+  'myData.tables.one': '1 table of your own',
+  'myData.tables.other': '{count} tables of your own',
+  'myData.grades.one': '1 material grade',
+  'myData.grades.other': '{count} material grades',
+  'myData.open': 'Open the data book',
+  'myData.save': 'Save my data to a file',
+  'myData.readFile': 'Read a file…',
+  'myData.share':
+    'To give a colleague your sizes to look at or change in Excel, use “Save to Excel” in the data book.',
+  'myData.read': 'The file is read: {added} new, {replaced} changed, {unchanged} you already had.',
+  'myData.skipped': 'Left out because they could not be read: {list}.',
+  'myData.notRead': 'The file was not read: {reason}.',
+  'myData.failed': 'This could not be done: {reason}.',
+  'myData.isExcel': 'This is an Excel file. Open the data book and use “Read from Excel” there.',
+  'myData.isProject': 'This is a project file. Open it from the Projects page.',
+  'myData.unread': '{count} of your saved items could not be read and are not used.',
+  'myData.standards': 'Company standards',
+  'myData.standard.use': 'Use in this project',
+  'myData.standard.useOf': 'Use in this project: {name}',
+  'myData.standard.missing': 'Its file has not been read in this browser, so its sizes are not used.',
+  'myData.standard.remove': 'Remove',
+  'myData.standard.removeOf': 'Remove {name}',
+  'myData.standard.removed': '{name} is removed.',
+  'myData.standard.stillUsed': 'It is still used in {list}. Untick it there first.',
+  'myData.standard.read': '{name} is read. Open a project to use it there.',
+  'myData.standard.used': '{name} is read, and this project uses it.',
+  'myData.standard.same': '{name} was already here.',
+  'myData.standard.replaced':
+    '{name} is read in place of the earlier one. Every project that uses it takes the new sizes.',
+
+  'settings.danger.myData': 'Delete my data',
+  'settings.danger.myDataHint':
+    'Deletes your own parts, sizes and values for all projects and brings the built-in ones back. Projects are not deleted.',
+  'settings.danger.myDataEmpty': 'There is nothing of your own to delete.',
+  'settings.danger.saveFirst': 'Save my data to a file first',
+  'settings.danger.saved': 'I have saved my data, or I do not need it.',
+};

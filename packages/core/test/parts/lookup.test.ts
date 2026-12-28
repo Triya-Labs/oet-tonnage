@@ -1,6 +1,14 @@
 // parts/ lookup tables: `step` (nearest lower key) and `exact` (docs/KERNEL.md §15.2, PRD §12.3).
 import { describe, expect, it } from 'vitest';
-import { lookupTableRow, type LookupTable } from '../../src/index';
+import {
+  compilePart,
+  expandPart,
+  lookupTableRow,
+  parsePart,
+  type LookupTable,
+  type Part,
+  type SizeTable,
+} from '../../src/index';
 import { LUG, SADDLE_TABLE } from '../fixtures/parts';
 
 const LUG_TABLE = LUG.tables![0]!;
@@ -60,5 +68,60 @@ describe('lookupTableRow — exact mode', () => {
   it('a non-finite key never matches', () => {
     expect(lookupTableRow(LUG_TABLE, Number.NaN)).toEqual({ ok: false });
     expect(lookupTableRow(SADDLE_TABLE, Number.NaN)).toEqual({ ok: false });
+  });
+});
+
+describe('the largest size a table is meant for (KERNEL §15.8)', () => {
+  // One disc whose thickness comes from the table: 10 mm up to 1000, 12 mm up to 2000.
+  const part: Part = {
+    id: 'own.disc',
+    name: 'Blanking disc',
+    version: '1.0.0',
+    scope: 'project',
+    inputs: [
+      { name: 'D', label: 'Shell OD', unit: 'mm', default: 900 },
+      { name: 't', unit: 'mm', default: 6 },
+    ],
+    tables: [
+      {
+        name: 'sizes',
+        keyInput: 'D',
+        mode: 'step',
+        upTo: 2000,
+        rows: [
+          { key: 0, values: { t: 10 } },
+          { key: 1000.001, values: { t: 12 } },
+        ],
+      },
+    ],
+    primitives: [{ id: 'p', kind: 'plate-circle', params: { d: 'D', t: 't' }, qty: 1 }],
+    category: 'welded-internal',
+    tags: [],
+  };
+  const at = (D: number, sizes?: SizeTable) => {
+    const used = sizes ? compilePart(part, { sizes: [{ layer: 'project', tables: [sizes] }] }) : part;
+    const r = expandPart(used, { qty: 1, inputValues: { D } }, { idPrefix: 'x' });
+    return { t: r.inputs.find((i) => i.name === 't')?.value, codes: r.diagnostics.map((d) => d.code) };
+  };
+
+  it('is part of the stored part', () => {
+    const r = parsePart(part);
+    expect(r.ok && r.part.tables?.[0]?.upTo).toBe(2000);
+  });
+  it('gives no warning up to that size', () => {
+    expect(at(1000)).toEqual({ t: 10, codes: [] });
+    expect(at(2000)).toEqual({ t: 12, codes: [] });
+  });
+  it('does not carry over to a company table that takes the place of the rows', () => {
+    const company = { id: 'c', table: 'sizes', whole: true, rows: [{ key: 0, values: { t: 14 } }] };
+    expect(at(2400, company)).toEqual({ t: 14, codes: [] });
+    expect(at(2400, { ...company, upTo: 2200 })).toEqual({ t: 14, codes: ['part.table-above-range'] });
+  });
+  it('uses the last row above it, and says so in the words of the sheet', () => {
+    expect(at(2400)).toEqual({ t: 12, codes: ['part.table-above-range'] });
+    const [d] = expandPart(part, { qty: 1, inputValues: { D: 2400 } }, { idPrefix: 'x' }).diagnostics;
+    expect(d?.message).toBe(
+      'Part "Blanking disc": Shell OD 2400 is above the largest size in its table of sizes (2000). The last row is used.',
+    );
   });
 });

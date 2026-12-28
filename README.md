@@ -11,7 +11,7 @@ Part of [Open Engineering Tools](https://openengtools.com). No login, no cookies
 - Models pressure vessels (vertical/horizontal), shell-and-tube exchangers, atmospheric tanks, spheres, silos, jacketed reactors and hairpins from datasheet inputs.
 - Computes **fabrication / empty / operating / shop-hydrotest / site-hydrotest** weights — each as modelled + allowance + total — plus bundle weight, CG, liquid volumes.
 - Models the details that are usually skipped: nozzle construction (neck, flange, pad, blind, bolting, davit), supports, welded internals/externals, coils and piping, platforms, insulation, lining.
-- Lets you build **any custom shape** from parametric primitives (plate, ring, cylinder, cone, sphere zone, torus, revolve, extrude) with a tiny expression language and lookup tables, and save it to a library or a shareable standard pack.
+- Lets you build **any custom shape** from parametric primitives (plate, ring, cylinder, cone, sphere zone, torus, revolve, extrude) with spreadsheet-style formulas and sizes from a table, and keep it for all your projects or share it as a file.
 - Produces per-equipment A4 PDF reports, XLSX/CSV, project summaries, material take-offs by family × form and spec × form × thickness, and optional rate-card costing.
 - Exchanges self-contained `.tonnage.zip` packages between EPCs and vendors, with revision snapshots and a diff view.
 
@@ -25,12 +25,12 @@ Open the app (https://tonnage.openengtools.com once it is live, or run it yourse
 4. Set the equipment's **maturity** so that the allowance matches how much you have modelled.
 5. **Reports** makes the PDF, workbook, BOM and material take-off. **Package** exports a `.tonnage.zip` that opens on any machine, which is also your backup.
 
-**Help** (the question-mark button in the top bar, or the link on Home) explains each tab, the keyboard shortcuts of the tables, revisions, cost, packages and the library. It is part of the app and works offline; it opens at the page of the tab you are on. The design and data model behind it are in `docs/`.
+**Help** (the question-mark button in the top bar, or the link on Home) explains each tab, the keyboard shortcuts of the tables, revisions, cost, packages and your own data. It is part of the app and works offline; it opens at the page of the tab you are on. The design and data model behind it are in `docs/`.
 
 ### Offline use and your data
 
 - Tonnage is an installable PWA. After the first visit the app, the datasets and the report generators are stored in the browser, so it works with no connection. Use your browser's install option if you want it as a desktop app.
-- No account, no analytics, no network requests while you work. Projects, your library and settings live in this browser (IndexedDB and local storage). Clearing site data or using a private window removes them, so export a package of anything you need to keep.
+- No account, no analytics, no network requests while you work. Projects, your own data and settings live in this browser (IndexedDB and local storage). Clearing site data or using a private window removes them, so export a package of anything you need to keep.
 - A new version shows a "reload" banner; it never reloads while you are editing.
 
 ## Repository map

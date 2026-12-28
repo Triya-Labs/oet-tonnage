@@ -6,6 +6,7 @@ import { useEvaluationStore } from '../store/evaluation';
 import { library, useLibraryStore } from '../store/library';
 import { selectDoc, useProjectStore } from '../store/project';
 import type { StartingValues } from '../library/model';
+import { usedPacks } from '../packs/model';
 import type { BookData, BookLayer, BookScope } from './layers';
 
 const NO_STARTING: readonly StartingValues[] = [];
@@ -61,7 +62,11 @@ export function useDataBook(): DataBook {
         : null,
     [projectOverrides, projectSizes, projectionTable, allowanceMatrix, rateCard],
   );
-  const data = useMemo(() => (env ? { env, all, project } : undefined), [env, all, project]);
+  const refs = doc?.scoped.packs;
+  const data = useMemo(
+    () => (env ? { env, all, project, standards: usedPacks(env.packs, refs) } : undefined),
+    [env, all, project, refs],
+  );
 
   const keepAll = useCallback((layer: BookLayer) => {
     setAhead(layer);

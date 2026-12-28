@@ -13,7 +13,6 @@ import type {
 import { t } from '../app/i18n';
 import { tf } from '../components/table/text';
 import { samePart } from '../library/model';
-import { bumpPatch } from '../parts/authoring';
 import { emptyPart } from './sheet';
 
 /** The tab a part is used on. */
@@ -54,6 +53,20 @@ function mapUses<T>(value: T, visit: (p: PartInstance) => PartInstance): T {
     changed ||= out[k] !== v;
   }
   return changed ? (out as T) : value;
+}
+
+/**
+ * Whether a project (as stored, of any age) needs the part `id` kept for all projects: a row uses a version of it that
+ * the project has no copy of.
+ */
+export function needsKept(doc: { equipment?: unknown; scoped?: unknown }, id: string): boolean {
+  const own = (doc.scoped as { parts?: readonly Part[] } | undefined)?.parts ?? [];
+  let needed = false;
+  mapUses(doc.equipment, (p) => {
+    needed ||= p.partId === id && !own.some((o) => o.id === id && o.version === p.partVersion);
+    return p;
+  });
+  return needed;
 }
 
 /** Tags of the equipment that use the part, in project order. */
@@ -248,6 +261,12 @@ export function versionForAll(doc: ProjectDoc, part: Part, library: readonly Par
   while ([...taken, ...doc.scoped.parts].some((p) => isPart(p, { id: part.id, version })))
     version = bumpPatch(version);
   return version;
+}
+
+/** `1.2.3` → `1.2.4` (what follows the numbers is dropped). */
+function bumpPatch(version: string): string {
+  const m = /^(\d+)\.(\d+)\.(\d+)/.exec(version);
+  return m ? `${m[1]}.${m[2]}.${Number(m[3]) + 1}` : '1.0.0';
 }
 
 /** The project's part under another version, with every row that uses it. */

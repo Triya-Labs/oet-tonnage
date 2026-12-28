@@ -11,7 +11,7 @@ import { HELP_GROUPS, HELP_TOPICS, topicById, type HelpTopic } from './topics';
 import { parseHelpText } from './format';
 import styles from './HelpDialog.module.css';
 
-export const README_URL = 'https://github.com/shubhs650/oet-tonnage#readme';
+export const README_URL = 'https://github.com/Triya-Labs/oet-tonnage#readme';
 
 const matches = (topic: HelpTopic, query: string): boolean => {
   const q = query.trim().toLowerCase();

@@ -28,9 +28,15 @@ import {
 } from './settings';
 import { effectivePlate, withMainMaterial } from './mainMaterial';
 import styles from './SettingsTab.module.css';
-import { RateCardSection } from './RateCardSection';
-import { StressTableSection } from './StressTableSection';
 import { specChoices } from '../library/available';
+
+/** Tables of the data book that hold for every equipment of the project. */
+const PROJECT_VALUES = [
+  { table: 'rules.projection', label: 'settings.project.projection' },
+  { table: 'rules.allowance', label: 'settings.project.allowance' },
+  { table: 'rates.material', label: 'settings.project.cost' },
+  { table: 'stress.sec2d-small', label: 'settings.project.stress' },
+] as const;
 
 /** Row ids a table action touched: the edited row, the pasted rows, or the deleted one. */
 const touched = (c: TableChange): string[] =>
@@ -239,9 +245,19 @@ export function SettingsTab({ doc, equipment }: { doc: ProjectDoc; equipment: Eq
         />
       </Section>
 
-      <StressTableSection doc={doc} />
-
-      <RateCardSection doc={doc} />
+      <section className={styles.section} aria-labelledby="settings-project">
+        <h2 id="settings-project" className={styles.heading}>
+          {t('settings.label.project')}
+        </h2>
+        <p className={styles.hint}>{t('settings.hint.project')}</p>
+        <div className={styles.links}>
+          {PROJECT_VALUES.map(({ table, label }) => (
+            <button key={table} type="button" className={styles.link} onClick={() => openDataBook(table)}>
+              {t(label)}
+            </button>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }

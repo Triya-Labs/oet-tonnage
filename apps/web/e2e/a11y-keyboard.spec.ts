@@ -53,7 +53,6 @@ test('tabs-by-keyboard', async ({ page }) => {
 
 const DIALOGS: Array<{ opener: RegExp; name: RegExp | string }> = [
   { opener: /^Settings/, name: 'Settings' },
-  { opener: /^Library/, name: /^Library/ },
   { opener: /^Data book/, name: 'Data book' },
   { opener: /^(Open )?Help/, name: /Help/ },
 ];

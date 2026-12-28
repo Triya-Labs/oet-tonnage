@@ -1,7 +1,6 @@
 // Home screen and Settings dialog strings (PRD §21–22). English only in v1; keys are type-checked by ../app/i18n.
 export const homeStrings = {
   'topbar.projects': 'Projects',
-  'topbar.projectsTitle': 'Home: your projects, new project, import',
   'topbar.settings': 'Settings',
   'home.title': 'Tonnage',
   'home.tagline': 'Weights, BOM and take-off for static equipment. Everything stays in this browser.',
@@ -13,7 +12,6 @@ export const homeStrings = {
   'home.col.project': 'Project',
   'home.col.equipment': 'Equipment',
   'home.col.revised': 'Revised',
-  'home.new': 'New project',
   'home.search': 'Search projects',
   'home.searchPlaceholder': 'Search by project name',
   'home.recent': 'Recent',
@@ -25,7 +23,6 @@ export const homeStrings = {
   'home.equipment.other': '{n} equipment',
   'home.open': 'Open {name}',
   'home.openNow': 'Open now',
-  'home.backToProject': 'Back to {name}',
   'home.delete': 'Delete {name}',
   'home.deleteConfirm': 'Delete {name} and its backups? This cannot be undone.',
   'home.deleteYes': 'Delete project',
@@ -75,21 +72,7 @@ export const homeStrings = {
   'settings.profile.save': 'Save profile',
   'settings.profile.saved': 'Profile saved.',
   'settings.profile.needName': 'Enter a name to save the profile.',
-  'settings.datasets': 'Datasets',
-  'settings.datasetsHint':
-    'Bundled with the app and available offline. Each report and issued revision records these versions.',
-  'settings.datasets.table': 'Dataset versions',
-  'settings.datasets.loading': 'Datasets are loading…',
-  'settings.datasets.name': 'Dataset',
-  'settings.datasets.version': 'Version',
-  'settings.datasets.kind': 'Kind',
-  'settings.datasets.rows': 'Rows',
-  'settings.datasets.source': 'Source',
   'settings.danger': 'Danger zone',
-  'settings.danger.resetDatasets': 'Reset datasets',
-  'settings.danger.resetDatasetsHint':
-    'Nothing to reset: bundled datasets cannot be changed here. Dataset overrides live in your library and in projects.',
-  'settings.danger.resetLibrary': 'Reset library',
   'settings.danger.wipe': 'Wipe all data',
   'settings.danger.wipeHint':
     'Deletes every project, backup, the profile and these settings from this browser. Packages you exported are not touched.',

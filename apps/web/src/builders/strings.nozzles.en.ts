@@ -131,11 +131,7 @@ export const nozzleTabStrings = {
   'supports.outdatedKeep': 'Use the current sizes',
   'supports.elementBody': 'First shell',
   'supports.elementUnknown': 'Unknown element',
-  'supports.partMissing': 'This part is not loaded.',
-  'supports.inputsHeading': 'Part inputs (defaults):',
   'supports.error.partMissing': 'Part "{id}" is not available. Pick another support.',
-  'supports.error.inputSyntax': '"{text}" is not name=value, for example n_saddles=2.',
-  'supports.error.inputUnknown': '{part} has no input "{name}". Its inputs: {names}.',
 
   // Settings
   'settings.label.forms': 'Material form-defaults',
@@ -148,7 +144,13 @@ export const nozzleTabStrings = {
     'The spec used when an element or part has no material of its own, per product form. Changing the plate also changes flanges, pipe and bolting to match.',
   'settings.hint.allowance':
     'Allowance as a percentage of the modelled weight, per category and maturity. Empty cells use the project’s allowances.',
-  'settings.projectAllowance': 'Change the project’s allowances in the Data book',
+  'settings.projectAllowance': 'Change the project’s allowances in the data book',
+  'settings.label.project': 'For the whole project',
+  'settings.hint.project': 'These are in the data book and hold for every equipment of the project.',
+  'settings.project.projection': 'Nozzle projection',
+  'settings.project.allowance': 'Allowances',
+  'settings.project.cost': 'Cost rates',
+  'settings.project.stress': 'Allowable stress',
   'settings.hint.rules':
     'Which of the five weights each category counts in. Ticking Override, or changing a flag, gives this equipment its own row.',
   'settings.hint.nozzles':

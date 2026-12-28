@@ -90,11 +90,8 @@ export const sectionStrings = {
   'piping.fitting.noData': 'No weight data for {name}; the kernel leaves them out. Use a loose attachment.',
   'piping.fitting.noFlange':
     'Give the flange class and type to weigh {name}; the kernel leaves them out until then.',
-  'piping.error.positive': 'Must be more than 0.',
   'piping.error.turnsOrHeight': 'Give the turns or the covered height.',
-  'piping.error.notCoil': 'A {kind} has no {field}; clear it.',
   'piping.notVessel': 'Piping is placed on a vessel or exchanger body.',
-  'piping.basis.coil': '{type}: {length} m developed',
 
   'sketch.insulation': 'Insulation ({kind}), {t} {unit}',
   'insulation.label': 'Insulation',
@@ -152,7 +149,6 @@ export const sectionStrings = {
   'lining.col.weight': 'Weight',
   'lining.col.weightHelp': 'Finished weight of the layer from the kernel; hover for the basis.',
   'lining.error.rate': 'Give a thickness with a density or material, or a mass per area.',
-  'lining.formDefault': 'None',
   'attachments.label': 'Attachments and loose weights',
   'attachments.empty':
     'No attachments. Add a lifting lug, trunnion or clip from the library (Ctrl+Enter), or a loose weight such as an agitator or an instrument.',
@@ -184,7 +180,6 @@ export const sectionStrings = {
   'attachments.col.weight': 'Total',
   'attachments.col.weightHelp': 'Weight of the row; hover to see how it is worked out.',
   'attachments.newLoose': 'Loose item',
-  'attachments.partMissing': 'This part is not loaded.',
   'attachments.error.partMissing': 'Part "{id}" is not available. Pick another part.',
   'attachments.error.descriptionRequired': 'Describe the loose weight.',
   'attachments.error.notUsed': 'A {kind} has no {field}; clear it.',

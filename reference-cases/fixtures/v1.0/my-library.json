@@ -1,0 +1,83 @@
+{
+  "format": "tonnage-library",
+  "formatVersion": 1,
+  "exportedAt": "2026-12-20T10:00:00.000Z",
+  "appVersion": "1.0.0",
+  "parts": [
+    {
+      "id": "acme.lug",
+      "name": "ACME lifting lug",
+      "version": "1.0.0",
+      "scope": "library",
+      "inputs": [
+        {
+          "name": "W",
+          "unit": "mm",
+          "default": 200
+        },
+        {
+          "name": "t",
+          "unit": "mm",
+          "default": 25
+        }
+      ],
+      "tables": [
+        {
+          "name": "lug_plate",
+          "keyInput": "W",
+          "mode": "step",
+          "rows": [
+            {
+              "key": 0,
+              "values": {
+                "t": 25
+              }
+            },
+            {
+              "key": 300,
+              "values": {
+                "t": 32
+              }
+            }
+          ]
+        }
+      ],
+      "primitives": [
+        {
+          "id": "plate",
+          "kind": "plate-rect",
+          "params": {
+            "w": "W",
+            "h": "1.5*W",
+            "t": "t"
+          },
+          "qty": 1
+        }
+      ],
+      "category": "welded-external",
+      "tags": ["lug"]
+    }
+  ],
+  "specs": [
+    {
+      "id": "acme.plate",
+      "name": "ACME plate",
+      "familyId": "cs",
+      "form": "plate",
+      "density": 7900,
+      "aliases": [],
+      "scope": "library"
+    }
+  ],
+  "overrides": [
+    {
+      "id": "01937a00-0000-7000-8000-0000000002b1",
+      "dataset": "flange.texasflange",
+      "key": "6|150|WN",
+      "values": {
+        "massKg": 12.5
+      },
+      "note": "vendor drawing"
+    }
+  ]
+}

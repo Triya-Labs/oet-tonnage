@@ -7,6 +7,7 @@ import {
   type DatasetValue,
   type EvaluationEnvironment,
   type OverrideLayer,
+  type Pack,
   type ResolvedRow,
   type SizeTable,
 } from '@oet/tonnage-core';
@@ -31,6 +32,8 @@ export interface BookData {
   all: BookLayer;
   /** `null` when no project is open. */
   project: BookLayer | null;
+  /** Company standard files the project uses, as the evaluation takes them (KERNEL §15.6). */
+  standards?: readonly Pack[];
 }
 
 /** The layers a scope sees, lowest first: the project sees what is set for all projects too. */

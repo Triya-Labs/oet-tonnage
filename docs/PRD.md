@@ -246,7 +246,7 @@ Templates are quick-start forms that generate a default stack and tabs from the 
 
 Users can save any equipment as a template (library scope) and start new equipment from it.
 
-## 12. Custom parametric parts and standard packs
+## 12. Custom parts and company standards
 
 A part is a named tree of primitives whose dimensions are numbers or small expressions over declared inputs; one saved part scales to any vessel because its inputs bind to equipment properties.
 
@@ -271,13 +271,13 @@ Qty may be negative to subtract (a hole, a cut-out). Each primitive carries mate
 
 **12.2 Inputs and expressions.** A part declares inputs (name, unit, default, optional binding such as `shell.ID`, `shell.OD`, `nozzle.NPS`, `element.t`). Dimensions accept a value or an expression in a deliberately tiny language: `+ − × ÷ ^`, parentheses, `PI`, `sqrt`, `min`, `max`, `round`, `if(cond, a, b)`, comparisons, input references. No loops, no scripting, no user functions; every evaluated expression is printed in the BOM basis string.
 
-**12.3 Lookup tables.** An input can be driven by a user-defined table keyed on another input (e.g. vessel OD → saddle web thickness, base width, rib count; NPS → projection). Tables are importable from CSV and are the mechanism by which company standards become data.
+**12.3 Sizes from a table.** The sizes of a part can come from a table, one row per vessel size, as company standards print them ("Shell OD up to 2500: ring width 80, thickness 12"). The table is typed on the part's own sheet or pasted from Excel. A size the table gives is not typed any more; above the last row the last row is used, with a warning.
 
-**12.4 Scopes and library.** Built-in parts (ship with the app, read-only, reset to default); user library (global, exportable); project-local (from imports or one-offs, promotable to library). Parts are versioned (semver); packages snapshot the version used so a later library edit never changes an issued revision.
+**12.4 Where a part is kept.** A part belongs to the project it was made in; one button keeps it for all projects of this browser. The data book lists both ("My parts") and is where a part is opened or deleted; a part that is in use cannot be deleted. Built-in parts are read-only. Versions are kept in the background: a package and an issued revision hold the part as it was used, so a later change never moves an issued weight.
 
-**12.5 Standard packs.** A pack is a JSON/CSV bundle of lookup tables plus part bindings (supports, clips, lugs, trunnions, insulation supports, projection rules, pad rules). The app ships with generic defaults and no company standard; packs are imported from `oet-datasets` or a user file. An EIL-based pack is intended as the first community-published pack, maintained outside the app.
+**12.5 Company standards.** The app ships general sizes and no company standard. A company standard is one Excel file: the support and attachment tables of the data book, filled once and read in by colleagues (§13, Q33), plus a file with the parts of one's own (Settings, My data). The pack files of v1.0 (`.json`, with or without CSV tables) can still be read there and are ticked per project; projects that use one keep their weights.
 
-**12.6 Authoring UX.** Primitive list with per-row weight, live schematic preview (elevation/plan, scaled), profile editor for revolve/extrude (coordinate table with drawn profile), input panel with bindings, test harness ("evaluate at shell ID = 3000"). Shipped built-in parts include: vortex breaker, packing support ring, tray support ring, lifting lug, trunnion, tailing lug, pipe/platform clip, insulation support ring, anchor chair, base ring, saddle set, leg set, internal dome with hole, davit, floating-head cover, backing ring, expansion joint (bellows).
+**12.6 The custom part sheet.** Pick a shape, type its sizes, see the weight and a scale picture (Q34). Sizes take a number or a spreadsheet-style formula over the vessel's sizes and named sizes; an outline drawn from corners covers any other shape; a finished part can be a piece of a bigger one. Shipped built-in parts are the catalogue of attachments and internals (Q35).
 
 ## 13. Datasets
 
@@ -430,8 +430,8 @@ IndexedDB is the working copy; a package file in the user's own (often OneDrive/
 - Fully offline-installable PWA: all assets precached; no runtime CDN, font or analytics requests; Home and Report-issue are plain links to openengtools.com and the GitHub repo.
 - Updates: the service worker checks on load and shows "new version available — reload"; it never forces a reload mid-edit.
 - Schema carries a version; forward migrations run on open so any older project or package loads; migrations are tested against archived fixtures from every released version.
-- Danger zone in settings: wipe all data, reset datasets, reset library, each with typed confirmation and a forced export prompt first.
-- Universal settings: light (default)/dark theme, default unit system, profile, dataset overrides, library, standard packs, import/export of the whole store.
+- Danger zone in settings: wipe all data, delete my data (what the user keeps for all projects), each with typed confirmation and a forced export prompt first.
+- Universal settings: light (default)/dark theme, default unit system, profile, and "My data": how much the user keeps for all projects, saving it to a file and reading one. Values themselves are changed in the data book.
 
 ## 22. UI and UX
 

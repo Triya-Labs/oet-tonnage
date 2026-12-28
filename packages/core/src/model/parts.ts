@@ -65,6 +65,8 @@ export const LookupTableSchema = z.object({
   name: IdentifierSchema,
   keyInput: IdentifierSchema,
   mode: z.enum(['exact', 'step']),
+  /** Largest key a `step` table is meant for; above it the last row is used with a warning (schema v5, ADR-0145). */
+  upTo: PositiveSchema.optional(),
   rows: z
     .array(
       z.object({

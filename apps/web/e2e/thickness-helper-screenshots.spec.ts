@@ -63,19 +63,6 @@ for (const size of SIZES) {
       await page.screenshot({
         path: `screenshots/m7-helper-elements-${size.width}x${size.height}-${theme}.png`,
       });
-
-      // Settings tab: the S table of the drum's plate with a project override on the 100 °C row.
-      await page.getByRole('tab', { name: 'Settings' }).click();
-      const section = page.getByTestId('stress-table');
-      await section.getByLabel('Material').first().selectOption('SA-516 Gr.70');
-      const grid = section.getByRole('grid', { name: 'S table SA-516 Gr.70' });
-      await grid.locator('[data-cell="1:2"]').click();
-      await page.keyboard.type('130');
-      await page.keyboard.press('Enter');
-      await section.scrollIntoViewIfNeeded();
-      await page.mouse.move(0, size.height - 1);
-      await page.evaluate(() => document.fonts.ready);
-      await page.screenshot({ path: `screenshots/m7-s-table-${size.width}x${size.height}-${theme}.png` });
     });
   }
 }
