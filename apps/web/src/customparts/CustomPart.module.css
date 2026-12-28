@@ -448,8 +448,14 @@
   font-variant-numeric: tabular-nums;
 }
 
-.box .input[data-formula] {
+.box .input[data-formula],
+.box .input[data-typed] {
   color: var(--accent);
+}
+
+.box .input[data-typed] {
+  border-color: var(--accent);
+  font-weight: var(--fw-semibold);
 }
 
 .box .input[aria-invalid='true'],
@@ -618,6 +624,16 @@
 .dim line {
   stroke: var(--text-muted);
   stroke-width: 0.8;
+}
+
+.dim[data-active] line {
+  stroke: var(--accent);
+  stroke-width: 2;
+}
+
+.dim[data-active] text {
+  fill: var(--accent);
+  font-weight: var(--fw-semibold);
 }
 
 .dim .witness {

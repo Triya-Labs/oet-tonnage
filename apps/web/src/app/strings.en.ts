@@ -81,7 +81,7 @@ export const en = {
   'tabHint.piping': 'Internal piping, distributors and coils.',
   'tabHint.platforms': 'Platforms, ladders, cages and handrails.',
   'tabHint.insulation': 'Insulation, cladding, fireproofing and lining.',
-  'tabHint.attachments': 'Library parts, custom parts and loose weights.',
+  'tabHint.attachments': 'Lugs, clips, brackets, davits, your own parts and loose weights.',
   'tabHint.settings': 'Equipment overrides of the project settings.',
   'quickstart.title': 'New equipment',
   'quickstart.hint': 'Main data from the datasheet. Everything stays editable in the tabs afterwards.',

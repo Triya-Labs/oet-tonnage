@@ -49,6 +49,7 @@ describe('contents', () => {
       'sections',
       'materials',
       'supports',
+      'attachments',
       'rates',
       'project',
       'cost',
@@ -461,5 +462,44 @@ describe('project rules (ADR-0127)', () => {
     expect(d.project!.rules!.rateCard!.material).toHaveLength(2);
     d = tables.get(id)!.reset(d, 'project');
     expect(d.project!.rules).not.toHaveProperty('rateCard');
+  });
+});
+
+describe('attachment sizes', () => {
+  const BRACKET = 'attach.pipe-support-std';
+  it('list only what changes a weight, under the names of the items', () => {
+    const singles = tables.get('attach.detail-std')!.rows(fresh, 'project');
+    expect(singles.map((r) => r.cells)).toContainEqual({
+      item: 'Manhole hinge',
+      dimension: 'Handle dia',
+      valueMm: 15.875,
+    });
+    // Rings: 6 plain ones to 4 in, 12 deeper ones above; no thickness twice.
+    const rings = tables.get('attach.insulation-ring-std')!.rows(fresh, 'project');
+    expect(rings).toHaveLength(18);
+    expect(new Set(rings.map((r) => r.cells['insulationMm'])).size).toBe(18);
+  });
+
+  it('take a company size the table lacks, which the calculation then reads', () => {
+    const table = tables.get(BRACKET)!;
+    const typed = { form: '3', nps: '20', armMm: 450, section: null, massKg: 95, spanAM: 12 };
+    const added = table.add!(fresh, 'project', typed, newId);
+    if (!added.ok) throw new Error(added.message);
+    const mine = table.rows(added.data, 'project').at(-1)!;
+    expect(mine).toMatchObject({ added: 'project', cells: { ...typed } });
+    const resolver = createDatasetResolver(env.datasets!, [
+      { layer: 'project', overrides: added.data.project!.overrides },
+    ]);
+    expect(resolver.rows(BRACKET).find((r) => r.values['nps'] === '20')?.values).toMatchObject({
+      form: '3',
+      armMm: 450,
+      massKg: 95,
+    });
+    // The same bracket twice is refused; without a weight, a size is missing.
+    expect(table.add!(added.data, 'project', typed, newId)).toMatchObject({ ok: false });
+    expect(table.add!(fresh, 'project', { ...typed, armMm: null }, newId)).toMatchObject({
+      ok: false,
+      column: 'armMm',
+    });
   });
 });

@@ -205,20 +205,36 @@ const BREAKER: PartSpec = {
   save: 'Save to library',
 };
 
-const C = { kind: 0, part: 3, inputs: 4, elevation: 11, weight: 21 };
+const C = { kind: 0, part: 3, elevation: 10, weight: 20 };
 
-async function placeInternal(page: Page, row: number, partName: string, inputs: string, el: string) {
+async function placeInternal(
+  page: Page,
+  row: number,
+  partName: string,
+  sizes: Readonly<Record<string, string>>,
+  el: string,
+) {
   const grid = page.getByRole('grid', { name: 'Internals' });
   const cell = (c: number) => grid.locator(`[data-cell="${row}:${c}"]`);
   await page.getByRole('button', { name: 'Add row' }).first().click();
   await expect(grid.locator('tbody tr')).toHaveCount(row + 1);
-  await typeInCell(page, cell(C.kind), 'Library part');
-  await expect(cell(C.kind)).toHaveText('Library part');
+  await typeInCell(page, cell(C.kind), 'Listed item');
+  await expect(cell(C.kind)).toHaveText('Listed item');
   await typeInCell(page, cell(C.part), partName);
   await expect(cell(C.part)).toHaveText(partName);
-  if (inputs) {
-    await typeInCell(page, cell(C.inputs), inputs);
-    await expect(cell(C.inputs)).toHaveText(inputs);
+  // The sizes of the row are on the sheet under the table.
+  const sheet = page.getByTestId('item-sheet');
+  await expect(sheet.getByRole('heading', { name: `${partName}: sizes` })).toBeVisible();
+  for (const [name, value] of Object.entries(sizes)) {
+    if (name === 'NPS') {
+      // A size called NPS is picked from the pipe sizes.
+      await sheet.getByRole('combobox', { name, exact: true }).selectOption(`NPS ${value}`);
+    } else {
+      const box = sheet.getByRole('textbox', { name, exact: true });
+      await box.fill(value);
+      await box.press('Enter');
+    }
+    await expect(sheet.getByRole('button', { name: new RegExp(`^Undo ${name}, back`) })).toBeVisible();
   }
   await typeInCell(page, cell(C.elevation), el);
   await expect(cell(C.weight)).not.toHaveText('—');
@@ -245,10 +261,10 @@ test('reactor-internals-from-a-ui-authored-package', async ({ page }) => {
   await authorPart(page, PACKING);
   await authorPart(page, BREAKER);
 
-  // 3. Place them on the Internals tab with the case's entered inputs (README "Inputs").
-  await placeInternal(page, 0, DOME.name, 'R=8000; d_hole=2000', '9000');
-  await placeInternal(page, 1, PACKING.name, '', '3000');
-  await placeInternal(page, 2, BREAKER.name, 'NPS=8', '-900');
+  // 3. Place them on the Internals tab with the case's entered sizes (README "Inputs").
+  await placeInternal(page, 0, DOME.name, { R: '8000', d_hole: '2000' }, '9000');
+  await placeInternal(page, 1, PACKING.name, {}, '3000');
+  await placeInternal(page, 2, BREAKER.name, { NPS: '8' }, '-900');
   const grid = page.getByRole('grid', { name: 'Internals' });
   // README §2–4: 1399.93, 653.78 and 26.13 kg, shown at the item rounding (1 kg).
   expect(await kgOf(grid.locator(`[data-cell="0:${C.weight}"]`))).toBeCloseTo(1400, -1);

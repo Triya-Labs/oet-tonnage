@@ -94,7 +94,7 @@ test('author-a-part-and-use-it', async ({ page }) => {
   await page.keyboard.press('Enter');
   await expect(grid.locator('[data-cell="0:1"]')).toContainText('Davit bracket');
   // The weight cell also holds the basis tooltip; the weight is the leading number.
-  const weight = grid.locator('[data-cell="0:9"]');
+  const weight = grid.locator('[data-cell="0:8"]');
   await expect
     .poll(async () => parseFloat(((await weight.textContent()) ?? '').match(/^\s*[\d.]+/)?.[0] ?? 'NaN'))
     .toBe(5);

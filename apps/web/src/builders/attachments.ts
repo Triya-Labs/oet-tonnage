@@ -1,7 +1,6 @@
 // Attachments tab model (PRD §8.10, ADR-0042): rows are the model's `AttachmentItem`s, each either a library
-// part instance (lifting lugs, trunnions, clips, custom parts) or a loose fixed weight. Part inputs are one
-// text cell (`n_lugs=4; w=250`) as on the Supports tab, whose helpers are reused. The table never expands a
-// part or weighs anything: the kernel's `<id>:part` and `<id>:loose` lines are shown.
+// part instance (lifting lugs, trunnions, clips, custom parts) or a loose fixed weight. The sizes of
+// a part are on the size sheet under the table (ADR-0135). The table never expands a part or weighs anything: the kernel's `<id>:part` and `<id>:loose` lines are shown.
 import {
   display,
   unitLabel,
@@ -26,7 +25,8 @@ import {
 } from '../components/table';
 import { tf } from '../components/table/text';
 import { sectionDiagnostics } from './sectionTable';
-import { describeInputs, formatInputs, parseInputs, partOf, unknownInputs, withPart } from './supports';
+import { withItem } from '../items/sheet';
+import { partOf } from './supports';
 
 export type AttachmentKind = 'part' | 'loose';
 export const ATTACHMENT_KINDS: readonly AttachmentKind[] = ['part', 'loose'];
@@ -90,24 +90,14 @@ export function attachmentDiagnostics(
   for (const [id, fields] of byPath) {
     for (const [field, message] of fields) {
       const tail = field.replace(/^part\.?/, '');
-      put(
-        id,
-        /^inputValues|^inputs/.test(tail)
-          ? 'inputs'
-          : tail === 'elementId'
-            ? 'element'
-            : field.startsWith('loose')
-              ? 'kg'
-              : 'part',
-        message,
-      );
+      put(id, tail === 'elementId' ? 'element' : field.startsWith('loose') ? 'kg' : 'part', message);
     }
   }
   // Part expansion problems carry the item id as `sourceId` and no attachment path.
   for (const d of diagnostics) {
     if (d.severity === 'info' || !d.sourceId || !ids.has(d.sourceId) || /^attachments\./.test(d.path ?? ''))
       continue;
-    put(d.sourceId, /input/.test(d.path ?? '') ? 'inputs' : 'part', d.message);
+    put(d.sourceId, 'part', d.message);
   }
   return out;
 }
@@ -139,7 +129,6 @@ export const ATTACHMENT_COLUMN_ORDER = [
   'part',
   'description',
   'qty',
-  'inputs',
   'element',
   'elevation',
   'kg',
@@ -245,7 +234,7 @@ export function attachmentColumns(o: AttachmentColumnsOptions): Column<Attachmen
         if (!row.part || typeof value !== 'string' || value === '') return row;
         const part = o.parts.filter((p) => p.id === value).at(-1);
         if (!part) return row;
-        return { ...row, part: withPart(asItem(row)!, part).part };
+        return { ...row, part: withItem(row.part, part) };
       },
     },
     {
@@ -283,49 +272,6 @@ export function attachmentColumns(o: AttachmentColumnsOptions): Column<Attachmen
         row.part && typeof value === 'number' && value >= 1
           ? { ...row, part: { ...row.part, qty: value } }
           : row,
-    },
-    {
-      id: 'inputs',
-      kind: 'text',
-      header: t('attachments.col.inputs'),
-      description: t('attachments.col.inputsHelp'),
-      width: 150,
-      aliases: ['inputs', 'dimensions', 'parameters', 'params', 'overrides'],
-      get: (row) =>
-        row.part ? formatInputs(row.part.inputValues, partOf(asItem(row)!, o.parts)) || null : null,
-      format: (value) => (typeof value === 'string' ? value : ''),
-      parse: (text, row) => {
-        const part = row.part ? partOf(asItem(row)!, o.parts) : undefined;
-        const parsed = parseInputs(text, part);
-        if (!parsed.ok) return { ok: false, message: parsed.message };
-        return { ok: true, value: formatInputs(parsed.values, part) || null };
-      },
-      set: (row, value) => {
-        if (!row.part) return row;
-        const parsed =
-          typeof value === 'string'
-            ? parseInputs(value, partOf(asItem(row)!, o.parts))
-            : { ok: true as const, values: {} };
-        if (!parsed.ok) return row;
-        const { inputValues: _drop, ...rest } = row.part;
-        return {
-          ...row,
-          part: Object.keys(parsed.values).length > 0 ? { ...rest, inputValues: parsed.values } : rest,
-        };
-      },
-      validate: (value, row) => {
-        if (!row.part) return partRowOnly(row, value, 'attachments.col.inputs');
-        const part = partOf(asItem(row)!, o.parts);
-        const extra = unknownInputs(asItem(row)!, part);
-        if (extra.length > 0) {
-          return tf('supports.error.inputUnknown', {
-            name: extra[0]!,
-            part: part?.name ?? '',
-            names: part?.inputs.map((i) => i.label ?? i.name).join(', ') ?? '',
-          });
-        }
-        return kernel(row, 'inputs');
-      },
     },
     {
       ...selectColumn<AttachmentItem>({
@@ -404,16 +350,11 @@ export function attachmentColumns(o: AttachmentColumnsOptions): Column<Attachmen
         return lines && lines.length > 0 ? lines.reduce((s, l) => s + l.finishedKg, 0) : null;
       },
       format: (v) => (typeof v === 'number' ? fmt(v) : '—'),
-      basis: (row) => {
-        const part = row.part ? partOf(asItem(row)!, o.parts) : undefined;
-        const basis = o.lines
+      basis: (row) =>
+        o.lines
           .get(row.id)
           ?.map((l) => l.basis)
-          .join('\n');
-        return [basis, part ? `${t('attachments.inputsHeading')}\n${describeInputs(part)}` : undefined]
-          .filter(Boolean)
-          .join('\n\n');
-      },
+          .join('\n'),
     }),
   ];
   return ATTACHMENT_COLUMN_ORDER.map((id) => columns.find((c) => c.id === id)!);

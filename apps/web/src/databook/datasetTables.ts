@@ -46,6 +46,10 @@ export interface ListSpec {
   /** Fills in or rewrites typed cells before a new row is kept. */
   complete?: (cells: Readonly<Record<string, BookValue>>) => Record<string, BookValue>;
   fixedRows?: boolean;
+  /** Text shown for a cell in place of the stored one (the item a single size belongs to). */
+  names?: (r: ResolvedRow) => Readonly<Record<string, string>>;
+  /** Name of a new row for a dataset whose rows have a name of their own; its columns are `ownRowsOnly`. */
+  rowName?: (cells: Readonly<Record<string, BookValue>>) => string;
   /** Order of the rows by name; default: as in the file, then the user's own. */
   order?: (a: string, b: string) => number;
 }
@@ -55,6 +59,10 @@ export function listTable(spec: ListSpec): BookTable {
   const { dataset, columns } = spec;
   const keys = columns.filter((c) => c.key).map((c) => c.id);
   const isKey = (c: string) => keys.includes(c);
+  const cellsOf = (r: ResolvedRow): Record<string, BookValue> => ({
+    ...Object.fromEntries(columns.filter((c) => !c.of).map((c) => [c.id, cell(r.values[c.id])])),
+    ...spec.names?.(r),
+  });
   const toRow = (
     data: BookData,
     scope: BookScope,
@@ -62,10 +70,8 @@ export function listTable(spec: ListSpec): BookTable {
     base: ResolvedRow | undefined,
   ): BookRow => ({
     id: r.key,
-    cells: Object.fromEntries(columns.filter((c) => !c.of).map((c) => [c.id, cell(r.values[c.id])])),
-    builtin: base
-      ? Object.fromEntries(columns.filter((c) => !c.of).map((c) => [c.id, cell(base.values[c.id])]))
-      : {},
+    cells: cellsOf(r),
+    builtin: base ? cellsOf(base) : {},
     ...(base ? {} : { added: addedIn(data, scope, dataset, r.key) }),
   });
   const table: BookTable = {
@@ -114,13 +120,11 @@ export function listTable(spec: ListSpec): BookTable {
     const gap = missing(columns, typed);
     if (gap) return gap;
     const cells = spec.complete?.(typed) ?? typed;
-    const k = datasetKey(
-      dataset,
-      keys.map((c) => cells[c]),
-    );
-    if (!k.ok) return { ok: false, column: keys[0]!, message: t('dataBook.error.name') };
+    const k = datasetKey(dataset, spec.rowName ? [spec.rowName(cells)] : keys.map((c) => cells[c]));
+    const first = keys[0] ?? columns.find((c) => c.required)!.id;
+    if (!k.ok) return { ok: false, column: first, message: t('dataBook.error.name') };
     if (scopeRows(data, scope, dataset).some((r) => r.key === k.key))
-      return { ok: false, column: keys[0]!, message: t('dataBook.error.exists') };
+      return { ok: false, column: first, message: t('dataBook.error.exists') };
     const values: Record<string, DatasetValue> = { ...spec.fixed };
     for (const [c, v] of Object.entries(cells))
       if (v !== null && !isKey(c) && !columns.find((x) => x.id === c)?.of) values[c] = v;

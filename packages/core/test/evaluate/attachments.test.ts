@@ -166,6 +166,7 @@ describe('sizes from the attachment tables on an equipment (KERNEL §5.1)', () =
     const p = e.result.parts![0]!;
     expect(p.inputs.find((i) => i.name === 'kg_each')).toMatchObject({ value: 14.97, source: 'selected' });
     expect(p.basis.join('\n')).toContain('size table, bracket for NPS 6 pipe full of water');
+    expect(p.sizedBy).toBe('size table, bracket for NPS 6 pipe full of water');
     expect(Object.keys(e.resolved.datasetRows)).toContain('attach.pipe-support-std|1|6|12');
   });
 
@@ -190,6 +191,25 @@ describe('sizes from the attachment tables on an equipment (KERNEL §5.1)', () =
       },
     );
     expect(line.finishedKg).toBeCloseTo(21, 9);
+  });
+
+  it('a single size changed in the data book moves every item of that kind', () => {
+    // Nameplate bracket: the plate is 4.762 mm in the table; doubled, its plate weighs twice as much.
+    const thk = (datasetOverrides: ProjectDoc['scoped']['datasetOverrides']) =>
+      attached(
+        use('nameplate-bracket'),
+        {},
+        { scoped: { parts: [], specs: [], packs: [], datasetOverrides } },
+      );
+    const plain = thk([]);
+    expect(plain.use.inputs.find((i) => i.name === 'Plate_thickness')).toMatchObject({
+      value: 4.762,
+      source: 'selected',
+    });
+    const typed = { dataset: 'attach.detail-std', key: 'NAMEPLATE-BRACKET|THK', values: { valueMm: 9.524 } };
+    const changed = thk([{ id: uid('0'), ...typed }]);
+    expect(changed.use.inputs.find((i) => i.name === 'Plate_thickness')?.value).toBe(9.524);
+    expect(changed.line.finishedKg).toBeGreaterThan(1.5 * plain.line.finishedKg);
   });
 
   it('warns when the item is larger than the table', () => {
@@ -253,6 +273,14 @@ describe('typed formulas (KERNEL §15.10)', () => {
     expect(h).toMatchObject({ value: 500, source: 'formula', auto: 1000 });
     const seg = 1000 ** 2 * Math.acos(0.5) - 500 * Math.sqrt(1000 ** 2 - 500 ** 2);
     expect(line.finishedKg).toBeCloseTo(seg * 8 * 7.85e-6, 6);
+  });
+
+  it('typed in inches means inches', () => {
+    // Shell ID 2000 mm = 78.740 in; 78.740 / 4 - 2 = 17.685 in = 449.2 mm
+    const { use: u } = attached(
+      use('baffle-plate', { inputFormulas: { Weir_height: 'Shell_ID/4 - 2' }, inputFormulaUnit: 'in' }),
+    );
+    expect(valueOf(u, 'Weir_height')).toBeCloseTo(2000 / 4 - 2 * 25.4, 9);
   });
 
   it('can use a vessel size the part itself does not', () => {

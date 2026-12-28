@@ -239,7 +239,7 @@ describe('part rows (ADR-0054)', () => {
     });
   });
 
-  it('Part picks the newest version, keeps inputs the new part has, and names a missing part', () => {
+  it('Part picks the newest version, drops the sizes typed for the old item, and names a missing part', () => {
     const c = cols()('part');
     const withInputs: InternalItem = {
       ...breaker,
@@ -247,24 +247,12 @@ describe('part rows (ADR-0054)', () => {
     };
     expect(c.set!(withInputs, 'builtin.internal-dome')).toEqual({
       ...breaker,
-      part: { partId: 'builtin.internal-dome', partVersion: '1.1.0', qty: 1, inputValues: { d_hole: 2000 } },
+      part: { partId: 'builtin.internal-dome', partVersion: '1.1.0', qty: 1 },
     });
     expect(formatCell(c, breaker)).toBe('Vortex breaker');
     expect(validateCell(c, breaker, [])).toBeUndefined();
     const gone: InternalItem = { ...breaker, part: { ...breaker.part, partId: 'acme.gone' } };
     expect(validateCell(c, gone, [])).toBe('Part acme.gone is not in the library or the project.');
-    expect(validateCell(c, trays, [])).toBeUndefined();
-  });
-
-  it('Inputs: name=value text over the part inputs; unknown names are refused; not used by trays', () => {
-    const c = cols()('inputs');
-    const row: InternalItem = { ...breaker, part: { ...breaker.part, partId: 'builtin.internal-dome' } };
-    expect(parseCell(c, 'D_HOLE=2000', row)).toEqual({ ok: true, value: 'd_hole=2000' });
-    const set = c.set!(row, 'd_hole=2000');
-    expect(set).toEqual({ ...row, part: { ...row.part, inputValues: { d_hole: 2000 } } });
-    expect(formatCell(c, set)).toBe('d_hole=2000');
-    expect(c.set!(set, null)).toEqual(row);
-    expect(parseCell(c, 'R=8000', row)).toMatchObject({ ok: false });
     expect(validateCell(c, trays, [])).toBeUndefined();
   });
 

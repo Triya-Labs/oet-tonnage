@@ -1,0 +1,107 @@
+/* Size sheet of an attachment or internal (ADR-0135): pictures, sizes and place side by side on a wide tab, under each
+   other on a narrow one. The rest is shared with the support sheet and the custom part sheet. */
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--sp-16) var(--sp-24);
+  align-items: start;
+}
+
+.figure {
+  min-width: 0;
+  margin: 0;
+}
+
+.pieces {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: var(--sp-8);
+}
+
+.piece {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin: 0;
+  padding: var(--sp-8);
+  border: var(--hairline) solid var(--border);
+}
+
+.piece figcaption {
+  font-size: var(--fs-13);
+  font-weight: var(--fw-semibold);
+}
+
+.piece svg {
+  max-width: 100%;
+}
+
+.more {
+  margin: auto 0 0;
+  color: var(--text-muted);
+  font-size: var(--fs-12);
+}
+
+.more span[data-active] {
+  color: var(--accent);
+  font-weight: var(--fw-semibold);
+}
+
+.sizes,
+.place {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-8);
+  min-width: 0;
+  max-width: 520px;
+}
+
+.place h4 {
+  margin: 0;
+}
+
+.name {
+  padding: var(--sp-4) var(--sp-8);
+}
+
+.value {
+  width: 190px;
+  padding: 2px 0;
+}
+
+.back {
+  width: 48px;
+  text-align: end;
+}
+
+.section {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-8);
+}
+
+.repeat {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-12);
+}
+
+@container (min-width: 760px) {
+  .columns {
+    grid-template-columns: minmax(0, 1fr) minmax(320px, 1fr);
+  }
+
+  .figure {
+    grid-row: span 2;
+  }
+}
+
+@container (min-width: 1240px) {
+  .columns {
+    grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr) minmax(280px, 0.8fr);
+  }
+
+  .figure {
+    grid-row: auto;
+  }
+}

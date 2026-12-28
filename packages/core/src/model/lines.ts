@@ -253,6 +253,8 @@ export const PartUseResultSchema = z.object({
     .optional(),
   /** Built-in supports: the load on one support and how the size was chosen (KERNEL §4.2). */
   check: SupportCheckSchema.optional(),
+  /** Attachments and internals sized from a table of the data book: what the row was picked for (KERNEL §5.1). */
+  sizedBy: z.string().optional(),
   basis: z.array(z.string()),
 });
 export type PartUseResult = z.infer<typeof PartUseResultSchema>;

@@ -181,6 +181,8 @@ export const PartInstanceSchema = z.object({
    * v5, ADR-0133). Such an input is not in `inputValues`.
    */
   inputFormulas: z.record(IdentifierSchema, z.string().min(1)).optional(),
+  /** `in`: the typed formulas were written in inches and pounds (KERNEL §15.10). Omitted: in mm and kg. */
+  inputFormulaUnit: z.literal('in').optional(),
   /** Steel sections picked for the part's section inputs, by designation (schema v4). */
   sections: z.record(IdentifierSchema, RefSchema).optional(),
   qty: PositiveCountSchema,

@@ -6,11 +6,8 @@ import {
   SUPPORT_COLUMN_ORDER,
   asSkirtBase,
   defaultSupportPart,
-  describeInputs,
-  formatInputs,
   newSupport,
   outdatedSupports,
-  parseInputs,
   supportColumns,
   supportDiagnostics,
   supportLines,
@@ -103,58 +100,6 @@ describe('steel sections and older skirt parts', () => {
       id: 's1',
       part: { partId: 'builtin.skirt-base', partVersion: '1.0.0', qty: 1, elementId: 'e1' },
     });
-  });
-});
-
-describe('inputs text', () => {
-  it('parses name=value pairs, matching names case-insensitively', () => {
-    expect(parseInputs('n_saddles=3; ARC=150', saddles)).toEqual({
-      ok: true,
-      values: { n_saddles: 3, arc: 150 },
-    });
-    expect(parseInputs('n_saddles: 3, arc 150', saddles)).toEqual({
-      ok: true,
-      values: { n_saddles: 3, arc: 150 },
-    });
-    expect(parseInputs('', saddles)).toEqual({ ok: true, values: {} });
-    expect(parseInputs('arc=1,5', saddles)).toEqual({ ok: true, values: { arc: 1.5 } });
-  });
-  it('names the problem and the part inputs', () => {
-    expect(parseInputs('arc', saddles)).toMatchObject({
-      ok: false,
-      message: expect.stringContaining('name=value'),
-    });
-    const bad = parseInputs('width=3', saddles);
-    expect(bad).toMatchObject({ ok: false });
-    expect(!bad.ok && bad.message).toMatch(/saddle-set has no input "width".*n_saddles, arc/);
-  });
-  it('uses the names given on the custom part sheet', () => {
-    const tray = part('own.tray', [], {
-      inputs: [
-        { name: 'Riser_OD', label: 'Riser OD', unit: 'mm', default: 212 },
-        { name: 'Pitch', label: 'Pitch', unit: 'mm', default: 0, formula: '2*Riser_OD' },
-      ],
-    });
-    for (const text of ['Riser OD=300', 'riser od 300', 'riser_od: 300'])
-      expect(parseInputs(text, tray)).toEqual({ ok: true, values: { Riser_OD: 300 } });
-    expect(formatInputs({ Riser_OD: 300 }, tray)).toBe('Riser OD=300');
-    // A size worked out by a formula is not one to type.
-    expect(describeInputs(tray)).toBe('Riser OD = 212 mm');
-  });
-  it('formats in the part order and round-trips', () => {
-    const text = formatInputs({ arc: 150, n_saddles: 3 }, saddles);
-    expect(text).toBe('n_saddles=3; arc=150');
-    expect(parseInputs(text, saddles)).toEqual({ ok: true, values: { n_saddles: 3, arc: 150 } });
-    expect(formatInputs(undefined, saddles)).toBe('');
-  });
-  it('describes the inputs with defaults, units and bindings', () => {
-    const p = part('p', [['D', 2000]], {
-      inputs: [
-        { name: 'D', unit: 'mm', default: 2000, binding: 'shell.OD' },
-        { name: 'n', unit: 'count', default: 4 },
-      ],
-    });
-    expect(describeInputs(p)).toBe('D = 2000 mm (shell.OD)\nn = 4 ×');
   });
 });
 

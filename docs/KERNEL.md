@@ -153,7 +153,7 @@ Built-in attachments follow the vessel through their formulas and bindings (§15
 | `locking-studs` | `attach.locking-stud-std` | next stud diameter up |
 | several | `attach.detail-std` | single dimensions, listed in `ATTACHMENT_DETAILS` |
 
-"Next up" allows 2 % (50 mm of insulation is the 2 in row). When the table stops below what is needed, its largest row is used with `attachment.beyond-table` (warning). Without the datasets the part's defaults hold.
+"Next up" allows 2 % (50 mm of insulation is the 2 in row). When the table stops below what is needed, its largest row is used with `attachment.beyond-table` (warning). Without the datasets the part's defaults hold. `PartUseResult.sizedBy` says what the row was picked for.
 
 ## 6. Exchanger specifics
 
@@ -630,7 +630,7 @@ A `SizeTable` `{ id, table, whole, rows, note? }` holds the engineer's own sizes
 
 ### 15.10 Formulas typed on a use (`parts/typedFormulas.ts`, ADR-0133)
 
-`PartInstance.inputFormulas` holds a formula for an input, over the part's other inputs and the vessel sizes in `VESSEL_INPUTS` (`Shell_ID`, `TL_to_TL` …), also when the part itself does not use them. It ranks as a typed value: the input's source is `formula` and `auto` holds what it would be otherwise. One that does not parse, has an unknown name or needs itself is an error on the use, and the automatic value stays in use.
+`PartInstance.inputFormulas` holds a formula for an input, over the part's other inputs and the vessel sizes in `VESSEL_INPUTS` (`Shell_ID`, `TL_to_TL` …), also when the part itself does not use them. It ranks as a typed value: the input's source is `formula` and `auto` holds what it would be otherwise. One that does not parse, has an unknown name or needs itself is an error on the use, and the automatic value stays in use. With `inputFormulaUnit: 'in'` these formulas see inches and pounds, whatever unit the part's own formulas are in.
 
 ## 16. Evaluation pipeline (`evaluate/`, ARCHITECTURE §3, ADR-0018)
 

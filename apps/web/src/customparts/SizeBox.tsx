@@ -1,6 +1,6 @@
 // One box of the custom part sheet: a number, or a formula that starts with =. What is typed counts at once; text that
 // cannot be read stays in the box with the reason, and the last good value stays in the weight.
-import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { t } from '../app/i18n';
 import { tf } from '../components/table/text';
 import { useSheet } from './context';
@@ -30,6 +30,11 @@ export interface SizeBoxProps {
   wide?: boolean;
   /** Something wrong that shows with this box though its text is fine. */
   problem?: string | undefined;
+  /** The value is the engineer's own, not the automatic one. */
+  typed?: boolean | undefined;
+  /** Unit beside the box when `unit` has none of its own. */
+  unitName?: string | undefined;
+  onActive?: ((on: boolean) => void) | undefined;
 }
 
 export function SizeBox(p: SizeBoxProps) {
@@ -81,9 +86,17 @@ export function SizeBox(p: SizeBoxProps) {
     return () => register(el, undefined);
   });
 
+  // An automatic size can change just after the user moved into its box, while the vessel is weighed again. The browser
+  // then drops the selection, and typing 300 over 300 would give 300300.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && document.activeElement === el && draft === undefined) el.select();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- only when the stored text changes under the caret
+  }, [stored]);
+
   const error = left ? (refused ?? p.problem) : undefined;
   const formula = typeof p.value === 'string' && p.result !== undefined && !p.read;
-  const unit = unitText(p.unit, sheet.units);
+  const unit = p.unitName ?? unitText(p.unit, sheet.units);
   return (
     <div
       className={styles.field}
@@ -102,6 +115,7 @@ export function SizeBox(p: SizeBoxProps) {
           data-box=""
           className={styles.input}
           data-formula={text.trimStart().startsWith('=') || undefined}
+          data-typed={p.typed || undefined}
           autoComplete="off"
           spellCheck={false}
           list={p.list}
@@ -111,6 +125,7 @@ export function SizeBox(p: SizeBoxProps) {
           value={text}
           onFocus={(e) => {
             setLeft(false);
+            p.onActive?.(true);
             sheet.activate(e.currentTarget);
           }}
           onChange={(e) => {
@@ -119,6 +134,7 @@ export function SizeBox(p: SizeBoxProps) {
           }}
           onBlur={() => {
             setLeft(true);
+            p.onActive?.(false);
             if (draft !== undefined) settle(draft);
           }}
           onKeyDown={(e) => {

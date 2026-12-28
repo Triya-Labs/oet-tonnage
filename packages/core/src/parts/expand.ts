@@ -265,7 +265,13 @@ export function resolvePartInputs(
   for (const r of inputs) formulaScope[r.name] = inFormula(r);
   for (const { input, expr } of compiled.formulas) {
     const r = byName.get(input)!;
-    const ev = evaluateExpression(expr, formulaScope);
+    // A formula typed on this use has its own unit (KERNEL §15.10).
+    const unit = compiled.typed?.inputs.has(input) ? compiled.typed.unit : part.lengthUnit;
+    const from =
+      unit === part.lengthUnit
+        ? formulaScope
+        : Object.fromEntries(inputs.map((x) => [x.name, x.value / inputFactor(x.unit, unit)]));
+    const ev = evaluateExpression(expr, from);
     for (const d of ev.diagnostics)
       at({
         severity: d.severity,
@@ -274,14 +280,14 @@ export function resolvePartInputs(
         path: `inputs.${input}`,
       });
     if (ev.diagnostics.length) continue;
-    const value = ev.value * inputFactor(r.unit, part.lengthUnit);
+    const value = ev.value * inputFactor(r.unit, unit);
     if (r.source === 'entered') {
       r.auto = value;
       continue;
     }
     r.value = value;
     r.source = 'formula';
-    const steps = [printExpression(expr, { labels }), printExpression(expr, { values: formulaScope })];
+    const steps = [printExpression(expr, { labels }), printExpression(expr, { values: from })];
     r.formula = steps[0] === steps[1] ? steps[0]! : steps.join(' = ');
     formulaScope[input] = inFormula(r);
   }
@@ -403,7 +409,9 @@ export function expandPart(
   options: ExpandOptions,
 ): ExpandedPart {
   const whole = 'issues' in part ? part : compilePart(part);
-  const compiled = whole.typedOver ? whole : withTypedFormulas(whole, instance.inputFormulas);
+  const compiled = whole.typedOver
+    ? whole
+    : withTypedFormulas(whole, instance.inputFormulas, instance.inputFormulaUnit);
   const p = compiled.part;
   const { idPrefix } = options;
   const diagnostics = compiled.issues.map((i) => issueDiagnostic(i, idPrefix));

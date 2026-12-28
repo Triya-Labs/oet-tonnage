@@ -10,6 +10,7 @@ import {
 import { t, type StringKey } from '../app/i18n';
 import { bySize, sectionChoices } from '../supports/legs';
 import { inputStates, sheetOf, sizeRows, type SizeUnit } from '../supports/sheet';
+import { attachments } from './attachmentTables';
 import { gridTable, listTable } from './datasetTables';
 import { readPipeSize, readTubeSize, sizeNumber } from './pipeSizeText';
 import { allowanceBook, costBooks, projectionBook, type RateChoices } from './ruleTables';
@@ -513,6 +514,11 @@ export function bookChapters(env: EvaluationEnvironment): BookChapter[] {
       id: 'supports',
       name: 'dataBook.chapter.supports',
       tables: supports(env.parts?.builtin ?? [], index),
+    },
+    {
+      id: 'attachments',
+      name: 'dataBook.chapter.attachments',
+      tables: attachments(env.parts?.builtin ?? [], index),
     },
     { id: 'rates', name: 'dataBook.chapter.rates', tables: rates(index) },
     {

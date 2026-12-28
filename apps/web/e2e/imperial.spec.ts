@@ -25,7 +25,6 @@ const KINDS = [
 // A metric unit as a word, or a tonne after a digit. `t` as a column abbreviation (`Pad t`) is not a unit.
 const METRIC = /(?:^|[\s(/])(mm|kg|m²|m³|kg\/m|kg\/m²|kg\/m³)(?=[\s,.;:)\]]|$)|\d t\b/;
 // Text that stays as authored (see the header).
-const ALLOWED = /units of the part inputs/;
 
 async function metricTexts(page: Page): Promise<string[]> {
   const items: string[] = await page.evaluate(() => {
@@ -44,7 +43,7 @@ async function metricTexts(page: Page): Promise<string[]> {
     out.push(...document.body.innerText.split('\n'));
     return out;
   });
-  return [...new Set(items)].filter((s) => METRIC.test(s) && !ALLOWED.test(s)).map((s) => s.slice(0, 200));
+  return [...new Set(items)].filter((s) => METRIC.test(s)).map((s) => s.slice(0, 200));
 }
 
 async function newImperialProject(page: Page) {

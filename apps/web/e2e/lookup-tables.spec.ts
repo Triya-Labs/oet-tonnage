@@ -41,7 +41,7 @@ async function weightOf(loc: Locator): Promise<number> {
   return parseFloat((await loc.textContent())!.match(/^\s*[\d,. ]+/)![0].replace(/[, ]/g, ''));
 }
 
-const C = { part: 1, weight: 9 };
+const C = { part: 1, weight: 8 };
 
 test('company-table-from-csv-changes-weight', async ({ page }) => {
   await drum(page);

@@ -7,7 +7,7 @@ import {
   type Part,
   type ProjectDoc,
 } from '@oet/tonnage-core';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { t } from '../app/i18n';
 import { EditableTable, type TableChange } from '../components/table';
 import { useEvaluationStore } from '../store/evaluation';
@@ -18,6 +18,8 @@ import { internalColumns, internalDiagnostics, newInternal, presetKeys, type Pre
 import { linesBySource } from './itemDiagnostics';
 import { partChoices, specChoices, tablesInUse } from '../library/available';
 import { PartsBar } from '../customparts/PartsBar';
+import { ItemPanel, OutdatedItems, type ItemRow } from '../items/ItemPanel';
+import sheetStyles from '../supports/SupportSheet.module.css';
 
 const changeKey = (c: TableChange): string | undefined =>
   c.type === 'edit' ? `${c.rowId}:${c.columnId}` : undefined;
@@ -39,6 +41,7 @@ export function InternalsTab({
   const body = equipment.body;
   const elements = body.kind === 'vessel' || body.kind === 'exchanger' ? body.elements : null;
   const items = equipment.internals;
+  const [chosen, setChosen] = useState<string>();
 
   const presets = useMemo<PresetLists>(
     () => ({
@@ -81,21 +84,42 @@ export function InternalsTab({
   );
 
   if (!elements) return <p className={styles.hint}>{t('internals.notVessel')}</p>;
+  const rows = items.flatMap((i): ItemRow[] =>
+    i.kind === 'part' ? [{ id: i.id, instance: i.part, siteFitted: i.shopFitted === false }] : [],
+  );
+  // A tray, packing or demister row has all its sizes in the table.
+  const on = items.some((i) => i.id === chosen) ? chosen : undefined;
+  const sheet = rows.length > 0 && (on === undefined || rows.some((r) => r.id === on));
   return (
     <>
       <PartsBar doc={doc} equipment={equipment} section="internals" />
-      <EditableTable<InternalItem>
-        label={t('internals.label')}
-        columns={columns}
-        rows={items}
-        getRowId={(r) => r.id}
-        onChange={(rows, change) => setSectionRows(equipment.id, 'internals', rows, changeKey(change))}
-        createRow={() => newInternal(newId())}
-        duplicateRow={(r) => ({ ...r, id: newId() })}
-        emptyHint={t('internals.empty')}
-        highlightRowId={hovered}
-        onRowHover={setHovered}
-      />
+      <OutdatedItems equipment={equipment} section="internals" rows={rows} parts={parts} />
+      <div className={sheet ? sheetStyles.tableBox : sheetStyles.tableAlone}>
+        <EditableTable<InternalItem>
+          label={t('internals.label')}
+          columns={columns}
+          rows={items}
+          getRowId={(r) => r.id}
+          onChange={(rows, change) => setSectionRows(equipment.id, 'internals', rows, changeKey(change))}
+          createRow={() => newInternal(newId())}
+          duplicateRow={(r) => ({ ...r, id: newId() })}
+          emptyHint={t('internals.empty')}
+          highlightRowId={hovered}
+          onRowHover={setHovered}
+          onRowFocus={setChosen}
+        />
+      </div>
+      {sheet && (
+        <ItemPanel
+          doc={doc}
+          equipment={equipment}
+          result={result}
+          section="internals"
+          rows={rows}
+          chosen={on}
+          parts={parts}
+        />
+      )}
     </>
   );
 }

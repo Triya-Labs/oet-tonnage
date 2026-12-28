@@ -49,10 +49,10 @@ for (const size of SIZES) {
       await page.getByRole('tab', { name: 'Internals' }).click();
       const internals = page.getByRole('grid', { name: 'Internals' });
       await page.getByRole('button', { name: 'Add row' }).first().click();
-      await internals.locator('[data-cell="0:7"]').click();
+      await internals.locator('[data-cell="0:6"]').click();
       await page.keyboard.type('5400');
       await page.keyboard.press('Enter');
-      await expect(internals.locator('[data-cell="0:21"]')).not.toHaveText('—');
+      await expect(internals.locator('[data-cell="0:20"]')).not.toHaveText('—');
 
       await page.getByRole('button', { name: 'Package', exact: true }).click();
       await page.getByRole('menuitem', { name: 'Compare packages…' }).click();
