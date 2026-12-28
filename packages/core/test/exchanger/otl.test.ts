@@ -177,4 +177,20 @@ describe('exchangerOtl', () => {
     expect(a.ok && a.value.otlMm).toBe(584);
     expect(b.ok && b.value.otlMm).toBe(976);
   });
+
+  it('a split-ring head uses the estimated gap and says so: AES 800 → 740, 1000 → 940, 1200 → 1090', () => {
+    const file = fileURLToPath(new URL('../../../../datasets/preset.otl-clearance.json', import.meta.url));
+    const ds = createDatasetResolver(buildDatasetIndex([JSON.parse(readFileSync(file, 'utf8'))]).index);
+    const at = (diameter: number) => {
+      const r = exchangerOtl(ds, body('AES', [shell({ diameter })]));
+      return r.ok ? r.value : undefined;
+    };
+    // 60 mm up to ID 1000, 110 mm above.
+    expect(at(800)?.otlMm).toBe(740);
+    expect(at(1000)?.otlMm).toBe(940);
+    expect(at(1200)?.otlMm).toBe(1090);
+    expect(at(800)?.note).toBe('OTL = 800 − 60 = 740 mm (shell ID ≤ 1000), gap estimated');
+    // A pull-through head has no figure: the number of tubes is asked for.
+    expect(exchangerOtl(ds, body('AET', [shell({ diameter: 800 })]))).toMatchObject({ ok: false });
+  });
 });

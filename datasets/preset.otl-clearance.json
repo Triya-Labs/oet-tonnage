@@ -1,15 +1,15 @@
 {
   "name": "preset.otl-clearance",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "kind": "preset",
-  "source": "Shell ID minus outer tube limit (diametral) for fixed-tubesheet and U-tube bundles. Sources: [tonnage-kernel] Tonnage docs/KERNEL.md @ 7e1286d (maintainer-authored generic defaults: §4 supports, §6 OTL)",
+  "source": "Shell ID minus outer tube limit (diametral) for fixed-tubesheet, U-tube and split-ring bundles. Sources: [tonnage-kernel] Tonnage docs/KERNEL.md @ 7e1286d (maintainer-authored generic defaults: §4 supports, §6 OTL)",
   "sourceRevision": "retrieved 2026-12-01; sha256 per file in scripts/presets/sources.json",
   "license": "MIT (Open Engineering Tools)",
   "units": {
     "mass": "kg",
     "length": "mm"
   },
-  "note": "Tonnage generic rule (KERNEL §6): fixed/U = 2 x (8 mm up to shell ID 600 mm, else 12 mm). Split-ring (S) and pull-through (T) tables are not yet sourced. Approximate engineering default for estimating; every value is editable per project. Not a design value: check the vendor data for the product actually supplied.",
+  "note": "Tonnage generic rule (KERNEL §6): fixed/U = 2 x (8 mm up to shell ID 600 mm, else 12 mm). Split-ring floating head (S) = the ends of the rule's 60 to 110 mm range, the change at shell ID 1000 mm being our choice: a rough estimate, replace it with the vendor's figure. Pull-through (T) is not yet sourced. Approximate engineering default for estimating; every value is editable per project. Not a design value: check the vendor data for the product actually supplied.",
   "columns": [
     "key",
     "idBreakMm",
@@ -22,6 +22,7 @@
   "sourceUrl": "https://github.com/shubhs650/oet-tonnage/blob/7e1286d3ac1be71693b51423b12e90e9e1483f16/docs/KERNEL.md",
   "rows": [
     ["FIXED", 600, 16, 24, "2 x 8 mm up to shell ID 600 mm, else 2 x 12 mm", "tonnage-kernel", "[tonnage-kernel] OTL = shell ID − clearance(type): fixed/U → 2·(shell ID ≤ 600 ? 8 : 12) mm"],
-    ["U-TUBE", 600, 16, 24, "2 x 8 mm up to shell ID 600 mm, else 2 x 12 mm", "tonnage-kernel", "[tonnage-kernel] OTL = shell ID − clearance(type): fixed/U → 2·(shell ID ≤ 600 ? 8 : 12) mm"]
+    ["U-TUBE", 600, 16, 24, "2 x 8 mm up to shell ID 600 mm, else 2 x 12 mm", "tonnage-kernel", "[tonnage-kernel] OTL = shell ID − clearance(type): fixed/U → 2·(shell ID ≤ 600 ? 8 : 12) mm"],
+    ["SPLIT-RING", 1000, 60, 110, "estimate: 60 mm up to shell ID 1000 mm, else 110 mm", "tonnage-kernel", "[tonnage-kernel] split floating (S) → shell ID − (gasket/bolting allowance from table by ID, e.g. 60–110 mm)"]
   ]
 }

@@ -1807,3 +1807,13 @@ Decision:
 - **Service and Facing are left out of a paste without headings** (`Column.byHeadingOnly`), so the order mark, qty, size, class stays what it was.
 
 Rejected: storing the distance from the centreline (every reader of a projection would need the vessel, and a later change of diameter would silently change the neck); guessing without asking; a different flange weight for RTJ (the catalogue has none).
+
+## ADR-0142 — An estimated gap for split-ring floating heads (M9 step 6) (2026-12-28, accepted)
+
+Context: AES is the most common floating-head exchanger, and the table of gaps between shell and tubes had no row for it (issue #88). Without a number of tubes on the datasheet the bundle was not weighed: an 800 mm AES came to 2.7 t.
+
+Decision: `preset.otl-clearance` 1.1.0 (oet-datasets #37) has a `SPLIT-RING` row from the range KERNEL §6 already gave, 60 to 110 mm: the lower end up to shell ID 1000, the upper end above. It is marked as an estimate in the table and in the basis of the tube count. No public table with figures was found. A gap or a number of tubes that is typed still wins.
+
+Rejected: leaving it an error (a bid list would have to be finished by hand for every AES); the same figures for a pull-through head, whose gap is larger and unknown.
+
+Product default (Review issue): the two figures and the change at ID 1000.

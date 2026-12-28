@@ -348,8 +348,8 @@ describe('U-tubes (BEU): bends on both sides, rear head on the shell side', () =
 });
 
 describe('floating head (AES): the floating tubesheet displaces its whole disc on the shell side', () => {
-  // Rear S: shell cover spool 500 + 2:1 head on the shell side. SPLIT-RING is not in the vendored preset, so the
-  // datasheet count is used (warning) — the tubes are still weighed and placed.
+  // Rear S: shell cover spool 500 + 2:1 head on the shell side. The datasheet count is used,
+  // whatever the gap between shell and tubes.
   const cover = el('c4', { type: 'spool', thickness: 10, length: 500 });
   const head = el('c5', { type: 'head-ellip', thickness: 10 });
   const b = ael({

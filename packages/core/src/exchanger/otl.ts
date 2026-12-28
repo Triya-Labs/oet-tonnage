@@ -100,6 +100,8 @@ export function exchangerOtl(
       'body.elements',
     );
   }
+  // The table says of a row whether its figure is only an estimate (split-ring heads, ADR-0142).
+  const estimated = typeof v['basis'] === 'string' && v['basis'].startsWith('estimate');
   const side = shellIdMm <= row.idBreakMm ? '≤' : '>';
   return {
     ok: true,
@@ -109,7 +111,7 @@ export function exchangerOtl(
       shellIdMm,
       key,
       provenance: r.value.provenance,
-      note: `OTL = ${fmtDim(shellIdMm)} − ${fmtDim(clearanceMm)} = ${fmtDim(otlMm)} mm (shell ID ${side} ${fmtDim(row.idBreakMm)})`,
+      note: `OTL = ${fmtDim(shellIdMm)} − ${fmtDim(clearanceMm)} = ${fmtDim(otlMm)} mm (shell ID ${side} ${fmtDim(row.idBreakMm)})${estimated ? ', gap estimated' : ''}`,
     },
   };
 }

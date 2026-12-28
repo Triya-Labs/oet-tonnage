@@ -112,6 +112,13 @@ describe('pasting a register of 20 items', () => {
   it('gives every item its size, conditions and a weight the schema accepts', () => {
     const { project } = paste(twentyText());
     const result = evaluateProject(project, env);
+    // Nothing in the list stops an item from being weighed, a floating-head exchanger included (ADR-0142).
+    const stopped = result.equipment.flatMap((e, i) =>
+      e.result.diagnostics
+        .filter((d) => d.severity === 'error')
+        .map((d) => `${project.equipment[i]!.tag}: ${d.message}`),
+    );
+    expect(stopped).toEqual([]);
     project.equipment.forEach((e, i) => {
       const [cells, diameter, length, kgcm2, temperature] = TWENTY[i]!;
       const v = valuesOf(e);
