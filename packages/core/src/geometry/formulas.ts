@@ -87,3 +87,24 @@ export function revolveSolidVolumeMm3(profile: readonly Point[], sweepDeg: numbe
   }
   return (sweepDeg / 360) * 2 * Math.PI * (Math.abs(s) / 6);
 }
+
+/**
+ * Area of a circle of diameter d with a segment of height `cut` taken off, mm² (KERNEL §1 `plate-circle` with `cut`):
+ * π·R² − (R²·acos((R − cut)/R) − (R − cut)·√(R² − (R − cut)²)). Caller ensures 0 ≤ cut ≤ d.
+ */
+export function cutCircleAreaMm2(dMm: number, cutMm: number): number {
+  const R = dMm / 2;
+  if (R === 0) return 0;
+  const s = R - cutMm;
+  return Math.PI * R * R - (R * R * Math.acos(s / R) - s * Math.sqrt(Math.max(0, R * R - s * s)));
+}
+
+/**
+ * One turn of a flat spiral blade (helicoid) between two diameters at a pitch, mm² (KERNEL §1 `helicoid`):
+ * ∫ √((2πr)² + p²) dr from r_i to r_o = π·[r·√(r² + c²) + c²·asinh(r/c)] with c = p/2π; a flat ring at p = 0.
+ */
+export function helicoidTurnAreaMm2(odMm: number, idMm: number, pitchMm: number): number {
+  const c = pitchMm / (2 * Math.PI);
+  const f = (r: number): number => r * Math.hypot(r, c) + (c === 0 ? 0 : c * c * Math.asinh(r / c));
+  return Math.PI * (f(odMm / 2) - f(idMm / 2));
+}

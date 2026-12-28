@@ -1,10 +1,12 @@
 // Printer: canonical text, substituted text and basis lines (docs/KERNEL.md §10, §11).
-import type { ExprNode, ExprScope, Expression } from './ast';
+import type { ExprCond, ExprNode, ExprScope, Expression } from './ast';
 import { evaluateExpression } from './evaluate';
 
 export interface PrintOptions {
   /** Replace input names that have a value here by that value (negatives in parentheses). */
   values?: ExprScope;
+  /** Print these names in place of the identifiers, e.g. `Shell_ID` as `Shell ID` (a value wins). */
+  labels?: Readonly<Record<string, string>>;
 }
 
 /**
@@ -19,7 +21,14 @@ export function formatExprNumber(n: number): string {
   return s === '-0' ? '0' : s;
 }
 
-function printNode(node: ExprNode, values: ExprScope | undefined): string {
+function printCond(cond: ExprCond, o: PrintOptions): string {
+  return 'of' in cond
+    ? `${cond.op}(${cond.of.map((c) => printCond(c, o)).join(', ')})`
+    : `${printNode(cond.left, o)} ${cond.op} ${printNode(cond.right, o)}`;
+}
+
+function printNode(node: ExprNode, o: PrintOptions): string {
+  const { values, labels } = o;
   switch (node.kind) {
     case 'num':
       // Literals print exactly (shortest round-trip form) so the canonical text reparses to the same tree.
@@ -32,30 +41,28 @@ function printNode(node: ExprNode, values: ExprScope | undefined): string {
         const s = formatExprNumber(v);
         return v < 0 ? `(${s})` : s;
       }
-      return node.name;
+      return labels && Object.hasOwn(labels, node.name) ? labels[node.name]! : node.name;
     }
     case 'neg':
-      return `-${printNode(node.operand, values)}`;
+      return `-${printNode(node.operand, o)}`;
     case 'group':
-      return `(${printNode(node.inner, values)})`;
+      return `(${printNode(node.inner, o)})`;
     case 'sum':
       return node.rest.reduce(
-        (acc, r) => `${acc} ${r.op} ${printNode(r.operand, values)}`,
-        printNode(node.first, values),
+        (acc, r) => `${acc} ${r.op} ${printNode(r.operand, o)}`,
+        printNode(node.first, o),
       );
     case 'product':
       return node.rest.reduce(
-        (acc, r) => `${acc}${r.op}${printNode(r.operand, values)}`,
-        printNode(node.first, values),
+        (acc, r) => `${acc}${r.op}${printNode(r.operand, o)}`,
+        printNode(node.first, o),
       );
     case 'pow':
-      return `${printNode(node.base, values)}^${printNode(node.exponent, values)}`;
+      return `${printNode(node.base, o)}^${printNode(node.exponent, o)}`;
     case 'call':
-      return `${node.fn}(${node.args.map((a) => printNode(a, values)).join(', ')})`;
+      return `${node.fn}(${node.args.map((a) => printNode(a, o)).join(', ')})`;
     case 'if': {
-      const { op, left, right } = node.cond;
-      const cond = `${printNode(left, values)} ${op} ${printNode(right, values)}`;
-      return `if(${cond}, ${printNode(node.then, values)}, ${printNode(node.else, values)})`;
+      return `if(${printCond(node.cond, o)}, ${printNode(node.then, o)}, ${printNode(node.else, o)})`;
     }
   }
 }
@@ -66,7 +73,7 @@ function printNode(node: ExprNode, values: ExprScope | undefined): string {
  * values so a checker can recompute with a calculator. Implements docs/KERNEL.md §10 (printer).
  */
 export function printExpression(expr: Expression | ExprNode, options?: PrintOptions): string {
-  return printNode('ast' in expr ? expr.ast : expr, options?.values);
+  return printNode('ast' in expr ? expr.ast : expr, options ?? {});
 }
 
 /**

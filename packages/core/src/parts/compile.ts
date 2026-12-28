@@ -8,12 +8,13 @@ import type { Diagnostic, ParamScalar } from '../model/lines';
 import { PartSchema, type LookupTable, type Part, type SizeTable } from '../model/parts';
 
 /**
- * Params read verbatim even when they are text (KERNEL §1.1): `basis` (ID/OD), `schedule` and `designation`.
+ * Params read verbatim even when they are text (KERNEL §1.1): `basis` (ID/OD), `schedule`, `designation`, the
+ * `shape` of a bar and the `type` of a head.
  * `nps` is a label too, except when its text is an expression over declared inputs (e.g. `NPS` bound to
  * `nozzle.NPS`), which is evaluated. A `designation` that is the name of one of the part's section inputs takes the
  * section chosen for it (ADR-0121).
  */
-export const LABEL_PARAMS = ['basis', 'schedule', 'designation'] as const;
+export const LABEL_PARAMS = ['basis', 'schedule', 'designation', 'shape', 'type'] as const;
 
 export const PART_DIAGNOSTIC_CODES = [
   'part.invalid',

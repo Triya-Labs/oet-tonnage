@@ -31,6 +31,10 @@ export const PRIMITIVE_KINDS = [
   'fixed',
   'area',
   'volume',
+  // Schema v5 (ADR-0130).
+  'bar',
+  'head',
+  'helicoid',
 ] as const;
 export const PrimitiveKindSchema = z.enum(PRIMITIVE_KINDS);
 export type PrimitiveKind = z.infer<typeof PrimitiveKindSchema>;
@@ -38,7 +42,7 @@ export type PrimitiveKind = z.infer<typeof PrimitiveKindSchema>;
 /**
  * One scalar parameter: a number (SI per KERNEL §1: mm, kg, m², m³…) or a string. A string is an
  * expression over part inputs (KERNEL §10) except for label params that KERNEL §1 names as labels
- * (`basis`, `schedule`, `designation`, `nps` given as text), which the kind's evaluator reads verbatim.
+ * (`basis`, `schedule`, `designation`, `shape`, `type`, `nps` given as text), which the kind's evaluator reads verbatim.
  */
 export const ParamScalarSchema = z.union([FiniteSchema, z.string().min(1)]);
 export type ParamScalar = z.infer<typeof ParamScalarSchema>;

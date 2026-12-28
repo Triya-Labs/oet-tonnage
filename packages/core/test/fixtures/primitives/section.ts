@@ -20,4 +20,12 @@ export const section: PrimitiveFixture[] = [
     // per leg 2.500 × 25 = 62.5 kg; × 2 = 125 kg; length 5 m
     expected: { finishedKg: 125, lengthM: 5 },
   },
+  {
+    name: 'known weight per metre: 5 kg/m × 2400',
+    kind: 'section',
+    params: { kgPerM: 5, L: 2400 },
+    density: 7850,
+    // 5 × 2.4 = 12 kg, whatever the density
+    expected: { finishedKg: 12, lengthM: 2.4, kgPerM: 5 },
+  },
 ];

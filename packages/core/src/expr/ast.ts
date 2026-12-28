@@ -8,11 +8,28 @@ export const EXPR_MAX_DEPTH = 32;
 export const EXPR_FUNCTIONS = {
   sqrt: [1, 1],
   abs: [1, 1],
-  floor: [1, 1],
+  floor: [1, 2],
   ceil: [1, 1],
-  round: [1, 1],
+  round: [1, 2],
   min: [2, Infinity],
   max: [2, Infinity],
+  // As in a spreadsheet (ADR-0129).
+  ceiling: [1, 2],
+  roundup: [1, 2],
+  rounddown: [1, 2],
+  int: [1, 1],
+  mod: [2, 2],
+  power: [2, 2],
+  sum: [1, Infinity],
+  average: [1, Infinity],
+  sin: [1, 1],
+  cos: [1, 1],
+  tan: [1, 1],
+  asin: [1, 1],
+  acos: [1, 1],
+  atan: [1, 1],
+  radians: [1, 1],
+  degrees: [1, 1],
 } as const satisfies Record<string, readonly [number, number]>;
 export type ExprFunction = keyof typeof EXPR_FUNCTIONS;
 
@@ -21,16 +38,24 @@ export const EXPR_CONSTANTS = { PI: Math.PI } as const;
 export type ExprConstant = keyof typeof EXPR_CONSTANTS;
 
 /**
- * Names that cannot be part inputs: the functions, `if` and the constants. Input names are case-sensitive
- * expression identifiers (`[A-Za-z_][A-Za-z0-9_]*`, DATA-MODEL §6); `parts/` rejects these.
+ * Names that cannot be part inputs: the first functions, `if` and the constants. Input names are case-sensitive
+ * expression identifiers (`[A-Za-z_][A-Za-z0-9_]*`, DATA-MODEL §6); `parts/` rejects these. Functions added later
+ * (ADR-0129) are not in the list, so a stored part with an input called `sum` keeps working: such a name is the
+ * function only when `(` follows it.
  */
 export const EXPR_RESERVED_NAMES: readonly string[] = [
-  ...Object.keys(EXPR_FUNCTIONS),
+  'sqrt',
+  'abs',
+  'floor',
+  'ceil',
+  'round',
+  'min',
+  'max',
   'if',
   ...Object.keys(EXPR_CONSTANTS),
 ];
 
-/** True when `name` is a function, `if` or a constant of the language. */
+/** True when `name` cannot name a part input (`EXPR_RESERVED_NAMES`). */
 export function isReservedExprName(name: string): boolean {
   return EXPR_RESERVED_NAMES.includes(name);
 }
@@ -52,7 +77,11 @@ export type ExprNode =
   | { kind: 'product'; first: ExprNode; rest: { op: '*' | '/'; operand: ExprNode }[] }
   | { kind: 'pow'; base: ExprNode; exponent: ExprNode }
   | { kind: 'call'; fn: ExprFunction; args: ExprNode[] }
-  | { kind: 'if'; cond: { op: RelOp; left: ExprNode; right: ExprNode }; then: ExprNode; else: ExprNode };
+  | { kind: 'if'; cond: ExprCond; then: ExprNode; else: ExprNode };
+
+/** What `if()` tests: one comparison, or comparisons joined by `and(…)`, `or(…)`, `not(…)` (ADR-0129). */
+export type ExprCond =
+  { op: RelOp; left: ExprNode; right: ExprNode } | { op: 'and' | 'or' | 'not'; of: ExprCond[] };
 
 /** A parsed expression, ready to evaluate any number of times. */
 export interface Expression {

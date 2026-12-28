@@ -1,6 +1,7 @@
 // Evaluator (docs/KERNEL.md §10, ADR-0011).
 import {
   EXPR_CONSTANTS,
+  type ExprCond,
   type ExprDiagnostic,
   type ExprNode,
   type ExprScope,
@@ -46,6 +47,17 @@ function roundHalfAway(x: number): number {
   return Math.sign(x) * Math.round(Math.abs(x));
 }
 
+/**
+ * `up(|x|·10ⁿ)/10ⁿ` with the sign of x. A product a hair off a whole number counts as that number, so
+ * roundup(2.1·10, 0) is 21, not 22 (2.1·10 is 21.000000000000004 in floating point).
+ */
+function toDigits(x: number, digits: number, pick: (n: number) => number): number {
+  const f = 10 ** Math.trunc(digits);
+  const n = Math.abs(x) * f;
+  const whole = Math.round(n);
+  return (Math.sign(x) * (nearlyEqual(n, whole) ? whole : pick(n))) / f;
+}
+
 class Evaluator {
   readonly diagnostics: ExprDiagnostic[] = [];
   private readonly seen = new Set<string>();
@@ -80,16 +92,78 @@ class Evaluator {
       case 'abs':
         return Math.abs(x);
       case 'floor':
-        return Math.floor(x);
+        return args.length > 1 ? this.toStep(node, x, args[1]!, Math.floor) : Math.floor(x);
       case 'ceil':
         return Math.ceil(x);
+      case 'ceiling':
+        return this.toStep(node, x, args[1] ?? 1, Math.ceil);
       case 'round':
-        return roundHalfAway(x);
+        return args.length > 1 ? this.checked(toDigits(x, args[1]!, Math.round), node) : roundHalfAway(x);
+      case 'roundup':
+        return this.checked(toDigits(x, args[1] ?? 0, Math.ceil), node);
+      case 'rounddown':
+        return this.checked(toDigits(x, args[1] ?? 0, Math.floor), node);
+      case 'int':
+        return Math.floor(x);
+      case 'mod': {
+        const y = args[1]!;
+        if (y === 0)
+          return this.report('expr.division-by-zero', `division by zero in ${printExpression(node)}`);
+        return this.checked(x - y * Math.floor(x / y), node);
+      }
+      case 'power':
+        return x === 0 && args[1]! < 0
+          ? this.report('expr.division-by-zero', `division by zero in ${printExpression(node)}`)
+          : this.checked(Math.pow(x, args[1]!), node);
+      case 'sum':
+        return this.checked(
+          args.reduce((a, b) => a + b, 0),
+          node,
+        );
+      case 'average':
+        return this.checked(args.reduce((a, b) => a + b, 0) / args.length, node);
+      case 'sin':
+        return Math.sin(x);
+      case 'cos':
+        return Math.cos(x);
+      case 'tan':
+        return this.checked(Math.tan(x), node);
+      case 'asin':
+        return this.checked(Math.asin(x), node);
+      case 'acos':
+        return this.checked(Math.acos(x), node);
+      case 'atan':
+        return Math.atan(x);
+      case 'radians':
+        return (x * Math.PI) / 180;
+      case 'degrees':
+        return (x * 180) / Math.PI;
       case 'min':
         return Math.min(...args);
       case 'max':
         return Math.max(...args);
     }
+  }
+
+  /** x to a multiple of `step`, up or down (spreadsheet CEILING and FLOOR). */
+  private toStep(node: ExprNode, x: number, step: number, pick: (n: number) => number): number {
+    if (step === 0)
+      return this.report('expr.division-by-zero', `a step of 0 has no multiples in ${printExpression(node)}`);
+    const n = x / step;
+    const whole = Math.round(n);
+    return this.checked((nearlyEqual(n, whole) ? whole : pick(n)) * step, node);
+  }
+
+  /** Whether the condition holds; `undefined` when a value in it has a problem. */
+  private test(cond: ExprCond): boolean | undefined {
+    if ('of' in cond) {
+      const all = cond.of.map((c) => this.test(c));
+      if (all.includes(undefined)) return undefined;
+      return cond.op === 'and' ? !all.includes(false) : cond.op === 'or' ? all.includes(true) : !all[0];
+    }
+    const a = this.eval(cond.left);
+    const b = this.eval(cond.right);
+    return Number.isNaN(a) || Number.isNaN(b) ? undefined : compare(cond.op, a, b);
   }
 
   eval(node: ExprNode): number {
@@ -145,10 +219,9 @@ class Evaluator {
         return args.some(Number.isNaN) ? Number.NaN : this.call(node, args);
       }
       case 'if': {
-        const a = this.eval(node.cond.left);
-        const b = this.eval(node.cond.right);
-        if (Number.isNaN(a) || Number.isNaN(b)) return Number.NaN;
-        return compare(node.cond.op, a, b) ? this.eval(node.then) : this.eval(node.else);
+        const holds = this.test(node.cond);
+        if (holds === undefined) return Number.NaN;
+        return holds ? this.eval(node.then) : this.eval(node.else);
       }
     }
   }
