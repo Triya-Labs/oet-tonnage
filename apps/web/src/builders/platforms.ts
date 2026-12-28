@@ -260,9 +260,9 @@ export function platformColumns(o: PlatformColumnsOptions): Column<Row>[] {
       header: t('platforms.col.clips'),
       description: t('platforms.col.clipsDescription'),
       width: 120,
-      get: (r) => (r.clips ? `${r.clips.qty} × ${r.clips.partId}` : null),
+      get: (r) => (r.clips ? String(r.clips.qty) : null),
       format: (v) => (typeof v === 'string' ? v : t('platforms.noClips')),
-      basis: (r) => (r.clips ? `${r.clips.partId} v${r.clips.partVersion}` : undefined),
+      basis: () => undefined,
     }),
     computedColumn<Row>({
       id: 'weight',

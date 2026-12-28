@@ -2,6 +2,7 @@
 // project-scoped copies, never in the recipient's global library; equipment and line ids are preserved; an
 // equipment that already exists is merged as a new revision or added as a copy. Pure; never throws.
 import { datasetKey } from '../datasets/keys';
+import { rowName, tableName } from '../datasets/names';
 import type { Equipment } from '../model/equipment';
 import { isUuid } from '../model/ids';
 import type { Diagnostic } from '../model/lines';
@@ -117,7 +118,7 @@ export function landPackage(pkg: TonnagePackage, opts: LandPackageOptions = {}):
       diagnostics.push({
         severity: 'warning',
         code: 'package.part-conflict',
-        message: `Part ${p.id} v${p.version} in the package differs from the project's copy; the project copy is kept.`,
+        message: `${p.name} is in the file twice with different sizes; the one of the project is kept.`,
         sourceId: p.id,
         path: 'scoped.parts',
       });
@@ -132,7 +133,7 @@ export function landPackage(pkg: TonnagePackage, opts: LandPackageOptions = {}):
       diagnostics.push({
         severity: 'warning',
         code: 'package.spec-conflict',
-        message: `Material spec ${s.id} in the package differs from the project's copy; the project copy is kept.`,
+        message: `The grade ${s.name} is in the file twice with different values; the one of the project is kept.`,
         sourceId: s.id,
         path: 'scoped.specs',
       });
@@ -155,14 +156,14 @@ export function landPackage(pkg: TonnagePackage, opts: LandPackageOptions = {}):
         diagnostics.push({
           severity: 'warning',
           code: 'package.dataset-missing',
-          message: `The package uses ${name} v${version}, which is not loaded here; rows from it will be missing.`,
+          message: `The file uses a ${tableName(name)} that is not loaded here; what needs it cannot be weighed.`,
           sourceId: name,
         });
       } else if (here !== version) {
         diagnostics.push({
           severity: 'warning',
           code: 'package.dataset-version',
-          message: `The package was exported with ${name} v${version}; this app has v${here}. Working weights may differ; issued revisions keep their frozen rows.`,
+          message: `The file was saved with another issue of the ${tableName(name)}. Weights may differ a little; issued revisions keep theirs.`,
           sourceId: name,
         });
       }
@@ -290,7 +291,7 @@ export function importEquipment(
       diagnostics.push({
         severity: 'error',
         code: 'package.equipment-unknown',
-        message: `The package has no equipment ${id}.`,
+        message: 'An equipment you picked is not in the file.',
         sourceId: id,
       });
       continue;
@@ -356,7 +357,7 @@ function mergeSnapshot(project: ProjectDoc, s: Snapshot, tag: string, diagnostic
       diagnostics.push({
         severity: 'warning',
         code: 'package.snapshot-conflict',
-        message: `${tag} revision ${s.rev} (${s.id}) differs from the copy in this project; this project's copy is kept.`,
+        message: `${tag} revision ${s.rev} in the file differs from the one in this project; the one in this project is kept.`,
         sourceId: s.id,
         path: 'snapshots',
       });
@@ -367,7 +368,7 @@ function mergeSnapshot(project: ProjectDoc, s: Snapshot, tag: string, diagnostic
     diagnostics.push({
       severity: 'warning',
       code: 'package.rev-duplicate',
-      message: `${tag} rev ${s.rev} from the package was issued separately from this project's rev ${s.rev}; both are kept.`,
+      message: `${tag} rev ${s.rev} in the file was issued separately from this project's rev ${s.rev}; both are kept.`,
       sourceId: s.id,
       path: 'snapshots',
     });
@@ -384,7 +385,7 @@ function mergeScoped(project: ProjectDoc, source: ProjectDoc, diagnostics: Diagn
       diagnostics.push({
         severity: 'warning',
         code: 'package.part-conflict',
-        message: `Part ${p.id} v${p.version} in the package differs from this project's; this project's is kept.`,
+        message: `${p.name} in the file differs from the one in this project; the one in this project is kept.`,
         sourceId: p.id,
         path: 'scoped.parts',
       });
@@ -397,7 +398,7 @@ function mergeScoped(project: ProjectDoc, source: ProjectDoc, diagnostics: Diagn
       diagnostics.push({
         severity: 'warning',
         code: 'package.spec-conflict',
-        message: `Material spec ${s.id} in the package differs from this project's; this project's is kept.`,
+        message: `The grade ${s.name} in the file differs from the one in this project; the one in this project is kept.`,
         sourceId: s.id,
         path: 'scoped.specs',
       });
@@ -417,7 +418,7 @@ function mergeScoped(project: ProjectDoc, source: ProjectDoc, diagnostics: Diagn
       diagnostics.push({
         severity: 'warning',
         code: 'package.override-conflict',
-        message: `The package overrides ${o.dataset} row ${o.key} differently from this project; this project's override is kept.`,
+        message: `The ${tableName(o.dataset)} has another value for ${rowName(o.key)} in the file than in this project; the one in this project is kept.`,
         sourceId: o.id,
         path: 'scoped.datasetOverrides',
       });
@@ -430,7 +431,8 @@ function mergeScoped(project: ProjectDoc, source: ProjectDoc, diagnostics: Diagn
       diagnostics.push({
         severity: 'warning',
         code: 'package.sizes-conflict',
-        message: `The package has its own support sizes (${s.table}) that differ from this project's; this project's are kept.`,
+        message:
+          "The file has support sizes of its own that differ from this project's; those of this project are kept.",
         sourceId: s.id,
         path: 'scoped.sizeTables',
       });
@@ -443,7 +445,7 @@ function mergeScoped(project: ProjectDoc, source: ProjectDoc, diagnostics: Diagn
       diagnostics.push({
         severity: 'warning',
         code: 'package.pack-version',
-        message: `The package uses pack ${ref.packId} v${ref.version}; this project references v${existing.version}, which is kept.`,
+        message: `The file uses another issue of the company standard ${ref.name}; the one of this project is kept.`,
         sourceId: ref.packId,
         path: 'scoped.packs',
       });

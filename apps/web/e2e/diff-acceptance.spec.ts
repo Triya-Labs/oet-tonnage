@@ -19,22 +19,20 @@ test('epc-vendor-return-shows-2-3-t', async ({ page, browser, baseURL }) => {
   const { epc, returned } = await epcAndVendor(page, browser, watch);
 
   // EPC: compare the return with rev 0.
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Compare packages…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Compare packages' });
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Compare two files…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Compare two project files' });
   await dialog.getByRole('group', { name: 'To' }).getByLabel('Source').selectOption('file');
-  await dialog.getByRole('group', { name: 'From' }).getByLabel('Package file').setInputFiles(epc);
-  await dialog.getByRole('group', { name: 'To' }).getByLabel('Package file').setInputFiles(returned);
+  await dialog.getByRole('group', { name: 'From' }).getByLabel('Project file').setInputFiles(epc);
+  await dialog.getByRole('group', { name: 'To' }).getByLabel('Project file').setInputFiles(returned);
   await dialog.getByRole('button', { name: 'Compare' }).click();
   const result = dialog.getByTestId('compare-result');
   await expect(
-    result.getByText(/^To: Vendor B return · equipment package, 1 equipment, from B\. Vendor/),
+    result.getByText(/^To: Vendor B return · selected equipment, 1 equipment, from B\. Vendor/),
   ).toBeVisible();
 
   // V-102 is only in the EPC package: out of scope, and said so.
-  await expect(
-    result.getByText(/^1 equipment of the larger package are not in the equipment package/),
-  ).toBeVisible();
+  await expect(result.getByText(/^1 equipment are only in the larger file/)).toBeVisible();
   await expect(result.getByRole('status')).toContainText(
     '0 added · 0 removed · 1 changed · 0 unchanged equipment.',
   );
@@ -57,7 +55,7 @@ test('epc-vendor-return-shows-2-3-t', async ({ page, browser, baseURL }) => {
   await expect(modelled(WEIGHT_ROW.fabrication)).toContainText(/^0\.00 t/);
 
   // The line that carries it, highlighted as added.
-  const lines = result.getByRole('grid', { name: /^Line changes/ });
+  const lines = result.getByRole('grid', { name: /^Changes by item/ });
   await expect(lines.getByRole('row')).toHaveCount(2);
   await expect(lines).toContainText('Vendor internals');
   await expect(lines).toContainText('Added');

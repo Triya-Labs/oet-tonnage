@@ -28,6 +28,7 @@ export {
   type IndexedDataset,
   type ParseDatasetResult,
 } from './file';
+export { rowName, tableName } from './names';
 export {
   DATASET_LAYERS,
   OVERRIDE_LAYERS,

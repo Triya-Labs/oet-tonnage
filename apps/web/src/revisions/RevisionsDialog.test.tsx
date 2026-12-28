@@ -83,13 +83,11 @@ describe('RevisionsDialog', () => {
     expect(doc.equipment.find((e) => e.id === eqId)!.workingRev).toBe('B');
     // Issuing is a checkpoint: undo cannot take the revision back.
     expect(s().canUndo).toBe(false);
-    expect(within(dialog).getByRole('status').textContent).toMatch(
-      /^Rev A issued\. Working rev is now B\. Content hash sha256-[0-9a-f]{8}…$/,
-    );
+    expect(within(dialog).getByRole('status').textContent).toMatch(/^Rev A issued\. Working rev is now B\.$/);
 
     const list = within(dialog).getByRole('grid', { name: 'Issued revisions of V-101' });
     expect(within(list).getAllByRole('row')).toHaveLength(2);
-    expect(within(list).getByText('Verified')).toBeTruthy();
+    expect(within(list).getByText('Unchanged')).toBeTruthy();
     // The form moves on to the next rev.
     expect((within(dialog).getByRole('textbox', { name: 'Rev' }) as HTMLInputElement).value).toBe('B');
     await waitFor(() => expect(useProjectFilesStore.getState().profile).toEqual({ name: 'A. Engineer' }));
@@ -137,12 +135,12 @@ describe('RevisionsDialog', () => {
     expect(within(dialog).getByRole('combobox', { name: 'To' })).toHaveProperty('value', 'working');
     expect(
       within(dialog).getByText(
-        /^Inputs changed: qty\. 0 added · 0 removed · 0 changed · 4 unchanged lines\.$/,
+        /^Entries changed: qty\. 0 added · 0 removed · 0 changed · 4 unchanged items\.$/,
       ),
     ).toBeTruthy();
-    const weights = within(dialog).getByRole('grid', { name: 'Weights per unit, Rev A → B (working)' });
+    const weights = within(dialog).getByRole('grid', { name: 'Weights per unit, Rev A → B (now)' });
     expect(within(weights).getAllByRole('row')).toHaveLength(6);
-    expect(within(dialog).getByText('No line weighs differently.')).toBeTruthy();
+    expect(within(dialog).getByText('No item weighs differently.')).toBeTruthy();
   });
 
   it('closes with Escape and keeps keys away from the workbench', () => {

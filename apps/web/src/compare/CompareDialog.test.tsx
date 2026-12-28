@@ -38,10 +38,10 @@ afterEach(() => {
 describe('CompareDialog', () => {
   it('compares two package files and shows the changed equipment with its line', async () => {
     render(<CompareDialog onClose={() => {}} loadEnv={loadEnv} />);
-    const dialog = screen.getByRole('dialog', { name: 'Compare packages' });
+    const dialog = screen.getByRole('dialog', { name: 'Compare two project files' });
     const run = within(dialog).getByRole('button', { name: 'Compare' }) as HTMLButtonElement;
     expect(run.disabled).toBe(true);
-    const inputs = within(dialog).getAllByLabelText('Package file');
+    const inputs = within(dialog).getAllByLabelText('Project file');
     expect(inputs).toHaveLength(2);
     await act(async () => {
       fireEvent.change(inputs[0]!, { target: { files: [file('EPC rev 0.tonnage.zip', fixtureProject())] } });
@@ -54,13 +54,13 @@ describe('CompareDialog', () => {
     const result = await waitFor(() => within(dialog).getByTestId('compare-result'));
     expect(within(result).getByRole('status').textContent).toContain('1 changed');
     expect(
-      within(result).getByText(/Vendor B · project package, 2 equipment, from Vendor B, Vendor Ltd/),
+      within(result).getByText(/Vendor B · whole project, 2 equipment, from Vendor B, Vendor Ltd/),
     ).toBeTruthy();
     // The equipment grid lists V-101 as changed; the detail grid shows the added loose line.
     const grid = within(result).getByRole('grid', { name: 'Equipment, EPC rev 0 → Vendor B' });
     expect(within(grid).getByText('V-101')).toBeTruthy();
     expect(within(grid).queryByText('V-102')).toBeNull();
-    const lines = within(result).getByRole('grid', { name: /^Line changes/ });
+    const lines = within(result).getByRole('grid', { name: /^Changes by item/ });
     expect(within(lines).getByText('Added')).toBeTruthy();
     expect(within(lines).getByText('Vendor internals')).toBeTruthy();
   });
@@ -69,7 +69,7 @@ describe('CompareDialog', () => {
     useProjectStore.getState().open(fixtureProject());
     expect(selectDoc(useProjectStore.getState())).not.toBeNull();
     render(<CompareDialog onClose={() => {}} loadEnv={loadEnv} />);
-    const dialog = screen.getByRole('dialog', { name: 'Compare packages' });
+    const dialog = screen.getByRole('dialog', { name: 'Compare two project files' });
     // To = the open project by default; From needs a file.
     const to = within(within(dialog).getByRole('group', { name: 'To' })).getByLabelText(
       'Source',
@@ -77,7 +77,7 @@ describe('CompareDialog', () => {
     expect(to.value).toBe('open');
     const from = within(dialog).getByRole('group', { name: 'From' });
     await act(async () => {
-      fireEvent.change(within(from).getByLabelText('Package file'), {
+      fireEvent.change(within(from).getByLabelText('Project file'), {
         target: { files: [file('Vendor.tonnage.zip', vendor())] },
       });
     });
@@ -85,7 +85,7 @@ describe('CompareDialog', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Compare' }));
     });
     const result = await waitFor(() => within(dialog).getByTestId('compare-result'));
-    expect(within(result).getByText(/To: open project Report fixture, working state/)).toBeTruthy();
+    expect(within(result).getByText(/To: open project Report fixture, as it is now/)).toBeTruthy();
     // Open project (without the vendor weight) against the vendor package: the line is removed going B ← A.
     expect(within(result).getByRole('status').textContent).toContain('1 changed');
   });
@@ -105,8 +105,8 @@ describe('CompareDialog', () => {
     const b = priced(fixtureProject());
     b.equipment[0]!.qty = 2;
     render(<CompareDialog onClose={() => {}} loadEnv={loadEnv} />);
-    const dialog = screen.getByRole('dialog', { name: 'Compare packages' });
-    const inputs = within(dialog).getAllByLabelText('Package file');
+    const dialog = screen.getByRole('dialog', { name: 'Compare two project files' });
+    const inputs = within(dialog).getAllByLabelText('Project file');
     // Second side is a file too: no project is open.
     await act(async () => {
       fireEvent.change(inputs[0]!, { target: { files: [file('A.tonnage.zip', priced(fixtureProject()))] } });
@@ -126,11 +126,11 @@ describe('CompareDialog', () => {
 
   it('tells the user when a file is not a package', async () => {
     render(<CompareDialog onClose={() => {}} loadEnv={loadEnv} />);
-    const dialog = screen.getByRole('dialog', { name: 'Compare packages' });
+    const dialog = screen.getByRole('dialog', { name: 'Compare two project files' });
     const bad = new File([new Uint8Array([1, 2, 3])], 'bad.zip');
     if (typeof bad.arrayBuffer !== 'function')
       bad.arrayBuffer = () => Promise.resolve(new Uint8Array([1, 2, 3]).buffer);
-    const inputs = within(dialog).getAllByLabelText('Package file');
+    const inputs = within(dialog).getAllByLabelText('Project file');
     await act(async () => {
       fireEvent.change(inputs[0]!, { target: { files: [bad] } });
       fireEvent.change(inputs[1]!, { target: { files: [bad] } });
@@ -139,6 +139,6 @@ describe('CompareDialog', () => {
       fireEvent.click(within(dialog).getByRole('button', { name: 'Compare' }));
     });
     const alert = await waitFor(() => within(dialog).getByRole('alert'));
-    expect(alert.textContent).toMatch(/^From: not a package Tonnage can read/);
+    expect(alert.textContent).toMatch(/^From: Tonnage cannot read this file/);
   });
 });

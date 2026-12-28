@@ -345,7 +345,7 @@ export function equipmentCost(
       diagnostics.push({
         severity: 'warning',
         code: 'cost.fabrication-family-missing',
-        message: `${money(kg)} kg of fabrication weight (${g.cls}) has no material, so no family to look up a fabrication rate.`,
+        message: `${money(kg)} kg of fabrication weight (${g.cls}) has no material, so no fabrication rate could be looked up.`,
         sourceId,
       });
       continue;
@@ -531,8 +531,8 @@ export function rateCardIssues(card: RateCard): Diagnostic[] {
         code: block === 'extras' ? 'cost.extra-duplicate' : 'cost.rate-duplicate',
         message:
           block === 'extras'
-            ? `Extra ${i + 1} repeats the id of an earlier extra.`
-            : `Row ${i + 1} of the ${block} rates repeats an earlier row's key (${k.replaceAll('|', ' × ')}); the earlier row is used.`,
+            ? `Extra ${i + 1} is the same as an earlier extra.`
+            : `Row ${i + 1} of the ${block} rates is for the same material or work as an earlier row (${k.replaceAll('|', ' × ')}); the earlier row is used.`,
         path: `rateCard.${block}[${i}]`,
       });
     });

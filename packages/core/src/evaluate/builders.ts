@@ -7,7 +7,7 @@ import type { DatasetResolver } from '../datasets/resolve';
 import type { Equipment } from '../model/equipment';
 import type { Diagnostic, LineItem, LinePosition, LineSource, Provenance } from '../model/lines';
 import type { PartInstance } from '../model/parts';
-import { BUCKETS, type Bucket, type BucketOverride } from '../model/scalars';
+import { BUCKETS, BUCKET_WORDS, type Bucket, type BucketOverride } from '../model/scalars';
 import type { ProjectSettings } from '../model/settings';
 import type { BindingValues } from '../parts/expand';
 
@@ -129,7 +129,7 @@ function lumpItems(equipment: Equipment): BuiltItem[] {
         id,
         source: 'custom',
         sourceId: equipment.id,
-        label: `Lump weight (${b})`,
+        label: `Lump weight (${BUCKET_WORDS[b]})`,
         category: 'loose',
         primitives: [{ id: `${id}:kg`, kind: 'fixed', params: { kg }, qty: 1 }],
         flags: {},

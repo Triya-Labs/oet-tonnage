@@ -115,7 +115,7 @@ describe('support columns', () => {
     const next = columns()('part').set!(item({ inputValues: { n_saddles: 3 } }), 'builtin.leg-set');
     expect(next.part).toMatchObject({ partId: 'builtin.leg-set' });
     expect(validateCell(columns()('part'), item({ partId: 'gone.part' }), [])).toMatch(
-      /gone\.part.*not available/,
+      /^This support is not available/,
     );
     expect(validateCell(columns()('part'), item(), [])).toBeUndefined();
   });

@@ -1,4 +1,4 @@
-// M7 item 6 (ADR-0089): the quick-thickness helper from the Elements thickness cell, the "from helper" flag,
+// M7 item 6 (ADR-0089): the quick-thickness helper from the Elements thickness cell, the "calculated" flag,
 // the maturity hint and the allowable stresses of the data book. Every number is the kernel's.
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
@@ -44,7 +44,7 @@ test('calculate-thickness-from-the-cell-and-apply', async ({ page }) => {
   // ID 2000, P 1.5 MPa, S 138 MPa, E 0.85, CA 3: t = 1.5 × 1003 / (138 × 0.85 − 0.9) = 12.925; + CA = 15.925 → 16.
   await helper.getByRole('textbox', { name: /Design pressure/ }).fill('1.5');
   await helper.getByRole('textbox', { name: /Design temperature/ }).fill('200');
-  await helper.getByRole('radio', { name: 'Type S' }).check({ force: true });
+  await helper.getByRole('radio', { name: 'Type it' }).check({ force: true });
   await helper.getByRole('textbox', { name: /^S ·/ }).fill('138');
   await expect(helper.getByTestId('helper-required')).toHaveText('15.9 mm');
   await expect(helper.getByTestId('helper-selected')).toHaveText('16.0 mm');
@@ -64,8 +64,8 @@ test('calculate-thickness-from-the-cell-and-apply', async ({ page }) => {
   await expect(helper).toBeHidden();
 
   await expect(cell).toContainText('16');
-  await expect(cell.getByRole('button', { name: /from helper/ })).toBeVisible();
-  await expect(page.getByRole('combobox', { name: 'Maturity' })).toHaveValue('preliminary');
+  await expect(cell.getByRole('button', { name: /was calculated here/ })).toBeVisible();
+  await expect(page.getByRole('combobox', { name: 'Design stage' })).toHaveValue('preliminary');
 
   // Reopened from the record: same conditions, S as typed.
   const again = await openHelper(page);
@@ -75,17 +75,17 @@ test('calculate-thickness-from-the-cell-and-apply', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(again).toBeHidden();
 
-  // Typing another thickness removes the "from helper" mark and keeps the typed value.
+  // Typing another thickness removes the "calculated" mark and keeps the typed value.
   await cell.click();
   await page.keyboard.type('18');
   await page.keyboard.press('Enter');
   await expect(cell).toContainText('18');
-  await expect(cell.getByRole('button', { name: /from helper/ })).toHaveCount(0);
+  await expect(cell.getByRole('button', { name: /was calculated here/ })).toHaveCount(0);
 
   // One undo step each: undo the typed 18, then the helper apply.
   await page.keyboard.press('Control+z');
   await expect(cell).toContainText('16');
-  await expect(cell.getByRole('button', { name: /from helper/ })).toBeVisible();
+  await expect(cell.getByRole('button', { name: /was calculated here/ })).toBeVisible();
 });
 
 test('a-changed-allowable-stress-in-the-data-book-reaches-the-helper', async ({ page }) => {
@@ -110,7 +110,7 @@ test('a-changed-allowable-stress-in-the-data-book-reaches-the-helper', async ({ 
   const helper = await openHelper(page);
   await helper.getByRole('textbox', { name: /Design pressure/ }).fill('1.5');
   await helper.getByRole('textbox', { name: /Design temperature/ }).fill('20');
-  await helper.getByLabel('Material in the S table').selectOption('SA-516 Gr.70');
+  await helper.getByLabel('Material in the table').selectOption('SA-516 Gr.70');
   await expect(helper.getByTestId('helper-stress')).toContainText('S 100 MPa');
 });
 
@@ -121,7 +121,7 @@ for (const theme of ['light', 'dark'] as const) {
     const helper = await openHelper(page);
     await helper.getByRole('textbox', { name: /Design pressure/ }).fill('1.5');
     await helper.getByRole('textbox', { name: /Design temperature/ }).fill('200');
-    await helper.getByLabel('Material in the S table').selectOption('SA-516 Gr.70');
+    await helper.getByLabel('Material in the table').selectOption('SA-516 Gr.70');
     await expect(helper.getByTestId('helper-selected')).toBeVisible();
     const dialog = await new AxeBuilder({ page }).include('[data-testid="thickness-helper"]').analyze();
     expect(dialog.violations).toEqual([]);

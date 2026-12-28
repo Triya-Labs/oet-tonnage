@@ -9,8 +9,8 @@ import { tankPackage } from './tank-fixture';
 test('tank report pages', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/');
-  await page.getByRole('main').getByRole('button', { name: 'Import package' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Import package' });
+  await page.getByRole('main').getByRole('button', { name: 'Open a project file' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Open a project file' });
   // The 20 m tank of the other tank screenshots, with the IS 803 supported-roof structure entered.
   const roof = {
     type: 'cone-supported',
@@ -20,8 +20,8 @@ test('tank report pages', async ({ page }) => {
     girders: { sectionId: 'ISMB 300', count: 4 },
     columns: { sectionId: 'ISMB 200', count: 5 },
   } as const;
-  await dialog.getByLabel('Package file (.tonnage.zip)').setInputFiles(await tankPackage({ roof }));
-  await dialog.getByRole('button', { name: 'Import' }).click();
+  await dialog.getByLabel('Project file (.tonnage.zip)').setInputFiles(await tankPackage({ roof }));
+  await dialog.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId('weight-fabrication').locator('dd')).toHaveAttribute('data-live', 'true');
   await page.getByRole('button', { name: 'Reports' }).click();

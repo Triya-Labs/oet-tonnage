@@ -30,17 +30,17 @@ export const helpStrings = {
     'To start:\n\n' +
     '- On Home, choose "Open sample project" for a modelled example, or "New project" for an empty one.\n' +
     '- A new project opens on its equipment list. Paste your list from Excel to enter many items at once, or press Add equipment for one.\n' +
-    '- Press the + beside a group in the project tree to open the New equipment form. Fill in the datasheet values and choose Create: the stack of elements, supports and defaults is generated for you.\n' +
+    '- Press the + beside a group in the project tree to open the New equipment form. Fill in the datasheet values and choose Create: the heads, shells and supports are filled in for you.\n' +
     '- Work through the tabs from left to right. The live panel on the right shows the weights while you type.\n' +
-    '- Choose Reports for a PDF or workbook, or Package to export the project as a .tonnage.zip file.\n\n' +
+    '- Choose Reports for a PDF or workbook, or File to save the project as a file.\n\n' +
     '"Take the tour" on Home walks through the workbench in about a minute. Undo and redo (Ctrl+Z, Ctrl+Shift+Z) cover every edit, so you can try things safely.',
 
   'help.projects.title': 'Projects, groups and equipment',
   'help.projects.body':
-    "A project holds sub-categories (groups), and a group holds equipment. The project tree on the left lists them with each equipment's fabrication weight and maturity.\n\n" +
-    'Each equipment has a tag, a service, a quantity, a maturity and a revision label, shown above its tabs. Weights in the live panel are per unit; summaries and reports multiply by the quantity.\n\n' +
+    "A project holds sub-categories (groups), and a group holds equipment. The project tree on the left lists them with each equipment's fabrication weight and design stage.\n\n" +
+    'Each equipment has a tag, a service, a quantity, a design stage and a revision label, shown above its tabs. Weights in the live panel are per unit; summaries and reports multiply by the quantity.\n\n' +
     'The kinds of equipment are vertical and horizontal vessels, shell-and-tube exchangers (including kettle reboilers), atmospheric tanks, spheres, silos, jacketed reactors, hairpin exchangers and custom equipment. The New equipment form offers each of them.\n\n' +
-    'Projects are stored in this browser and saved on every change; the top bar shows when the last save happened. The folder button returns to Home, where you can search, open, delete or import projects. A project is only as safe as the browser holding it, so export a package now and then.',
+    'Projects are stored in this browser and saved on every change; the top bar shows when the last save happened. The folder button returns to Home, where you can search, open or delete projects and open a project file. A project is only as safe as the browser holding it, so save it as a file now and then.',
 
   'help.equipmentList.title': 'Equipment list',
   'help.equipmentList.body':
@@ -54,23 +54,23 @@ export const helpStrings = {
 
   'help.weights.title': 'Reading the weights',
   'help.weights.body':
-    'Five weights are reported for every equipment: fabrication, empty, operating, shop hydrotest and site hydrotest. Each item lands in the weights that apply to its category (a platform is in the operating and site hydrotest weights but not in the fabrication weight; test water is in the hydrotest weights only). The Weight-bucket rules on the Settings tab show these rules and let you change them for one equipment.\n\n' +
+    'Five weights are reported for every equipment: fabrication, empty, operating, shop hydrotest and site hydrotest. Each item counts in the weights that apply to it (a platform is in the operating and site hydrotest weights but not in the fabrication weight; test water is in the hydrotest weights only). "What counts in which weight" on the Settings tab shows these rules and lets you change them for one equipment.\n\n' +
     'Every weight is shown as three numbers:\n\n' +
-    '- Modelled: what the model contains, computed from the dimensions, thicknesses and datasets.\n' +
-    '- Allowance: the margin for what is not modelled, from the maturity of the equipment.\n' +
+    '- Modelled: what the model contains, worked out from the dimensions, thicknesses and tables.\n' +
+    '- Allowance: the margin for what is not modelled, from the design stage of the equipment.\n' +
     '- Total: modelled plus allowance.\n\n' +
-    'The margin is never hidden inside a figure. Weights are finished weights; the ordered weight (blanks, offcuts, scrap) is a separate column in the BOM and the material take-off. Hover a computed value to see its basis, the formula inputs it came from.\n\n' +
-    'The live panel also shows the centre of gravity, the liquid volumes and, for exchangers, the bundle weight. Weights are always computed by the same engine for the screen, the reports and the packages, so they agree.',
+    'The margin is never hidden inside a figure. Weights are finished weights; the ordered weight (blanks, offcuts, scrap) is a separate column in the BOM and the material take-off. Hover a value to see its basis: the sizes and densities it came from.\n\n' +
+    'The live panel also shows the centre of gravity, the liquid volumes and, for exchangers, the bundle weight. The screen, the reports and the saved files all show the same weights.',
 
-  'help.maturity.title': 'Maturity and allowance',
+  'help.maturity.title': 'Design stage and allowance',
   'help.maturity.body':
-    'Maturity says how much of the equipment you have modelled, and sets the allowance:\n\n' +
-    '- Datasheet: main dimensions and thicknesses only; the largest allowance.\n' +
+    'The design stage says how much of the equipment you have modelled, and sets the allowance:\n\n' +
+    '- Datasheet only: main dimensions and thicknesses only; the largest allowance.\n' +
     '- Preliminary: elements, nozzles, supports and the main internals modelled; details by rule.\n' +
     '- Detailed: drawing-level model, including welded internals and externals, piping and custom parts.\n' +
     '- Vendor-verified: returned and corrected by the fabricator; the smallest allowance.\n\n' +
-    'You set maturity yourself, in the equipment header. Tonnage warns about gaps, for example a column tagged Detailed with no internals, but never changes it. The percentage for each category and maturity is a project setting; the Allowance overrides on the Settings tab change cells for one equipment, and the BOM shows the cell in force.\n\n' +
-    'Equipment at Datasheet or Preliminary maturity are listed as soft items in the project summary, heaviest first, so remaining effort goes where the uncertainty is.',
+    'You set the stage yourself, above the tabs of the equipment. Tonnage warns about gaps, for example a column tagged Detailed with no internals, but never changes it. The percentages by group and stage are in the Data book, under Allowances. The Allowances on the Settings tab change them for one equipment, and the BOM shows the one that is used.\n\n' +
+    'Equipment at the stages Datasheet only and Preliminary are listed as early-stage items in the project summary, heaviest first, so remaining effort goes where the uncertainty is.',
 
   // Tab pages: heading and summary come from tab.* / tabHint.*
   'help.tab.elements.body':
@@ -82,11 +82,11 @@ export const helpStrings = {
     '- Hover a row and the same part of the sketch lights up, and the other way round.\n\n' +
     'Operating liquids and hydrotest are at the end of the tab: a level and a density for each liquid, and the items that displace test liquid.',
   'help.tab.custom.body':
-    'For equipment with no body to model, such as air coolers, plate exchangers or packaged items. Enter a lump weight for each weight bucket, a description and notes. The maturity tag and allowance work as for any equipment.\n\n' +
-    'A lump weight is a number you bring from elsewhere (a vendor quote, a similar item), so label its source in the notes. The Attachments tab can add listed items and loose weights to custom equipment too.',
+    'For equipment with no body to model, such as air coolers, plate exchangers or packaged items. Type each of the five weights, a description and notes. The design stage and allowance work as for any equipment.\n\n' +
+    'These are numbers you bring from elsewhere (a vendor quote, a similar item), so write where they come from in the notes. The Attachments tab can add listed items and loose weights to custom equipment too.',
   'help.tab.exchanger.body':
     'Shown only for shell-and-tube exchangers. It carries what the Elements tab does not: the TEMA type, the tubes, tubesheets, baffles and bundle hardware.\n\n' +
-    '- Choose the TEMA type, then "Apply TEMA defaults…" to seed the shell, channel and head elements. You can edit those afterwards on the Elements tab.\n' +
+    '- Choose the TEMA type, then "Apply TEMA defaults…" to fill in the shell, channels and heads. You can edit those afterwards on the Elements tab.\n' +
     '- The Tubes section gives the tube count, size and material, and a tubesheet layout preview shows the pattern.\n' +
     '- Baffles are one row for the whole bundle: a count, or a spacing from which the count follows.\n' +
     '- Bundle hardware (tie rods, pass partition plates, impingement plate, longitudinal baffle, floating head cover) is added by ticking Fitted; its sizes start from the shell and tubes and stay editable.\n' +
@@ -100,7 +100,7 @@ export const helpStrings = {
     '- The liquids and hydrotest panel at the end sets the operating level and the test fill.\n\n' +
     'Hover a row to light the same part of the sketch. The tank report prints the roof, structure and access sections.',
   'help.tab.nozzles.body':
-    'One row per nozzle mark: quantity, NPS, pressure class, flange type, schedule, projection, the element it sits on, and whether it has a pad, a blind flange or a davit. Neck, flange, pad, blind and bolting weights are computed from the datasets (pipe, flange, fittings) and added to the pressure parts.\n\n' +
+    'One row per nozzle mark: quantity, NPS, pressure class, flange type, schedule, projection, the element it sits on, and whether it has a pad, a blind flange or a davit. Neck, flange, pad, blind and bolting weights come from the pipe, flange and bolting tables and are added to the pressure parts.\n\n' +
     '- Paste the nozzle list from Excel with its headings: the first paste asks you to check which column is which, and this is remembered for the session.\n' +
     '- Sizes in NB or inches, ratings such as 150# and flange types such as WNRF or LWNRF are read as they are.\n' +
     '- If the list gives the projection from the centreline of the vessel, say so when asked. The app takes off the outside radius; on a head it takes off the height of the head above its tangent line.\n' +
@@ -119,11 +119,11 @@ export const helpStrings = {
     '- In test: tick it for an item installed during the hydrotest, so that it displaces test water.\n' +
     '- For trays, give the lowest and highest tray elevation and the spacing; the count follows unless you enter it.',
   'help.tab.piping.body':
-    'Helical coils, limpet coils and pipe runs, from the pipe datasets. Each row is a pipe size and schedule with its length (or pitch, turns and height for a coil), the element or elevation it sits at, and whether it is fitted in the shop.\n\n' +
+    'Helical coils, limpet coils and pipe runs, from the pipe tables. Each row is a pipe size and schedule with its length (or pitch, turns and height for a coil), the element or elevation it sits at, and whether it is fitted in the shop.\n\n' +
     'Hairpin exchangers are modelled here as piping rows with return bends and closures.',
   'help.tab.platforms.body':
-    'Platforms, ladders, cages and handrails by elevation. By default they count in the operating and site hydrotest weights and not in the fabrication weight (the Weight-bucket rules on the Settings tab can change that). Paste elevations from Excel, or add a row per platform with its elevation, the angle it spans around the shell and its width.\n\n' +
-    'The grating weight comes from the platform preset you pick. Give a ladder height and a ladder weight per metre to add a ladder, and a cage weight to add its cage.',
+    'Platforms, ladders, cages and handrails by elevation. By default they count in the operating and site hydrotest weights and not in the fabrication weight ("What counts in which weight" on the Settings tab can change that). Paste elevations from Excel, or add a row per platform with its elevation, the angle it spans around the shell and its width.\n\n' +
+    'The grating weight comes from the type of grating you pick. Give a ladder height and a ladder weight per metre to add a ladder, and a cage weight to add its cage.',
   'help.tab.insulation.body':
     'Insulation with its cladding, and lining, weld overlay or cladding of the pressure parts. An insulation row says what it applies to, hot or cold, the insulation material, thickness and density, the cladding, and an extra percentage of area for nozzles and attachments; the area and weight are computed.\n\n' +
     'By default insulation counts in the operating and site hydrotest weights. Lining and overlay are applied in the shop and count in every weight.',
@@ -131,7 +131,7 @@ export const helpStrings = {
     'Parts placed on the equipment, and loose weights such as an agitator or instruments. A part row names the part; its sizes follow the vessel. A loose weight is a number you enter.\n\n' +
     'To make your own, press Build your own part. Pick a shape, type its sizes and see its weight. A size can be a formula, as in a spreadsheet: =Shell ID - 60. For a hole, add the piece that is cut out with a minus quantity. Give a size a name when several pieces use it. The part is kept in this project; Save for all my projects keeps it for the others too. The same button is on Internals and Supports.',
   'help.tab.settings.body':
-    'Overrides of the project settings for this equipment only: the material form-defaults, the allowance, the weight-bucket rules and the nozzle rules. An empty cell uses the project value. Press Ctrl+Delete on a row to reset it to the project value.\n\n' +
+    'What is different for this equipment only: its usual materials, the allowances, what counts in which weight and the nozzle rules. An empty cell uses the project value. Press Ctrl+Delete on a row to go back to the project values.\n\n' +
     'Nozzle projections, allowances, cost rates and allowable stresses belong to the whole project. The links at the end of this tab open their tables in the Data book.',
 
   // Working with tables and units
@@ -163,37 +163,37 @@ export const helpStrings = {
   'help.helper.body':
     'A sizing aid for Datasheet-only equipment. In a shell or head thickness cell, press Alt+Enter, enter the design pressure, design temperature, joint efficiency and corrosion allowance, and Tonnage calculates the required thickness and rounds it up to your plate series.\n\n' +
     'It covers internal pressure only, to ASME VIII-1 formulas. It does not check nozzle reinforcement, external pressure, flanges, supports, wind or seismic loads, and it is not a design calculation. Add any liquid head to the design pressure yourself.\n\n' +
-    'The allowable stress comes from the S table (built-in rows from public vendor tables, which you can override) or from a value you type. Applying the thickness marks the cell "from helper" and can raise the maturity to Preliminary. The calculation line is printed in the report appendix.',
+    'The allowable stress comes from the allowable stress table in the Data book (public vendor values, which you can change) or from a value you type. Applying the thickness marks the cell as calculated and can raise the design stage to Preliminary. The calculation is printed at the end of the report.',
 
   // Outputs and data
   'help.reports.title': 'Reports and workbooks',
   'help.reports.body':
     'The Reports menu makes files in this browser from the weights on screen; nothing is uploaded.\n\n' +
     '- Weight report (PDF): an A4 report of the selected equipment with header, sketch, weight summary, BOM by section, nozzle schedule, material take-off and appendix.\n' +
-    '- Workbook (XLSX) and flat BOM (CSV) for the same equipment.\n' +
-    '- Project summary (PDF) and roll-up workbook: every equipment with its five weights, maturity, totals by group and the soft items.\n' +
-    '- Material take-off (PDF or XLSX): by material family and form for managers, and by spec, form and thickness or NPS for procurement.\n\n' +
-    'Each report prints the revision, the profile you set in Settings as "Prepared by", the dataset versions and a content hash, so a vendor can confirm that a PDF matches the package received. Reports always use the same layout, whatever theme or style the screen uses.',
+    '- Workbook (Excel) and BOM as one table (CSV) for the same equipment.\n' +
+    '- Project summary (PDF) and project workbook: every equipment with its five weights, design stage, totals by group and the early-stage items.\n' +
+    '- Material take-off (PDF or Excel): by material and form for managers, and by grade, form and thickness or NPS for procurement.\n\n' +
+    'Each report prints the revision, the profile you set in Settings as "Prepared by", the tables used and a check number, so a vendor can confirm that a PDF belongs to the project file received. Reports always use the same layout, whatever theme or style the screen uses.',
   'help.cost.title': 'Cost estimate',
   'help.cost.body':
     'Tonnage ships with no prices. To get an indicative cost, open Cost rates in the Data book and add your own: material rates per kg for each material and form, fabrication rates per kg for each kind of equipment, and amounts or percentages for items such as NDT, PWHT, painting, transport and overhead. The currency is any text; nothing is converted.\n\n' +
-    'Material rates are applied to the ordered weight plus scrap, fabrication rates to the fabrication weight. The cost page appears in reports only when the project has a rate card, and every page is marked as an estimate. The uncertainty shown is the allowance divided by the modelled weight, taken from the maturity matrix.\n\n' +
-    'The rate card belongs to the project. Tick "Strip cost data" when exporting a package or a report to send weights without your rates.',
+    'Material rates are applied to the ordered weight plus scrap, fabrication rates to the fabrication weight. The cost page appears in reports only when the project has cost rates, and every page is marked as an estimate. The uncertainty shown is the allowance divided by the modelled weight, which follows the design stage.\n\n' +
+    'The rates belong to the project. Tick "Leave out the cost rates" when you save a file, or "Leave out the costs" for a report, to send weights only.',
   'help.revisions.title': 'Revisions',
   'help.revisions.body':
-    'Issuing a revision freezes the inputs, the dataset values used and the weights of one equipment, stamped with your name, the time, the revision label and a reason. Use it when you send something out: for enquiry, for approval, vendor return.\n\n' +
-    '- Open Revisions in the equipment header, enter the revision and the next working revision, and issue it.\n' +
-    '- Issued revisions cannot be edited or deleted. Each one has a content hash that is checked again whenever the list is shown.\n' +
-    '- You can print a PDF or workbook of any issued revision, and compare two revisions, or a revision with the working state, line by line.\n\n' +
+    'Issuing a revision keeps the entries, the table values used and the weights of one equipment, stamped with your name, the time, the revision label and a reason. Use it when you send something out: for enquiry, for approval, vendor return.\n\n' +
+    '- Open Revisions in the equipment header, enter the revision and the next one you go on working in, and issue it.\n' +
+    '- Issued revisions cannot be edited or deleted. Each one is checked for changes whenever the list is shown.\n' +
+    '- You can print a PDF or workbook of any issued revision, and compare two revisions, or a revision with the present state, item by item.\n\n' +
     'Undo starts again after an issue, because the issue itself is not undoable. Your name and company come from the profile in Settings.',
-  'help.packages.title': 'Packages and comparing',
+  'help.packages.title': 'Project files and comparing',
   'help.packages.body':
-    'A package (.tonnage.zip) is a self-contained file with a project or equipment, every custom part, table and override it uses, its revisions and, optionally, its rate card. It opens correctly on any machine, which makes it the unit of exchange between an estimator and a vendor, and the safe copy of your work.\n\n' +
-    '- Export: choose the whole project or selected equipment, and tick "Strip cost data" to leave the rate card out.\n' +
-    '- Import: the package lands as a new project, as a copy beside what you have, or merged into the open project when the equipment ids match. Nothing is added to your own data for all projects unless you choose it. A package changed after export is flagged.\n' +
-    '- Link to a local file (Chrome and Edge): every save also writes the package to a file you choose, for example in a synced folder. Other browsers download on demand.\n' +
-    '- Compare packages: pick two packages, or the open project and a package, and see which equipment were added, removed or changed, with the weight change per bucket and line by line.\n\n' +
-    'A reminder appears when a project has not been exported for a few days.',
+    'A project file (.tonnage.zip) holds a project or some of its equipment, with every part and table value it uses, its revisions and, if you like, its cost rates. It gives the same weights on any computer, so it is what an estimator and a vendor send each other, and the safe copy of your work. All of this is in the File menu.\n\n' +
+    '- Save as a file: choose the whole project or selected equipment, and tick "Leave out the cost rates" to send weights only.\n' +
+    '- Open a file: it opens as a new project or is added to the open one. Equipment you already have can be updated or added as separate copies. Nothing is added to your own data for all projects unless you choose it. The app tells you when a file was changed after it was saved.\n' +
+    '- Keep a file up to date (Chrome and Edge): every change is also written to a file you choose, for example in a synced folder.\n' +
+    '- Compare two files: pick two files, or the open project and a file, and see which equipment were added, removed or changed, with the change of each weight and of each item.\n\n' +
+    'A reminder appears when a project has not been saved as a file for a few days.',
   'help.library.title': 'My parts, my data and company standards',
   'help.library.body':
     'What you make or change can count for one project or for all your projects.\n\n' +
@@ -204,10 +204,10 @@ export const helpStrings = {
     'A project you send to someone takes along the parts and values it uses.',
   'help.offline.title': 'Offline use, privacy and your data',
   'help.offline.body':
-    'Tonnage is a progressive web app. After the first visit every file it needs, including the datasets and the report generators, is stored in the browser, so it works with no connection. Your browser may offer to install it; the app does not need that. When a new version is ready a banner offers to reload, and it never reloads while you are editing.\n\n' +
-    'There is no account, no analytics and no network request while you work. Projects, the library and the settings live in this browser, in IndexedDB and local storage. That means:\n\n' +
-    '- Clearing site data, or using a private window, removes them. Export a package to keep a copy outside the browser.\n' +
-    '- A project is not on another computer until you export it there.\n' +
-    '- Settings → Danger zone wipes everything after you confirm it; export first.\n\n' +
-    'Datasets (pipes, flanges, sections, materials, presets) are versioned, and the versions used are recorded on every report and revision. Corrections go to the open datasets repository, and "Report an issue" opens a GitHub issue form.',
+    'After the first visit everything Tonnage needs, tables and reports included, is stored in the browser, so it works with no connection. Your browser may offer to install it; the app does not need that. When a new version is ready a banner offers to reload, and it never reloads while you are editing.\n\n' +
+    'There is no account, no analytics and no network request while you work. Projects, your own data and the settings are kept in this browser. That means:\n\n' +
+    '- Clearing site data, or using a private window, removes them. Save projects as files to keep a copy outside the browser.\n' +
+    '- A project is not on another computer until you open its file there.\n' +
+    '- Settings → Danger zone wipes everything after you confirm it; save your files first.\n\n' +
+    'Reports and revisions keep a record of the tables they were made with. If a value in a table is wrong, use "Report an issue" (it opens GitHub in a new tab).',
 } as const;

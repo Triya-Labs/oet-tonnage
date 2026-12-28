@@ -121,7 +121,7 @@ describe('the largest size a table is meant for (KERNEL §15.8)', () => {
     expect(at(2400)).toEqual({ t: 12, codes: ['part.table-above-range'] });
     const [d] = expandPart(part, { qty: 1, inputValues: { D: 2400 } }, { idPrefix: 'x' }).diagnostics;
     expect(d?.message).toBe(
-      'Part "Blanking disc": Shell OD 2400 is above the largest size in its table of sizes (2000). The last row is used.',
+      'Blanking disc: Shell OD 2400 is above the largest size in its table of sizes (2000). The last row is used.',
     );
   });
 });

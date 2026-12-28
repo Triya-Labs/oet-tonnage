@@ -120,7 +120,7 @@ describe('liquid rows', () => {
     const level = cols()('levelMm');
     expect(level.basis?.({ id: 'r', density: 1 })).toMatch(/0 to 1000 mm/);
     const none = cols({ compartment: () => undefined })('levelMm');
-    expect(none.basis?.({ id: 'r', density: 1 })).toMatch(/no volume model/);
+    expect(none.basis?.({ id: 'r', density: 1 })).toMatch(/volume of this equipment is not known/);
   });
 
   it('computed volume and mass read the kernel line of the row', () => {
@@ -318,6 +318,6 @@ describe('level range hint (ADR-0075)', () => {
 
   it('a compartment whose max equals its range adds nothing about a roof; no compartment says so', () => {
     expect(levelRangeText({ ...comp, maxLevelMm: 1000 }, 'metric')).not.toMatch(/roof space/);
-    expect(levelRangeText(undefined, 'metric')).toMatch(/no volume model/);
+    expect(levelRangeText(undefined, 'metric')).toMatch(/volume of this equipment is not known/);
   });
 });

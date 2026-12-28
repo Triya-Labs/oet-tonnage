@@ -504,7 +504,7 @@ describe('EditableTable with fixedRows', () => {
     expect(changes).toEqual([]);
     fireEvent.keyDown(document.activeElement ?? grid, { key: 'Delete', ctrlKey: true });
     expect(changes).toEqual([{ type: 'delete', rowId: 'n-a' }]);
-    expect(screen.getByText('Row reset to the project value.')).toBeTruthy();
+    expect(screen.getByText('The row uses the project values again.')).toBeTruthy();
     expect(within(grid).getAllByRole('row')).toHaveLength(4); // header + 3 rows, the row is still there
   });
 

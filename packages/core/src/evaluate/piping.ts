@@ -2,6 +2,7 @@
 // coils and straight pipe runs with their B16.9 fittings. Weights come from geometry/ (`torus`, `pipe`) and from
 // the fitting dataset rows the builder looks up; nothing is typed here. Lengths mm, volumes m³, masses kg.
 import { fmtDim, fmtSig } from '../geometry/format';
+import { rowName } from '../datasets/names';
 import type { DatasetResolver } from '../datasets/resolve';
 import type { FittingKind, PipingItem } from '../model/equipment';
 import { FITTING_KINDS } from '../model/equipment';
@@ -172,7 +173,7 @@ export const pipingBuilder: Builder = ({ equipment, datasets }) => {
             }
             const parts = boltingPrimitives(
               b.value.values,
-              `${b.value.provenance.source ?? 'bolting'} row ${b.value.provenance.rowId ?? ''}`,
+              `Bolting of ${rowName(b.value.provenance.rowId ?? '')}`,
             );
             if (!parts.ok) {
               diagnostics.push({
@@ -207,7 +208,7 @@ export const pipingBuilder: Builder = ({ equipment, datasets }) => {
           diagnostics.push({
             severity: 'warning',
             code: 'piping.fitting-unsupported',
-            message: `${what}: no weight data for ${FITTING_NAMES[kind]}s (fitting.b169 has elbows, tees, caps and return bends); ${count} left out. Add them as a loose attachment.`,
+            message: `${what}: no weight data for ${FITTING_NAMES[kind]}s (the fittings table has elbows, tees, caps and return bends); ${count} left out. Add them as a loose attachment.`,
             sourceId: it.id,
             path: fpath,
           });

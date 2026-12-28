@@ -1,37 +1,35 @@
 // English strings for the compare view (PRD §18, ADR-0094). Merged into t() by ../app/i18n.ts; the grids reuse the
 // `rev.*` strings of the revisions dialog they were lifted from. Copy rules: docs/UI-DESIGN.md §5.
 export const compareStrings = {
-  'compare.menu': 'Compare packages…',
-  'compare.title': 'Compare packages',
+  'compare.menu': 'Compare two files…',
+  'compare.title': 'Compare two project files',
   'compare.intro':
-    'Compare two packages, or the open project against a package, equipment by equipment. The equipment are matched by id; weights come from evaluating each side on this computer. Nothing is changed or sent anywhere.',
+    'Compare two project files, or the open project with a file, equipment by equipment. Both are weighed on this computer. Nothing is changed or sent anywhere.',
   'compare.from': 'From',
   'compare.to': 'To',
   'compare.source': 'Source',
   'compare.source.open': 'Open project: {name}',
-  'compare.source.file': 'Package file',
-  'compare.file': 'Package file',
+  'compare.source.file': 'Project file',
+  'compare.file': 'Project file',
   'compare.fileChosen': '{name}',
   'compare.scopeAll': 'Compare every equipment',
-  'compare.scopeAllHint':
-    'Off: when one side is an equipment package, only the equipment it carries are compared.',
+  'compare.scopeAllHint': 'Off: when one file holds selected equipment only, just those are compared.',
   'compare.showUnchanged': 'Show unchanged equipment',
   'compare.run': 'Compare',
   'compare.busy': 'Comparing…',
   'compare.close': 'Close',
-  'compare.needBoth': 'Choose a package file for each side that is not the open project.',
-  'compare.unreadable': '{side}: not a package Tonnage can read: {reason}',
+  'compare.needBoth': 'Choose a project file for each side that is not the open project.',
+  'compare.unreadable': '{side}: Tonnage cannot read this file: {reason}',
   'compare.failed': 'Not compared: {reason}',
   'compare.sideFrom': 'From',
   'compare.sideTo': 'To',
-  'compare.sideLine':
-    '{side}: {name} · {kind} package, {equipment} equipment, from {sender}, exported {date}',
-  'compare.sideOpen': '{side}: open project {name}, working state',
-  'compare.kind.project': 'project',
-  'compare.kind.equipment': 'equipment',
+  'compare.sideLine': '{side}: {name} · {kind}, {equipment} equipment, from {sender}, saved {date}',
+  'compare.sideOpen': '{side}: open project {name}, as it is now',
+  'compare.kind.project': 'whole project',
+  'compare.kind.equipment': 'selected equipment',
   'compare.noSender': 'unknown sender',
   'compare.outOfScope':
-    '{n} equipment of the larger package are not in the equipment package and are left out. Tick "Compare every equipment" to include them.',
+    '{n} equipment are only in the larger file and are left out. Tick "Compare every equipment" to include them.',
   'compare.counts':
     '{added} added · {removed} removed · {changed} changed · {unchanged} unchanged equipment.',
   'compare.totals': 'Weights of the compared equipment (× qty), {from} → {to}',
@@ -61,8 +59,7 @@ export const compareStrings = {
   'compare.projectCost.equipmentTotal': 'Equipment',
   'compare.projectCost.extras': 'Project extras',
   'compare.projectCost.total': 'Total',
-  'compare.estimate': "Cost figures are estimates from each side's own rate card.",
-  'compare.landing': 'Notes from reading the packages',
-  'compare.tampered':
-    '{side}: the package no longer matches its recorded hashes. It was changed after export or damaged.',
+  'compare.estimate': "Costs are estimates from each side's own cost rates.",
+  'compare.landing': 'Notes from reading the files',
+  'compare.tampered': '{side}: this file was changed after it was saved, or is damaged.',
 } as const;

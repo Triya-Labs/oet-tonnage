@@ -2,6 +2,7 @@
 // flange, blind, reinforcing pad, davit, shell cut-out) and, when a blind closes the joint, a bolting line
 // (studs, nuts). Weights come from geometry/ (pipe, annulus, plate-circle) and from dataset rows the builder
 // looks up (flange, bolting, davit preset), which travel with their provenance. Lengths mm, masses kg.
+import { rowName } from '../datasets/names';
 import type { DatasetResolver } from '../datasets/resolve';
 import { fmtDim } from '../geometry/format';
 import type { Element, Equipment, NozzleRow, TankBody } from '../model/equipment';
@@ -64,7 +65,7 @@ export function boltingPrimitives(values: Record<string, unknown>, rowName: stri
       return {
         ok: false,
         code: 'dataset.value-invalid',
-        message: `${rowName}: count, boltDiaMm, studLenMm and nutHMm must be positive and nutAfMm wider than boltDiaMm.`,
+        message: `${rowName}: the number, diameter and length of the studs and the nut height must be more than 0, and the nut wider than the stud.`,
       };
     }
     const studM3 = (Math.PI / 4) * d * d * L * 1e-9;
@@ -86,7 +87,7 @@ export function boltingPrimitives(values: Record<string, unknown>, rowName: stri
   return {
     ok: false,
     code: 'dataset.value-missing',
-    message: `${rowName} needs count and boltDiaMm, studLenMm, nutAfMm, nutHMm (or studKg and nutKg).`,
+    message: `${rowName}: the number, diameter and length of the studs and the size of the nuts are needed, or their weights.`,
   };
 }
 
@@ -146,7 +147,7 @@ function shellOf(
     diagnostics.push({
       severity: 'warning',
       code: 'evaluate.element-unknown',
-      message: `Nozzle ${row.mark}: element ${row.elementId} is not in the body; the first shell is used.`,
+      message: `Nozzle ${row.mark}: the part of the vessel it was on is no longer there; the first shell is used.`,
       sourceId: row.id,
       path: `nozzles.${i}.elementId`,
     });
@@ -322,7 +323,7 @@ export function nozzleItems(
         {
           severity: 'error',
           code: 'dataset.value-missing',
-          message: `preset.davit row ${row.nps} has no massKg.`,
+          message: `There is no davit weight for NPS ${row.nps}.`,
         },
         'davit',
       );
@@ -376,7 +377,7 @@ export function nozzleItems(
     else {
       const parts = boltingPrimitives(
         b.value.values,
-        `${b.value.provenance.source ?? 'bolting'} row ${b.value.provenance.rowId ?? ''}`,
+        `Bolting of ${rowName(b.value.provenance.rowId ?? '')}`,
       );
       if (!parts.ok) {
         report({ severity: 'error', code: parts.code, message: parts.message }, 'blind');

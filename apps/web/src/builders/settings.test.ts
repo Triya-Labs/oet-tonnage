@@ -79,10 +79,10 @@ describe('form defaults', () => {
   it('shows the project default, validates the form of the chosen spec', () => {
     expect(col('project').get({ id: 'pipe' })).toBe('Pipe 1');
     expect(col('project').get({ id: 'tube' })).toBe('—');
-    expect(formatCell(col('override'), { id: 'plate' })).toBe('Project default');
+    expect(formatCell(col('override'), { id: 'plate' })).toBe('As in the project');
     expect(formatCell(col('override'), { id: 'plate', specId: 'p1' })).toBe('Plate 1');
     expect(validateCell(col('override'), { id: 'pipe', specId: 'p1' }, [])).toMatch(
-      /plate spec.*pipe default needs a pipe spec/,
+      /is for plate; pick a material for pipe/i,
     );
     expect(validateCell(col('override'), { id: 'plate', specId: 'p1' }, [])).toBeUndefined();
     expect(col('override').set!({ id: 'plate', specId: 'p1' }, null)).toEqual({ id: 'plate' });

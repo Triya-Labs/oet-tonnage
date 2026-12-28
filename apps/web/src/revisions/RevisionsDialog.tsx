@@ -49,8 +49,6 @@ function when(iso: string): string {
   return Number.isNaN(ms) ? iso : dateFormat.format(ms);
 }
 
-const shortHash = (h: string) => `${h.slice(0, 15)}…`;
-
 function inputLabel(key: string): string {
   const k = `rev.input.${key}` as StringKey;
   try {
@@ -282,22 +280,11 @@ function listColumns(f: Fmt): Column<RevisionRow>[] {
     }),
     {
       ...computedColumn<RevisionRow>({
-        id: 'hash',
-        header: t('rev.col.hash'),
-        width: 150,
-        get: (r) => shortHash(r.contentHash),
-        basis: (r) => r.contentHash,
-      }),
-      align: 'start' as const,
-    },
-    {
-      ...computedColumn<RevisionRow>({
         id: 'check',
         header: t('rev.col.check'),
         width: 96,
         get: (r) => (r.verified ? t('rev.check.ok') : t('rev.check.bad')),
-        basis: (r) =>
-          r.verified ? t('rev.check.okBasis', { hash: r.contentHash }) : t('rev.check.badBasis'),
+        basis: (r) => (r.verified ? t('rev.check.okBasis') : t('rev.check.badBasis')),
       }),
       align: 'start' as const,
     },
@@ -560,7 +547,7 @@ export function RevisionsDialog({
       const next = res.project.equipment.find((e) => e.id === equipmentId)?.workingRev ?? '';
       setNotice({
         text: [
-          t('rev.issue.done', { rev: res.snapshot.rev, hash: shortHash(res.snapshot.contentHash), next }),
+          t('rev.issue.done', { rev: res.snapshot.rev, next }),
           errors > 0 ? t('rev.issue.doneErrors', { n: errors }) : '',
         ]
           .filter(Boolean)

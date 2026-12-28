@@ -30,7 +30,7 @@ for (const size of SIZES) {
       await page.screenshot({ path: `screenshots/quick-start-${size.width}x${size.height}-${theme}.png` });
       await dialog.getByRole('button', { name: 'Create' }).click();
       await page.getByRole('textbox', { name: 'Service' }).fill('Debutaniser');
-      await page.getByRole('combobox', { name: 'Maturity' }).selectOption('preliminary');
+      await page.getByRole('combobox', { name: 'Design stage' }).selectOption('preliminary');
       await expect(page.getByTestId('totals-strip').locator('dd[data-live="true"]')).toHaveCount(5);
       await expect(page.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
       // Hover the shell row so the sketch shows its highlighted element.
@@ -154,7 +154,7 @@ for (const size of SIZES) {
       await page.screenshot({ path: `screenshots/supports-${size.width}x${size.height}-${theme}.png` });
 
       await page.getByRole('tab', { name: 'Settings' }).click();
-      const allowance = page.getByRole('grid', { name: 'Allowance overrides' });
+      const allowance = page.getByRole('grid', { name: 'Allowances' });
       await allowance.locator('[data-cell="1:1"]').click();
       await page.keyboard.type('12');
       await page.keyboard.press('Enter');

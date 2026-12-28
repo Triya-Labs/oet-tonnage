@@ -1,5 +1,5 @@
 // `pnpm screenshots` for M7 item 6 (ADR-0089): the quick-thickness dialog with a result, the Elements tab after
-// Apply (the "from helper" mark on the thickness cell) and the S table editor with a project override.
+// Apply (the "calculated" mark on the thickness cell) and the S table editor with a project override.
 import { expect, test, type Page } from '@playwright/test';
 
 const SIZES = [
@@ -44,7 +44,7 @@ for (const size of SIZES) {
       const helper = page.getByRole('dialog', { name: 'Quick thickness (preliminary)' });
       await helper.getByRole('textbox', { name: /Design pressure/ }).fill('15 bar');
       await helper.getByRole('textbox', { name: /Design temperature/ }).fill('200');
-      await helper.getByLabel('Material in the S table').selectOption('SA-516 Gr.70');
+      await helper.getByLabel('Material in the table').selectOption('SA-516 Gr.70');
       await expect(helper.getByTestId('helper-selected')).not.toHaveText('');
       await helper.getByRole('checkbox', { name: /Preliminary/ }).check();
       await page.mouse.move(0, size.height - 1);
@@ -56,7 +56,7 @@ for (const size of SIZES) {
       // Elements tab after Apply: the accent calculator button marks the helper thickness.
       await helper.getByRole('button', { name: 'Apply thickness' }).click();
       await expect(helper).toBeHidden();
-      await expect(cell.getByRole('button', { name: /from helper/ })).toBeVisible();
+      await expect(cell.getByRole('button', { name: /was calculated here/ })).toBeVisible();
       await page.getByRole('grid', { name: 'Elements' }).locator('[data-cell="1:2"]').hover();
       await page.mouse.move(0, size.height - 1);
       await page.evaluate(() => document.fonts.ready);

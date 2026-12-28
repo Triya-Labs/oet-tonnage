@@ -118,7 +118,7 @@ describe('datasetKey', () => {
     });
     expect(datasetKey('pipe.b36', ['0.3', '40'])).toEqual({
       ok: false,
-      reason: 'nps "0.3" is not a valid fraction label',
+      reason: '"0.3" is not a size',
     });
     expect(datasetKey('widgets.acme', ['x'])).toEqual({
       ok: false,

@@ -88,11 +88,11 @@ for (const style of STYLES) {
         }
 
         // Menus.
-        await page.getByRole('button', { name: 'Package', exact: true }).click();
-        await page.getByRole('menuitem', { name: 'Export package…' }).hover();
+        await page.getByRole('button', { name: 'File', exact: true }).click();
+        await page.getByRole('menuitem', { name: 'Save as a file…' }).hover();
         await shot('menu-package');
-        await page.getByRole('menuitem', { name: 'Export package…' }).click();
-        const exportDialog = page.getByRole('dialog', { name: 'Export package' });
+        await page.getByRole('menuitem', { name: 'Save as a file…' }).click();
+        const exportDialog = page.getByRole('dialog', { name: 'Save as a file' });
         await exportDialog.getByRole('textbox', { name: 'Prepared by' }).fill('A. Estimator');
         await shot('dialog-export');
         await page.keyboard.press('Escape');
@@ -104,9 +104,9 @@ for (const style of STYLES) {
         await page.keyboard.press('Escape');
 
         // Compare.
-        await page.getByRole('button', { name: 'Package', exact: true }).click();
-        await page.getByRole('menuitem', { name: 'Compare packages…' }).click();
-        await expect(page.getByRole('dialog', { name: 'Compare packages' })).toBeVisible();
+        await page.getByRole('button', { name: 'File', exact: true }).click();
+        await page.getByRole('menuitem', { name: 'Compare two files…' }).click();
+        await expect(page.getByRole('dialog', { name: 'Compare two project files' })).toBeVisible();
         await shot('dialog-compare');
         await page.keyboard.press('Escape');
 

@@ -35,6 +35,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { t } from '../../app/i18n';
+import { plainBasis } from '../../app/plainBasis';
 import { useChangeWash } from '../../motion/useChangeWash';
 import { CellEditor, type EditMode, type EditorExit } from './CellEditor';
 import {
@@ -945,8 +946,10 @@ export function EditableTable<R extends RowData>(props: EditableTableProps<R>) {
 }
 
 /** The basis shown on a cell: of a computed one, and of a typed one while its value is marked as worked out. */
-const shownBasis = <R,>(column: Column<R>, row: R): string | undefined =>
-  column.kind === 'computed' || column.mark?.(row) ? column.basis?.(row) : undefined;
+const shownBasis = <R,>(column: Column<R>, row: R): string | undefined => {
+  const basis = column.kind === 'computed' || column.mark?.(row) ? column.basis?.(row) : undefined;
+  return basis === undefined ? undefined : plainBasis(basis);
+};
 
 const ACTIONS_WIDTH = 168;
 /** One labelled button (`rowAction`). */

@@ -5,7 +5,7 @@ export const exchangerStrings = {
     'TEMA type, tubes, tubesheets, baffles and bundle hardware of a shell-and-tube exchanger.',
 
   'exchanger.intro':
-    'Tubes, tubesheets, baffles and bundle hardware. The shell, heads and channels are on the Elements tab; the TEMA type seeds them.',
+    'Tubes, tubesheets, baffles and bundle hardware. The shell, heads and channels are on the Elements tab; the TEMA type fills them in.',
   'exchanger.notExchanger': 'This equipment is not an exchanger.',
 
   'exchanger.tema.title': 'TEMA type',
@@ -15,7 +15,7 @@ export const exchangerStrings = {
   'exchanger.tema.designation': 'Type {designation}',
   'exchanger.tema.unknown': 'Not a TEMA type yet: pick a shell and a rear head letter.',
   'exchanger.tema.hint':
-    'The letters decide the tubesheets, the floating-head parts and the outer tube limit. Changing them does not touch the stack; use "Apply TEMA defaults" for that.',
+    'The letters decide the tubesheets, the floating-head parts and the outer tube limit. Changing them does not touch the heads and shells; use "Apply TEMA defaults" for that.',
   'exchanger.bundle.fixed': 'Fixed tubesheet bundle (no floating parts)',
   'exchanger.bundle.u-tube': 'U-tube bundle (one tubesheet, bend lane in the layout)',
   'exchanger.bundle.floating': 'Floating-head bundle (two tubesheets)',
@@ -28,28 +28,29 @@ export const exchangerStrings = {
   'exchanger.checks': 'Exchanger checks',
   'exchanger.apply': 'Apply TEMA defaults…',
   'exchanger.apply.title':
-    'Replaces the element stack with the default heads, channels and covers of this TEMA type, the tubesheets with its types, and the floating head cover and backing ring with those it implies. Sizes come from the first shell; other hardware you entered stays. One undo step.',
-  'exchanger.apply.confirm': 'Replace the element stack and tubesheets?',
+    'Replaces the heads and shells with the usual heads, channels and covers of this TEMA type, the tubesheets with its types, and the floating head cover and backing ring with those it needs. Sizes come from the first shell; other hardware you entered stays. One undo brings it back.',
+  'exchanger.apply.confirm': 'Replace the heads, shells and tubesheets?',
   'exchanger.apply.replace': 'Replace',
   'exchanger.apply.cancel': 'Cancel',
   'exchanger.apply.done': 'TEMA defaults applied: {count} elements, {sheets} tubesheets.',
   'exchanger.apply.letters': 'Pick TEMA letters first: the shell and rear head are not TEMA letters.',
   'exchanger.apply.noShell':
-    'The stack needs a shell with a diameter, thickness and length to size the defaults from. Add one on the Elements tab.',
+    'A shell with a diameter, thickness and length is needed to work out the sizes. Add one on the Elements tab.',
 
   'exchanger.preview.title': 'Tubesheet layout',
   'exchanger.preview.label':
     'Tubesheet layout preview: {holes} tube holes inside the outer tube limit of {otl}',
-  'exchanger.preview.caption': '{count} tubes · {holes} holes · OTL {otl} · {passes} pass(es)',
-  'exchanger.preview.captionDatasheet': 'Datasheet count {count} · layout shows {estimated} · OTL {otl}',
+  'exchanger.preview.caption': '{count} tubes · {holes} holes · tube limit {otl} · {passes} pass(es)',
+  'exchanger.preview.captionDatasheet':
+    'Datasheet count {count} · layout shows {estimated} · tube limit {otl}',
   'exchanger.preview.unavailable': 'No layout: {reason}',
   'exchanger.preview.formula':
-    'Too many holes to draw ({holes}); the count is the area-formula estimate ({count} tubes).',
+    'Too many holes to draw ({holes}); the count is an estimate from the area ({count} tubes).',
   'exchanger.preview.legendShell': 'Shell ID',
   'exchanger.preview.legendOtl': 'Outer tube limit',
   'exchanger.preview.legendLane': 'Pass lane',
   'exchanger.preview.legendImpingement': 'Impingement plate',
-  'exchanger.preview.waiting': 'Loading datasets…',
+  'exchanger.preview.waiting': 'Loading the tables…',
 
   'exchanger.tubes.title': 'Tubes',
   'exchanger.tubes.hint':
@@ -62,11 +63,11 @@ export const exchangerStrings = {
   'exchanger.sheets.empty': 'No tubesheets yet. Use "Apply TEMA defaults…" or add a row (Ctrl+Enter).',
   'exchanger.baffles.title': 'Baffles',
   'exchanger.baffles.hint':
-    'One row for the whole bundle. Give a count, or a spacing and the count follows from the tube length once the bundle weight lands.',
+    'One row for the whole bundle. Give a count, or a spacing and the count follows from the tube length.',
   'exchanger.baffles.label': 'Baffles',
   'exchanger.hardware.title': 'Bundle hardware',
   'exchanger.hardware.hint':
-    'Tick Fitted to add an item; its sizes start from the shell and tubes and are all editable. The three parts are the built-in parts, sized from the shell by their own bindings.',
+    'Tick Fitted to add an item; its sizes start from the shell and tubes and you can change them all.',
   'exchanger.hardware.label': 'Bundle hardware',
   'exchanger.hardware.tieRods': 'Tie rods',
   'exchanger.hardware.partitionPlates': 'Pass partition plates',
@@ -89,7 +90,7 @@ export const exchangerStrings = {
   'exchanger.baffle.support': 'Support plate (no cut)',
   'exchanger.baffle.helical': 'Helical (quarter plates)',
   'exchanger.baffle.rod': 'Rod baffles',
-  'exchanger.materialDefault': 'Form default',
+  'exchanger.materialDefault': 'Usual material',
 
   'exchanger.col.od': 'Tube OD',
   'exchanger.col.odHelp': 'Outside diameter of a tube.',
@@ -97,7 +98,7 @@ export const exchangerStrings = {
   'exchanger.col.wallHelp': 'Wall thickness in {len}, or the BWG gauge number when the basis is BWG.',
   'exchanger.col.wallBasis': 'Basis',
   'exchanger.col.wallBasisHelp':
-    'Thickness: the wall is a thickness in {len}. BWG: the wall is a gauge number (from the tube dataset).',
+    'Thickness: the wall is a thickness in {len}. BWG: the wall is a gauge number.',
   'exchanger.col.length': 'Tube length',
   'exchanger.col.lengthHelp':
     'Straight tube length between the tubesheets’ outer faces; for U-tubes the straight leg length.',
@@ -117,14 +118,14 @@ export const exchangerStrings = {
   'exchanger.col.holes': 'Holes',
   'exchanger.col.holesHelp': 'Tubesheet holes of the estimate: twice the tubes for U-tubes.',
   'exchanger.col.material': 'Material',
-  'exchanger.col.tubeMaterialHelp': 'Tube material. Empty uses the project tube form default.',
+  'exchanger.col.tubeMaterialHelp': 'Tube material. Empty uses the usual tube material.',
   'exchanger.col.sheetType': 'Type',
   'exchanger.col.sheetTypeHelp': 'Fixed (both ends welded to the shell), stationary or floating.',
   'exchanger.col.sheetThickness': 'Thickness',
   'exchanger.col.sheetThicknessHelp': 'Tubesheet thickness.',
   'exchanger.col.sheetOd': 'OD',
   'exchanger.col.sheetOdHelp': 'Tubesheet outside diameter. Empty uses the shell outside diameter.',
-  'exchanger.col.sheetMaterialHelp': 'Tubesheet material. Empty uses the project plate form default.',
+  'exchanger.col.sheetMaterialHelp': 'Tubesheet material. Empty uses the usual plate material.',
   'exchanger.col.baffleType': 'Type',
   'exchanger.col.baffleTypeHelp':
     'Single or double segmental, no tubes in window, a support plate without a cut, helical baffles of four quarter plates a turn, or rings with rods between the tubes.',
@@ -139,7 +140,7 @@ export const exchangerStrings = {
     'Centre-to-centre baffle spacing, or the length of one turn for helical baffles.',
   'exchanger.col.baffleThickness': 'Thickness',
   'exchanger.col.baffleThicknessHelp': 'Baffle plate thickness, or that of the ring of rod baffles.',
-  'exchanger.col.baffleMaterialHelp': 'Baffle material. Empty uses the project plate form default.',
+  'exchanger.col.baffleMaterialHelp': 'Baffle material. Empty uses the usual plate material.',
   'exchanger.col.item': 'Item',
   'exchanger.col.itemHelp': 'The bundle hardware this row stands for.',
   'exchanger.col.fitted': 'Fitted',
@@ -171,7 +172,7 @@ export const exchangerStrings = {
   'quickstart.kind.kettle': 'Kettle reboiler',
   'quickstart.exchanger.title': 'New exchanger',
   'quickstart.exchanger.hint':
-    'The shell-and-tube basics: TEMA type, shell and tubes. The stack, tubesheets and baffles are seeded and editable on the tabs.',
+    'The shell-and-tube basics: TEMA type, shell and tubes. The heads, tubesheets and baffles are filled in and can be changed on the tabs.',
   'quickstart.exchanger.front': 'Front head',
   'quickstart.exchanger.shell': 'Shell',
   'quickstart.exchanger.rear': 'Rear head',

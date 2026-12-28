@@ -24,7 +24,7 @@ test('new-project-autosaves-and-reopens', async ({ page, baseURL }) => {
   await newProjectWithEquipment(page);
   await page.getByRole('textbox', { name: 'Project name' }).fill('Hydrocracker revamp');
   await page.getByRole('textbox', { name: 'Tag' }).fill('V-101');
-  await page.getByRole('combobox', { name: 'Maturity' }).selectOption('detailed');
+  await page.getByRole('combobox', { name: 'Design stage' }).selectOption('detailed');
   await expect(page.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
   // Live panel: the kernel evaluated the equipment once the datasets loaded (a blank equipment weighs 0).
   await expect(page.getByTestId('weight-fabrication').locator('dd')).toHaveAttribute('data-live', 'true');
@@ -32,7 +32,7 @@ test('new-project-autosaves-and-reopens', async ({ page, baseURL }) => {
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Project name' })).toHaveValue('Hydrocracker revamp');
   await expect(page.getByRole('textbox', { name: 'Tag' })).toHaveValue('V-101');
-  await expect(page.getByRole('combobox', { name: 'Maturity' })).toHaveValue('detailed');
+  await expect(page.getByRole('combobox', { name: 'Design stage' })).toHaveValue('detailed');
   await expect(page.getByTestId('weight-fabrication').locator('dd')).toHaveAttribute('data-live', 'true');
   expect(external).toEqual([]);
 });
@@ -40,17 +40,17 @@ test('new-project-autosaves-and-reopens', async ({ page, baseURL }) => {
 test('undo-redo-from-the-keyboard', async ({ page }) => {
   await newProjectWithEquipment(page);
   await page.getByRole('textbox', { name: 'Tag' }).fill('V-101');
-  await page.getByRole('combobox', { name: 'Maturity' }).selectOption('preliminary');
+  await page.getByRole('combobox', { name: 'Design stage' }).selectOption('preliminary');
   // Leave the text field so Ctrl+Z is the project's undo, not the input's.
   await page.getByRole('tab', { name: 'Nozzles' }).click();
   await page.keyboard.press('Control+z');
-  await expect(page.getByRole('combobox', { name: 'Maturity' })).toHaveValue('datasheet');
+  await expect(page.getByRole('combobox', { name: 'Design stage' })).toHaveValue('datasheet');
   await page.keyboard.press('Control+z');
   await expect(page.getByRole('textbox', { name: 'Tag' })).toHaveValue('EQ-1');
   await page.keyboard.press('Control+Shift+z');
   await page.keyboard.press('Control+y');
   await expect(page.getByRole('textbox', { name: 'Tag' })).toHaveValue('V-101');
-  await expect(page.getByRole('combobox', { name: 'Maturity' })).toHaveValue('preliminary');
+  await expect(page.getByRole('combobox', { name: 'Design stage' })).toHaveValue('preliminary');
 });
 
 test('laptop-width-tree-drawer', async ({ page }) => {

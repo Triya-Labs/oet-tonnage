@@ -69,7 +69,7 @@ export function evaluateProject(project: ProjectDoc, env: EvaluationEnvironment 
       diagnostics.push({
         severity: 'warning',
         code: 'evaluate.subcategory-unknown',
-        message: `Equipment ${e.tag} is in sub-category ${e.subCategoryId}, which the project does not list.`,
+        message: `Equipment ${e.tag} is in a group that the project does not have any more.`,
         sourceId: e.id,
         path: 'subCategoryId',
       });

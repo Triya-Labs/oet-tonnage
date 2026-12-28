@@ -181,7 +181,7 @@ describe('piping columns', () => {
   it('reducers warn that they have no weight data', () => {
     const reducer = columns()('fit.reducer');
     expect(validateCell(reducer, { ...run, fittings: { reducer: 2 } }, [])).toBe(
-      'No weight data for reducers; the kernel leaves them out. Use a loose attachment.',
+      'There is no weight for reducers, so they are left out. Add them as a loose weight on the Attachments tab.',
     );
     expect(validateCell(columns()('fit.cap'), { ...run, fittings: { cap: 1 } }, [])).toBeUndefined();
   });
@@ -300,8 +300,8 @@ describe('piping columns', () => {
     expect(formatCell(columns()('weight'), coil)).toBe('—');
   });
 
-  it('the material column shows the form default when empty', () => {
-    expect(formatCell(columns()('material'), run)).toBe('SA-106 Gr.B (default)');
+  it('the material column shows the usual material when empty', () => {
+    expect(formatCell(columns()('material'), run)).toBe('SA-106 Gr.B (usual)');
     expect(columns()('material').set!({ ...run, materialSpecId: 'x' }, null)).not.toHaveProperty(
       'materialSpecId',
     );

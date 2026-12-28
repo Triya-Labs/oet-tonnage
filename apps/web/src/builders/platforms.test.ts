@@ -34,9 +34,9 @@ describe('platform columns', () => {
     expect(validateCell(s, { ...p, spanDeg: 361 }, [])).toBe('Span must be more than 0 and at most 360°.');
   });
 
-  it('optional cells drop their key; handrail empty shows the preset, 0 is a value', () => {
+  it('optional cells drop their key; handrail empty shows the usual one, 0 is a value', () => {
     const h = cols()('handrailKgPerM');
-    expect(formatCell(h, p)).toBe('preset');
+    expect(formatCell(h, p)).toBe('usual');
     const zero = h.set!(p, 0);
     expect(zero).toMatchObject({ handrailKgPerM: 0 });
     expect(formatCell(h, zero)).toBe('0.00');
@@ -75,7 +75,7 @@ describe('platform columns', () => {
     expect(c('weight').get(p)).toBe(850.25);
     expect(c('weight').basis!(p)).toBe('Platform EL 8000, 180° × 900 mm');
     const clips = { partId: 'builtin.clip', partVersion: '1.0.0', qty: 8 };
-    expect(formatCell(c('clips'), { ...p, clips })).toBe('8 × builtin.clip');
+    expect(formatCell(c('clips'), { ...p, clips })).toBe('8');
     expect(formatCell(c('clips'), p)).toBe('none');
   });
 

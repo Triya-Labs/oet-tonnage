@@ -23,14 +23,14 @@ async function exportProject(
   page: Page,
   sender?: string,
 ): Promise<{ download: Download; bytes: Uint8Array }> {
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Export package…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Export package' });
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save as a file…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Save as a file' });
   await expect(dialog).toBeVisible();
   if (sender !== undefined) await dialog.getByRole('textbox', { name: 'Prepared by' }).fill(sender);
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    dialog.getByRole('button', { name: 'Export' }).click(),
+    dialog.getByRole('button', { name: 'Save', exact: true }).click(),
   ]);
   await expect(dialog).toBeHidden();
   return { download, bytes: new Uint8Array(await readFile((await download.path())!)) };
@@ -56,9 +56,9 @@ test('package-round-trip', async ({ page, browser, baseURL }) => {
   const other = await browser.newContext();
   const vendor = await other.newPage();
   await vendor.goto('/');
-  await vendor.getByRole('main').getByRole('button', { name: 'Import package' }).click();
-  const dialog = vendor.getByRole('dialog', { name: 'Import package' });
-  await dialog.getByLabel('Package file (.tonnage.zip)').setInputFiles({
+  await vendor.getByRole('main').getByRole('button', { name: 'Open a project file' }).click();
+  const dialog = vendor.getByRole('dialog', { name: 'Open a project file' });
+  await dialog.getByLabel('Project file (.tonnage.zip)').setInputFiles({
     name: 'Hydrocracker revamp.tonnage.zip',
     mimeType: 'application/zip',
     buffer: Buffer.from(first.bytes),
@@ -68,7 +68,7 @@ test('package-round-trip', async ({ page, browser, baseURL }) => {
   await expect(dialog.getByRole('radio', { name: 'Open as a new project' })).toBeChecked();
   const axe = await new AxeBuilder({ page: vendor }).include('dialog').analyze();
   expect(axe.violations).toEqual([]);
-  await dialog.getByRole('button', { name: 'Import' }).click();
+  await dialog.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(vendor.getByRole('textbox', { name: 'Project name' })).toHaveValue('Hydrocracker revamp');
   await expect(vendor.getByRole('textbox', { name: 'Tag' })).toHaveValue('V-101');
@@ -90,31 +90,31 @@ test('package-round-trip', async ({ page, browser, baseURL }) => {
 
 test('import-equipment-into-open-project-as-copy', async ({ page }) => {
   await newProject(page, 'Alpha', 'V-101');
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Export package…' }).click();
-  const exportDialog = page.getByRole('dialog', { name: 'Export package' });
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save as a file…' }).click();
+  const exportDialog = page.getByRole('dialog', { name: 'Save as a file' });
   await exportDialog.getByRole('radio', { name: 'Selected equipment' }).check();
   await expect(exportDialog.getByRole('checkbox', { name: /V-101/ })).toBeChecked();
   await exportDialog.getByRole('textbox', { name: 'Prepared by' }).fill('A. Estimator');
   await expect(exportDialog.getByText('Saves Alpha V-101.tonnage.zip')).toBeVisible();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    exportDialog.getByRole('button', { name: 'Export' }).click(),
+    exportDialog.getByRole('button', { name: 'Save', exact: true }).click(),
   ]);
   const bytes = await readFile((await download.path())!);
 
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Import package…' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Import package' });
-  await dialog.getByLabel('Package file (.tonnage.zip)').setInputFiles({
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Open a file…' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Open a project file' });
+  await dialog.getByLabel('Project file (.tonnage.zip)').setInputFiles({
     name: download.suggestedFilename(),
     mimeType: 'application/zip',
     buffer: bytes,
   });
   await expect(dialog.getByRole('radio', { name: 'Add to Alpha' })).toBeChecked();
   await expect(dialog.getByTestId('import-equipment')).toContainText('already in this project');
-  await dialog.getByRole('radio', { name: 'Add as copies with new ids' }).check();
-  await dialog.getByRole('button', { name: 'Import' }).click();
+  await dialog.getByRole('radio', { name: 'Add them as separate copies' }).check();
+  await dialog.getByRole('button', { name: 'Open', exact: true }).click();
   // Copies skip the original's revisions (an info note), so the dialog closes.
   await expect(dialog).toBeHidden();
   const tree = page.getByRole('navigation', { name: 'Project tree' });
@@ -138,8 +138,8 @@ test('link-project-to-a-local-file', async ({ page }) => {
       });
   });
   await newProject(page, 'Linked drum', 'V-201');
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Link to a local file…' }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Keep a file up to date…' }).click();
   const size = () =>
     page.evaluate(async () => {
       const dir = await navigator.storage.getDirectory();
@@ -150,7 +150,7 @@ test('link-project-to-a-local-file', async ({ page }) => {
       }
     });
   await expect.poll(size).toBeGreaterThan(0);
-  await expect(page.getByRole('button', { name: 'Package', exact: true })).toHaveAttribute(
+  await expect(page.getByRole('button', { name: 'File', exact: true })).toHaveAttribute(
     'data-linked',
     'true',
   );
@@ -162,11 +162,11 @@ test('link-project-to-a-local-file', async ({ page }) => {
   // After a reload the link is remembered.
   await page.reload();
   await expect(page.getByRole('textbox', { name: 'Tag' })).toHaveValue('V-201');
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await expect(page.getByRole('menu')).toContainText('Linked to Linked drum.tonnage.zip');
-  await page.getByRole('menuitem', { name: 'Unlink file' }).click();
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await expect(page.getByRole('menuitem', { name: 'Link to a local file…' })).toBeEnabled();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.getByRole('menu')).toContainText('Also written to Linked drum.tonnage.zip');
+  await page.getByRole('menuitem', { name: 'Stop writing to the file' }).click();
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await expect(page.getByRole('menuitem', { name: 'Keep a file up to date…' })).toBeEnabled();
 });
 
 test('export-reminder-after-seven-days', async ({ page }) => {
@@ -176,7 +176,7 @@ test('export-reminder-after-seven-days', async ({ page }) => {
   await page.clock.setSystemTime(new Date('2026-12-08T09:00:01Z'));
   await page.reload();
   const notice = page.getByTestId('notice-reminder');
-  await expect(notice).toContainText('has not been exported for 7 days');
+  await expect(notice).toContainText('has not been saved as a file for 7 days');
   await notice.getByRole('button', { name: 'Dismiss' }).click();
   await expect(notice).toHaveCount(0);
   await page.reload();
@@ -196,7 +196,7 @@ test('same-project-in-two-tabs-warns', async ({ page, context }) => {
   await expect(second.getByRole('status').filter({ hasText: 'Saved in this browser' })).toBeVisible();
   const notice = page.getByTestId('notice-saved-elsewhere');
   await expect(notice).toBeVisible();
-  await notice.getByRole('button', { name: 'Load their version' }).click();
+  await notice.getByRole('button', { name: 'Load the other one' }).click();
   await expect(page.getByRole('textbox', { name: 'Tag' })).toHaveValue('V-401A');
 
   await second.close();

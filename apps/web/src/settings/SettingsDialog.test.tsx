@@ -117,7 +117,7 @@ describe('SettingsDialog', () => {
     });
     render(<SettingsDialog />);
     fireEvent.click(screen.getByRole('button', { name: 'Wipe all data…' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Export the open project first…' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save the open project as a file first…' }));
     expect(useUiStore.getState().settingsOpen).toBe(false);
   });
 });

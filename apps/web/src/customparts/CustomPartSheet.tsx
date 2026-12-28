@@ -4,6 +4,7 @@
 import type { Part } from '@oet/tonnage-core';
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { t } from '../app/i18n';
+import { plainBasis } from '../app/plainBasis';
 import { tf } from '../components/table/text';
 import { SectionList } from '../components/SectionList';
 import { specChoices, tablesInUse } from '../library/available';
@@ -341,7 +342,7 @@ function Filled({ open, part }: { open: OpenPart; part: Part }) {
               <details className={styles.how}>
                 <summary>{t('customPart.how')}</summary>
                 {chosenResults.map((r) => (
-                  <p key={r.id}>{r.basis}</p>
+                  <p key={r.id}>{plainBasis(r.basis)}</p>
                 ))}
               </details>
             )}

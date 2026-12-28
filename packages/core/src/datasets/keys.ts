@@ -243,7 +243,7 @@ export function datasetKey(dataset: string, parts: readonly unknown[] | string):
     const k = layout.keys[i]!;
     const v = normalizeKeyPart(k.kind, list[i]);
     if (v === undefined) {
-      return { ok: false, reason: `${k.column} "${String(list[i])}" is not a valid ${KIND_NAME[k.kind]}` };
+      return { ok: false, reason: `"${String(list[i])}" is not a ${KIND_NAME[k.kind]}` };
     }
     out.push(v);
   }
@@ -251,9 +251,9 @@ export function datasetKey(dataset: string, parts: readonly unknown[] | string):
 }
 
 const KIND_NAME: Record<KeyKind, string> = {
-  fraction: 'fraction label',
+  fraction: 'size',
   schedule: 'schedule',
   integer: 'whole number',
-  label: 'label',
+  label: 'name',
   text: 'text',
 };

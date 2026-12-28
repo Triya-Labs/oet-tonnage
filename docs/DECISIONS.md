@@ -1870,3 +1870,21 @@ Decision:
 - **A size the table gives has no box.** It shows its value and where it comes from; taking the table away leaves the sizes of this vessel.
 
 Rejected: a limit column in the stored table (every reader of a part and every v1.0 part would change); interpolating between rows (standards step).
+
+## ADR-0146 — An engineer's words on every screen (M9 step 7) (2026-12-28, accepted)
+
+Context: colleagues stopped at words such as "mod", "alw", "maturity", "package", "NTS", "override" and "preset", and at table ids and version numbers in hover texts ("flange.texasflange v1.0.0 row 6|150|WN (project override)"). Acceptance (7) of M9: no screen shows an id, a version or a code.
+
+Decision:
+
+- **One word per thing, on every screen.** The list is in UI-DESIGN §5: File for the package menu, Design stage for maturity, "usual" for a default, "company standard" for a pack, "What counts in which weight" for the rule matrix.
+- **Messages of the kernel are written in words at the source**: the item's name, the table's name (`tableName`, `rowName`, `kindName`) and what to change. Codes and paths of the checks do not change, so nothing that reads them does.
+- **The basis of a weight is translated on the screen only** (`app/plainBasis.ts`). The kernel's text is part of stored results, issued revisions and their check number, and the versions in it are the record a checker needs, so it stays as it is in results and reports.
+- **Reports keep the tables used with versions, the version of each part and the check number**, and lose the rest: equipment types, categories, sources and severities are printed in words, ids of items are replaced by their names, codes of checks are gone. The flat BOM keeps its line id column, because other programs match rows by it.
+- **Two tests hold it**: a unit test over every string of the app and an e2e walk over every tab, pick list and hover text of the sample project.
+
+Consequences: no stored shape, weight or check number changes. The wording of new items ("Lump weight (shop hydrotest)") differs from that in revisions issued before; a comparison matches items by id, not by name.
+
+Rejected: changing the basis text in the kernel (every issued revision would show as changed); renaming the fields in the code and in files (a migration without use to anyone); a glossary page (words that need one should not be there).
+
+Product defaults (Review issue): the words themselves.

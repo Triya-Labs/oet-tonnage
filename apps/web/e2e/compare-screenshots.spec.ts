@@ -30,13 +30,13 @@ for (const size of SIZES) {
       await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
 
       // EPC rev 0 goes out as a package …
-      await page.getByRole('button', { name: 'Package', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'Export package…' }).click();
-      const exportDialog = page.getByRole('dialog', { name: 'Export package' });
+      await page.getByRole('button', { name: 'File', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Save as a file…' }).click();
+      const exportDialog = page.getByRole('dialog', { name: 'Save as a file' });
       await exportDialog.getByRole('textbox', { name: 'Prepared by' }).fill('A. Estimator');
       const [download] = await Promise.all([
         page.waitForEvent('download'),
-        exportDialog.getByRole('button', { name: 'Export' }).click(),
+        exportDialog.getByRole('button', { name: 'Save', exact: true }).click(),
       ]);
       const rev0 = {
         name: 'EPC rev 0.tonnage.zip',
@@ -54,13 +54,13 @@ for (const size of SIZES) {
       await page.keyboard.press('Enter');
       await expect(internals.locator('[data-cell="0:20"]')).not.toHaveText('—');
 
-      await page.getByRole('button', { name: 'Package', exact: true }).click();
-      await page.getByRole('menuitem', { name: 'Compare packages…' }).click();
-      const dialog = page.getByRole('dialog', { name: 'Compare packages' });
-      await dialog.getByRole('group', { name: 'From' }).getByLabel('Package file').setInputFiles(rev0);
+      await page.getByRole('button', { name: 'File', exact: true }).click();
+      await page.getByRole('menuitem', { name: 'Compare two files…' }).click();
+      const dialog = page.getByRole('dialog', { name: 'Compare two project files' });
+      await dialog.getByRole('group', { name: 'From' }).getByLabel('Project file').setInputFiles(rev0);
       await dialog.getByRole('button', { name: 'Compare' }).click();
       await expect(dialog.getByTestId('compare-result')).toBeVisible();
-      await dialog.getByRole('grid', { name: /^Line changes/ }).scrollIntoViewIfNeeded();
+      await dialog.getByRole('grid', { name: /^Changes by item/ }).scrollIntoViewIfNeeded();
       // Show the end of the results: the equipment table, its detail and the changed lines.
       await dialog.evaluate((d) => {
         const body = d.querySelector<HTMLElement>('[class*="body"]');

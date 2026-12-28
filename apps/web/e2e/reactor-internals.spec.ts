@@ -75,11 +75,11 @@ test('reactor-internals-from-a-ui-authored-package', async ({ page }) => {
   test.setTimeout(120_000);
   // 1. The bare vessel R-101 from the case: 4000 ID × 24, 12 000 TL–TL, liquid 7000 mm, hydrotested full.
   await page.goto('/');
-  await page.getByRole('main').getByRole('button', { name: 'Import package' }).click();
-  const importDialog = page.getByRole('dialog', { name: 'Import package' });
-  await importDialog.getByLabel('Package file (.tonnage.zip)').setInputFiles(await bareReactorPackage());
+  await page.getByRole('main').getByRole('button', { name: 'Open a project file' }).click();
+  const importDialog = page.getByRole('dialog', { name: 'Open a project file' });
+  await importDialog.getByLabel('Project file (.tonnage.zip)').setInputFiles(await bareReactorPackage());
   await expect(importDialog.getByTestId('import-equipment')).toContainText('R-101');
-  await importDialog.getByRole('button', { name: 'Import' }).click();
+  await importDialog.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(importDialog).toBeHidden();
   await expect(page.getByRole('textbox', { name: 'Tag' })).toHaveValue('R-101');
   await page.getByRole('tab', { name: 'Internals' }).click();
@@ -186,13 +186,13 @@ test('reactor-internals-from-a-ui-authored-package', async ({ page }) => {
   await expect(fabrication).toHaveText(/^41\.02\s*t/);
 
   // 4. Export the package from the app.
-  await page.getByRole('button', { name: 'Package', exact: true }).click();
-  await page.getByRole('menuitem', { name: 'Export package…' }).click();
-  const exportDialog = page.getByRole('dialog', { name: 'Export package' });
+  await page.getByRole('button', { name: 'File', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Save as a file…' }).click();
+  const exportDialog = page.getByRole('dialog', { name: 'Save as a file' });
   await exportDialog.getByRole('textbox', { name: 'Prepared by' }).fill('A. Estimator');
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    exportDialog.getByRole('button', { name: 'Export' }).click(),
+    exportDialog.getByRole('button', { name: 'Save', exact: true }).click(),
   ]);
   const pkg = readPackage(new Uint8Array(await readFile((await download.path())!)));
   expect(pkg.ok).toBe(true);

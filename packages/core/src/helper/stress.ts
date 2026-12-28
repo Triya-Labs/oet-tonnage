@@ -74,15 +74,15 @@ export function allowableStress(
   if (!Number.isFinite(tempC)) return fail('helper.input-invalid', 'design temperature must be a number.');
   const want = normalizeKeyPart('label', spec);
   if (want === undefined || want === '')
-    return fail('helper.stress-spec-missing', 'no material spec named for the S lookup.');
+    return fail('helper.stress-spec-missing', 'pick a material, or type S.');
   const all = datasets.rows(dataset);
   if (all.length === 0)
-    return fail('helper.stress-table-missing', `S table ${dataset} is not loaded; type S instead.`);
+    return fail('helper.stress-table-missing', 'The allowable stress table is not loaded; type S instead.');
   const rows = all.filter((r) => r.key.split('|')[0] === want);
   if (rows.length === 0) {
     return fail(
       'helper.stress-spec-unknown',
-      `${dataset} has no rows for "${spec}"; pick a listed spec or type S.`,
+      `the allowable stress table has no "${spec}"; pick a material from the list or type S.`,
     );
   }
   const printed = specOf(rows[0]!);
@@ -114,7 +114,11 @@ export function allowableStress(
     const only = rows
       .map((r) => ({ r, t: undefined, s: num(r.values.stressMPa) }))
       .find((x): x is { r: ResolvedRow; t: undefined; s: number } => x.s !== undefined);
-    if (!only) return fail('helper.stress-spec-unknown', `${dataset} has no usable S for "${spec}".`);
+    if (!only)
+      return fail(
+        'helper.stress-spec-unknown',
+        `the allowable stress table has no usable value for "${spec}".`,
+      );
     return {
       ok: true,
       value: {

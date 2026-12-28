@@ -163,8 +163,6 @@ export function ImportDialog({ onClose }: { onClose: () => void }) {
               {t(`import.kind.${m.kind}`)} · {preview.project.name}
               {m.stripped.cost && <span className={styles.muted}> · {t('import.costStripped')}</span>}
             </dd>
-            <dt>{t('import.appVersion')}</dt>
-            <dd>{m.appVersion}</dd>
             <dt>{t('import.equipment')}</dt>
             <dd>
               <ul className={styles.items} data-testid="import-equipment">

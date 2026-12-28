@@ -365,10 +365,10 @@ describe('nozzle builder: problems', () => {
     );
   });
 
-  it('the default catalogue is flange.texasflange', () => {
+  it('says in words which table is not loaded', () => {
     const r = run([nozzle(N1)], {}, { ...ENV, builders: {} });
     const d = r.result.diagnostics.find((x) => x.code.startsWith('dataset.') && x.sourceId === N1)!;
-    expect(d.message).toContain('flange.texasflange');
+    expect(d.message).toBe('The flange table is not loaded.');
   });
 });
 
@@ -393,7 +393,7 @@ describe('nozzle builder: bolting catalogues', () => {
     const r = run([nozzle(N1, { blind: true })], {}, env);
     expect(r.result.lines.map((l) => l.id)).not.toContain(`${N1}:bolting`);
     expect(r.result.diagnostics.find((d) => d.code === 'dataset.value-missing')?.message).toContain(
-      'boltDiaMm, studLenMm, nutAfMm, nutHMm',
+      'the number, diameter and length of the studs and the size of the nuts are needed',
     );
   });
 

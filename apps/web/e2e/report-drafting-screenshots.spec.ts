@@ -66,10 +66,10 @@ test('exchanger report pages', async ({ page }) => {
 test('tank report pages', async ({ page }) => {
   await page.setViewportSize({ width: 1920, height: 1080 });
   await page.goto('/');
-  await page.getByRole('main').getByRole('button', { name: 'Import package' }).click();
-  const dialog = page.getByRole('dialog', { name: 'Import package' });
-  await dialog.getByLabel('Package file (.tonnage.zip)').setInputFiles(await tankPackage());
-  await dialog.getByRole('button', { name: 'Import' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Open a project file' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Open a project file' });
+  await dialog.getByLabel('Project file (.tonnage.zip)').setInputFiles(await tankPackage());
+  await dialog.getByRole('button', { name: 'Open', exact: true }).click();
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId('weight-fabrication').locator('dd')).toHaveAttribute('data-live', 'true');
   await reportPages(page, 'tank');

@@ -13,11 +13,11 @@ export const internalsStrings = {
   'internals.col.kind': 'Internal',
   'internals.col.trayType': 'Tray type',
   'internals.col.trayTypeDescription':
-    'Sieve, valve, bubble-cap, dual-flow or chimney. The weight comes from the preset rate.',
-  'internals.col.preset': 'Preset',
+    'Sieve, valve, bubble-cap, dual-flow or chimney. The weight comes from the usual weight per area.',
+  'internals.col.preset': 'Usual weight of',
   'internals.col.presetDescription':
-    'Dataset row that gives the {areal} (trays, default GENERIC) or {density} (packing, demister).',
-  'internals.presetDefault': 'GENERIC (default)',
+    'What the {areal} (trays) or {density} (packing, demister) is taken from.',
+  'internals.presetDefault': 'General tray',
   'internals.col.element': 'On element',
   'internals.col.elementDescription': 'The shell the internal sits in; empty uses the first shell.',
   'internals.elementDefault': 'First shell',
@@ -37,16 +37,18 @@ export const internalsStrings = {
   'internals.col.bedHeightDescription': 'Packed height; weight = cross-section × height × {density}.',
   'internals.col.elevation': 'EL',
   'internals.col.elevationDescription':
-    'Elevation of the demister or part, for the sketch and the element position.',
+    'Elevation of the demister or item, for the sketch and its place on the vessel.',
   'internals.col.part': 'Which item',
   'internals.col.partDescription':
     'Vortex breaker, baffle, support ring … (rows of the kind Listed item). Its sizes follow the vessel; see and change them under the table.',
   'internals.col.area': 'Area',
   'internals.col.areaDescription': 'Pad area; empty uses the cross-section of the element.',
   'internals.col.kgPerM3': 'Bed density',
-  'internals.col.kgPerM3Description': 'Overrides the preset bulk density of the packing.',
+  'internals.col.kgPerM3Description':
+    'Type the bulk density of the packing yourself. Empty uses the usual one.',
   'internals.col.kgPerM2': 'Pad rate',
-  'internals.col.kgPerM2Description': 'Overrides the preset (density × {mm150} pad) with a {areal} rate.',
+  'internals.col.kgPerM2Description':
+    'Type the {areal} of the pad yourself. Empty uses the usual density and a {mm150} pad.',
   'internals.col.grid': 'Support grid',
   'internals.col.gridDescription':
     'Packing support grid, {areal} of cross-section. No rate means no grid weight.',
@@ -65,14 +67,14 @@ export const internalsStrings = {
     'Installed during the hydrotest, so it displaces test water (and counts in the test weight).',
   'internals.col.weight': 'Weight',
   'internals.col.weightDescription':
-    'Finished weight of this internal (all its lines) from the kernel; hover for the basis.',
+    'Finished weight of this internal. Hover the value to see how it is worked out.',
   'internals.col.material': 'Material',
   'internals.col.materialDescription':
-    'Plate spec of the tray decks, for the MTO; empty uses the plate form-default.',
-  'internals.materialDefault': 'Form default',
+    'Plate material of the tray decks. Empty uses the usual plate material.',
+  'internals.materialDefault': 'Usual material',
   'internals.error.notUsed': 'A {kind} has no {field}; clear it.',
-  'internals.error.preset': 'Not a {kind} preset.',
-  'internals.error.partMissing': 'Part {id} is not in the library or the project.',
+  'internals.error.preset': 'Not in the list of usual weights for {kind}.',
+  'internals.error.partMissing': 'This item is not available. Pick another one.',
 
   'platforms.label': 'Platforms',
   'platforms.notVessel': 'This equipment has no shell, so it has no platforms.',
@@ -85,14 +87,14 @@ export const internalsStrings = {
   'platforms.col.width': 'Width',
   'platforms.col.widthDescription': 'Radial width of the grating from the platform inner edge.',
   'platforms.col.preset': 'Grating',
-  'platforms.col.presetDescription': 'Dataset row (preset.platform) that gives the grating weight ({areal}).',
+  'platforms.col.presetDescription': 'Type of grating; it gives the weight in {areal}.',
   'platforms.col.clearance': 'Clearance',
   'platforms.col.clearanceDescription':
     'Gap between the shell (or its insulation) and the platform; empty means {mm50}.',
   'platforms.col.handrail': 'Handrail',
   'platforms.col.handrailDescription':
-    'Handrail weight ({linear}) along the outer arc; empty uses the preset 1-1/2" pipe railing, 0 means no handrail.',
-  'platforms.handrailDefault': 'preset',
+    'Handrail weight ({linear}) along the outer edge. Empty uses 1-1/2" pipe railing, 0 means no handrail.',
+  'platforms.handrailDefault': 'usual',
   'platforms.col.ladderHeight': 'Ladder height',
   'platforms.col.ladderHeightDescription': 'Height of a ladder reaching the platform; empty means no ladder.',
   'platforms.col.ladderRate': 'Ladder weight',
@@ -105,7 +107,7 @@ export const internalsStrings = {
   'platforms.noClips': 'none',
   'platforms.col.weight': 'Weight',
   'platforms.col.weightDescription':
-    'Finished weight of the platform (grating, handrail, ladder, clips) from the kernel; hover for the basis.',
+    'Finished weight of the platform: grating, handrail, ladder and clips. Hover the value to see how it is worked out.',
   'platforms.error.noLadder': 'Enter a ladder height first.',
   'platforms.error.ladderRate': 'Enter the ladder weight per length; 0 weighs nothing.',
   'platforms.error.span': 'Span must be more than 0 and at most 360°.',

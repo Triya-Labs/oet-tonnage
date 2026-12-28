@@ -229,9 +229,7 @@ export function attachmentColumns(o: AttachmentColumnsOptions): Column<Attachmen
         validate: (value, row) => {
           if (!row.part) return partRowOnly(row, value, 'attachments.col.part');
           const item = asItem(row)!;
-          return partOf(item, o.parts)
-            ? kernel(row, 'part')
-            : tf('attachments.error.partMissing', { id: row.part.partId || '—' });
+          return partOf(item, o.parts) ? kernel(row, 'part') : t('attachments.error.partMissing');
         },
       }),
       get: (row) => row.part?.partId ?? null,

@@ -82,7 +82,11 @@ export function exchangerOtl(
   for (const c of COLUMNS) {
     const x = v[c];
     if (typeof x !== 'number' || !Number.isFinite(x)) {
-      return fail('dataset.value-missing', `preset.otl-clearance row ${key} has no ${c}.`, 'body.tema.rear');
+      return fail(
+        'dataset.value-missing',
+        `The tube bundle clearances have no usable value for ${key}.`,
+        'body.tema.rear',
+      );
     }
     nums.push(x);
   }

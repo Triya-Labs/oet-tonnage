@@ -6,6 +6,7 @@ import type { Diagnostic, Provenance } from '../model/lines';
 import type { DatasetOverride } from '../model/settings';
 import type { DatasetIndex, DatasetValue } from './file';
 import { DATASET_GROUPS, META_COLUMNS, boltingDataset, datasetKey, groupLayout, groupOf, normalizeKeyPart, splitDatasetKey } from './keys';
+import { rowName, tableName } from './names';
 
 /** Layers that hold overrides, lowest first. `item` is one row's own override, passed per lookup. */
 export const OVERRIDE_LAYERS = ['pack', 'library', 'project'] as const;
@@ -277,24 +278,18 @@ export function createDatasetResolver(index: DatasetIndex, layers: readonly Over
     return out;
   }
 
-  function versionText(dataset: string): string {
-    const base = index.datasets.get(dataset);
-    return base ? `${dataset} ${base.version}` : `${dataset} (overrides only)`;
-  }
-
   function lookup(dataset: string, keyParts: readonly unknown[] | string, opts?: LookupOptions): DatasetResult<ResolvedRow> {
     const layout = groupLayout(dataset);
     if (!layout) {
-      return fail('dataset.unknown', `No key layout is registered for dataset group "${groupOf(dataset)}".`);
+      return fail('dataset.unknown', `There is no ${tableName(dataset)} of this kind.`);
     }
     const k = datasetKey(dataset, keyParts);
-    if (!k.ok) return fail('dataset.bad-key', `${dataset}: ${k.reason}.`);
+    if (!k.ok) return fail('dataset.bad-key', `The ${tableName(dataset)} cannot be read: ${k.reason}.`);
     const rows = layered(dataset);
-    if (!rows) return fail('dataset.not-loaded', `Dataset ${dataset} is not loaded.`);
+    if (!rows) return fail('dataset.not-loaded', `The ${tableName(dataset)} is not loaded.`);
     const found = rows.get(k.key);
     if (!found) {
-      const names = layout.keys.map((c) => c.column).join('|');
-      return fail('dataset.row-missing', `${versionText(dataset)} has no row ${names} = ${k.key}.`);
+      return fail('dataset.row-missing', `The ${tableName(dataset)} has no row for ${rowName(k.key)}.`);
     }
     usedRows.set(`${dataset}|${k.key}`, found);
     const row = cloneRow(found);
@@ -314,7 +309,7 @@ export function createDatasetResolver(index: DatasetIndex, layers: readonly Over
   function num(row: ResolvedRow, column: string): DatasetResult<number> {
     const v = row.values[column];
     if (typeof v === 'number' && Number.isFinite(v)) return { ok: true, value: v };
-    return fail('dataset.value-missing', `${row.dataset} row ${row.key} has no numeric ${column}.`);
+    return fail('dataset.value-missing', `The ${tableName(row.dataset)} has no usable value for ${rowName(row.key)}.`);
   }
 
   function dims(r: DatasetResult<ResolvedRow>): DatasetResult<PipeDims> {
@@ -352,12 +347,12 @@ export function createDatasetResolver(index: DatasetIndex, layers: readonly Over
       const dataset = opts?.dataset ?? DATASET_GROUPS.tube.defaultDataset;
       if (typeof od === 'string') return dims(lookup(dataset, [od, bwg], opts));
       const g = normalizeKeyPart('integer', bwg);
-      if (g === undefined) return fail('dataset.bad-key', `${dataset}: bwg "${String(bwg)}" is not a valid whole number.`);
+      if (g === undefined) return fail('dataset.bad-key', `BWG "${String(bwg)}" is not a whole number.`);
       if (!groupLayout(dataset)) {
-        return fail('dataset.unknown', `No key layout is registered for dataset group "${groupOf(dataset)}".`);
+        return fail('dataset.unknown', `There is no ${tableName(dataset)} of this kind.`);
       }
       const rows = layered(dataset);
-      if (!rows) return fail('dataset.not-loaded', `Dataset ${dataset} is not loaded.`);
+      if (!rows) return fail('dataset.not-loaded', `The ${tableName(dataset)} is not loaded.`);
       for (const r of rows.values()) {
         const rowOd = r.values['odMm'];
         if (
@@ -368,7 +363,7 @@ export function createDatasetResolver(index: DatasetIndex, layers: readonly Over
           return dims(lookup(dataset, r.key, opts));
         }
       }
-      return fail('dataset.row-missing', `${versionText(dataset)} has no row with OD ${od} mm and BWG ${g}.`);
+      return fail('dataset.row-missing', `The ${tableName(dataset)} has no tube of OD ${od} mm and BWG ${g}.`);
     },
     flange(catalogue, nps, cls, type, opts) {
       const dataset = catalogue.includes('.') ? catalogue : `flange.${catalogue}`;
@@ -388,9 +383,9 @@ export function createDatasetResolver(index: DatasetIndex, layers: readonly Over
       const names =
         opts?.datasets ??
         [...new Set([...index.datasets.keys(), ...overrides.keys()])].filter((n) => groupOf(n) === 'section').sort();
-      if (names.length === 0) return fail('dataset.not-loaded', 'No section dataset is loaded.');
+      if (names.length === 0) return fail('dataset.not-loaded', 'No section table is loaded.');
       const key = normalizeKeyPart('label', designation);
-      if (key === undefined) return fail('dataset.bad-key', `section: designation "${designation}" is not a valid label.`);
+      if (key === undefined) return fail('dataset.bad-key', `"${designation}" is not the name of a section.`);
       for (const name of names) {
         if (layered(name)?.has(key)) {
           const r = lookup(name, [key], opts);
@@ -399,7 +394,7 @@ export function createDatasetResolver(index: DatasetIndex, layers: readonly Over
           return m.ok ? { ok: true, value: { kgPerM: m.value, provenance: r.value.provenance } } : m;
         }
       }
-      return fail('dataset.row-missing', `No section "${key}" in ${names.join(', ')}.`);
+      return fail('dataset.row-missing', `No section "${key}" in the section tables.`);
     },
     preset(group, key, opts) {
       return values(lookup(`preset.${group}`, [key], opts));

@@ -483,7 +483,7 @@ describe('end to end: a built-in part on an equipment (KERNEL §16.3 supports bu
         severity: 'warning',
         code: 'part.version-substituted',
         message:
-          'Part builtin.saddle-set v1.0.0 is no longer available; v3.0.0 is used instead, so its weight may have changed.',
+          'Saddle set was improved since this project was saved; the present one is used, so its weight may have changed.',
       },
     ]);
   });

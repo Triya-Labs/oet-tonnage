@@ -149,7 +149,7 @@ describe('nozzle columns', () => {
     const b = flange.set!(a, 'x');
     expect(b).toMatchObject({ materialOverride: { neck: 'sa-106-b', flange: 'x' } });
     expect(neck.set!(a, null)).not.toHaveProperty('materialOverride');
-    expect(formatCell(neck, row())).toBe('Form default');
+    expect(formatCell(neck, row())).toBe('Usual material');
     expect(formatCell(neck, a)).toBe('SA-106 Gr.B');
   });
 

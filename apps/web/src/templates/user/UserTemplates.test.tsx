@@ -51,7 +51,7 @@ describe('save as template, then start from it', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save as template' }));
     const dialog = screen.getByRole('dialog', { name: 'Save as template' });
     // Not evaluated here: the dialog says custom parts are not included.
-    expect(within(dialog).getByText(/has not been evaluated yet/)).toBeTruthy();
+    expect(within(dialog).getByText(/has not been weighed yet/)).toBeTruthy();
     const name = within(dialog).getByRole('textbox', { name: 'Template name' }) as HTMLInputElement;
     expect(name.value).toBe(source.tag);
     fireEvent.change(name, { target: { value: ' ' } });

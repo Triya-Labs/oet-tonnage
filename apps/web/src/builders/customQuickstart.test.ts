@@ -28,9 +28,7 @@ describe('custom quick-start', () => {
     const ok = { ...defaultCustomQuickStart('AC-1'), lump: { fabrication: 14200 } };
     expect(validateCustomQuickStart(ok)).toEqual({});
     expect(validateCustomQuickStart({ ...ok, tag: ' ' }).tag).toBe('Tag cannot be empty.');
-    expect(validateCustomQuickStart(defaultCustomQuickStart('AC-1')).lump).toBe(
-      'Enter a weight for at least one bucket.',
-    );
+    expect(validateCustomQuickStart(defaultCustomQuickStart('AC-1')).lump).toBe('Enter at least one weight.');
     expect(validateCustomQuickStart({ ...ok, lump: { empty: -1 } })['lump.empty']).toBe(
       'Cannot be negative.',
     );
