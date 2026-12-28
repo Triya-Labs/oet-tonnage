@@ -1,5 +1,5 @@
 // Support sizes from the vessel's real load (docs/KERNEL.md §4.2, ADR-0121, ROADMAP M9 step 2), on the vendored datasets
-// and built-in parts. The rule is that of `scripts/supports.pip/choose.py` in oet-datasets; the row expected for each
+// and built-in parts. The rule is that of `scripts/supports.std/choose.py` in oet-datasets; the row expected for each
 // load below is the row that script prints for it.
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';

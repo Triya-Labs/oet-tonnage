@@ -1,0 +1,40 @@
+{
+  "name": "support.lug-std",
+  "version": "1.0.2",
+  "kind": "transcribed",
+  "source": "Support lugs with top plate, types A and B: published industry standard details, US customary units",
+  "sourceUrl": "https://github.com/Triya-Labs/oet-datasets/blob/main/scripts/supports.std/SOURCE.md",
+  "sourceRevision": "sha256 in scripts/supports.std/extract.py",
+  "license": "Dimensions only, as facts; the source document is copyrighted and is not redistributed (scripts/supports.std/SOURCE.md)",
+  "units": {
+    "length": "mm",
+    "odIn": "in",
+    "boltIn": "in"
+  },
+  "note": "Two support lugs for vertical vessels: base plate and top plate of plateWidthMm, two gussets gussetHeightMm high between them, gussetTopMm wide at the top, sloping out to boltToGussetMm beyond the bolt centre, with a gussetToeMm upright toe there. Form B may have continuous rings in place of the plates. The radial length of the base plate is not in the source: insulation + steelClearMm + the distance from the edge of the supporting steel to the bolt + boltToEdgeMm. A pad padWidthMm x padHeightMm is needed on carbon steel shells under 1/4 in and stainless under 3/8 in. The source has no load or vessel size for either; scripts/supports.std/choose.py takes them by load. The source calls these sizes suggested starting values and gives no load rating; estimating default, not a design value.",
+  "columns": [
+    "key",
+    "form",
+    "plateWidthMm",
+    "basePlateThkMm",
+    "topPlateReachMm",
+    "topPlateThkMm",
+    "gussetHeightMm",
+    "gussetThkMm",
+    "gussetClearMm",
+    "gussetTopMm",
+    "gussetToeMm",
+    "boltToEdgeMm",
+    "boltToGussetMm",
+    "steelClearMm",
+    "padWidthMm",
+    "padHeightMm",
+    "srcValue",
+    "verifiedBy",
+    "verifiedOn"
+  ],
+  "rows": [
+    ["lug|A", "A", 152.4, 19.05, 50.8, 19.05, 215.9, 19.05, 101.6, 38.1, 12.7, 38.1, 22.225, 50.8, 254, 355.6, "capReach 2\", gussetSetback 1/2\", padWidth 10\", gussetClear 4\", gussetThk 3/4\", plateWidth 6\", plateOverhang 1/4\", boltToGusset 7/8\", steelClear 2\", boltToEdge 1-1/2\", capThk 3/4\", baseThk 3/4\", gussetHeight 8-1/2\", gussetToe 1/2\", padHeight 14\"", "script:supports-std-one-sheet", "2026-12-28"],
+    ["lug|B", "B", 203.2, 19.05, 76.2, 19.05, 355.6, 19.05, 152.4, 63.5, 12.7, 38.1, 22.225, 50.8, 304.8, 508, "capReach 3\", gussetSetback 1/2\", padWidth 12\", gussetClear 6\", gussetThk 3/4\", plateWidth 8\", plateOverhang 1/4\", boltToGusset 7/8\", steelClear 2\" MIN., boltToEdge 1-1/2\", capThk 3/4\", baseThk 3/4\", gussetHeight 14\", gussetToe 1/2\", padHeight 20\"", "script:supports-std-one-sheet", "2026-12-28"]
+  ]
+}

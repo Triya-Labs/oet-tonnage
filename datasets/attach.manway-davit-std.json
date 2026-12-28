@@ -1,0 +1,35 @@
+{
+  "name": "attach.manway-davit-std",
+  "version": "1.0.1",
+  "kind": "transcribed",
+  "source": "Manway cover davits, 20 and 24 in: published industry standard details, US customary units",
+  "sourceUrl": "https://github.com/Triya-Labs/oet-datasets/blob/main/scripts/supports.std/SOURCE.md",
+  "sourceRevision": "sha256 in scripts/supports.std/extract.py",
+  "license": "Dimensions only, as facts; the source document is copyrighted and is not redistributed (scripts/supports.std/SOURCE.md)",
+  "units": {
+    "length": "mm"
+  },
+  "note": "Davit that swings the blind cover of a 20 or 24 in manway, by manway size and flange class. The arm is one bent pipe, the sleeve a pipe that holds it on the neck flange. Sizes of the bend, sleeve, plate and eye bolt are the manway-davit rows of attach.detail-std. Arm length from the cover: rise above the cover, a quarter bend, and the reach to the centre of the cover = cover OD / 2 + sleeveGap + sleeve OD / 2. The same sizes serve covers on the side and on top. The source calls these sizes suggested starting values and gives no load rating; estimating default, not a design value.",
+  "columns": [
+    "key",
+    "manwayNps",
+    "flangeClass",
+    "armNps",
+    "armSchedule",
+    "sleeveNps",
+    "sleeveSchedule",
+    "srcValue",
+    "verifiedBy",
+    "verifiedOn"
+  ],
+  "rows": [
+    ["20|150", "20", "150", "2", "80", "2-1/2", "40", "arm 2\" SCH. 80, sleeve 2-1/2\" SCH. 40", "script:supports-std-sheets-agree", "2026-12-28"],
+    ["20|300", "20", "300", "2-1/2", "80", "3", "40", "arm 2-1/2\" SCH. 80, sleeve 3\" SCH. 40", "script:supports-std-sheets-agree", "2026-12-28"],
+    ["20|400", "20", "400", "2-1/2", "80", "3", "40", "arm 2-1/2\" SCH. 80, sleeve 3\" SCH. 40", "script:supports-std-sheets-agree", "2026-12-28"],
+    ["20|600", "20", "600", "3", "80", "3-1/2", "40", "arm 3\" SCH. 80, sleeve 3-1/2\" SCH. 40", "script:supports-std-sheets-agree", "2026-12-28"],
+    ["24|150", "24", "150", "2", "80", "2-1/2", "40", "arm 2\" SCH. 80, sleeve 2-1/2\" SCH. 40", "script:supports-std-sheets-agree", "2026-12-28"],
+    ["24|300", "24", "300", "3", "80", "3-1/2", "40", "arm 3\" SCH. 80, sleeve 3-1/2\" SCH. 40", "script:supports-std-sheets-agree", "2026-12-28"],
+    ["24|400", "24", "400", "3", "80", "3-1/2", "40", "arm 3\" SCH. 80, sleeve 3-1/2\" SCH. 40", "script:supports-std-sheets-agree", "2026-12-28"],
+    ["24|600", "24", "600", "3", "80", "3-1/2", "40", "arm 3\" SCH. 80, sleeve 3-1/2\" SCH. 40", "script:supports-std-sheets-agree", "2026-12-28"]
+  ]
+}

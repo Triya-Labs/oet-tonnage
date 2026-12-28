@@ -1,7 +1,7 @@
 // Support sizes from the vessel's real load (docs/KERNEL.md §4.2, ADR-0121). The built-in saddles, legs, brackets and
 // skirt base take their first sizes from tables by shell diameter; this module compares the load on one support with
 // what the standard size carries and moves up to a load-rated size where needed. It mirrors
-// `scripts/supports.pip/choose.py` and `scripts/parts/support_sizes.py` of oet-datasets, which publish the tables. Sizes for
+// `scripts/supports.std/choose.py` and `scripts/parts/support_sizes.py` of oet-datasets, which publish the tables. Sizes for
 // a realistic weight, not a strength calculation. Lengths mm, loads kN, stresses MPa.
 import type { DatasetValue } from '../datasets/file';
 import type { DatasetResolver } from '../datasets/resolve';
@@ -135,7 +135,7 @@ function chooseSaddle(input: SupportChoiceInput): SupportChoice | undefined {
   const count = Math.max(1, Math.round(base['n_saddles'] ?? 2)) * input.sets;
   const loadKn = (input.totalKg * G) / 1000 / count;
   const rated = read(datasets, 'support.saddle', ['dnMm', 'loadKn']).filter((r) => r['form'] !== 'bent');
-  const standard = read(datasets, 'support.saddle-pip', ['odMm']).find(
+  const standard = read(datasets, 'support.saddle-std', ['odMm']).find(
     (r) => r['form'] === 'concrete' && n(r, 'odMm') >= od,
   );
   if (rated.length === 0) return undefined;
@@ -150,7 +150,7 @@ function chooseSaddle(input: SupportChoiceInput): SupportChoice | undefined {
   if (standard) check.standardToMm = n(standard, 'odMm');
   if (rating !== undefined) check.standardKn = rating;
   if (rating !== undefined && loadKn <= rating) {
-    datasets.row('support.saddle-pip', standard!.key);
+    datasets.row('support.saddle-std', standard!.key);
     return { values: {}, check: { ...check, ratingKn: rating } };
   }
   const wide = rated.filter((r) => 2 * n(r, 'radiusMm') >= od);
@@ -323,7 +323,7 @@ function chooseLegs(input: SupportChoiceInput): SupportChoice | undefined {
     const pipe = !typed.has('NPS_leg') && (base['NPS_leg'] ?? 0) > 0;
     return { values: pipe ? { NPS_leg: 0 } : {}, check: { ...check, rule: 'typed' } };
   }
-  const standard = read(datasets, 'support.leg-pip', ['odMaxMm']).find((r) => n(r, 'odMaxMm') >= od);
+  const standard = read(datasets, 'support.leg-std', ['odMaxMm']).find((r) => n(r, 'odMaxMm') >= od);
   const rated = read(datasets, 'support.leg', ['loadKn']);
   if (rated.length === 0) return undefined;
   const mass = standard
@@ -335,7 +335,7 @@ function chooseLegs(input: SupportChoiceInput): SupportChoice | undefined {
     check.standardToMm = n(standard, 'odMaxMm');
     check.standardKn = rating;
     if (loadKn <= rating) {
-      datasets.row('support.leg-pip', standard.key);
+      datasets.row('support.leg-std', standard.key);
       return { values: {}, check: { ...check, ratingKn: rating } };
     }
   }
@@ -383,7 +383,7 @@ function chooseBrackets(input: SupportChoiceInput): SupportChoice | undefined {
   const thick = rated.filter((r) => Math.min(n(r, 'baseThkMm'), n(r, 'gussetThkMm')) >= MIN_BRACKET_PLATE);
   const beyond = loadKn > largest;
   const heavy = thick.find((r) => n(r, 'loadKn') >= loadKn) ?? thick[thick.length - 1]!;
-  const standards = read(datasets, 'support.lug-pip', ['gussetHeightMm']);
+  const standards = read(datasets, 'support.lug-std', ['gussetHeightMm']);
   const standard = standards.find((r) => rating(r) >= loadKn);
   const check: SupportCheck = {
     rule: beyond ? 'beyond' : standard ? 'standard' : 'heavier',
@@ -396,7 +396,7 @@ function chooseBrackets(input: SupportChoiceInput): SupportChoice | undefined {
   if (standards.length > 0) check.standardKn = rating(standards[standards.length - 1]!);
   let want: Record<string, number>;
   if (standard) {
-    datasets.row('support.lug-pip', standard.key);
+    datasets.row('support.lug-std', standard.key);
     // The base plate reach is not in the standard details: it is that of the rated bracket for the same load.
     want = {
       type: 2,
@@ -474,9 +474,9 @@ function chooseSkirtBase(input: SupportChoiceInput): SupportChoice | undefined {
   const own = typed.has('d_bolt') ? base['d_bolt']! : bolt;
   // Another bolt size typed: the same bolt steel area, in groups of four.
   if (own !== bolt && own > 0) count = Math.max(4, Math.ceil((count * (bolt / own) ** 2) / 4) * 4);
-  const chairs = read(datasets, 'support.skirt-chair-pip', ['boltMm']).filter((r) => r['form'] === 'B');
+  const chairs = read(datasets, 'support.skirt-chair-std', ['boltMm']).filter((r) => r['form'] === 'B');
   const chair = chairs.find((r) => n(r, 'boltMm') * BOLT_FIT >= own) ?? chairs[chairs.length - 1];
-  if (chair) datasets.row('support.skirt-chair-pip', chair.key);
+  if (chair) datasets.row('support.skirt-chair-std', chair.key);
   const want: Record<string, number> = {
     d_bolt: own,
     n_bolts: count,
