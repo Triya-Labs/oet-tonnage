@@ -260,7 +260,7 @@ test('inches-and-own-outline', async ({ page }) => {
 test('no-axe-findings-light-and-dark', async ({ page }) => {
   await column(page);
   for (const scheme of ['light', 'dark'] as const) {
-    await page.emulateMedia({ colorScheme: scheme });
+    if (scheme === 'dark') await page.getByRole('button', { name: 'Switch to dark theme' }).click();
     await build(page);
     await sheetOf(page).getByRole('button', { name: 'Chimney tray' }).click();
     await shape(page, 'Your own outline');

@@ -331,7 +331,7 @@
 
 .piece {
   display: grid;
-  grid-template-columns: 190px minmax(0, 1fr) 150px 160px 104px 60px;
+  grid-template-columns: 224px minmax(0, 1fr) 150px 160px 104px 60px;
   align-items: start;
   gap: var(--sp-4) var(--sp-12);
   padding: var(--sp-8);
@@ -544,7 +544,7 @@
 .corners li {
   display: grid;
   grid-template-columns: 18px 132px 132px 28px;
-  align-items: end;
+  align-items: center;
   gap: var(--sp-8);
 }
 
@@ -712,10 +712,9 @@
 
   /* Material goes under the name and the buttons under the weight, so the sizes keep their width. */
   .piece {
-    grid-template: 'name sizes qty weight' auto 'material sizes qty actions' 1fr / 186px minmax(
-        0,
-        1fr
-      ) 112px 88px;
+    grid-template:
+      'name sizes qty weight' auto 'material sizes qty actions' 1fr / 186px minmax(0, 1fr)
+      112px 88px;
     gap: var(--sp-4) var(--sp-8);
   }
 

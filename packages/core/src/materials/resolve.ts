@@ -421,8 +421,7 @@ export function defaultFormForKind(
     case 'sphere-zone':
     case 'head':
     case 'helicoid':
-    // Bars and built-up tees and boxes follow the plate material, so they are stainless on a stainless vessel.
-    case 'bar':
+    case 'bar': // bars and built-up tees and boxes: stainless on a stainless vessel, like the plate
       return 'plate';
     case 'revolve':
     case 'extrude':

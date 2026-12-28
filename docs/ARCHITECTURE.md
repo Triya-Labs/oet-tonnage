@@ -35,7 +35,8 @@ oet-tonnage/
 │  │  ├─ workbench/           three-pane layout, project tree, tabs, live panel
 │  │  ├─ tables/              editable grid component (keyboard, paste, validation)
 │  │  ├─ builders/            UI for Elements/Nozzles/Supports/... tabs (thin over core builders)
-│  │  ├─ parts/               custom-part authoring UI, profile editor, preview
+│  │  ├─ customparts/         the custom part sheet: shapes, pieces, pictures (ADR-0132)
+│  │  ├─ parts/               first part editor and lookup tables, from the Library window only (removed in M9 step 7)
 │  │  ├─ sketch/              SVG sketch renderer (consumes core bodyLayout)
 │  │  ├─ reports/             PDF and XLSX generation, CSV export
 │  │  ├─ store/               IndexedDB (Dexie or idb), FS Access linking, backups, migrations glue
