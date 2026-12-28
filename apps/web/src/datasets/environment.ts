@@ -43,12 +43,13 @@ const registry = createDatasetRegistry(loaders);
 async function loadParts(diagnostics: Diagnostic[]): Promise<Part[]> {
   const entries = Object.entries(partModules).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0));
   const parts: Part[] = [];
-  for (const [path, load] of entries) {
+  // All files at once: one after another, a hundred parts keep the first form waiting for a quarter of a second.
+  const files = await Promise.allSettled(entries.map(([, load]) => load()));
+  for (const [i, [path]] of entries.entries()) {
     const name = `parts/${baseName(path)}.json`;
-    let json: unknown;
-    try {
-      json = await load();
-    } catch (e) {
+    const file = files[i]!;
+    if (file.status === 'rejected') {
+      const e: unknown = file.reason;
       diagnostics.push({
         severity: 'error',
         code: 'app.part-unreadable',
@@ -57,7 +58,7 @@ async function loadParts(diagnostics: Diagnostic[]): Promise<Part[]> {
       });
       continue;
     }
-    const parsed = parsePart(json);
+    const parsed = parsePart(file.value);
     if (parsed.ok) parts.push(parsed.part);
     for (const d of parsed.diagnostics) diagnostics.push({ ...d, path: `${name}:${d.path ?? ''}` });
   }
