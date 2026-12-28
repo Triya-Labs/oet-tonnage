@@ -21,6 +21,7 @@ import {
   usersOf,
 } from './sheet';
 import { Choice, SizeBox } from './SizeBox';
+import { fromTables } from './sizeTable';
 import styles from './CustomPart.module.css';
 
 const KINDS = ['mm', 'count', 'deg', 'kg', 'none'] as const satisfies readonly PartInput['unit'][];
@@ -31,6 +32,7 @@ export function SizesTable({ onInsert }: { onInsert: (label: string) => void }) 
   const [refused, setRefused] = useState<string>();
   const vessel = names.filter((n) => n.binding !== undefined && bindings[n.binding] !== undefined);
   const missing = missingSizes(part, bindings);
+  const given = fromTables(part);
   const own = [...missing, ...ownSizes(part)];
   const chip = (label: string, value?: string) => (
     <button
@@ -118,19 +120,25 @@ export function SizesTable({ onInsert }: { onInsert: (label: string) => void }) 
                     }
                   />
                 )}
-                <SizeBox
-                  label={label}
-                  hideLabel
-                  unit={unitOfInput(i)}
-                  negative
-                  value={i.formula ?? i.default}
-                  result={worked(i.name)}
-                  commit={(v, k) => {
-                    const why = problemOf(setSize(part, i.name, v, bindings));
-                    if (why) return why;
-                    edit((p) => setSize(p, i.name, v, bindings), k ?? `size:${i.name}`);
-                  }}
-                />
+                {given.has(i.name) ? (
+                  <span className={styles.fromTable}>
+                    {shown(worked(i.name), i.unit)} <small>{t('customPart.fromTable')}</small>
+                  </span>
+                ) : (
+                  <SizeBox
+                    label={label}
+                    hideLabel
+                    unit={unitOfInput(i)}
+                    negative
+                    value={i.formula ?? i.default}
+                    result={worked(i.name)}
+                    commit={(v, k) => {
+                      const why = problemOf(setSize(part, i.name, v, bindings));
+                      if (why) return why;
+                      edit((p) => setSize(p, i.name, v, bindings), k ?? `size:${i.name}`);
+                    }}
+                  />
+                )}
                 {chip(label)}
                 {!missing.includes(i) && (
                   <button

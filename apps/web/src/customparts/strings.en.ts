@@ -163,6 +163,26 @@ export const customPartStrings = {
   'customPart.useSize': 'Use',
   'customPart.removeSize': 'Remove {name}',
   'customPart.sizeInUse': '{name} is used by {list}. Change those first.',
+  'customPart.sizeUsersTable': 'the table of sizes',
+  'customPart.fromTable': 'from the table',
+
+  // Sizes from a table
+  'customPart.table.title': 'Sizes from a table',
+  'customPart.table.hint': 'Does your standard give these sizes in a table, a row for each vessel size?',
+  'customPart.table.add': 'Take sizes from a table',
+  'customPart.table.addAnother': 'Add another table',
+  'customPart.table.drop': 'Remove the table',
+  'customPart.table.pickedBy': 'The row is picked by',
+  'customPart.table.gives': 'The table gives',
+  'customPart.table.upTo': '{size} up to',
+  'customPart.table.larger': 'and larger',
+  'customPart.table.used': '{size} is {now} here, so the row up to {limit} is used.',
+  'customPart.table.usedExact': '{size} is {now} here, so that row is used.',
+  'customPart.table.usedLast': '{size} is {now} here, so the last row is used.',
+  'customPart.table.above': 'That is above the largest size in the table.',
+  'customPart.table.noRow': 'No row fits {size} on this equipment, so the sizes stay as typed above.',
+  'customPart.table.twice': 'Two rows have the same size. Change one of them.',
+  'customPart.table.lastRow': 'A table needs at least one row. Use “Remove the table” to do without it.',
   'customPart.insert': 'Put {name} in the box',
 
   // Own outline

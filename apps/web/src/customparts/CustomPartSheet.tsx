@@ -34,6 +34,7 @@ import {
   withNewer,
 } from './sheet';
 import { SizesTable } from './SizesTable';
+import { SizeTables } from './SizeTables';
 import { useCustomPartStore, type OpenPart } from './store';
 import { useBoxes } from './useBoxes';
 import { useEvaluation } from './useEvaluation';
@@ -287,6 +288,7 @@ function Filled({ open, part }: { open: OpenPart; part: Part }) {
           />
           <main className={styles.main}>
             <SizesTable onInsert={boxes.insert} />
+            <SizeTables tank={equipment.body.kind === 'tank'} />
             <section aria-label={t('customPart.pieces')}>
               <h3 className={styles.groupLabel}>{t('customPart.pieces')}</h3>
               {rows.length === 0 ? (
