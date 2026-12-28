@@ -1,0 +1,93 @@
+{
+  "id": "builtin.dividing-wall",
+  "name": "Dividing wall",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "TL_to_TL",
+      "label": "TL to TL",
+      "unit": "mm",
+      "default": 6000,
+      "binding": "body.length"
+    },
+    {
+      "name": "Wall_height",
+      "label": "Wall height",
+      "unit": "mm",
+      "default": 2400,
+      "formula": "0.4*TL_to_TL"
+    },
+    {
+      "name": "t",
+      "label": "Wall thickness",
+      "unit": "mm",
+      "default": 8,
+      "formula": "if(Shell_ID <= 2500, 8, 10)"
+    },
+    {
+      "name": "Stiffener_spacing",
+      "label": "Stiffener spacing",
+      "unit": "mm",
+      "default": 750
+    },
+    {
+      "name": "Number_of_stiffeners",
+      "label": "Number of stiffeners",
+      "unit": "count",
+      "default": 3,
+      "formula": "max(0, ceil(Wall_height/Stiffener_spacing) - 1)"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "wall",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 1,
+      "note": "wall",
+      "params": {
+        "w": "Shell_ID",
+        "h": "Wall_height",
+        "t": "t"
+      }
+    },
+    {
+      "id": "edge",
+      "kind": "bar",
+      "qty": 2,
+      "note": "edge bars, flat 60 x 10",
+      "params": {
+        "shape": "flat",
+        "w": 60,
+        "t": 10,
+        "L": "Wall_height"
+      }
+    },
+    {
+      "id": "stiffener",
+      "kind": "bar",
+      "qty": "Number_of_stiffeners",
+      "note": "stiffeners, flat 75 x 10",
+      "params": {
+        "shape": "flat",
+        "w": 75,
+        "t": 10,
+        "L": "0.95*Shell_ID"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "column"
+  ],
+  "note": "Flat wall across the column from shell to shell, with an edge bar on each side and flat stiffeners."
+}

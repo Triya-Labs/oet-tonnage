@@ -1,0 +1,239 @@
+{
+  "id": "builtin.tank-anchors",
+  "name": "Tank anchor chairs",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_OD",
+      "label": "Shell OD",
+      "unit": "mm",
+      "default": 10000,
+      "binding": "shell.OD"
+    },
+    {
+      "name": "Number_of_anchors",
+      "label": "Number of anchors",
+      "unit": "count",
+      "default": 12,
+      "formula": "max(4, ceil(PI*Shell_OD/3000/4)*4)"
+    },
+    {
+      "name": "d_bolt",
+      "label": "Bolt dia",
+      "unit": "mm",
+      "default": 30
+    },
+    {
+      "name": "h_g",
+      "label": "Gusset height",
+      "unit": "mm",
+      "default": 120.65
+    },
+    {
+      "name": "t_g",
+      "label": "Gusset thickness",
+      "unit": "mm",
+      "default": 9.525
+    },
+    {
+      "name": "p_out",
+      "label": "Chair reach",
+      "unit": "mm",
+      "default": 88.9
+    },
+    {
+      "name": "l_top",
+      "label": "Top plate length",
+      "unit": "mm",
+      "default": 127
+    },
+    {
+      "name": "t_top",
+      "label": "Top plate thickness",
+      "unit": "mm",
+      "default": 19.05
+    },
+    {
+      "name": "Pad_thickness",
+      "label": "Pad thickness",
+      "unit": "mm",
+      "default": 8
+    }
+  ],
+  "tables": [
+    {
+      "name": "tank_chair_sizes",
+      "keyInput": "d_bolt",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {
+            "p_out": 88.9,
+            "h_g": 120.65,
+            "t_g": 9.525,
+            "l_top": 127,
+            "t_top": 19.05
+          }
+        },
+        {
+          "key": 20.194,
+          "values": {
+            "p_out": 92.075,
+            "h_g": 120.65,
+            "t_g": 9.525,
+            "l_top": 127,
+            "t_top": 19.05
+          }
+        },
+        {
+          "key": 23.56,
+          "values": {
+            "p_out": 95.25,
+            "h_g": 117.475,
+            "t_g": 9.525,
+            "l_top": 127,
+            "t_top": 22.225
+          }
+        },
+        {
+          "key": 26.925,
+          "values": {
+            "p_out": 107.95,
+            "h_g": 187.325,
+            "t_g": 9.525,
+            "l_top": 152.4,
+            "t_top": 28.575
+          }
+        },
+        {
+          "key": 33.656,
+          "values": {
+            "p_out": 120.65,
+            "h_g": 200.025,
+            "t_g": 12.7,
+            "l_top": 177.8,
+            "t_top": 34.925
+          }
+        },
+        {
+          "key": 40.387,
+          "values": {
+            "p_out": 133.35,
+            "h_g": 222.25,
+            "t_g": 12.7,
+            "l_top": 177.8,
+            "t_top": 38.1
+          }
+        },
+        {
+          "key": 47.118,
+          "values": {
+            "p_out": 146.05,
+            "h_g": 244.475,
+            "t_g": 15.875,
+            "l_top": 203.2,
+            "t_top": 41.275
+          }
+        },
+        {
+          "key": 53.849,
+          "values": {
+            "p_out": 158.75,
+            "h_g": 292.1,
+            "t_g": 15.875,
+            "l_top": 203.2,
+            "t_top": 44.45
+          }
+        },
+        {
+          "key": 60.58,
+          "values": {
+            "p_out": 171.45,
+            "h_g": 314.325,
+            "t_g": 19.05,
+            "l_top": 228.6,
+            "t_top": 47.625
+          }
+        },
+        {
+          "key": 67.311,
+          "values": {
+            "p_out": 184.15,
+            "h_g": 311.15,
+            "t_g": 19.05,
+            "l_top": 228.6,
+            "t_top": 50.8
+          }
+        },
+        {
+          "key": 74.042,
+          "values": {
+            "p_out": 196.85,
+            "h_g": 323.85,
+            "t_g": 25.4,
+            "l_top": 254,
+            "t_top": 57.15
+          }
+        }
+      ]
+    }
+  ],
+  "primitives": [
+    {
+      "id": "gusset",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "2*Number_of_anchors",
+      "note": "gussets",
+      "params": {
+        "w": "p_out",
+        "h": "h_g",
+        "t": "t_g"
+      }
+    },
+    {
+      "id": "top",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "Number_of_anchors",
+      "note": "top plate",
+      "params": {
+        "w": "l_top",
+        "h": "p_out",
+        "t": "t_top"
+      }
+    },
+    {
+      "id": "hole",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": "-Number_of_anchors",
+      "note": "bolt hole",
+      "params": {
+        "d": "d_bolt + 6",
+        "t": "t_top"
+      }
+    },
+    {
+      "id": "pad",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "Number_of_anchors",
+      "note": "pad on the shell",
+      "params": {
+        "w": "l_top + 50",
+        "h": "h_g + t_top + 50",
+        "t": "Pad_thickness"
+      }
+    }
+  ],
+  "category": "support",
+  "tags": [
+    "support",
+    "attachment",
+    "tank"
+  ],
+  "note": "Anchor chairs on the bottom course: base strip, two gussets and a top plate at each bolt. The number keeps the bolts at most 3 m apart; the chair follows the bolt size, from the skirt chair table. Anchor bolts are not in the weight."
+}

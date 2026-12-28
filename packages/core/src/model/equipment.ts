@@ -230,7 +230,11 @@ export const ExchangerBodySchema = z.object({
     }),
   ),
   baffles: z.object({
-    type: z.enum(['single', 'double', 'ntiw', 'support']),
+    /**
+     * `helical` and `rod` since schema v5 (ADR-0134). Helical: `count` is the number of turns, `spacing` the pitch of one
+     * turn. Rod: `thickness` is that of the ring the rods are welded to.
+     */
+    type: z.enum(['single', 'double', 'ntiw', 'support', 'helical', 'rod']),
     /** Baffle cut as a fraction of the shell ID (0.25 = 25 % cut); double-segmental: each outer window (KERNEL §6.4). */
     cutPct: FractionSchema.optional(),
     count: CountSchema.optional(),
@@ -578,6 +582,8 @@ export const AttachmentItemSchema = z
   .object({
     id: IdSchema,
     part: PartInstanceSchema.optional(),
+    /** `false`: fitted at site, so not in the shop weights (schema v5, ADR-0133). Omitted: shop work. */
+    shopFitted: z.boolean().optional(),
     loose: z
       .object({ description: LabelSchema, kg: NonNegSchema, bucket: z.enum(['operating', 'empty']) })
       .optional(),

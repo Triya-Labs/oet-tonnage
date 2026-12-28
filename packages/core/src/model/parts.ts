@@ -26,6 +26,14 @@ export const BINDINGS = [
   'equipment.emptyKg',
   'equipment.operatingKg',
   'body.length',
+  // Schema v5, ADR-0133: what an attachment or an internal is fixed to.
+  'nozzle.cls',
+  'insulation.t',
+  'tubes.length',
+  'trays.count',
+  'trays.spacing',
+  'skirt.OD',
+  'skirt.length',
 ] as const;
 export const BindingSchema = z.enum(BINDINGS);
 export type Binding = z.infer<typeof BindingSchema>;
@@ -152,17 +160,36 @@ export const PartPieceSchema = z.object({
 });
 export type PartPiece = z.infer<typeof PartPieceSchema>;
 
+/**
+ * The item again at regular levels and round the shell (schema v5, ADR-0133): from the item's elevation up to `to`, one
+ * every `every` mm, `around` of them at each level. Weighed as that many items at the middle of the levels.
+ */
+export const RepeatSchema = z.object({
+  to: FiniteSchema,
+  every: PositiveSchema,
+  around: PositiveCountSchema,
+});
+export type Repeat = z.infer<typeof RepeatSchema>;
+
 /** A use of a part on an equipment, pinned to the part version (packages snapshot it, PRD §12.4). */
 export const PartInstanceSchema = z.object({
   partId: RefSchema,
   partVersion: SemverSchema,
   inputValues: z.record(IdentifierSchema, FiniteSchema).optional(),
+  /**
+   * Inputs typed as a formula over the part's inputs and the vessel's sizes (`Shell_ID/2 - 50`), by input name (schema
+   * v5, ADR-0133). Such an input is not in `inputValues`.
+   */
+  inputFormulas: z.record(IdentifierSchema, z.string().min(1)).optional(),
   /** Steel sections picked for the part's section inputs, by designation (schema v4). */
   sections: z.record(IdentifierSchema, RefSchema).optional(),
   qty: PositiveCountSchema,
   elementId: IdSchema.optional(),
   /** mm from the bottom tangent line (vertical) or left tangent line (horizontal). */
   elevation: FiniteSchema.optional(),
+  /** The nozzle it belongs to: its size and class, and its level when no elevation is given (schema v5, ADR-0133). */
+  nozzleId: IdSchema.optional(),
+  repeat: RepeatSchema.optional(),
   /**
    * Material of the whole instance (a spec id), for its primitives without one of their own; a primitive of another
    * product form gets the matching spec (KERNEL §14.6). Omitted → the equipment's form-defaults.

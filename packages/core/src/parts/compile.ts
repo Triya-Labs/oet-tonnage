@@ -133,6 +133,8 @@ export interface CompiledPart {
   /** Parts used as pieces, in part order (KERNEL §15.9). */
   readonly pieces: readonly CompiledPiece[];
   readonly issues: readonly PartIssue[];
+  /** Set by `withTypedFormulas`: the part without the typed formulas, for the values they replace. */
+  readonly typedOver?: CompiledPart;
 }
 
 export interface CompiledFormula {
@@ -298,7 +300,7 @@ function withOwnSizes(
 }
 
 /** Parses the inputs' formulas and puts them in dependency order; a formula that needs itself is dropped. */
-function compileFormulas(part: Part, issues: PartIssue[]): CompiledFormula[] {
+export function compileFormulas(part: Part, issues: PartIssue[]): CompiledFormula[] {
   const names = part.inputs.map((i) => i.name);
   const own = new Map<string, { expr: Expression; index: number }>();
   part.inputs.forEach((input, index) => {

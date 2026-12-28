@@ -1,0 +1,94 @@
+{
+  "id": "builtin.sealing-strips",
+  "name": "Sealing strips and dummy tubes",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "Tube_length",
+      "label": "Tube length",
+      "unit": "mm",
+      "default": 6096,
+      "binding": "tubes.length"
+    },
+    {
+      "name": "Pairs_of_strips",
+      "label": "Pairs of strips",
+      "unit": "count",
+      "default": 5,
+      "formula": "max(1, ceil(Shell_ID/400))"
+    },
+    {
+      "name": "Strip_width",
+      "label": "Strip width",
+      "unit": "mm",
+      "default": 120,
+      "formula": "max(40, ceil(0.06*Shell_ID/5)*5)"
+    },
+    {
+      "name": "Strip_thickness",
+      "label": "Strip thickness",
+      "unit": "mm",
+      "default": 6
+    },
+    {
+      "name": "Dummy_tubes",
+      "label": "Dummy tubes",
+      "unit": "count",
+      "default": 10,
+      "formula": "2*floor(Shell_ID/400)"
+    },
+    {
+      "name": "Dummy_tube_OD",
+      "label": "Dummy tube OD",
+      "unit": "mm",
+      "default": 25.4
+    },
+    {
+      "name": "Dummy_tube_wall",
+      "label": "Dummy tube wall",
+      "unit": "mm",
+      "default": 2.108
+    }
+  ],
+  "primitives": [
+    {
+      "id": "strip",
+      "kind": "bar",
+      "qty": "2*Pairs_of_strips",
+      "note": "strips",
+      "params": {
+        "shape": "flat",
+        "w": "Strip_width",
+        "t": "Strip_thickness",
+        "L": "Tube_length - 200"
+      }
+    },
+    {
+      "id": "dummy",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": "Dummy_tubes",
+      "note": "dummy tubes",
+      "params": {
+        "d": "Dummy_tube_OD",
+        "basis": "OD",
+        "t": "Dummy_tube_wall",
+        "L": "Tube_length - 200"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "exchanger"
+  ],
+  "note": "Pairs of strips along the bundle and closed tubes in the pass lanes that stop the shell side flow from passing the tubes."
+}

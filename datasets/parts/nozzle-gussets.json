@@ -1,0 +1,80 @@
+{
+  "id": "builtin.nozzle-gussets",
+  "name": "Nozzle gussets",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "NPS",
+      "label": "Nozzle size",
+      "unit": "none",
+      "default": 6,
+      "binding": "nozzle.NPS"
+    },
+    {
+      "name": "Number_of_nozzles",
+      "label": "Number of nozzles",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Gussets_on_a_nozzle",
+      "label": "Gussets on a nozzle",
+      "unit": "count",
+      "default": 2
+    },
+    {
+      "name": "Gusset_height",
+      "label": "Gusset height",
+      "unit": "mm",
+      "default": 160,
+      "formula": "100 + 10*NPS"
+    },
+    {
+      "name": "Gusset_width",
+      "label": "Gusset width",
+      "unit": "mm",
+      "default": 90,
+      "formula": "max(50, 15*NPS)"
+    },
+    {
+      "name": "Gusset_thickness",
+      "label": "Gusset thickness",
+      "unit": "mm",
+      "default": 10,
+      "formula": "if(NPS <= 4, 6, 10)"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "gusset",
+      "kind": "plate-polygon",
+      "form": "plate",
+      "qty": "Number_of_nozzles*Gussets_on_a_nozzle",
+      "note": "gusset",
+      "params": {
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            "Gusset_width",
+            0
+          ],
+          [
+            0,
+            "Gusset_height"
+          ]
+        ],
+        "t": "Gusset_thickness"
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "nozzle"
+  ],
+  "note": "Triangular plates that stiffen small nozzles against vibration."
+}

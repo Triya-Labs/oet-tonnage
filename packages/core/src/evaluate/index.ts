@@ -1,5 +1,13 @@
 // evaluate/: the one entry point, evaluateEquipment() / evaluateProject() (docs/KERNEL.md §16, ARCHITECTURE §3).
-export { bodyBindings, elementBindings } from './bindings';
+export { bodyBindings, elementBindings, equipmentBindings, nozzleBindings } from './bindings';
+export { placedInstance, repeatLevels } from './placement';
+export {
+  ATTACHMENT_DETAILS,
+  TABLE_SIZED_ATTACHMENTS,
+  chooseAttachment,
+  type AttachmentChoice,
+  type AttachmentChoiceInput,
+} from './attachmentChoice';
 export {
   BUILDER_SECTIONS,
   attachmentsBuilder,
@@ -53,6 +61,7 @@ export {
   hostElement,
   internalsBuilder,
   presetNumber,
+  trayCount,
   type HostElement,
   type PresetNumber,
 } from './internals';

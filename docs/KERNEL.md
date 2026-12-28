@@ -85,7 +85,7 @@ Partial volume at level y (vertical vessel): integrate volume of revolution of t
 
 ## 3. Nozzles
 
-Contract (`evaluate/nozzles`, ADR-0022) in §16.6. Per row: neck = `pipe(nps, schedule, projection + inside projection + shell penetration)`, where penetration = shell t for set-on/set-in handled as: outside projection measured from vessel OD; neck length = projection + t_shell + insideProjection. Flange from `flange(catalogue, nps, cls, type)`; blind from `flange(..., 'BL')`; bolting = count studs + 2·count heavy hex nuts from `bolting(nps, cls)`, solids of the bolting material from the row's dimensions (ADR-0023); pad = annulus(od = padRule.odFactor × neck OD (default 2.0), id = neck OD, t = shell t or fixed); davit = `preset('davit', nps)`; cut-out = −1 × plate-circle(d = neck OD, t = shell t) when `cutoutDeduction`. LWN: flange dataset provides the full forged neck weight at a standard length; extra projection adds pipe at the LWN bore. Category per component: neck/flange/pad/blind/davit → `nozzle`; studs/nuts → `bolting`.
+Contract (`evaluate/nozzles`, ADR-0022) in §16.6. Per row: neck = `pipe(nps, schedule, projection + inside projection + shell penetration)`, where penetration = shell t for set-on/set-in handled as: outside projection measured from vessel OD; neck length = projection + t_shell + insideProjection. Flange from `flange(catalogue, nps, cls, type)`; blind from `flange(..., 'BL')`; bolting = count studs + 2·count heavy hex nuts from `bolting(nps, cls)`, solids of the bolting material from the row's dimensions (ADR-0023); pad = annulus(od = padRule.odFactor × neck OD (default 2.0), id = neck OD, t = shell t or fixed); davit = `preset('davit', nps)` when a company table gives a weight, else the part `builtin.manway-davit` for the row's size and class (own line `<row>:davit`, §5.1); cut-out = −1 × plate-circle(d = neck OD, t = shell t) when `cutoutDeduction`. LWN: flange dataset provides the full forged neck weight at a standard length; extra projection adds pipe at the LWN bore. Category per component: neck/flange/pad/blind/davit → `nozzle`; studs/nuts → `bolting`.
 
 ## 4. Supports (built-in parametric parts)
 
@@ -137,6 +137,23 @@ Example: 3200 ID × 16, 20 m between tangent lines, shop hydrotest 201.4 t on tw
 - Platforms: D_in = OD + 2·t_ins + 2·clearance (t_ins = insulation on the shell, clearance default 50 mm), D_out = D_in + 2·width; area = (span/360)·π/4·(D_out² − D_in²) × preset kg/m² (grating only; framing is not in the preset); handrail = outer arc length (span/360)·π·D_out × kg/m (default `preset('handrail', 'PIPE RAILING 1-1/2 SCH 40')`); ladder = height × kg/m + height × cage kg/m; clips = part × count → `welded-external`. Contract in §16.7 (ADR-0027).
 - Insulation: area = outside surface of selected elements (cylinder π·(OD+2·tins)·L, heads outside area at OD+2·tins) × (1 + extraPct); mass = area·tins·ρ + area·cladding kg/m². Reported with area, thickness, density, cladding, mass. Builder contract in §16.6 (dished heads: inside surface offset by t + tins, plus the straight flange; cones π·(mean OD + 2·tins)·slant; flat heads π/4·(OD + 2·tins)²; an empty element list covers every element except skirts and girth flanges).
 - Lining: inside area × (t·ρ or kg/m²).
+
+### 5.1 Attachments and internals sized from tables (`evaluate/attachmentChoice.ts`, ADR-0133)
+
+Built-in attachments follow the vessel through their formulas and bindings (§15.3, §16.3). These also take sizes from the `attach.*-std` datasets, through the dataset resolver, so a value typed in the data book is used. The choice ranks as `selected`: below typed values and formulas, above the part's own table and default. Sizes are for a realistic weight, **not a design**.
+
+| Part | Dataset | Row |
+| --- | --- | --- |
+| `pipe-support` | `attach.pipe-support-std` | next pipe size up, next distance from the shell up; of those the form that needs the fewest brackets for the run, then the single angle before the channel forms. Weight each = `massKg`, else section kg/m × arm |
+| `pipe-guide` | `attach.pipe-guide-std` | next pipe size up, next distance up |
+| `manway-davit`, `manway-hinge` | `attach.manway-davit-std`, `attach.manway-hinge-std` | next manhole size up, next flange class up |
+| `top-davit` | `attach.column-davit-std` | smallest load, then reach, that covers both |
+| `skirt-openings` | `attach.skirt-opening-std` | last row not larger than the skirt; two vents up to OD 762 |
+| `insulation-support-ring` | `attach.insulation-ring-std` | next insulation thickness up; spaced bars on a horizontal vessel |
+| `locking-studs` | `attach.locking-stud-std` | next stud diameter up |
+| several | `attach.detail-std` | single dimensions, listed in `ATTACHMENT_DETAILS` |
+
+"Next up" allows 2 % (50 mm of insulation is the 2 in row). When the table stops below what is needed, its largest row is used with `attachment.beyond-table` (warning). Without the datasets the part's defaults hold.
 
 ## 6. Exchanger specifics
 
@@ -196,7 +213,7 @@ Coordinates on the tubesheet face: origin on the shell axis, y up (towards the i
 - **Seeding** (`temaDefaultBundleParts(tema, partVersion)`): rear S → floating head cover + backing ring; T → cover; each `{ partId, partVersion, qty: 1 }` with the loaded built-in's version (none loaded → left out), inputs at the part defaults. The UI writes them into the body when the TEMA type is applied, as it does the default stack. An expansion joint is never seeded.
 - Tubes and tubesheets (§6.5) and baffles (§6.4) complete the bundle, so nothing is reported `evaluate.builder-missing` for it; the bundle weight (M5 item 7) sums the tubes, tubesheets, baffles and these lines except the expansion joint (shell).
 
-### 6.4 Baffles (`exchanger/baffles.ts`, ADR-0060)
+### 6.4 Baffles (`exchanger/baffles.ts`, ADR-0060, ADR-0134)
 
 Same coordinates as §6.2 (crossflow vertical, y up), so cut chords are horizontal. Product defaults `DEFAULT_BAFFLES` (options, not persisted; review issue): baffle-to-shell diametral clearance 5 mm, tube hole = OD + 0.8 mm, cut 25 % (single, NTIW) or 20 % (double) when `cutPct` is not entered (info `exchanger.baffle-cut-default`).
 
@@ -206,8 +223,10 @@ Same coordinates as §6.2 (crossflow vertical, y up), so cut chords are horizont
   - NTIW: the same outline; tubes only in the band |y| ≤ d, so every plate carries the band's holes (a datasheet count lies wholly in the band). The tube count itself keeps only the band's tubes (§6.2, ADR-0063).
   - double: centre plates |y| ≤ d, outline πR² − 2·seg(R, d), ⌈n/2⌉ of them, alternating with ⌊n/2⌋ wing pairs |y| ≥ d_w = c·ID, each wing seg(R, d_w) (the wing window has the outer windows' total height). Wings overlap the centre plate while c < 0.25, else `exchanger.baffle-overlap` (warning).
   - support: πR², all holes.
+  - helical: `count` is the number of turns, ⌈span / spacing⌉ from the pitch of one turn. Four quarter plates a turn, tilted by β = atan(pitch / (√2·D)), D = 2R, so that neighbours touch at the shell: one plate (πD²/16)/cos β. One turn has the holes of one full plate. With turns and no pitch entered, pitch = span / turns. Example: D 131, pitch 200 → β = 47.19°, plate 4958.5 mm², 60 plates on 3000 mm.
+  - rod: a flat ring OD D, width max(25, 0.03·ID), thickness `baffles.thickness`, and rods of diameter pitch − tube OD in every second lane: length in one baffle (π/4·D²)/(2·pitch). No tube holes. A 30° or 60° layout has no straight lanes: `exchanger.rod-baffle-layout` (info).
 - **Holes per plate**: layout hole centres (§6.2) on the plate side of its chord (on the chord counts), scaled to the bundle as round(region × holes / holes estimated), where holes = datasheet `tubes.count` (× 2 for U-tubes) or the estimate. Without a drawn layout (formula method) round(f × holes), f = the centre-limit circle's area share in the region (info `exchanger.baffle-holes-area`). If the tube count fails (e.g. no OTL row) the plates are weighed without holes and `exchanger.baffle-holes-missing` (warning) carries the reason.
-- **Line** (`baffleItems`, called by the element-stack body builder after the tubes (§6.5), whose tube count it reuses via `options.tubes`): `<eq>:baffles`, source `elements`, category `welded-internal`, shell side, in `baffles.materialSpecId` (else the plate form default). Per plate group a solid `volume` primitive (`:plates`, `:centre`, `:wings`; volumeM3 = outline × t, areaM2 = outline, qty = plates, form `plate`, note `baffle A = π/4·131² − seg(R 65.5, d 34) = 0.01098 m² × t 6`) and one `plate-circle(hole Ø, t)` at qty −holes (`:holes`, note `tube holes 2 × 12 + 1 × 12`). Tie rods take no hole here.
+- **Line** (`baffleItems`, called by the element-stack body builder after the tubes (§6.5), whose tube count it reuses via `options.tubes`): `<eq>:baffles`, source `elements`, category `welded-internal`, shell side, in `baffles.materialSpecId` (else the plate form default). Per plate group a solid `volume` primitive (`:plates`, `:centre`, `:wings`, `:rings`, and `:rods` as a round `bar`; volumeM3 = outline × t, areaM2 = outline, qty = plates, form `plate`, note `baffle A = π/4·131² − seg(R 65.5, d 34) = 0.01098 m² × t 6`) and one `plate-circle(hole Ø, t)` at qty −holes (`:holes`, note `tube holes 2 × 12 + 1 × 12`). Tie rods take no hole here.
 
 ### 6.5 Tubes and tubesheets (`exchanger/tubes.ts`, ADR-0059)
 
@@ -574,7 +593,7 @@ entered (PartInstance.inputValues)  >  formula (§15.9)  >  selected (built-in s
 
 - The same id + version in a higher layer shadows the lower one (`replaces` lists them): a user edit of a built-in; reset = delete the copy. A duplicate inside one layer: the later one wins with `part.duplicate`.
 - Pack tables are collected by name; when two packs define one, the later pack wins with `pack.duplicate-table`.
-- `findPart(lib, partId, partVersion, { sourceId? })` returns the pinned version compiled with the pack tables (cached per library). A missing version uses the highest available version of that id with `part.version-substituted` (warning naming both); an unknown id is `part.not-found` (error). Issued revisions are unaffected because snapshots carry the parts they used (DATA-MODEL §7).
+- `findPart(lib, partId, partVersion, { sourceId? })` returns the pinned version compiled with the pack tables (cached per library). A missing version uses the highest available version of that id with `part.version-substituted` (warning naming both; none for a newer built-in with the same first version number, whose weights are the same); an unknown id is `part.not-found` (error). Issued revisions are unaffected because snapshots carry the parts they used (DATA-MODEL §7).
 - `compareSemver` orders versions by semver precedence (pre-release before release, build metadata ignored); `partVersions(lib, id)` ascending; `listParts(lib, { layer? })` the latest version of each id in first-appearance order; `promotePart(part, scope)` returns a copy with the new scope (project → library).
 
 ### 15.6 Packs
@@ -609,6 +628,10 @@ A `SizeTable` `{ id, table, whole, rows, note? }` holds the engineer's own sizes
 - **Inches.** Stored numbers are always SI. With `Part.lengthUnit: 'in'` every expression sees mm inputs in inches and kg inputs in pounds, and its result converts back by what it sets: lengths × 25.4, `kg` × 0.45359237, `kgPerM`, `kgPerM2`, `kgPerM3`, `areaM2`, `volumeM3` by the factors of §13.1; counts, angles and NPS stay. Basis: `deck.d = Shell ID - 2 = 96 - 2 = 94 = 2387.6`.
 - **`PartPrimitive.shape`** says which shape of the sheet a piece was entered as. It never affects a weight and is left out of the expansion. Basis lines call such a piece by its note: `Deck plate: d = Shell ID - 60 = 2400 - 60 = 2340`.
 
+### 15.10 Formulas typed on a use (`parts/typedFormulas.ts`, ADR-0133)
+
+`PartInstance.inputFormulas` holds a formula for an input, over the part's other inputs and the vessel sizes in `VESSEL_INPUTS` (`Shell_ID`, `TL_to_TL` …), also when the part itself does not use them. It ranks as a typed value: the input's source is `formula` and `auto` holds what it would be otherwise. One that does not parse, has an unknown name or needs itself is an error on the use, and the automatic value stays in use.
+
 ## 16. Evaluation pipeline (`evaluate/`, ARCHITECTURE §3, ADR-0018)
 
 `createEvaluationContext(project, env)` builds the per-project libraries once; `evaluateEquipment(ctx, equipment)` runs the pipeline for one equipment (the UI passes the edited copy of the open equipment); `evaluateProject(project, env)` does both for every equipment and rolls up. Pure, deterministic (two runs are deep-equal), never throws: every problem is a `Diagnostic` on the result.
@@ -641,7 +664,7 @@ Everything else waits for its builder (exchanger baffles M5, tank M6): rows of a
 
 ### 16.3 Part expansion and bindings
 
-Per `PartRef`: `findPart` (diagnostic paths `<path>.partId` / `.partVersion`); an unknown part gives no line. Bindings: `shell.ID/OD/t` from the first `shell` element of a vessel or exchanger (ID basis: OD = d + 2t; OD basis: ID = d − 2t) or, for tanks, the tank diameter and the first course thickness; `body.length`, from the first to the last head tangent line (`TL to TL`), without two heads the length of the stack less its skirts, for tanks the height of the courses; `element.ID/OD/t` from the instance's `elementId` (unknown element → `evaluate.element-unknown`, defaults used); then the builder's own (`nozzle.NPS`). A part with an input bound to `equipment.emptyKg` / `equipment.operatingKg` and no entered value, also in a part inside it (§15.9), is expanded in a **second pass** with the first pass's totals (modelled + allowance) of the empty and operating buckets, all other lines and the liquids included; its line keeps its position in the list.
+Per `PartRef`: `findPart` (diagnostic paths `<path>.partId` / `.partVersion`); an unknown part gives no line. Bindings: `shell.ID/OD/t` from the first `shell` element of a vessel or exchanger (ID basis: OD = d + 2t; OD basis: ID = d − 2t) or, for tanks, the tank diameter and the first course thickness; `body.length`, from the first to the last head tangent line (`TL to TL`), without two heads the length of the stack less its skirts, for tanks the height of the courses; `element.ID/OD/t` from the instance's `elementId` (unknown element → `evaluate.element-unknown`, defaults used); `insulation.t` (the thickest on the body, 0 without any), `tubes.length`, `trays.count` (all trays together) and `trays.spacing` (the widest), `skirt.OD` and `skirt.length` of the first skirt, each absent when the equipment has no such thing (`equipmentBindings`, ADR-0133); then the builder's own (`nozzle.NPS`). An instance with `nozzleId` reads `nozzle.NPS` and `nozzle.cls` of that row, and takes its level when it has none of its own; a row that is gone is `evaluate.nozzle-unknown` (warning, defaults used). A part with an input bound to `equipment.emptyKg` / `equipment.operatingKg` and no entered value, also in a part inside it (§15.9), is expanded in a **second pass** with the first pass's totals (modelled + allowance) of the empty and operating buckets, all other lines and the liquids included; its line keeps its position in the list.
 
 ### 16.4 Lines, buckets, liquids, allowance
 
@@ -821,6 +844,10 @@ Two elements next to each other in a stack meet at a joint: the end of one, the 
 **Warning.** `jointDiagnostics(elements)` gives one `element.diameter-mismatch` per joint of a vessel or exchanger that is not lined up, on the head, cone or skirt rather than the shell. Weights are not changed: each element is still weighed at its own size.
 
 **Following an edit.** `followDiameters(before, after)` compares a stack on either side of one edit, by element id. From each element whose ID or OD at an end changed, a neighbour that was lined up before and was not itself edited moves by the same amount in its own basis (given by OD → by the change of OD), and so on along the stack; a cone or tapered skirt moves only the end at the joint, so the change stops there. Returns the new stack and the list of what moved. Example: shell ID 2400 → 3000, t 12: heads 2400 → 3000, skirt OD 2424 → 3024. The UI applies it in the same undo step and shows the list (PRD Q32); `evaluate/` never changes a size.
+
+### 16.16 Items that repeat (`evaluate/placement.ts`, ADR-0133)
+
+`PartInstance.repeat { to, every, around }`: levels = ⌊(to − elevation) / every⌋ + 1, at least 1. The item is weighed as qty × levels × around at the middle of its levels. Example: 500 to 5000 every 2000, 4 round the shell → 3 levels, 12 items, centre at 2500.
 
 ## 17. Snapshots (`snapshots/`, PRD §17, DATA-MODEL §7, ADR-0019)
 

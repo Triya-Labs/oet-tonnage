@@ -1684,3 +1684,26 @@ Decision:
 Rejected: a drawing board where pieces are placed (hours of work for the user and no better weight); a separate page for parts, away from the equipment whose sizes the formulas use; a Save button (the rest of the app has none).
 
 Deferred: sizes of a sphere and of a hairpin leg for formulas (they would also move parts already bound to a shell size there), size tables for own parts, built-in parts as pieces of a part, a picture of the assembled part, copying a part between projects without the browser store.
+
+## ADR-0133 — Attachments and internals sized from tables, tied to a nozzle, repeated, with typed formulas (M9 step 5) (2026-12-28, accepted)
+
+Context: PRD Q34 asks for a catalogue of 81 attachments and internals whose default weights are realistic for the vessel they sit on. Fixed default sizes gave the same lifting lug to a 2 t drum and a 200 t reactor.
+
+Decision:
+
+- **The items are built-in parts** in oet-datasets (65, of which 54 new or improved). Sizes come from formulas over the vessel, and for brackets, guides, davits, skirt openings, insulation rings and locking collars from the `attach.*-std` tables (KERNEL §5.1). The kernel picks the row, as it does for supports (ADR-0121), and reads it through the dataset resolver so the data book can change it.
+- **New vessel sizes for parts**: insulation thickness, tube length, trays and their spacing, skirt diameter and height, flange class of a nozzle.
+- **`PartInstance.nozzleId`, `.repeat`, `.inputFormulas`** and `AttachmentItem.shopFitted`: an item belongs to a nozzle, repeats up and round the shell, and takes `Shell ID/2 - 50` in a size box.
+- **The manhole davit** ticked in the nozzle table is weighed from the davit part. `preset.davit` stays the first choice for a company that has weights; the published data never had one, so the tick used to give an error.
+- **A built-in part whose first version number is unchanged is taken over silently.** Its weights are the same, so a warning would only worry the user.
+- Additions to schema v5, which is not released, so there is no new migration.
+
+Rejected: one line per repeat (a hundred lines for one row of clips); choosing the bracket form by least weight (the lightest is often the one with the most brackets to fit); a formula stored as its last result (it would stop following the vessel).
+
+## ADR-0134 — Helical and rod baffles (M9 step 5) (2026-12-28, accepted)
+
+Context: the plan lists helical and rod baffles among the exchanger items. Both change the bundle weight by more than the allowance.
+
+Decision: two more values of `baffles.type` (schema v5). Helical: four flat quarter plates a turn, weighed at their tilted area; `count` is the number of turns and `spacing` the pitch of a turn. Rod: a ring and the rods in every second lane, without holes. Formulas in KERNEL §6.4. The ring width (3 % of the shell ID, at least 25 mm) is an estimate (Review issue).
+
+Rejected: a continuous helical surface (rarely built; quarter plates are the common form); weighing rod baffles as a share of a plate baffle.

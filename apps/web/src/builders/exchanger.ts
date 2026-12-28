@@ -5,6 +5,7 @@
 // shows its error, as on the Elements tab). The tube layout and counts are the kernel's (`exchangerTubeCount`);
 // nothing here computes a weight.
 import {
+  hasCut,
   BUNDLE_PARTS,
   TEMA_FRONT,
   TEMA_NAMES,
@@ -614,11 +615,11 @@ export const BAFFLES_ROW_ID = 'baffles';
 export const bafflesRow = (b: Baffles): BafflesRow => ({ id: BAFFLES_ROW_ID, ...b });
 export const bafflesOf = ({ id: _id, ...b }: BafflesRow): Baffles => b;
 
-const BAFFLE_TYPES = ['single', 'double', 'ntiw', 'support'] as const;
+const BAFFLE_TYPES = ['single', 'double', 'ntiw', 'support', 'helical', 'rod'] as const;
 const BAFFLE_TYPE_OPTIONS: readonly SelectOption[] = BAFFLE_TYPES.map((type) => ({
   value: type,
   label: t(`exchanger.baffle.${type}` as StringKey),
-  aliases: [type, ...(type === 'ntiw' ? ['no tubes in window'] : [])],
+  aliases: [type, ...(type === 'ntiw' ? ['no tubes in window'] : type === 'helical' ? ['helix'] : [])],
 }));
 
 export interface BafflesColumnsOptions extends Common {
@@ -629,8 +630,7 @@ export interface BafflesColumnsOptions extends Common {
 
 export function bafflesColumns(o: BafflesColumnsOptions): Column<BafflesRow>[] {
   const k = (_row: BafflesRow, field: string) => o.kernel.get(`:${field}`);
-  const cutUnused = (row: BafflesRow) =>
-    row.type === 'support' ? t('exchanger.error.supportNoCut') : undefined;
+  const cutUnused = (row: BafflesRow) => (hasCut(row.type) ? undefined : t('exchanger.error.supportNoCut'));
   const cut: Column<BafflesRow> = {
     id: 'cutPct',
     kind: 'number',
@@ -651,7 +651,7 @@ export function bafflesColumns(o: BafflesColumnsOptions): Column<BafflesRow>[] {
     },
     validate: (value, row) => {
       if (typeof value !== 'number') return undefined;
-      if (row.type === 'support') return cutUnused(row);
+      if (!hasCut(row.type)) return cutUnused(row);
       return value > 0 && value < 0.5 ? undefined : t('exchanger.error.cut');
     },
     set: (row, v) => {
@@ -672,12 +672,13 @@ export function bafflesColumns(o: BafflesColumnsOptions): Column<BafflesRow>[] {
         required: true,
         aliases: ['type', 'baffle'],
       }),
-      // A support plate has no cut: the cut is dropped with the type change (Elements-tab convention).
+      // Support plates, helical and rod baffles have no cut: it is dropped with the type change (Elements-tab convention).
       set: (row, v) => {
-        if (v !== 'single' && v !== 'double' && v !== 'ntiw' && v !== 'support') return row;
-        if (v !== 'support') return { ...row, type: v };
+        const type = BAFFLE_TYPES.find((b) => b === v);
+        if (type === undefined) return row;
+        if (hasCut(type)) return { ...row, type };
         const { cutPct: _drop, ...rest } = row;
-        return { ...rest, type: v };
+        return { ...rest, type };
       },
     },
     cut,

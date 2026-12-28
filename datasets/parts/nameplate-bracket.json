@@ -1,0 +1,72 @@
+{
+  "id": "builtin.nameplate-bracket",
+  "name": "Nameplate bracket",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Insulation_thickness",
+      "label": "Insulation thickness",
+      "unit": "mm",
+      "default": 0,
+      "binding": "insulation.t"
+    },
+    {
+      "name": "Plate_length",
+      "label": "Plate length",
+      "unit": "mm",
+      "default": 200
+    },
+    {
+      "name": "Plate_height",
+      "label": "Plate height",
+      "unit": "mm",
+      "default": 150
+    },
+    {
+      "name": "Projection",
+      "label": "Projection",
+      "unit": "mm",
+      "default": 100,
+      "formula": "max(76.2, Insulation_thickness + 25.4, Plate_length/2)"
+    },
+    {
+      "name": "Plate_thickness",
+      "label": "Plate thickness",
+      "unit": "mm",
+      "default": 4.762
+    }
+  ],
+  "primitives": [
+    {
+      "id": "face",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 1,
+      "note": "face plate",
+      "params": {
+        "w": "Plate_length",
+        "h": "Plate_height",
+        "t": "Plate_thickness"
+      }
+    },
+    {
+      "id": "web",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 1,
+      "note": "web",
+      "params": {
+        "w": "Projection",
+        "h": "Plate_height",
+        "t": "Plate_thickness"
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "small"
+  ],
+  "note": "Face plate for the nameplate on one web that stands clear of the insulation."
+}

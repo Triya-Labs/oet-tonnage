@@ -1,48 +1,77 @@
 {
   "id": "builtin.tailing-lug",
   "name": "Tailing lug",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "scope": "builtin",
   "inputs": [
     {
+      "name": "W",
+      "label": "Empty weight",
+      "unit": "kg",
+      "default": 10000,
+      "binding": "equipment.emptyKg"
+    },
+    {
       "name": "n_lugs",
+      "label": "Number of lugs",
       "unit": "count",
       "default": 1
     },
     {
-      "name": "w",
-      "unit": "mm",
-      "default": 250
-    },
-    {
-      "name": "h",
-      "unit": "mm",
-      "default": 300
-    },
-    {
-      "name": "t",
-      "unit": "mm",
-      "default": 30
+      "name": "P",
+      "label": "Load on one lug in kN",
+      "unit": "none",
+      "default": 73.575,
+      "formula": "1.5*W*9.81/1000/2/n_lugs"
     },
     {
       "name": "d_hole",
+      "label": "Hole dia",
       "unit": "mm",
-      "default": 70
+      "default": 40,
+      "formula": "max(30, ceil(1.25*sqrt(2000*P/(PI*50))/5)*5)"
+    },
+    {
+      "name": "w",
+      "label": "Lug width",
+      "unit": "mm",
+      "default": 160,
+      "formula": "4*d_hole"
+    },
+    {
+      "name": "h",
+      "label": "Lug height",
+      "unit": "mm",
+      "default": 180,
+      "formula": "ceil(4.5*d_hole/10)*10"
+    },
+    {
+      "name": "t",
+      "label": "Lug thickness",
+      "unit": "mm",
+      "default": 24,
+      "formula": "max(12, ceil(P*1000/(100*d_hole/1.25)/2)*2)"
     },
     {
       "name": "w_base",
+      "label": "Base width",
       "unit": "mm",
-      "default": 350
+      "default": 260,
+      "formula": "w + 100"
     },
     {
       "name": "l_base",
+      "label": "Base length",
       "unit": "mm",
-      "default": 300
+      "default": 200,
+      "formula": "ceil(1.2*w/10)*10"
     },
     {
       "name": "t_base",
+      "label": "Base thickness",
       "unit": "mm",
-      "default": 20
+      "default": 16,
+      "formula": "max(12, ceil(0.6*t/2)*2)"
     }
   ],
   "primitives": [
@@ -51,10 +80,21 @@
       "kind": "plate-rect",
       "form": "plate",
       "qty": "n_lugs",
-      "note": "lug plate",
+      "note": "lug plate up to the hole centre",
       "params": {
         "w": "w",
-        "h": "h",
+        "h": "h - w/2",
+        "t": "t"
+      }
+    },
+    {
+      "id": "top",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": "n_lugs/2",
+      "note": "round top, half a disc each",
+      "params": {
+        "d": "w",
         "t": "t"
       }
     },
@@ -74,7 +114,7 @@
       "kind": "plate-rect",
       "form": "plate",
       "qty": "n_lugs",
-      "note": "base plate",
+      "note": "base plate between skirt and base ring",
       "params": {
         "w": "w_base",
         "h": "l_base",
@@ -87,5 +127,5 @@
     "attachment",
     "lifting"
   ],
-  "note": "Tailing lug for upending a column: a lug plate less its shackle hole on a base plate (normally on the skirt base ring). Not sized for the load: check the lug design and enter its dimensions. Approximate defaults with no published source."
+  "note": "Lug at the skirt base for tailing a column or tall vessel upright; it takes half the empty weight. Sizes come from the empty weight with 1.5 for lifting shock: hole for a shackle pin in double shear at 50 MPa, lug width four holes, thickness for 100 MPa under the pin. For a realistic weight, not a lifting calculation: check the lug design."
 }

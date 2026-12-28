@@ -1,0 +1,73 @@
+{
+  "id": "builtin.catalyst-bed",
+  "name": "Catalyst and ceramic balls",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "Bed_height",
+      "label": "Bed height",
+      "unit": "mm",
+      "default": 3000
+    },
+    {
+      "name": "Catalyst_density",
+      "label": "Catalyst density",
+      "unit": "none",
+      "default": 750
+    },
+    {
+      "name": "Balls_above",
+      "label": "Balls above",
+      "unit": "mm",
+      "default": 150
+    },
+    {
+      "name": "Balls_below",
+      "label": "Balls below",
+      "unit": "mm",
+      "default": 300
+    },
+    {
+      "name": "Ball_density",
+      "label": "Ball density",
+      "unit": "none",
+      "default": 1330
+    }
+  ],
+  "primitives": [
+    {
+      "id": "catalyst",
+      "kind": "volume",
+      "qty": 1,
+      "note": "catalyst",
+      "params": {
+        "kgPerM3": "Catalyst_density",
+        "volumeM3": "PI*Shell_ID*Shell_ID/4*Bed_height/1000000000"
+      }
+    },
+    {
+      "id": "balls",
+      "kind": "volume",
+      "qty": 1,
+      "note": "ceramic balls",
+      "params": {
+        "kgPerM3": "Ball_density",
+        "volumeM3": "PI*Shell_ID*Shell_ID/4*(Balls_above + Balls_below)/1000000000"
+      }
+    }
+  ],
+  "category": "packing",
+  "tags": [
+    "internal",
+    "reactor"
+  ],
+  "note": "Catalyst bed with a layer of ceramic balls above and below. Type the loaded density of the catalyst from its vendor; the balls are taken at 1330 kg/m3, the middle of a published 1281 to 1378 for inert support balls. Counts in the operating weight only."
+}

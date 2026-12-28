@@ -1,0 +1,68 @@
+{
+  "id": "builtin.downcomer-bars",
+  "name": "Downcomer bolting bars",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Number_of_trays",
+      "label": "Number of trays",
+      "unit": "count",
+      "default": 1,
+      "binding": "trays.count"
+    },
+    {
+      "name": "Tray_spacing",
+      "label": "Tray spacing",
+      "unit": "mm",
+      "default": 600,
+      "binding": "trays.spacing"
+    },
+    {
+      "name": "Downcomers_on_a_tray",
+      "label": "Downcomers on a tray",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Bar_height",
+      "label": "Bar height",
+      "unit": "mm",
+      "default": 700,
+      "formula": "Tray_spacing + 100"
+    },
+    {
+      "name": "Bar_width",
+      "label": "Bar width",
+      "unit": "mm",
+      "default": 60
+    },
+    {
+      "name": "Bar_thickness",
+      "label": "Bar thickness",
+      "unit": "mm",
+      "default": 10
+    }
+  ],
+  "primitives": [
+    {
+      "id": "bar",
+      "kind": "bar",
+      "qty": "2*Number_of_trays*Downcomers_on_a_tray",
+      "note": "bolting bars",
+      "params": {
+        "shape": "flat",
+        "w": "Bar_width",
+        "t": "Bar_thickness",
+        "L": "Bar_height"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "column",
+    "tray"
+  ],
+  "note": "Flat bars welded to the shell that the downcomer plates are bolted to: two bars a downcomer at every tray."
+}

@@ -1,0 +1,84 @@
+{
+  "id": "builtin.pipe-support",
+  "name": "Pipe support brackets",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "TL_to_TL",
+      "label": "TL to TL",
+      "unit": "mm",
+      "default": 6000,
+      "binding": "body.length"
+    },
+    {
+      "name": "Insulation_thickness",
+      "label": "Insulation thickness",
+      "unit": "mm",
+      "default": 0,
+      "binding": "insulation.t"
+    },
+    {
+      "name": "NPS_pipe",
+      "label": "Pipe size",
+      "unit": "none",
+      "default": 6
+    },
+    {
+      "name": "Shell_to_pipe",
+      "label": "Shell to pipe",
+      "unit": "mm",
+      "default": 300,
+      "formula": "max(300, Insulation_thickness + 150)"
+    },
+    {
+      "name": "Pipe_length",
+      "label": "Pipe length on the shell",
+      "unit": "mm",
+      "default": 6000,
+      "formula": "TL_to_TL"
+    },
+    {
+      "name": "type",
+      "label": "Bracket type",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "span",
+      "label": "Length one bracket carries",
+      "unit": "mm",
+      "default": 30000
+    },
+    {
+      "name": "Number_of_brackets",
+      "label": "Number of brackets",
+      "unit": "count",
+      "default": 1,
+      "formula": "max(1, ceil(Pipe_length/span))"
+    },
+    {
+      "name": "kg_each",
+      "label": "Weight of one bracket",
+      "unit": "kg",
+      "default": 14.97
+    }
+  ],
+  "primitives": [
+    {
+      "id": "bracket",
+      "kind": "fixed",
+      "qty": "Number_of_brackets",
+      "note": "bracket with its clips",
+      "params": {
+        "kg": "kg_each"
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "pipe-support"
+  ],
+  "note": "Brackets on the shell that carry a vertical pipe. Sizes from the attachment size tables of the data book: the bracket for the pipe size and the distance from the shell, the lightest that carries the pipe full of water. For pipe NPS 20 and larger the largest bracket is used with a warning: type the weight of your own design."
+}

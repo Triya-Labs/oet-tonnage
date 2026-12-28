@@ -1,0 +1,84 @@
+{
+  "id": "builtin.bundle-slide-bars",
+  "name": "Bundle slide bars and rails",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "Tube_length",
+      "label": "Tube length",
+      "unit": "mm",
+      "default": 6096,
+      "binding": "tubes.length"
+    },
+    {
+      "name": "Bar_width",
+      "label": "Bar width",
+      "unit": "mm",
+      "default": 100,
+      "formula": "max(40, ceil(0.05*Shell_ID/5)*5)"
+    },
+    {
+      "name": "Bar_thickness",
+      "label": "Bar thickness",
+      "unit": "mm",
+      "default": 12,
+      "formula": "if(Shell_ID <= 800, 10, 12)"
+    },
+    {
+      "name": "Number_of_bars",
+      "label": "Number of bars",
+      "unit": "count",
+      "default": 2
+    },
+    {
+      "name": "Rails_in_the_shell",
+      "label": "Rails in the shell",
+      "unit": "count",
+      "default": 0
+    }
+  ],
+  "sections": [
+    {
+      "name": "section",
+      "default": "ISA 75X75X8"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "bar",
+      "kind": "bar",
+      "qty": "Number_of_bars",
+      "note": "slide bars",
+      "params": {
+        "shape": "flat",
+        "w": "Bar_width",
+        "t": "Bar_thickness",
+        "L": "Tube_length"
+      }
+    },
+    {
+      "id": "rail",
+      "kind": "section",
+      "qty": "Rails_in_the_shell",
+      "note": "rails",
+      "params": {
+        "designation": "section",
+        "L": "Tube_length"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "exchanger"
+  ],
+  "note": "Two flat bars under the bundle for pulling it, and for a kettle two rails of steel section in the shell."
+}

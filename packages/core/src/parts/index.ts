@@ -21,6 +21,7 @@ export {
   type SizeLayer,
   type SizeLayerInput,
 } from './compile';
+export { VESSEL_INPUTS, withTypedFormulas } from './typedFormulas';
 export { lookupTableRow, type LookupRow, type TableLookup } from './lookup';
 export {
   TABLE_CSV_DIAGNOSTIC_CODES,

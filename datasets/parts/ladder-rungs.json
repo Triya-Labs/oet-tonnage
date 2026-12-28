@@ -1,0 +1,80 @@
+{
+  "id": "builtin.ladder-rungs",
+  "name": "Internal ladder rungs",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "TL_to_TL",
+      "label": "TL to TL",
+      "unit": "mm",
+      "default": 6000,
+      "binding": "body.length"
+    },
+    {
+      "name": "Ladder_height",
+      "label": "Ladder height",
+      "unit": "mm",
+      "default": 2400,
+      "formula": "min(TL_to_TL, 2400)"
+    },
+    {
+      "name": "Rung_spacing",
+      "label": "Rung spacing",
+      "unit": "mm",
+      "default": 304.8
+    },
+    {
+      "name": "Number_of_rungs",
+      "label": "Number of rungs",
+      "unit": "count",
+      "default": 7,
+      "formula": "max(1, floor(Ladder_height/Rung_spacing))"
+    },
+    {
+      "name": "Corrosion_allowance",
+      "label": "Corrosion allowance",
+      "unit": "mm",
+      "default": 3
+    },
+    {
+      "name": "Rung_width",
+      "label": "Rung width",
+      "unit": "mm",
+      "default": 457.2
+    },
+    {
+      "name": "Bar_length",
+      "label": "Bar length",
+      "unit": "mm",
+      "default": 965.2,
+      "formula": "Rung_width + 2*177.8 + 2*76.2"
+    },
+    {
+      "name": "Bar_dia",
+      "label": "Bar dia",
+      "unit": "mm",
+      "default": 18.7,
+      "formula": "12.7 + 2*Corrosion_allowance"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "rung",
+      "kind": "bar",
+      "qty": "Number_of_rungs",
+      "note": "rungs",
+      "params": {
+        "shape": "round",
+        "d": "Bar_dia",
+        "L": "Bar_length"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "ladder"
+  ],
+  "note": "Bent round bars welded to the shell as a ladder under a manhole. Bar 1/2 in plus twice the corrosion allowance."
+}

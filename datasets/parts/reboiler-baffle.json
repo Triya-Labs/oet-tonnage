@@ -1,0 +1,99 @@
+{
+  "id": "builtin.reboiler-baffle",
+  "name": "Reboiler baffle",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "Baffle_height",
+      "label": "Baffle height",
+      "unit": "mm",
+      "default": 1200,
+      "formula": "max(1000, 0.6*Shell_ID)"
+    },
+    {
+      "name": "Baffle_width",
+      "label": "Baffle width",
+      "unit": "mm",
+      "default": 1800,
+      "formula": "0.9*Shell_ID"
+    },
+    {
+      "name": "t",
+      "label": "Baffle thickness",
+      "unit": "mm",
+      "default": 10
+    },
+    {
+      "name": "Number_of_stiffeners",
+      "label": "Number of stiffeners",
+      "unit": "count",
+      "default": 1,
+      "formula": "max(1, ceil(Baffle_width/1000) - 1)"
+    },
+    {
+      "name": "Sloped_top",
+      "label": "Sloped top",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Top_width",
+      "label": "Top width",
+      "unit": "mm",
+      "default": 600,
+      "formula": "0.3*Shell_ID"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "baffle",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 1,
+      "note": "baffle",
+      "params": {
+        "w": "Baffle_width",
+        "h": "Baffle_height",
+        "t": "t"
+      }
+    },
+    {
+      "id": "top",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": "Sloped_top",
+      "note": "sloped top plate",
+      "params": {
+        "w": "Baffle_width",
+        "h": "1.414*Top_width",
+        "t": "t"
+      }
+    },
+    {
+      "id": "stiffener",
+      "kind": "bar",
+      "qty": "Number_of_stiffeners",
+      "note": "stiffeners, flat 75 x 10",
+      "params": {
+        "shape": "flat",
+        "w": 75,
+        "t": 10,
+        "L": "Baffle_height"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "column"
+  ],
+  "note": "Vertical plate in the column sump that keeps the reboiler feed apart from the bottoms, with stiffeners."
+}

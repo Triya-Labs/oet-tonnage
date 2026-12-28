@@ -1,0 +1,72 @@
+{
+  "id": "builtin.locking-studs",
+  "name": "Locking stud collars",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Stud_dia",
+      "label": "Stud dia",
+      "unit": "mm",
+      "default": 25.4
+    },
+    {
+      "name": "Bolts_in_the_flange",
+      "label": "Bolts in the flange",
+      "unit": "count",
+      "default": 32
+    },
+    {
+      "name": "Number_of_collars",
+      "label": "Number of collars",
+      "unit": "count",
+      "default": 8,
+      "formula": "ceil(Bolts_in_the_flange/4)"
+    },
+    {
+      "name": "Collar_OD",
+      "label": "Collar OD",
+      "unit": "mm",
+      "default": 35
+    },
+    {
+      "name": "Collar_length",
+      "label": "Collar length",
+      "unit": "mm",
+      "default": 18
+    }
+  ],
+  "primitives": [
+    {
+      "id": "collar",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": "Number_of_collars",
+      "note": "collar",
+      "params": {
+        "d": "Collar_OD",
+        "basis": "OD",
+        "t": "(Collar_OD - Stud_dia)/2",
+        "L": "Collar_length"
+      }
+    },
+    {
+      "id": "flats",
+      "kind": "bar",
+      "qty": "Number_of_collars",
+      "note": "extra stud length for its wrench flats",
+      "params": {
+        "shape": "round",
+        "d": "Stud_dia",
+        "L": "Stud_dia"
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "exchanger",
+    "small"
+  ],
+  "note": "Threaded collars that hold a removable tubesheet while the channel is off, on every fourth bolt. Sizes from the attachment size tables of the data book, by stud size."
+}

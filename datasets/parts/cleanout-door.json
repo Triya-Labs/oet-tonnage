@@ -1,0 +1,185 @@
+{
+  "id": "builtin.cleanout-door",
+  "name": "Cleanout door",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_thickness",
+      "label": "Shell thickness",
+      "unit": "mm",
+      "default": 10,
+      "binding": "shell.t"
+    },
+    {
+      "name": "Opening_width",
+      "label": "Opening width",
+      "unit": "mm",
+      "default": 1200,
+      "formula": "1200"
+    },
+    {
+      "name": "Opening_height",
+      "label": "Opening height",
+      "unit": "mm",
+      "default": 1200,
+      "formula": "1200"
+    },
+    {
+      "name": "Neck_depth",
+      "label": "Neck depth",
+      "unit": "mm",
+      "default": 300
+    },
+    {
+      "name": "Neck_thickness",
+      "label": "Neck thickness",
+      "unit": "mm",
+      "default": 12,
+      "formula": "max(12, Shell_thickness)"
+    },
+    {
+      "name": "Flange_width",
+      "label": "Flange width",
+      "unit": "mm",
+      "default": 102
+    },
+    {
+      "name": "Flange_thickness",
+      "label": "Flange thickness",
+      "unit": "mm",
+      "default": 16
+    },
+    {
+      "name": "Cover_thickness",
+      "label": "Cover thickness",
+      "unit": "mm",
+      "default": 20
+    },
+    {
+      "name": "Reinforcing_width",
+      "label": "Reinforcing width",
+      "unit": "mm",
+      "default": 2640,
+      "formula": "2.2*Opening_width"
+    },
+    {
+      "name": "Reinforcing_height",
+      "label": "Reinforcing height",
+      "unit": "mm",
+      "default": 1680,
+      "formula": "1.4*Opening_height"
+    },
+    {
+      "name": "Reinforcing_thickness",
+      "label": "Reinforcing thickness",
+      "unit": "mm",
+      "default": 10,
+      "formula": "Shell_thickness"
+    },
+    {
+      "name": "Number_of_bolts",
+      "label": "Number of bolts",
+      "unit": "count",
+      "default": 46
+    },
+    {
+      "name": "Bolt_dia",
+      "label": "Bolt dia",
+      "unit": "mm",
+      "default": 24
+    }
+  ],
+  "primitives": [
+    {
+      "id": "neck",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 1,
+      "note": "neck",
+      "params": {
+        "w": "Opening_width + 2*Opening_height",
+        "h": "Neck_depth",
+        "t": "Neck_thickness"
+      }
+    },
+    {
+      "id": "sill",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 1,
+      "note": "bottom sill",
+      "params": {
+        "w": "Opening_width + 300",
+        "h": "Neck_depth + 200",
+        "t": "Neck_thickness"
+      }
+    },
+    {
+      "id": "flange",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 1,
+      "note": "bolting flange, developed",
+      "params": {
+        "w": "2*(Opening_width + Opening_height)",
+        "h": "Flange_width",
+        "t": "Flange_thickness"
+      }
+    },
+    {
+      "id": "cover",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 1,
+      "note": "cover",
+      "params": {
+        "w": "Opening_width + 2*Flange_width",
+        "h": "Opening_height + 2*Flange_width",
+        "t": "Cover_thickness"
+      }
+    },
+    {
+      "id": "pad",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 1,
+      "note": "reinforcing plate",
+      "params": {
+        "w": "Reinforcing_width",
+        "h": "Reinforcing_height",
+        "t": "Reinforcing_thickness"
+      }
+    },
+    {
+      "id": "padhole",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": -1,
+      "note": "opening in the reinforcing plate",
+      "params": {
+        "w": "Opening_width",
+        "h": "Opening_height",
+        "t": "Reinforcing_thickness"
+      }
+    },
+    {
+      "id": "bolt",
+      "kind": "bar",
+      "qty": "Number_of_bolts",
+      "note": "bolts with nuts, 1.4 x their length",
+      "params": {
+        "shape": "round",
+        "d": "Bolt_dia",
+        "L": "1.4*(Flange_thickness + Cover_thickness + 2*Bolt_dia)"
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "tank",
+    "nozzle"
+  ],
+  "note": "Flush cleanout opening in the bottom course: neck, bolting flange, cover, reinforcing plate and sill. Proportions of a common flush fitting for a first weight; sizes to your tank standard replace them."
+}

@@ -25,6 +25,7 @@ import type { LineItem, LinePosition, PrimitiveResult } from '../model/lines';
 import type { PartInstance } from '../model/parts';
 import type { ProjectSettings } from '../model/settings';
 import type { ItemPlacement } from './builders';
+import { placedInstance } from './placement';
 
 /** Gives a line its position, or `undefined` when its place is not known. */
 export type Positioner = (
@@ -190,7 +191,8 @@ export function createPositioner(
   }
 
   const supportBottoms: number[] = [];
-  const partAt = (inst: PartInstance): LinePosition | undefined => {
+  const partAt = (instance: PartInstance): LinePosition | undefined => {
+    const inst = placedInstance(instance);
     const id = inst.partId;
     if (id === 'builtin.saddle-set') {
       // Two or more saddles stand symmetrically about the middle of the tangent lines (as drawn); one at its elevation.
@@ -209,6 +211,8 @@ export function createPositioner(
     if (vertical && id === 'builtin.anchor-chairs') return at(layout.min + input(inst, 'h_g', 300) / 2);
     if (vertical && id === 'builtin.skirt-base') return at(layout.min + input(inst, 'h_g', 200) / 2);
     if (vertical && id === 'builtin.support-lugs') return at(bottom + 0.15 * (tl1 - bottom));
+    const nozzle = inst.nozzleId && equipment.nozzles.find((n) => n.id === inst.nozzleId);
+    if (nozzle) return nozzleAt(nozzle);
     return elementAt(inst.elementId);
   };
   if (vertical) {
@@ -421,15 +425,17 @@ function tankPositioner(
       }
       case 'internals': {
         const it = equipment.internals.find((x) => x.id === sid);
-        if (it?.kind === 'part' && it.part.elevation !== undefined) return at(it.part.elevation);
+        const z = it?.kind === 'part' ? placedInstance(it.part).elevation : undefined;
+        if (z !== undefined) return at(z);
         break;
       }
       case 'supports':
       case 'attachments': {
-        const inst =
+        const own =
           line.source === 'supports'
             ? equipment.supports.find((x) => x.id === sid)?.part
             : equipment.attachments.find((x) => x.id === sid)?.part;
+        const inst = own && placedInstance(own);
         if (inst?.elevation !== undefined) return at(inst.elevation);
         return undefined;
       }

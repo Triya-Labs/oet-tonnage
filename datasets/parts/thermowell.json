@@ -1,0 +1,83 @@
+{
+  "id": "builtin.thermowell",
+  "name": "Thermowell and support",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "Number_of_wells",
+      "label": "Number of wells",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "NPS_well",
+      "label": "Well pipe size",
+      "unit": "none",
+      "default": 1.5
+    },
+    {
+      "name": "Well_length",
+      "label": "Well length",
+      "unit": "mm",
+      "default": 1000,
+      "formula": "0.5*Shell_ID"
+    },
+    {
+      "name": "Support_length",
+      "label": "Support length",
+      "unit": "mm",
+      "default": 0,
+      "formula": "if(Well_length > 1000, 0.7*Well_length, 0)"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "well",
+      "kind": "pipe",
+      "qty": "Number_of_wells",
+      "note": "well",
+      "params": {
+        "nps": "NPS_well",
+        "schedule": "160",
+        "L": "Well_length"
+      }
+    },
+    {
+      "id": "end",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": "Number_of_wells",
+      "note": "closed end",
+      "params": {
+        "d": "NPS_well*25.4 + 10",
+        "t": 10
+      }
+    },
+    {
+      "id": "support",
+      "kind": "bar",
+      "qty": "Number_of_wells",
+      "note": "support bar, flat 50 x 10",
+      "params": {
+        "shape": "flat",
+        "w": 50,
+        "t": 10,
+        "L": "Support_length"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "small"
+  ],
+  "note": "Pipe well (schedule 160) into the vessel with a closed end and a guide clip on the shell. The nozzle and its flange go in the nozzle table."
+}

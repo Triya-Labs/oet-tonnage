@@ -1,29 +1,110 @@
 {
   "id": "builtin.insulation-support-ring",
-  "name": "Insulation support ring",
-  "version": "1.0.0",
+  "name": "Insulation support rings",
+  "version": "2.0.0",
   "scope": "builtin",
   "inputs": [
     {
       "name": "D",
+      "label": "Shell OD",
       "unit": "mm",
-      "default": 2000,
+      "default": 2020,
       "binding": "shell.OD"
     },
     {
-      "name": "n",
+      "name": "TL_to_TL",
+      "label": "TL to TL",
+      "unit": "mm",
+      "default": 6000,
+      "binding": "body.length"
+    },
+    {
+      "name": "Insulation_thickness",
+      "label": "Insulation thickness",
+      "unit": "mm",
+      "default": 0,
+      "binding": "insulation.t"
+    },
+    {
+      "name": "type",
+      "label": "Type",
       "unit": "count",
       "default": 1
     },
     {
-      "name": "w",
+      "name": "Distance_between_rings",
+      "label": "Distance between rings",
       "unit": "mm",
-      "default": 50
+      "default": 3683
+    },
+    {
+      "name": "n",
+      "label": "Number of rings",
+      "unit": "count",
+      "default": 2,
+      "formula": "if(type == 1, 1 + max(0, ceil(TL_to_TL/Distance_between_rings) - 1), 2)"
+    },
+    {
+      "name": "w",
+      "label": "Ring width",
+      "unit": "mm",
+      "default": 38.1
     },
     {
       "name": "t",
+      "label": "Ring thickness",
       "unit": "mm",
-      "default": 6
+      "default": 9.525
+    },
+    {
+      "name": "gap",
+      "label": "Gap to shell",
+      "unit": "mm",
+      "default": 9.525
+    },
+    {
+      "name": "Clip_length",
+      "label": "Clip length",
+      "unit": "mm",
+      "default": 47.625
+    },
+    {
+      "name": "Clip_spacing",
+      "label": "Clip spacing",
+      "unit": "mm",
+      "default": 914.4
+    },
+    {
+      "name": "Clips_on_a_ring",
+      "label": "Clips on a ring",
+      "unit": "count",
+      "default": 8,
+      "formula": "max(3, ceil(PI*(D + 2*gap)/Clip_spacing))"
+    },
+    {
+      "name": "Bar_dia",
+      "label": "Bar dia",
+      "unit": "mm",
+      "default": 9.525
+    },
+    {
+      "name": "Spacer_pitch",
+      "label": "Spacer pitch",
+      "unit": "mm",
+      "default": 457.2
+    },
+    {
+      "name": "Bar_to_shell",
+      "label": "Bar to shell",
+      "unit": "mm",
+      "default": 20,
+      "formula": "max(20, Insulation_thickness - 12.7)"
+    }
+  ],
+  "sections": [
+    {
+      "name": "section",
+      "default": "L2-1/2X2-1/2X3/8"
     }
   ],
   "primitives": [
@@ -31,12 +112,55 @@
       "id": "ring",
       "kind": "annulus",
       "form": "plate",
-      "qty": "n",
-      "note": "ring on the shell OD",
+      "qty": "if(type == 1, n, 0)",
+      "note": "flat ring",
       "params": {
-        "od": "D + 2*w",
-        "id": "D",
+        "od": "D + 2*gap + 2*w",
+        "id": "D + 2*gap",
         "t": "t"
+      }
+    },
+    {
+      "id": "clip",
+      "kind": "section",
+      "qty": "if(type == 1, n*Clips_on_a_ring, 0)",
+      "note": "angle clips",
+      "params": {
+        "designation": "section",
+        "L": "Clip_length"
+      }
+    },
+    {
+      "id": "hoop",
+      "kind": "bar",
+      "qty": "if(type == 2, n, 0)",
+      "note": "round bar rings",
+      "params": {
+        "shape": "round",
+        "d": "Bar_dia",
+        "Dm": "D + 2*Bar_to_shell"
+      }
+    },
+    {
+      "id": "side",
+      "kind": "bar",
+      "qty": "if(type == 2, 2, 0)",
+      "note": "bars along the sides",
+      "params": {
+        "shape": "round",
+        "d": "Bar_dia",
+        "L": "TL_to_TL"
+      }
+    },
+    {
+      "id": "spacer",
+      "kind": "bar",
+      "qty": "if(type == 2, ceil((n*PI*D + 2*TL_to_TL)/Spacer_pitch), 0)",
+      "note": "spacers",
+      "params": {
+        "shape": "round",
+        "d": "Bar_dia",
+        "L": "Bar_to_shell"
       }
     }
   ],
@@ -45,5 +169,5 @@
     "attachment",
     "insulation"
   ],
-  "note": "A flat ring welded on the shell OD to carry insulation, radial width w (normally a little less than the insulation thickness), × n rings. Gaps between segments are ignored. Approximate defaults with no published source."
+  "note": "Vertical vessel: flat rings bolted to angle clips, one under the top head and one at most every 3.7 m. Horizontal vessel: a round bar ring at each tangent line and a bar along each side, on spacers. Sizes from the attachment size tables of the data book, by insulation thickness."
 }

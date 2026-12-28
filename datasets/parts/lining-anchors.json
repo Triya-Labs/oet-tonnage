@@ -1,0 +1,82 @@
+{
+  "id": "builtin.lining-anchors",
+  "name": "Lining anchors",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_ID",
+      "label": "Shell ID",
+      "unit": "mm",
+      "default": 2000,
+      "binding": "shell.ID"
+    },
+    {
+      "name": "TL_to_TL",
+      "label": "TL to TL",
+      "unit": "mm",
+      "default": 6000,
+      "binding": "body.length"
+    },
+    {
+      "name": "Lining_thickness",
+      "label": "Lining thickness",
+      "unit": "mm",
+      "default": 100
+    },
+    {
+      "name": "Lined_length",
+      "label": "Lined length",
+      "unit": "mm",
+      "default": 6000,
+      "formula": "TL_to_TL"
+    },
+    {
+      "name": "Anchor_pitch",
+      "label": "Anchor pitch",
+      "unit": "mm",
+      "default": 200,
+      "formula": "max(150, 2*Lining_thickness)"
+    },
+    {
+      "name": "Wire_dia",
+      "label": "Wire dia",
+      "unit": "mm",
+      "default": 8,
+      "formula": "if(Lining_thickness <= 75, 6, 8)"
+    },
+    {
+      "name": "Wire_length",
+      "label": "Wire length",
+      "unit": "mm",
+      "default": 210,
+      "formula": "2*0.8*Lining_thickness + 50"
+    },
+    {
+      "name": "Number_of_anchors",
+      "label": "Number of anchors",
+      "unit": "count",
+      "default": 943,
+      "formula": "ceil(PI*Shell_ID*Lined_length/(Anchor_pitch*Anchor_pitch))"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "anchor",
+      "kind": "bar",
+      "qty": "Number_of_anchors",
+      "note": "anchors",
+      "params": {
+        "shape": "round",
+        "d": "Wire_dia",
+        "L": "Wire_length"
+      }
+    }
+  ],
+  "category": "welded-internal",
+  "tags": [
+    "internal",
+    "lining"
+  ],
+  "note": "V-shaped wire anchors for a refractory or castable lining, in a square pitch. The lining itself is a layer on the Insulation tab."
+}

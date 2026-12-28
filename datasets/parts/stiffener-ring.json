@@ -1,0 +1,163 @@
+{
+  "id": "builtin.stiffener-ring",
+  "name": "Stiffener rings",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_OD",
+      "label": "Shell OD",
+      "unit": "mm",
+      "default": 2020,
+      "binding": "shell.OD"
+    },
+    {
+      "name": "TL_to_TL",
+      "label": "TL to TL",
+      "unit": "mm",
+      "default": 6000,
+      "binding": "body.length"
+    },
+    {
+      "name": "type",
+      "label": "Type",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Distance_between_rings",
+      "label": "Distance between rings",
+      "unit": "mm",
+      "default": 3030,
+      "formula": "min(6000, max(2000, 1.5*Shell_OD))"
+    },
+    {
+      "name": "Number_of_rings",
+      "label": "Number of rings",
+      "unit": "count",
+      "default": 1,
+      "formula": "max(1, ceil(TL_to_TL/Distance_between_rings) - 1)"
+    },
+    {
+      "name": "Ring_width",
+      "label": "Ring width",
+      "unit": "mm",
+      "default": 90,
+      "formula": "max(50, ceil(0.04*Shell_OD/10)*10)"
+    },
+    {
+      "name": "Ring_thickness",
+      "label": "Ring thickness",
+      "unit": "mm",
+      "default": 10,
+      "formula": "max(8, ceil(Ring_width/20)*2)"
+    },
+    {
+      "name": "Angle_size",
+      "label": "Angle size",
+      "unit": "mm",
+      "default": 50
+    },
+    {
+      "name": "Tee_flange_width",
+      "label": "Tee flange width",
+      "unit": "mm",
+      "default": 70,
+      "formula": "max(50, ceil(0.7*Ring_width/10)*10)"
+    }
+  ],
+  "sections": [
+    {
+      "name": "section",
+      "default": "ISA 65X65X6"
+    }
+  ],
+  "tables": [
+    {
+      "name": "ring_angle_sizes",
+      "keyInput": "Shell_OD",
+      "mode": "step",
+      "rows": [
+        {
+          "key": 0,
+          "values": {
+            "Angle_size": 65
+          },
+          "sections": {
+            "section": "ISA 65X65X6"
+          }
+        },
+        {
+          "key": 2000.001,
+          "values": {
+            "Angle_size": 75
+          },
+          "sections": {
+            "section": "ISA 75X75X8"
+          }
+        },
+        {
+          "key": 3000.001,
+          "values": {
+            "Angle_size": 100
+          },
+          "sections": {
+            "section": "ISA 100X100X10"
+          }
+        },
+        {
+          "key": 4500.001,
+          "values": {
+            "Angle_size": 150
+          },
+          "sections": {
+            "section": "ISA 150X150X12"
+          }
+        }
+      ]
+    }
+  ],
+  "primitives": [
+    {
+      "id": "ring",
+      "kind": "annulus",
+      "form": "plate",
+      "qty": "if(type == 2, 0, Number_of_rings)",
+      "note": "flat ring, or web of the tee",
+      "params": {
+        "od": "Shell_OD + 2*Ring_width",
+        "id": "Shell_OD",
+        "t": "Ring_thickness"
+      }
+    },
+    {
+      "id": "flange",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": "if(type == 3, Number_of_rings, 0)",
+      "note": "flange of the tee",
+      "params": {
+        "d": "Shell_OD + 2*Ring_width",
+        "basis": "ID",
+        "t": "Ring_thickness",
+        "L": "Tee_flange_width"
+      }
+    },
+    {
+      "id": "angle",
+      "kind": "section",
+      "qty": "if(type == 2, Number_of_rings, 0)",
+      "note": "rolled angle",
+      "params": {
+        "designation": "section",
+        "L": "PI*(Shell_OD + Angle_size)"
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "ring"
+  ],
+  "note": "Rings on the shell against vacuum or external pressure: flat bar, rolled angle or built-up tee. The number follows the length between tangent lines and the distance between rings. Sizes in proportion to the shell for a realistic weight, not a stability calculation: type the rings of your own design."
+}

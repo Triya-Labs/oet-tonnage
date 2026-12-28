@@ -1,0 +1,99 @@
+{
+  "id": "builtin.fireproofing-fixings",
+  "name": "Fireproofing fixings on the skirt",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Skirt_OD",
+      "label": "Skirt OD",
+      "unit": "mm",
+      "default": 2020,
+      "binding": "skirt.OD"
+    },
+    {
+      "name": "Skirt_height",
+      "label": "Skirt height",
+      "unit": "mm",
+      "default": 3000,
+      "binding": "skirt.length"
+    },
+    {
+      "name": "Fireproofing_thickness",
+      "label": "Fireproofing thickness",
+      "unit": "mm",
+      "default": 50
+    },
+    {
+      "name": "Sides_covered",
+      "label": "Sides covered",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Nut_size",
+      "label": "Nut size",
+      "unit": "mm",
+      "default": 12.7
+    },
+    {
+      "name": "Nut_pitch",
+      "label": "Nut pitch",
+      "unit": "mm",
+      "default": 457.2
+    },
+    {
+      "name": "Number_of_nuts",
+      "label": "Number of nuts",
+      "unit": "count",
+      "default": 106,
+      "formula": "Sides_covered*ceil(PI*Skirt_OD*Skirt_height/(0.866*Nut_pitch*Nut_pitch))"
+    },
+    {
+      "name": "Drip_ring_width",
+      "label": "Drip ring width",
+      "unit": "mm",
+      "default": 88.1,
+      "formula": "Fireproofing_thickness + 38.1"
+    },
+    {
+      "name": "Drip_ring_thickness",
+      "label": "Drip ring thickness",
+      "unit": "mm",
+      "default": 6.35
+    }
+  ],
+  "primitives": [
+    {
+      "id": "nut",
+      "kind": "cylinder",
+      "form": "plate",
+      "qty": "Number_of_nuts",
+      "note": "nuts, as a round of the same section",
+      "params": {
+        "d": "1.5*Nut_size",
+        "basis": "OD",
+        "t": "Nut_size/4",
+        "L": "Nut_size"
+      }
+    },
+    {
+      "id": "drip",
+      "kind": "annulus",
+      "form": "plate",
+      "qty": 1,
+      "note": "drip ring",
+      "params": {
+        "od": "Skirt_OD + 2*Drip_ring_width",
+        "id": "Skirt_OD",
+        "t": "Drip_ring_thickness"
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "fireproofing"
+  ],
+  "note": "Nuts welded on the skirt to hold the fireproofing, in a triangular pitch, and a drip ring at its top. The fireproofing itself is a layer on the Insulation tab."
+}

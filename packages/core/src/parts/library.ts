@@ -166,7 +166,8 @@ export type FindPartResult =
 /**
  * Find the part a `PartInstance` pins (`partId`, `partVersion`) and compile it with the library's pack tables
  * (cached per library). A missing version falls back to the highest available version of that id with a
- * `part.version-substituted` warning; an unknown id is a `part.not-found` error. Issued revisions are not
+ * `part.version-substituted` warning (none for a built-in part whose first version number is the same: only names or
+ * extra sizes were added); an unknown id is a `part.not-found` error. Issued revisions are not
  * affected: snapshots carry the parts they used. Implements docs/KERNEL.md §15.5. Never throws.
  */
 export function findPart(
@@ -194,12 +195,18 @@ export function findPart(
   let entry = versions.find((e) => e.part.version === partVersion);
   if (!entry) {
     entry = versions[versions.length - 1]!;
-    diagnostics.push({
-      severity: 'warning',
-      code: 'part.version-substituted',
-      message: `Part ${partId} v${partVersion} is no longer available; v${entry.part.version} is used instead, so its weight may have changed.`,
-      ...src,
-    });
+    // A built-in part keeps its first number while its weights stay the same (oet-datasets parts/README.md).
+    const sameWeights =
+      entry.layer === 'builtin' &&
+      entry.part.version.split('.')[0] === partVersion.split('.')[0] &&
+      compareSemver(entry.part.version, partVersion) > 0;
+    if (!sameWeights)
+      diagnostics.push({
+        severity: 'warning',
+        code: 'part.version-substituted',
+        message: `Part ${partId} v${partVersion} is no longer available; v${entry.part.version} is used instead, so its weight may have changed.`,
+        ...src,
+      });
   }
   const key = `${entry.part.id}@${entry.part.version}`;
   let compiled = lib.compiled.get(key);

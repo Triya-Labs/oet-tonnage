@@ -1,24 +1,74 @@
 {
   "id": "builtin.vortex-breaker",
-  "name": "Vortex breaker (cross plates)",
-  "version": "1.0.0",
+  "name": "Vortex breaker",
+  "version": "2.0.0",
   "scope": "builtin",
   "inputs": [
     {
       "name": "NPS",
+      "label": "Nozzle size",
       "unit": "none",
       "default": 4,
       "binding": "nozzle.NPS"
     },
     {
-      "name": "k_w",
-      "unit": "none",
-      "default": 2
+      "name": "type",
+      "label": "Type",
+      "unit": "count",
+      "default": 1
+    },
+    {
+      "name": "Number_of_blades",
+      "label": "Number of blades",
+      "unit": "count",
+      "default": 4
+    },
+    {
+      "name": "Corrosion_allowance",
+      "label": "Corrosion allowance",
+      "unit": "mm",
+      "default": 3
+    },
+    {
+      "name": "Blade_length",
+      "label": "Blade length",
+      "unit": "mm",
+      "default": 101.6,
+      "formula": "NPS*25.4"
+    },
+    {
+      "name": "Blade_height",
+      "label": "Blade height",
+      "unit": "mm",
+      "default": 127,
+      "formula": "NPS*25.4 + 25.4"
     },
     {
       "name": "t",
+      "label": "Blade thickness",
       "unit": "mm",
-      "default": 6
+      "default": 9.175,
+      "formula": "3.175 + 2*Corrosion_allowance"
+    },
+    {
+      "name": "Box_width",
+      "label": "Box width",
+      "unit": "mm",
+      "default": 304.8,
+      "formula": "3*NPS*25.4"
+    },
+    {
+      "name": "Box_height",
+      "label": "Box height",
+      "unit": "mm",
+      "default": 100,
+      "formula": "max(100, NPS*25.4/2)"
+    },
+    {
+      "name": "Grating_weight_per_m2",
+      "label": "Grating weight per m2",
+      "unit": "none",
+      "default": 27.5
     }
   ],
   "primitives": [
@@ -26,19 +76,42 @@
       "id": "plate",
       "kind": "plate-rect",
       "form": "plate",
-      "qty": 2,
-      "note": "cross plates",
+      "qty": "if(type == 1, Number_of_blades, 0)",
+      "note": "blades",
       "params": {
-        "w": "k_w*NPS*25.4",
-        "h": "k_w*NPS*25.4/2",
+        "w": "Blade_length",
+        "h": "Blade_height",
         "t": "t"
+      }
+    },
+    {
+      "id": "grating",
+      "kind": "area",
+      "qty": "if(type == 2, 1, 0)",
+      "note": "grating top and four sides",
+      "params": {
+        "kgPerM2": "Grating_weight_per_m2",
+        "areaM2": "(Box_width*Box_width + 4*Box_width*Box_height)/1000000"
+      }
+    },
+    {
+      "id": "frame",
+      "kind": "bar",
+      "qty": "if(type == 2, 1, 0)",
+      "note": "frame, flat 50 x 6",
+      "params": {
+        "shape": "flat",
+        "w": 50,
+        "t": 6,
+        "L": "8*Box_width + 4*Box_height"
       }
     }
   ],
   "category": "welded-internal",
   "tags": [
     "internal",
+    "attachment",
     "nozzle"
   ],
-  "note": "Cross-plate vortex breaker over an outlet nozzle: two plates of width k_w × nominal size (NPS × 25.4 mm) and height half that width. Proportions are approximate defaults with no published source."
+  "note": "Over an outlet nozzle. Cross plates: blades as high, and as long from the centre, as the nozzle size (3 or 4 blades). Grating: a grating box three nozzle sizes wide on an angle frame. Blade thickness 1/8 in plus twice the corrosion allowance."
 }

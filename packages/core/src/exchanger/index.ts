@@ -68,6 +68,7 @@ export {
   bafflePlates,
   circleSegmentArea,
   exchangerBaffles,
+  hasCut,
   type BaffleOptions,
   type BafflePlateGroup,
   type BafflePlates,

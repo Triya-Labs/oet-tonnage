@@ -1,27 +1,38 @@
 {
   "id": "builtin.internal-dome",
   "name": "Internal dome with hole",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "scope": "builtin",
   "inputs": [
     {
       "name": "D",
+      "label": "Shell ID",
       "unit": "mm",
       "default": 2000,
       "binding": "shell.ID"
     },
     {
       "name": "k_R",
+      "label": "Radius per shell ID",
       "unit": "none",
       "default": 1
     },
     {
+      "name": "R_in",
+      "label": "Dome radius",
+      "unit": "mm",
+      "default": 2000,
+      "formula": "k_R*D"
+    },
+    {
       "name": "d_hole",
+      "label": "Hole dia",
       "unit": "mm",
       "default": 300
     },
     {
       "name": "t",
+      "label": "Dome thickness",
       "unit": "mm",
       "default": 10
     }
@@ -32,9 +43,9 @@
       "kind": "sphere-zone",
       "form": "plate",
       "qty": 1,
-      "note": "dome, mean radius k_R·ID + t/2",
+      "note": "dome",
       "params": {
-        "R": "k_R*D + t/2",
+        "R": "R_in + t/2",
         "d_top": "d_hole",
         "d_bot": "D",
         "t": "t"
@@ -45,5 +56,5 @@
   "tags": [
     "internal"
   ],
-  "note": "A spherical dish spanning the shell ID with a central hole: a sphere zone of inside crown radius k_R × ID, from the hole diameter to the shell ID. Approximate defaults with no published source."
+  "note": "A dome of radius R across the shell with a round hole at the top, for example a gas distributor or catalyst dome."
 }

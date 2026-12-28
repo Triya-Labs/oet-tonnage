@@ -1,0 +1,171 @@
+{
+  "id": "builtin.top-davit",
+  "name": "Top davit",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "Shell_OD",
+      "label": "Shell OD",
+      "unit": "mm",
+      "default": 2020,
+      "binding": "shell.OD"
+    },
+    {
+      "name": "Lifted_load",
+      "label": "Lifted load",
+      "unit": "kg",
+      "default": 500
+    },
+    {
+      "name": "Reach",
+      "label": "Reach",
+      "unit": "mm",
+      "default": 1010,
+      "formula": "min(1828.8, max(900, Shell_OD/2))"
+    },
+    {
+      "name": "Height_above_top_bracket",
+      "label": "Height above top bracket",
+      "unit": "mm",
+      "default": 2400
+    },
+    {
+      "name": "heavy",
+      "label": "Extra strong pipe",
+      "unit": "count",
+      "default": 0
+    },
+    {
+      "name": "NPS_davit",
+      "label": "Pipe size",
+      "unit": "none",
+      "default": 8
+    },
+    {
+      "name": "Bracket_spacing",
+      "label": "Bracket spacing",
+      "unit": "mm",
+      "default": 1219.2
+    },
+    {
+      "name": "Shell_to_post",
+      "label": "Shell to post",
+      "unit": "mm",
+      "default": 304.8
+    },
+    {
+      "name": "Bracket_thickness",
+      "label": "Bracket thickness",
+      "unit": "mm",
+      "default": 12.7
+    },
+    {
+      "name": "Pipe_length",
+      "label": "Pipe length",
+      "unit": "mm",
+      "default": 4629.2,
+      "formula": "Reach + Height_above_top_bracket + Bracket_spacing"
+    }
+  ],
+  "primitives": [
+    {
+      "id": "pipe",
+      "kind": "pipe",
+      "qty": "if(heavy == 1, 0, 1)",
+      "note": "post and arm",
+      "params": {
+        "nps": "NPS_davit",
+        "schedule": "40",
+        "L": "Pipe_length"
+      }
+    },
+    {
+      "id": "pipe80",
+      "kind": "pipe",
+      "qty": "if(heavy == 1, 1, 0)",
+      "note": "post and arm, extra strong",
+      "params": {
+        "nps": "NPS_davit",
+        "schedule": "80",
+        "L": "Pipe_length"
+      }
+    },
+    {
+      "id": "brace",
+      "kind": "pipe",
+      "qty": 1,
+      "note": "knee brace at 45 degrees",
+      "params": {
+        "nps": "3",
+        "schedule": "80",
+        "L": "1.414*0.4*Reach"
+      }
+    },
+    {
+      "id": "bracket",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 2,
+      "note": "bracket plates",
+      "params": {
+        "w": "Shell_to_post + NPS_davit*12.7 + 60",
+        "h": "NPS_davit*25.4 + 120",
+        "t": "Bracket_thickness"
+      }
+    },
+    {
+      "id": "gusset",
+      "kind": "plate-polygon",
+      "form": "plate",
+      "qty": 4,
+      "note": "bracket gussets",
+      "params": {
+        "points": [
+          [
+            0,
+            0
+          ],
+          [
+            "Shell_to_post",
+            0
+          ],
+          [
+            0,
+            200
+          ]
+        ],
+        "t": "Bracket_thickness"
+      }
+    },
+    {
+      "id": "cap",
+      "kind": "plate-circle",
+      "form": "plate",
+      "qty": 2,
+      "note": "end caps",
+      "params": {
+        "d": "NPS_davit*25.4 + 13",
+        "t": 6.35
+      }
+    },
+    {
+      "id": "handle",
+      "kind": "bar",
+      "qty": 2,
+      "note": "handles",
+      "params": {
+        "shape": "round",
+        "d": 38.1,
+        "L": 101.6
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "davit",
+    "column"
+  ],
+  "note": "Pipe davit at the top of a column for lifting internals. Sizes from the attachment size tables of the data book, by lifted load and reach: post and arm of one pipe with a knee brace, two brackets on the shell."
+}

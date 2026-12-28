@@ -1,0 +1,151 @@
+{
+  "id": "builtin.manway-davit",
+  "name": "Manhole davit",
+  "version": "1.0.0",
+  "scope": "builtin",
+  "inputs": [
+    {
+      "name": "NPS",
+      "label": "Manhole size",
+      "unit": "none",
+      "default": 24,
+      "binding": "nozzle.NPS"
+    },
+    {
+      "name": "cls",
+      "label": "Flange class",
+      "unit": "count",
+      "default": 150,
+      "binding": "nozzle.cls"
+    },
+    {
+      "name": "Cover_dia",
+      "label": "Cover dia",
+      "unit": "mm",
+      "default": 825,
+      "formula": "ceil(NPS*25.4*if(cls <= 150, 1.35, if(cls <= 400, 1.5, 1.55))/5)*5"
+    },
+    {
+      "name": "NPS_arm",
+      "label": "Arm pipe size",
+      "unit": "none",
+      "default": 2
+    },
+    {
+      "name": "NPS_sleeve",
+      "label": "Sleeve pipe size",
+      "unit": "none",
+      "default": 2.5
+    },
+    {
+      "name": "Bend_radius",
+      "label": "Bend radius",
+      "unit": "mm",
+      "default": 254
+    },
+    {
+      "name": "Rise_above_cover",
+      "label": "Rise above cover",
+      "unit": "mm",
+      "default": 203.2
+    },
+    {
+      "name": "Reach",
+      "label": "Reach",
+      "unit": "mm",
+      "default": 482.35,
+      "formula": "Cover_dia/2 + 38.1 + NPS_sleeve*12.7"
+    },
+    {
+      "name": "Arm_length",
+      "label": "Arm length",
+      "unit": "mm",
+      "default": 1497.0323,
+      "formula": "254 + Rise_above_cover + Cover_dia/2 + PI*Bend_radius/2 + max(0, Reach - Bend_radius)"
+    },
+    {
+      "name": "Sleeve_length",
+      "label": "Sleeve length",
+      "unit": "mm",
+      "default": 254
+    },
+    {
+      "name": "Plate_thickness",
+      "label": "Plate thickness",
+      "unit": "mm",
+      "default": 19.05
+    },
+    {
+      "name": "Plate_height",
+      "label": "Plate height",
+      "unit": "mm",
+      "default": 203.2
+    }
+  ],
+  "primitives": [
+    {
+      "id": "arm",
+      "kind": "pipe",
+      "qty": 1,
+      "note": "bent arm",
+      "params": {
+        "nps": "NPS_arm",
+        "schedule": "80",
+        "L": "Arm_length"
+      }
+    },
+    {
+      "id": "sleeve",
+      "kind": "pipe",
+      "qty": 1,
+      "note": "sleeve",
+      "params": {
+        "nps": "NPS_sleeve",
+        "schedule": "40",
+        "L": "Sleeve_length"
+      }
+    },
+    {
+      "id": "plate",
+      "kind": "plate-rect",
+      "form": "plate",
+      "qty": 1,
+      "note": "plate from sleeve to flange",
+      "params": {
+        "w": "Plate_height",
+        "h": "NPS_sleeve*12.7 + 38.1 + 50",
+        "t": "Plate_thickness"
+      }
+    },
+    {
+      "id": "eye",
+      "kind": "bar",
+      "qty": 1,
+      "note": "eye bolt",
+      "params": {
+        "shape": "round",
+        "d": 19.05,
+        "L": 300
+      }
+    },
+    {
+      "id": "bearing",
+      "kind": "annulus",
+      "form": "plate",
+      "qty": 1,
+      "note": "bearing ring",
+      "params": {
+        "od": "NPS_sleeve*25.4 + 13",
+        "id": "NPS_arm*25.4 + 10",
+        "t": 12.7
+      }
+    }
+  ],
+  "category": "welded-external",
+  "tags": [
+    "attachment",
+    "nozzle",
+    "davit"
+  ],
+  "note": "Bent pipe arm in a sleeve that swings the blind cover of a manhole. Sizes from the attachment size tables of the data book for 20 and 24 in manholes to Class 600; other sizes take the nearest row."
+}
