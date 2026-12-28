@@ -325,6 +325,9 @@ export function elementColumns(o: ElementColumnsOptions): Column<Element>[] {
         required: true,
         aliases: ['t', 'thk'],
       }),
+      // Filled from the pressure and temperature in the equipment list (ADR-0138).
+      mark: (row) => (row.autoThickness ? { sign: '*', label: t('list.preliminary') } : undefined),
+      basis: (row) => row.autoThickness || undefined,
       ...(o.onCalculate && {
         action: {
           label: t('helper.open'),

@@ -99,6 +99,7 @@ export function TopBar({ className }: { className?: string | undefined }) {
   const treeOpen = useUiStore((s) => s.treeOpen);
   const setTreeOpen = useUiStore((s) => s.setTreeOpen);
   const hasProject = useProjectStore((s) => s.history !== null);
+  const listOpen = useUiStore((s) => s.listOpen);
   const homeOpen = useUiStore((s) => s.homeOpen);
   const setHomeOpen = useUiStore((s) => s.setHomeOpen);
   const setSettingsOpen = useUiStore((s) => s.setSettingsOpen);
@@ -183,15 +184,17 @@ export function TopBar({ className }: { className?: string | undefined }) {
       >
         {theme === 'dark' ? <Sun /> : <Moon />}
       </IconButton>
-      <IconButton
-        className={styles.liveToggle}
-        label={livePanelOpen ? t('live.toggleClose') : t('live.toggleOpen')}
-        aria-expanded={livePanelOpen}
-        aria-controls="live-panel"
-        onClick={() => setLivePanelOpen(!livePanelOpen)}
-      >
-        <PanelRight />
-      </IconButton>
+      {!(hasProject && listOpen && !homeOpen) && (
+        <IconButton
+          className={styles.liveToggle}
+          label={livePanelOpen ? t('live.toggleClose') : t('live.toggleOpen')}
+          aria-expanded={livePanelOpen}
+          aria-controls="live-panel"
+          onClick={() => setLivePanelOpen(!livePanelOpen)}
+        >
+          <PanelRight />
+        </IconButton>
+      )}
     </header>
   );
 }

@@ -16,7 +16,7 @@ test('home-lists-projects-and-opens-one', async ({ page }) => {
   await expect(home.getByText('No project matches "zzz".')).toBeVisible();
   await home.getByRole('searchbox', { name: 'Search projects' }).fill('hydro');
   await home.getByRole('button', { name: 'Open Hydrocracker revamp' }).click();
-  await expect(page.getByRole('main', { name: 'Equipment editor' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Equipment list' })).toBeVisible();
 });
 
 test('settings-profile-datasets-and-wipe', async ({ page }) => {

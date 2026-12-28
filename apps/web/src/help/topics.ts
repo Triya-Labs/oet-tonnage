@@ -10,6 +10,7 @@ export const HELP_GROUPS: readonly HelpGroup[] = ['start', 'tabs', 'work', 'outp
 const GENERAL_TOPICS = [
   'start',
   'projects',
+  'equipmentList',
   'weights',
   'maturity',
   'dataBook',
@@ -57,6 +58,7 @@ export const HELP_TABS: readonly EditorTab[] = [
 const GROUP_OF: Record<GeneralTopic, HelpGroup> = {
   start: 'start',
   projects: 'start',
+  equipmentList: 'start',
   weights: 'start',
   maturity: 'start',
   dataBook: 'work',

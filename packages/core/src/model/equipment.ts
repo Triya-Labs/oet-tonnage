@@ -215,7 +215,8 @@ export const ExchangerBodySchema = z.object({
     /** mm when `wallBasis` is `mm`; the BWG gauge number when it is `BWG`. */
     wall: PositiveSchema,
     wallBasis: z.enum(['mm', 'BWG']),
-    length: PositiveSchema,
+    /** 0 = not given yet: an error, never guessed. */
+    length: NonNegSchema,
     /** Datasheet count; wins over the estimate. */
     count: CountSchema.optional(),
     countEstimated: CountSchema.optional(),
@@ -277,13 +278,13 @@ export type SectionGrid = z.infer<typeof SectionGridSchema>;
 
 export const TankBodySchema = z.object({
   kind: z.literal('tank'),
-  /** Inside diameter, mm. */
-  diameter: PositiveSchema,
-  /** Bottom course first. */
+  /** Inside diameter, mm; 0 = not given yet: an error, never guessed. */
+  diameter: NonNegSchema,
+  /** Bottom course first; a height of 0 = not given yet. */
   courses: z
     .array(
       z.object({
-        height: PositiveSchema,
+        height: NonNegSchema,
         thickness: PositiveSchema,
         materialSpecId: RefSchema.optional(),
         /** Filled from the tank's size, as `Element.autoThickness` (KERNEL §20.4). */

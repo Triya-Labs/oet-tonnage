@@ -135,13 +135,13 @@
 }
 
 /* The open equipment: lifted onto the sheet between two hairlines, with the 3 px accent tick. */
-.item[aria-current='true'] {
+.item[aria-current] {
   background: var(--surface);
   border-top-color: var(--border);
   border-bottom-color: var(--border);
 }
 
-.item[aria-current='true']::before {
+.item[aria-current]::before {
   content: '';
   position: absolute;
   inset: -1px auto -1px 0;
@@ -149,8 +149,20 @@
   background: var(--accent);
 }
 
-.item[aria-current='true'] .tag {
+.item[aria-current] .tag {
   color: var(--accent);
+}
+
+.list {
+  padding-left: var(--sp-16);
+  font-weight: var(--fw-medium);
+}
+
+.list svg {
+  flex: none;
+  width: var(--icon-sm);
+  height: var(--icon-sm);
+  stroke-width: var(--icon-stroke);
 }
 
 .tag {

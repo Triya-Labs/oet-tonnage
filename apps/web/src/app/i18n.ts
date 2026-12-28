@@ -24,6 +24,7 @@ import { dataBookStrings } from '../databook/strings.en';
 import { customPartStrings } from '../customparts/strings.en';
 import { catalogueStrings } from '../catalogue/strings.en';
 import { itemStrings } from '../items/strings.en';
+import { listStrings } from '../list/strings.en';
 import { en } from './strings.en';
 
 const strings = {
@@ -39,6 +40,7 @@ const strings = {
   ...customPartStrings,
   ...itemStrings,
   ...catalogueStrings,
+  ...listStrings,
   ...homeStrings,
   ...tourStrings,
   ...sampleStrings,

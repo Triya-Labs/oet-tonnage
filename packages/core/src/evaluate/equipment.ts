@@ -305,6 +305,7 @@ export function evaluateEquipment(ctx: EvaluationContext, equipment: Equipment):
     }
   }
   head.push(...maturityDiagnostics(equipment));
+  head.push(...sizeDiagnostics(equipment));
   // Why a thickness is still open, and what a filled one leaves out (§20.4). The thicknesses used are the stored ones.
   head.push(...preliminaryThickness(ctx, equipment).diagnostics);
 
@@ -858,6 +859,28 @@ function maturityDiagnostics(e: Equipment): Diagnostic[] {
   if (e.nozzles.length === 0 && e.type !== 'hairpin') warn('nozzles', 'nozzles');
   if (e.body.kind !== 'tank' && e.supports.length === 0) warn('supports', 'supports');
   return out;
+}
+
+/** A tank or tube length entered without its size (vessels and heads report theirs from their geometry). */
+function sizeDiagnostics(e: Equipment): Diagnostic[] {
+  const missing = (path: string, what: string): Diagnostic => ({
+    severity: 'error',
+    code: 'evaluate.size-missing',
+    message: `Enter the ${what}; without it the weight is not complete.`,
+    sourceId: e.id,
+    path,
+  });
+  const { body } = e;
+  if (body.kind === 'tank')
+    return [
+      ...(body.diameter > 0 ? [] : [missing('body.diameter', 'tank diameter')]),
+      ...(body.courses.some((c) => c.height > 0)
+        ? []
+        : [missing('body.courses', 'shell height of the tank')]),
+    ];
+  if (body.kind === 'exchanger' && !(body.tubes.length > 0))
+    return [missing('body.tubes.length', 'tube length')];
+  return [];
 }
 
 const BUCKET_WORDS: Readonly<Record<Bucket, string>> = {

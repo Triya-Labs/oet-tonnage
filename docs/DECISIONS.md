@@ -1773,3 +1773,20 @@ Context: vendors under load quote the weight printed in the client's datasheet, 
 Decision: `Equipment.statedWeights` holds the datasheet weight and the vendor's bid, and which of our five weights they are compared with (fabricated unless said otherwise; datasheets often give the empty weight). The difference is shown in percent of ours, and beyond 10 % the equipment has a warning in its list of checks. A stated weight never changes ours. Optional addition to schema v5.
 
 Rejected: a table of several vendors per item (bid evaluation is another job; one figure answers "is it about right?").
+
+## ADR-0140 — The equipment list (M9 step 6) (2026-12-28, accepted)
+
+Context: a bid brings many datasheets at once and little time per non-critical item. The app opened an empty project on "add an equipment" and showed one item at a time.
+
+Decision:
+
+- **A new or opened project starts on its list** (`apps/web/src/list/`). Reopening the browser goes back to the item that was open. The list replaces the live panel, which is about one item; the tree has "Equipment list" at the top.
+- **The rows are the shared `EditableTable`.** Cells typed or pasted are collected per row and applied together (`applyRow`), so the order of the pasted columns does not matter. One action is one step to undo, thicknesses included: the store settles them (`setProjectSettler`) in the same step.
+- **Two views of the same rows**, sizes and weights, because one table with everything does not fit a 1366 px laptop. A paste fills columns of both (`pasteColumns`).
+- **A paste is read the way registers are written**: a second heading row with units, headings by pattern as well as by name (`Column.headerPattern`), `3.5 / FV`, `ATM`, shell / tube, `2400 ID x 7200 TL-TL`, metres, MT. A cell that is not understood is listed under "Still to check" of its item. An operating pressure, MDMT or hydrotest weight is left out rather than put in a design or fabricated column.
+- **An item may be incomplete.** Tube length, tank diameter and course height may be 0 in the schema: not given yet. The kernel says so (`evaluate.size-missing`), the list shows no weight for it and says that the total is short.
+- **What a new item starts with**: legs up to ID 1500 and 4000 mm TL-TL, a skirt above; saddles for horizontal vessels and exchangers; a tank roof on rafters above 12 m; the group by type. Product defaults (Review issue).
+- **Type can be changed until something is added** to the item; a stack with two diameters or two shells is changed on its own page.
+- **A copy** has ids of its own, revision A and a free tag, and leaves behind the datasheet number and the weights stated by others.
+
+Rejected: a separate import wizard (a second way to do what every table does); guessing the type from the tag (V-101 is a vessel in one company and a valve in another).

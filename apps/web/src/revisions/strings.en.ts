@@ -102,6 +102,8 @@ export const revisionStrings = {
   'rev.input.liquids': 'liquids',
   'rev.input.hydrotest': 'hydrotest',
   'rev.input.itemMarks': 'usual items',
+  'rev.input.design': 'design conditions',
+  'rev.input.statedWeights': 'datasheet and bid weights',
   'rev.field.label': 'label',
   'rev.field.category': 'category',
   'rev.field.finishedKg': 'finished mass',

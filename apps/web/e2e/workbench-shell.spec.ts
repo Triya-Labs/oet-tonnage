@@ -62,6 +62,12 @@ test('laptop-width-collapses-tree-and-docks-totals', async ({ page }) => {
   await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto('/');
   await page.getByRole('main').getByRole('button', { name: 'New project' }).click();
+  // The equipment list has its own totals; the live panel belongs to an item.
+  await page.getByRole('main').getByRole('button', { name: 'Equipment' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New equipment' });
+  await dialog.getByRole('textbox', { name: 'Tag' }).fill('V-101');
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(dialog).toBeHidden();
   const tree = page.getByRole('navigation', { name: 'Project tree' });
   expect((await tree.boundingBox())?.width).toBe(48);
   // Live panel is a closed drawer; the five totals stay on screen in the strip.

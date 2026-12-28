@@ -26,6 +26,7 @@ export const LIVE_PANEL_ID = 'live-panel';
 const PartEditor = lazy(() => import('../parts/PartEditor'));
 /** The data book loads the first time it is opened. */
 const CatalogueDialog = lazy(() => import('../catalogue/CatalogueDialog'));
+const EquipmentList = lazy(() => import('../list/EquipmentList'));
 const DataBook = lazy(() => import('../databook/DataBook'));
 const CustomPartSheet = lazy(() => import('../customparts/CustomPartSheet'));
 
@@ -70,10 +71,12 @@ export function Workbench() {
   const dataBookOpen = useUiStore((s) => s.dataBook !== null);
   const catalogueOpen = useUiStore((s) => s.catalogue !== null);
   const homeOpen = useUiStore((s) => s.homeOpen);
+  const listOpen = useUiStore((s) => s.listOpen);
   const touring = useUiStore((s) => s.tourStep !== null);
   const hasProject = useProjectStore((s) => selectDoc(s) !== null);
   const partEditorOpen = usePartEditorStore((s) => s.session !== null);
   const customPartOpen = useCustomPartStore((s) => s.open !== null);
+  const showList = hasProject && !homeOpen && listOpen;
   useUndoShortcuts();
 
   useEffect(() => {
@@ -88,16 +91,26 @@ export function Workbench() {
   }, [livePanelOpen, treeOpen, setLivePanelOpen, setTreeOpen]);
 
   return (
-    <div className={styles.workbench} data-live-open={livePanelOpen} data-tree-open={treeOpen}>
+    <div
+      className={styles.workbench}
+      data-live-open={livePanelOpen}
+      data-tree-open={treeOpen}
+      data-list={showList || undefined}
+    >
       <TopBar className={styles.topbar} />
       <ProjectTree className={styles.tree} />
       <Notices className={styles.notices} />
-      {hasProject && !homeOpen ? (
+      {showList ? (
+        <Suspense fallback={<main className={styles.editor} aria-busy="true" />}>
+          <EquipmentList className={styles.editor} />
+        </Suspense>
+      ) : hasProject && !homeOpen ? (
         <EquipmentEditor className={styles.editor} />
       ) : (
         <HomeScreen className={styles.editor} />
       )}
-      <LivePanel id={LIVE_PANEL_ID} className={styles.live} />
+      {/* The list has every item's weights itself; the panel is about one item. */}
+      {!showList && <LivePanel id={LIVE_PANEL_ID} className={styles.live} />}
       {settingsOpen && <SettingsDialog />}
       <HelpDialog />
       {libraryOpen && <LibraryDialog />}

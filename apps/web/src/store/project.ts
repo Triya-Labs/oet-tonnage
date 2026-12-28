@@ -14,6 +14,7 @@ import {
 import { create } from 'zustand';
 import { createEquipment, createProject, nextTag } from './defaults';
 import { useLibraryStore } from './library';
+import { useUiStore } from './ui';
 import { canRedo, canUndo, commit, createHistory, redo, undo, type History } from './history';
 
 /** Equipment editor tabs (PRD §22), in display order. */
@@ -69,6 +70,14 @@ let deps: ProjectStoreDeps = browserDeps();
 /** Replaces the clock and id source (tests). */
 export function configureProjectStore(next: ProjectStoreDeps): void {
   deps = next;
+}
+
+/** Runs on every edited document before it is stored; `./evaluation.ts` sets it once the tables are loaded. */
+type Settle = (before: ProjectDoc, after: ProjectDoc) => ProjectDoc;
+let settle: Settle | undefined;
+
+export function setProjectSettler(next: Settle | undefined): void {
+  settle = next;
 }
 
 /** A new UUID v7 from the store's id source (DATA-MODEL §1: the app mints v7). */
@@ -152,8 +161,9 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
   const edit: ProjectState['edit'] = (recipe, key) => {
     const h = get().history;
     if (!h) return;
-    const next = recipe(h.present);
-    if (next === h.present) return;
+    const edited = recipe(h.present);
+    if (edited === h.present) return;
+    const next = settle ? settle(h.present, edited) : edited;
     const at = deps.now();
     const stamped = { ...next, updatedAt: new Date(at).toISOString() };
     const history = commit(h, stamped, { key, at });
@@ -235,6 +245,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
         return { ...doc, equipment: [...doc.equipment, eq] };
       });
       set({ selectedEquipmentId: id });
+      useUiStore.getState().setListOpen(false);
       return id;
     },
     insertEquipment: (equipment, scoped) => {
@@ -252,6 +263,7 @@ export const useProjectStore = create<ProjectState>()((set, get) => {
           : {}),
       }));
       set({ selectedEquipmentId: equipment.id, activeTab: 'elements' });
+      useUiStore.getState().setListOpen(false);
     },
     setElements: (id, elements, key) => {
       edit(

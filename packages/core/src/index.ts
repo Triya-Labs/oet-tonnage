@@ -822,6 +822,7 @@ export {
   thicknessHelperGeometry,
   STATED_DIFFERENCE_LIMIT,
   compareStated,
+  designInUse,
   practicalMinimumMm,
   preliminaryStressSpec,
   preliminaryThickness,

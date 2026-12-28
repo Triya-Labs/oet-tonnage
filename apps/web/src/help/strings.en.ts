@@ -29,6 +29,7 @@ export const helpStrings = {
     'Tonnage estimates the weights, bill of materials and material take-off of static equipment from the data you have on a datasheet, and refines them as you add detail. Everything runs in this browser: there is no account and nothing is uploaded.\n\n' +
     'To start:\n\n' +
     '- On Home, choose "Open sample project" for a modelled example, or "New project" for an empty one.\n' +
+    '- A new project opens on its equipment list. Paste your list from Excel to enter many items at once, or press Add equipment for one.\n' +
     '- Press the + beside a group in the project tree to open the New equipment form. Fill in the datasheet values and choose Create: the stack of elements, supports and defaults is generated for you.\n' +
     '- Work through the tabs from left to right. The live panel on the right shows the weights while you type.\n' +
     '- Choose Reports for a PDF or workbook, or Package to export the project as a .tonnage.zip file.\n\n' +
@@ -40,6 +41,16 @@ export const helpStrings = {
     'Each equipment has a tag, a service, a quantity, a maturity and a revision label, shown above its tabs. Weights in the live panel are per unit; summaries and reports multiply by the quantity.\n\n' +
     'The kinds of equipment are vertical and horizontal vessels, shell-and-tube exchangers (including kettle reboilers), atmospheric tanks, spheres, silos, jacketed reactors, hairpin exchangers and custom equipment. The New equipment form offers each of them.\n\n' +
     'Projects are stored in this browser and saved on every change; the top bar shows when the last save happened. The folder button returns to Home, where you can search, open, delete or import projects. A project is only as safe as the browser holding it, so export a package now and then.',
+
+  'help.equipmentList.title': 'Equipment list',
+  'help.equipmentList.body':
+    'The first page of a project lists every item with its size, thickness, weight and what is still to check. "Equipment list" at the top of the project tree brings you back to it; the arrow beside a tag opens that item.\n\n' +
+    '- Paste from Excel: copy the rows with their headings and paste them. The usual headings and units of a datasheet register are understood (MOC, T/T, design pressure in kg/cm² g, weight in MT), and you see which column goes where before the rows are added.\n' +
+    '- Leave the thickness empty and give the design pressure and temperature: a preliminary thickness is worked out and marked with *. Click it to see how. Type a thickness and it is yours; clear it to have it worked out again.\n' +
+    '- Pressures: 3.5 / FV means 3.5 and full vacuum, ATM is atmospheric, and 10 / 15 on an exchanger is shell side / tube side. Full vacuum is not included in the preliminary thickness; the list says so.\n' +
+    '- Length is tangent to tangent for a vessel, the tube length for an exchanger and the height of the shell for a tank.\n' +
+    '- To copy an item, use the copy button at the end of its row (Ctrl+D) and change the tag.\n\n' +
+    '"Weights and comparison" shows all five weights. Type the weight from the client\u2019s datasheet or the vendor\u2019s bid, and the difference from ours is shown in percent. It never changes our weight. Totals by group are under the table.',
 
   'help.weights.title': 'Reading the weights',
   'help.weights.body':

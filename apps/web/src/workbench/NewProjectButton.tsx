@@ -4,10 +4,10 @@ import { useProjectStore } from '../store/project';
 import { useUiStore } from '../store/ui';
 import styles from './NewProjectButton.module.css';
 
-/** Creates and opens an empty project in the default unit system (Settings). */
+/** Creates an empty project in the default unit system (Settings) and opens its equipment list. */
 export function NewProjectButton() {
   const newProject = useProjectStore((s) => s.newProject);
-  const setHomeOpen = useUiStore((s) => s.setHomeOpen);
+  const setListOpen = useUiStore((s) => s.setListOpen);
   return (
     <button
       type="button"
@@ -15,7 +15,7 @@ export function NewProjectButton() {
       title={t('project.newTitle')}
       onClick={() => {
         newProject(t('project.defaultName'), useUiStore.getState().defaultUnitSystem);
-        setHomeOpen(false);
+        setListOpen(true);
       }}
     >
       <Plus aria-hidden="true" />

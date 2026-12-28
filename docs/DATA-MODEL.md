@@ -208,7 +208,7 @@ interface ExchangerBody extends Omit<VesselBody, 'kind'> {
 
 interface TankBody {
   kind: 'tank';
-  diameter: number;                                     // mm (ID)
+  diameter: number;                                     // mm (ID); 0 = not given yet (also a course height and an exchanger tube length; ADR-0140)
   courses: { height: number; thickness: number; materialSpecId?: string }[];
   plateLength: number;                                  // standard plate length mm (6000/8000/10000)
   bottom: { type: 'flat' | 'double'; annularWidth?: number; annularThickness?: number; sketchThickness: number;

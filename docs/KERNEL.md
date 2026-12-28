@@ -1006,7 +1006,9 @@ The Elements thickness cell has a calculator button (Alt+Enter on the cell) for 
 - **Tank courses** (`tankCourseThicknessMm`, API 650 one-foot method with the fixed stress of Appendix A): t = 4.9·D·(H − 0.3)·G/(E·145) + CA, D and H in m, H from the bottom of the course to the top of the shell, G = max(1, liquid density/1000), E 0.85; when a course then needs plate above 13 mm all courses are done with E 1.0. Minimum 6 mm below D 36 m, 8 mm to 60 m, 10 mm above. Bottom and roof are not worked out.
 - **Not included**, each with a warning where it applies: full vacuum, jacket pressure, stored bulk material; tanks above D 61 m, 18 kPa or 93 °C. Never included: liquid head, wind, earthquake, nozzle loads.
 
-`settlePreliminaryThickness(ctx, before, after)` runs after every edit: a filled thickness that was typed over, or set in the thickness window, loses `autoThickness`; the rest is filled again. The evaluation uses the stored thicknesses and only adds the messages of `preliminaryThickness`.
+`settlePreliminaryThickness(ctx, before, after)` runs after every edit: a filled thickness that was typed over, or set in the thickness window, loses `autoThickness`; the rest is filled again. The evaluation uses the stored thicknesses and only adds the messages of `preliminaryThickness`. `designInUse(ctx, equipment)` gives the joint efficiency and corrosion allowance that count when none was typed.
+
+A size may still be open (ADR-0140): a tube length, tank diameter or course height of 0 means not given yet. The equipment then gets the error `evaluate.size-missing`; its thicknesses stay open and its weight is not complete.
 
 ### 20.5 Weights stated by others (`compareStated`, ADR-0139)
 

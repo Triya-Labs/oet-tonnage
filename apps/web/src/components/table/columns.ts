@@ -30,6 +30,8 @@ export interface CellAction<R> {
   /** Accessible name and tooltip of an active button (e.g. "… (from helper)"); default `label`. */
   activeLabel?: string;
   run: (row: R) => void;
+  /** Picture on the button; default the calculator. */
+  icon?: 'calculator' | 'open';
 }
 
 /** What a cell holds. Rows keep richer shapes; columns project them to one of these. */
@@ -90,8 +92,12 @@ export interface Column<R> {
   options?: readonly SelectOption[];
   /** Text columns: values to pick from while typing. Other text stays allowed. */
   suggestions?: readonly SelectOption[];
-  /** Basis tooltip on computed cells: how the number was obtained (PRD §4 principle 4). */
+  /** A short sign after the value (`*` for a preliminary thickness) and what it means. Not part of the value. */
+  mark?: (row: R) => { sign: string; label: string } | undefined;
+  /** Basis tooltip: how a number the user did not type was obtained (PRD §4 principle 4). */
   basis?: (row: R) => string | undefined;
+  /** Other headings that mean this column, when a list of `aliases` cannot name them all: lower case, no signs. */
+  headerPattern?: RegExp;
   /** Other header spellings recognised when a pasted block has a header row. */
   aliases?: readonly string[];
   /** A button in the cell (see `CellAction`). */

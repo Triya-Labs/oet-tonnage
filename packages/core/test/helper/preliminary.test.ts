@@ -8,6 +8,7 @@ import {
   compareStated,
   createDatasetResolver,
   createEvaluationContext,
+  designInUse,
   evaluateEquipment,
   practicalMinimumMm,
   preliminaryStressSpec,
@@ -383,5 +384,41 @@ describe('compareStated', () => {
     expect(result.diagnostics.filter((d) => d.code === 'stated.difference').map((d) => d.message)).toEqual([
       'The fabricated weight in the datasheet is 25 % below ours. Check what one of them leaves out.',
     ]);
+  });
+});
+
+describe('sizes not given yet', () => {
+  it('a tank and an exchanger without sizes are valid documents that say what is missing', () => {
+    const tank = equipment({
+      id: uid('e0'),
+      type: 'tank',
+      body: {
+        kind: 'tank',
+        diameter: 0,
+        courses: [{ height: 0, thickness: 6, autoThickness: 'x' }],
+        plateLength: 10000,
+        bottom: { type: 'flat', sketchThickness: 6 },
+        roof: { type: 'cone-self', thickness: 5, slope: 0.0625 },
+        windGirders: [],
+      },
+    });
+    expect(EquipmentSchema.safeParse(tank).success).toBe(true);
+    const { result } = evaluateEquipment(ctxOf(tank), tank);
+    expect(result.diagnostics.filter((d) => d.code === 'evaluate.size-missing').map((d) => d.path)).toEqual([
+      'body.diameter',
+      'body.courses',
+    ]);
+    expect(Object.values(result.weights).every((w) => Number.isFinite(w!.total))).toBe(true);
+  });
+});
+
+describe('designInUse', () => {
+  it('3 mm for carbon steel, 0 for stainless, the datasheet value when given', () => {
+    const cs = vessel({ D: 1000, L: 3000 });
+    expect(designInUse(ctxOf(cs), cs)).toEqual({ corrosionAllowance: 3, jointEfficiency: 0.85 });
+    const ss = vessel({ D: 1000, L: 3000, plate: 'sa-240-316-316l' });
+    expect(designInUse(ctxOf(ss), ss).corrosionAllowance).toBe(0);
+    const own = vessel({ D: 1000, L: 3000, design: { corrosionAllowance: 1.5, jointEfficiency: 1 } });
+    expect(designInUse(ctxOf(own), own)).toEqual({ corrosionAllowance: 1.5, jointEfficiency: 1 });
   });
 });
