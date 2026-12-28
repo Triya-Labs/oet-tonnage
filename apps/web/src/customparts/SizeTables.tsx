@@ -104,7 +104,9 @@ function OneTable({
   const offered = tableSizes(part).filter((i) => given.includes(i.name) || !elsewhere.has(i.name));
   const inUse = evaluation?.expansion.inputs.find((i) => i.table?.name === table.name)?.table;
   const rows = rowsOfTable(table);
-  const used = inUse && rows.find((r) => r.id === `k${inUse.rowKey}`);
+  // A company standard or a value typed in the data book can stand in for this table; then no row of it is in use.
+  const replaced = inUse?.pack ? 'standard' : inUse?.own ? 'own' : undefined;
+  const used = inUse && !replaced ? rows.find((r) => r.id === `k${inUse.rowKey}`) : undefined;
 
   const number = (
     unit: PartInput['unit'],
@@ -235,6 +237,11 @@ function OneTable({
                 limit: size(used.limit),
               })}
           {table.upTo !== undefined && inUse.key > table.upTo && ` ${t('customPart.table.above')}`}
+        </p>
+      )}
+      {replaced && (
+        <p className={styles.note} role="status" data-testid="table-row-used">
+          {t(`customPart.table.replaced.${replaced}`)}
         </p>
       )}
       {!inUse && (

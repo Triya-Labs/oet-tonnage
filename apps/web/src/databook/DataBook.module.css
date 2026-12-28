@@ -208,6 +208,10 @@
   min-width: 0;
 }
 
+.view > .about {
+  flex: none;
+}
+
 .tools {
   display: flex;
   flex-wrap: wrap;

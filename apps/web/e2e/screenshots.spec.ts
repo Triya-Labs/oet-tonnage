@@ -369,7 +369,7 @@ for (const size of SIZES) {
       await page.evaluate(() => document.fonts.ready);
       await page.screenshot({ path: `screenshots/home-${size.width}x${size.height}-${theme}.png` });
       await page.getByRole('button', { name: 'Settings' }).click();
-      await expect(page.getByTestId('settings-datasets')).toBeVisible();
+      await expect(page.getByTestId('my-data')).toBeVisible();
       await page.screenshot({
         path: `screenshots/settings-dialog-${size.width}x${size.height}-${theme}.png`,
       });

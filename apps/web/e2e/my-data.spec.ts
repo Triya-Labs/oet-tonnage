@@ -103,12 +103,22 @@ test('files-of-release-1-0-open-with-the-same-weights', async ({ page }) => {
     .getByRole('navigation', { name: 'Project tree' })
     .getByRole('button', { name: /\bR-101\b/ })
     .click();
+  const rowInUse = async (text: RegExp) => {
+    await page.getByRole('tab', { name: 'Internals' }).click();
+    await page
+      .getByRole('combobox', { name: 'Open my parts…' })
+      .selectOption({ label: 'Packing support ring and beams' });
+    await expect(page.getByTestId('table-row-used')).toHaveText(text);
+    await page.getByRole('button', { name: 'Done' }).click();
+  };
+  await rowInUse(/come from your company standard, not from this table/);
   await openSettings(page);
   const use = settings(page).getByRole('checkbox', { name: 'Use in this project: ACME standard' });
   await expect(use).toBeChecked();
   await use.uncheck();
   await page.keyboard.press('Escape');
   await expect.poll(() => tonnes(page)).toBeCloseTo(41.02, 1);
+  await rowInUse(/is 4000 mm here, so the last row is used/);
   await openSettings(page);
   await use.check();
   await page.keyboard.press('Escape');

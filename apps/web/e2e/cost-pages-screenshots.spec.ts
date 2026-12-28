@@ -63,7 +63,7 @@ test('cost pages of the PDFs rendered to PNG', async ({ page }) => {
     let costPage = 0;
     for (let p = 1; p <= pages && !costPage; p++) {
       const text = execFileSync('pdftotext', ['-f', String(p), '-l', String(p), pdf, '-']).toString();
-      if (text.includes('Cost (estimate)')) costPage = p;
+      if (/cost \(estimate\)/i.test(text)) costPage = p;
     }
     expect(costPage).toBeGreaterThan(0);
     execFileSync('pdftoppm', [

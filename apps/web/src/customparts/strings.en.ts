@@ -178,6 +178,10 @@ export const customPartStrings = {
   'customPart.table.usedExact': '{size} is {now} here, so that row is used.',
   'customPart.table.usedLast': '{size} is {now} here, so the last row is used.',
   'customPart.table.above': 'That is above the largest size in the table.',
+  'customPart.table.replaced.standard':
+    'On this equipment the sizes come from your company standard, not from this table.',
+  'customPart.table.replaced.own':
+    'On this equipment some sizes are your own values from the data book, not from this table.',
   'customPart.table.noRow': 'No row fits {size} on this equipment, so the sizes stay as typed above.',
   'customPart.table.twice': 'Two rows have the same size. Change one of them.',
   'customPart.table.lastRow': 'A table needs at least one row. Use “Remove the table” to do without it.',
