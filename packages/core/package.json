@@ -17,7 +17,7 @@
     "bench": "vitest bench --run --reporter=verbose"
   },
   "dependencies": {
-    "fflate": "^0.8.3",
+    "fflate": "^0.8.4",
     "zod": "^3.25.76"
   },
   "devDependencies": {
