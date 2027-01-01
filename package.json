@@ -1,7 +1,7 @@
 {
   "name": "oet-tonnage",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Tonnage — fabrication weight, BOM, MTO and cost estimates for static equipment. Open Engineering Tools.",
   "license": "MIT",
   "type": "module",
