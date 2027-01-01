@@ -4,7 +4,7 @@
 
 Part of [Open Engineering Tools](https://openengtools.com). No login, no cookies, no telemetry; everything runs locally and installs as an offline PWA.
 
-> Status: version 1.0.0 is prepared (changelog and release notes in `CHANGELOG.md` and `docs/release-notes/`). The live site goes up when the maintainer tags and deploys (`docs/RELEASE.md`). Roadmap: `docs/ROADMAP.md`.
+> Status: version 1.1.0, live at [tonnage.openengtools.com](https://tonnage.openengtools.com). What changed: `CHANGELOG.md` and `docs/release-notes/`. How it is released: `docs/RELEASE.md`. Roadmap: `docs/ROADMAP.md`.
 
 ## What it does
 
